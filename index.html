@@ -45945,7 +45945,7 @@ You say it's {N}.
     doors.push({ x: gate.x, y: H - 2, w: gate.w, kind: "leave", label: "LEAVE" });
     const L = { W, H, g, vis, rot, town: true, base: true, settle: OLD, home: 1, leanBase: true, buildings, doors, props, decals: [], lots: [], gate, wires: [], manholes: [], shopDoor: [gate.x, H - 2], roof: new Uint8Array(W * H), ladders: [], lamps: [[bx - 1.5, by + 12], [bx + 10.5, by + 12]], fires: [], seen: new Uint8Array(W * H).fill(1), start: { x: (gate.x + 1.5) * T, y: (H - 5) * T }, talks: [] };
     L.talks.push(st < 4 ? { id: "hm:build", x: (bx + bw / 2) * T, y: (by + bh + 1.6) * T, r: 1.3, label: HOME_ST[st].t } : { id: "hm:home", x: (bx + bw + 3) * T, y: (by + bh + 1.6) * T, r: 1.2, label: "PORCH" }, { id: "hm:stash", x: (bx - 3.5) * T, y: (by + 13.5) * T, r: 1.1, label: "STASH" });
-    if (!car) L.talks.push({ id: "hm:car", x: (bx + 13) * T, y: (by + 13.4) * T, r: 1.2, label: "DAD'S CAR" });
+    if (!car) L.talks.push({ id: "hm:car", x: (bx + 13.5) * T, y: (by + 10) * T, r: 3, label: "DAD'S CAR" });
     else L.talks.push({ id: "hm:paint", x: (bx + bw + 7) * T, y: (by + bh + 1.6) * T, r: 1.2, label: "PAINT" });
     L.noFence = 1;
     gateYard(L);
@@ -46380,7 +46380,7 @@ You say it's {N}.
     const S02 = ST(G);
     if (S02.folk.length && HM(G).st >= 4 && !G.enemies.length && (G.hm.car || {}).done) return S02.folk.length + " living here   \xB7   Pantry " + Math.floor(S02.food) + "   \xB7   Defense " + landGuard(G);
     const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]), K = HM(G);
-    return G.enemies.length ? G.enemies.length + " of the old neighbors are still walking around" : !c.done && miss.length ? "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ") : !c.done ? "You've got what Dad's car needs" : K.st < 4 ? "Next: " + HOME_ST[K.st].t.toLowerCase() + ", " + HOME_ST[K.st].cost + " scrap" : "Nobody's bothering you here";
+    return G.enemies.length ? G.enemies.length + " of the old neighbors are still walking around" : !c.done && miss.length ? "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ") : !c.done && !(G.indie && c.tried && !lnOpen(G, "indie").length) ? dadNext(G) : K.st < 4 ? "Next: " + HOME_ST[K.st].t.toLowerCase() + ", " + HOME_ST[K.st].cost + " scrap" : "Nobody's bothering you here";
   };
   var BOLT = {
     // slot, name, what it does, cash, scrap, effects
@@ -48433,7 +48433,7 @@ You say it's {N}.
   var menuRow = { padding: "8px 10px", margin: "0 0 6px", borderRadius: 8, background: "rgba(0,0,0,0.42)", border: "1px solid rgba(255,220,160,0.14)", fontSize: 13, lineHeight: 1.35, color: "#e4dccd" };
   function MenuJobs({ G }) {
     const L = Object.keys(QUESTS).filter((id) => qState(G, id) && qState(G, id) !== "done" && QUESTS[id].title && !QUESTS[id].ln && !(lnE(id) && (lnShown(G).includes(lnE(id)[0]) || id === "mq5" && LNS(G).lock))), rows = [];
-    if (G.hm && HM(G).car && !HM(G).car.done && !(G.indie && HM(G).car.tried)) rows.push(["Dad's car", homeHint({ ...G, enemies: [], raid: null }), "YOUR OLD HOUSE"]);
+    if (G.hm && HM(G).car && !HM(G).car.done) rows.push(["Dad's car", dadNext(G), "YOUR OLD HOUSE"]);
     if (G.sos) rows.push([G.sos.title || "Somebody's in trouble", "They're still waiting", "NOW"]);
     for (const id of L) {
       const Q = QUESTS[id], s = qState(G, id);
@@ -51781,7 +51781,8 @@ You say it's {N}.
       lnTell(g, "DAD'S CAR IS YOURS", "It runs. He always said it would");
       return "It doesn't cough. It just starts, as if it had been waiting for you to stop being so careful. The radio comes on. The door panel on your side rattles, and it comes off in your hand, and there's paper behind it. It's a map. It's every vent in the plant, and there's an arrow, and it says US, THEN THE LAKE." + p;
     }], ["Not yet", "", lnStay]] });
-    return mePage(G, { ...P, text: "It's all there and none of it's going. There's a line torn off the bottom of his list. Whatever it was, it was the last thing.", opts: [["Close the hood", "", lnStay]] });
+    const n9 = dadLeft(G);
+    return mePage(G, { ...P, title: "DAD'S CAR \xB7 ONE PART SHORT", text: "It's all there and none of it's going. There's a line torn off the bottom of his list. The last part isn't on this street. It'll turn up in the mail" + (n9 > 0 ? ", after " + n9 + " more " + (n9 === 1 ? "job" : "jobs") : "") + ". " + dadNext(G) + ".", opts: [["Close the hood", "", lnStay]] });
   }
   function strangerPage(G) {
     const fin = (pick2, f) => (g) => {
@@ -82465,6 +82466,26 @@ You say it's {N}.
       paintGone.t = 0;
     }
   });
+  var dadFixers = (G) => ["dee", "mechanic", "basil"].filter((k) => hasComp(G, k));
+  function dadNext(G) {
+    const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]);
+    if (c.done) return "Dad's car runs";
+    if (miss.length) return "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ");
+    if (!G.indie) return mechLv(G) >= 5 || dadFixers(G).length ? "You've got the parts. Go fix Dad's car" : "Dad's car needs a mechanic: bring D, Rena or Basil, or get to Mechanic 5";
+    if (!c.tried) return "You've got the parts. Go turn the key in Dad's car";
+    const i = lnOpen(G, "indie")[0], e = i != null && iL[i];
+    if (!e) return "Check the mailbox";
+    const s = qState(G, e.id), K = HM(G);
+    if (e.id === "@house") return "Next, finish your house: " + (HOME_ST[K.st] || HOME_ST[3]).t.toLowerCase() + ", " + (HOME_ST[K.st] || HOME_ST[3]).cost + " scrap (you've got " + (G.scrap || 0) + ")";
+    if (s === "active") return e.op ? "Next: " + e.t + ". It's on your map" : "Next: " + e.goal;
+    return "Next: check the mailbox";
+  }
+  var dadLeft = (G) => {
+    const n = iL.findIndex((e) => e.id === "in16");
+    let k = 0;
+    for (let i = 0; i < n; i++) if (!lnDone(G, "indie", i)) k++;
+    return k;
+  };
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
     if (!L || !q || !L.sos) return;
