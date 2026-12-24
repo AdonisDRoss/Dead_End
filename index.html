@@ -13497,7 +13497,7 @@
       const im = ART_GRAVE.shift()[1];
       if (im.close) im.close();
     }
-    if (++artTick.n % 6 === 0 && artGone()) return artReset(G);
+    if (++artTick.n % 6 === 0 && (artGone() || paintGone(G))) return artReset(G);
     if (ART_PEND < 1 && ART_NEXT.length && ART_BUSY === 0) for (let n = 0; n < 2 && ART_NEXT.length; n++) {
       const pg = ART_NEXT.shift(), P = artPage(pg);
       if (typeof fetch === "function") artBlob(P, ATLAS_FILE[pg]).catch(() => {
@@ -13507,7 +13507,7 @@
     for (const k in ART_ALL) sum += artSize(ART_ALL[k]);
     artTick.mb = sum / 1048576;
     if (sum < ART_BUDGET) return;
-    const old = Object.keys(ART_ALL).filter((k) => !/^(portrait_(red|blue)$|p1_|p2_)/.test(k)).sort((a, b) => (ART_SEEN[a] || 0) - (ART_SEEN[b] || 0)), keep = sum > ART_BUDGET * 1.5 ? 4 : 15;
+    const old = Object.keys(ART_ALL).filter((k) => !/^(portrait_(red|blue|orange)$|agent_orange_|p1_|p2_)/.test(k)).sort((a, b) => (ART_SEEN[a] || 0) - (ART_SEEN[b] || 0)), keep = sum > ART_BUDGET * 1.5 ? 4 : 15;
     for (const k of old) {
       if (sum < ART_BUDGET * 0.8 || ART_NOW - (ART_SEEN[k] || 0) < keep) break;
       const im = ART_ALL[k];
@@ -13559,6 +13559,7 @@
     for (const k in SURV_SKIN) delete SURV_SKIN[k];
     WRECK = null;
     drawHidden.c = null;
+    artWipe();
     if (G) {
       if (G.worldMap) {
         G.worldMap.chunks = null;
@@ -14180,9 +14181,19 @@
   function loadSnds() {
     if (sndLoading || !AC) return;
     sndLoading = true;
-    for (const n of new Set(Object.values(SND_POOLS).flat().map((q) => q.split("#")[0]))) fetch("art/snd/" + n + ".mp3").then((r) => r.arrayBuffer()).then((b) => new Promise((res, rej) => AC.decodeAudioData(b, res, rej))).then((buf) => {
+    for (const n of new Set(Object.values(SND_POOLS).flat().map((q) => q.split("#")[0]))) sndGet(n, 0);
+  }
+  function sndGet(n, k) {
+    fetch("art/snd/" + n + ".mp3").then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.arrayBuffer();
+    }).then((b) => new Promise((res, rej) => {
+      const q = AC.decodeAudioData(b, res, rej);
+      if (q && q.catch) q.catch(rej);
+    })).then((buf) => {
       SND_BUF[n] = buf;
     }).catch(() => {
+      if (k < 6) setTimeout(() => sndGet(n, k + 1), 1500 * (k + 1));
     });
   }
   function snd(pool, opt = {}) {
@@ -39114,7 +39125,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function meArt(G) {
     if (!ME || !G.players || !G.players.some(isMe)) return;
     const k = lookKey(ME);
-    if (ART_ALL.portrait_orange && ME.art === k && meArt.k === k) return;
+    if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k) return;
     const L = makeLook(ME);
     if (!L) return;
     ART_ALL.agent_orange_top = L.top;
@@ -52090,7 +52101,7 @@ You say it's {N}.
     }
     if (L.home) {
       if (!L.lnT || L.lnT !== L.talks) {
-        const x = 37.4, y = 39.8;
+        const x = 36.2, y = 39.9;
         L.talks = L.talks || [];
         if (G.indie || N.lock === "indie") lnTalk(G, "hm:ln", x, y, "MAILBOX");
         L.lnT = L.talks;
@@ -76625,7 +76636,7 @@ You say it's {N}.
   function paint8c(c) {
     const im = carIm8(c);
     if (!im || !im.width) return null;
-    const st = c.spr.map((id) => ART["sp_" + id] && ART["sp_" + id].width ? 1 : 0).join(""), key = c.num + (c.spot || "") + c.team + c.spr.join() + st;
+    const st = c.spr.map((id) => ART["sp_" + id] && ART["sp_" + id].width ? 1 : 0).join(""), key = ART_EPOCH + "e" + c.num + (c.spot || "") + c.team + c.spr.join() + st;
     if (c.flat && c.flatK === key && c.flatI === im) return c.flat;
     const W = 420, H = Math.max(60, Math.round(W * c.wid / c.len)), q = document.createElement("canvas");
     q.width = W;
@@ -80690,10 +80701,11 @@ You say it's {N}.
     if (world) G.wev.back = "play";
     sfx(how === "win" ? "cheer" : "boom");
   }
+  var flat9 = /* @__PURE__ */ new Map();
   function skin9(G, c) {
     const im = c.im ? ART[c.im] : c.body || ART[c.id];
     if (!im || !im.width) return null;
-    const lv2 = c.dz.map((q2) => Math.min(6, Math.round(q2))), k = (c.im || c.id) + c.seed + lv2.join() + (c.out ? "x" : "");
+    const lv2 = c.dz.map((q2) => Math.min(6, Math.round(q2))), k = ART_EPOCH + (c.im || c.id) + c.seed + lv2.join() + (c.out ? "x" : "");
     if (c.sk === k) return c.sc;
     const W = 420, H = Math.max(60, Math.round(W * c.wid / c.len)), q = document.createElement("canvas");
     q.width = W;
@@ -82328,6 +82340,131 @@ You say it's {N}.
     if (y === "room9") return roomTalk(G, id);
     return moonTalk(G, id);
   }
+  function artWipe() {
+    const each = (f) => {
+      try {
+        f();
+      } catch (e) {
+      }
+    };
+    for (const f of [() => FIT_CACHE, () => LOOKS, () => DADS, () => WORN, () => CIV, () => RAISED_DARK, () => T4S, () => SIL7, () => pat8, () => carAt8.c, () => poster9.c, () => flat9]) each(() => f().clear());
+    for (const f of [() => FLAT8, () => LFLAG, () => slab9, () => AGENT_SKIN]) each(() => {
+      const o = f();
+      for (const k in o) delete o[k];
+    });
+    each(() => {
+      for (const [r, k] of FAC_LRU.splice(0)) delete r[k];
+    });
+    each(() => {
+      WAR.c = null;
+    });
+    each(() => {
+      BENT8.k = "";
+      BENT8.c = null;
+    });
+    each(() => {
+      SCR9.c = null;
+      SCR9.t = -1;
+    });
+    each(() => {
+      CORN8 = null;
+    });
+    each(() => {
+      HSHADE = null;
+    });
+    each(() => {
+      ramp8.c = null;
+    });
+    each(() => {
+      carIm8.s = null;
+    });
+    each(() => {
+      meArt.k = null;
+    });
+  }
+  function paintGone(G) {
+    const now = Date.now();
+    if (now - (paintGone.t || 0) < 1e4) return false;
+    const list = [];
+    const p = G && G.players && G.players[0];
+    if (!p) return false;
+    if (ME && isMe(p)) list.push(ART_ALL.agent_orange_top, ART_ALL.portrait_orange);
+    if (fitNow(G)) list.push(fitTop(G, p));
+    for (const c of [...list]) if (c && TIPS.get(c)) list.push(TIPS.get(c));
+    for (const c of list) {
+      if (!c || !c.width) continue;
+      let a = 255;
+      try {
+        a = artPeek(c);
+      } catch (e) {
+        a = 0;
+      }
+      if (a < 40) {
+        paintGone.t = now;
+        paintGone.n = (paintGone.n || 0) + 1;
+        return true;
+      }
+    }
+    return false;
+  }
+  var WAKE = { t: 0, on: false, bad: 0 };
+  function audioDead(cx, was) {
+    return !!cx && (cx.state !== "running" || cx.currentTime === was);
+  }
+  function audioNew() {
+    const a = AC, m = MAC;
+    try {
+      engKill(0);
+    } catch (e) {
+    }
+    MUSIC.src = null;
+    MUSIC.gain = null;
+    MUSIC.playing = null;
+    AC = MAC = null;
+    FXBUS = null;
+    for (const k in sndLast) if (k[0] !== "_") delete sndLast[k];
+    for (const c of /* @__PURE__ */ new Set([a, m])) if (c && c.close) {
+      try {
+        const q = c.close();
+        if (q && q.catch) q.catch(() => {
+        });
+      } catch (e) {
+      }
+    }
+    unlockAudio();
+    if (MUSIC.on) startMusic();
+  }
+  function wakeSound() {
+    if (!AC || typeof document === "undefined" || document.hidden) return;
+    if (WAKE.bad) {
+      WAKE.bad = 0;
+      audioNew();
+      return;
+    }
+    if (AC.state !== "running" || MAC && MAC.state !== "running") unlockAudio();
+    if (KEEPALIVE && KEEPALIVE.paused) KEEPALIVE.play().catch(() => {
+    });
+    if (MUSIC.on && !MUSIC.src && !(MUSIC.el && !MUSIC.el.paused) && MUSIC.status !== "starting" && !MUSIC.loading) startMusic();
+    if (WAKE.on) return;
+    const now = Date.now();
+    if (now - WAKE.t < 4e3) return;
+    WAKE.t = now;
+    WAKE.on = true;
+    const a = AC, m = MAC, ta = a.currentTime, tm = m ? m.currentTime : 0;
+    setTimeout(() => {
+      WAKE.on = false;
+      if (document.hidden || a !== AC) return;
+      if (audioDead(a, ta) || m && audioDead(m, tm)) WAKE.bad = 1;
+    }, 900);
+  }
+  if (typeof window !== "undefined" && window.addEventListener) for (const n of ["touchend", "pointerup", "click", "keydown"]) window.addEventListener(n, wakeSound, true);
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      WAKE.t = 0;
+      artTick.n = 5;
+      paintGone.t = 0;
+    }
+  });
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
     if (!L || !q || !L.sos) return;
