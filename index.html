@@ -45576,9 +45576,9 @@ You say it's {N}.
   function compMeet(G) {
     if (G.wev || G.enc || G.banner || G.talk || G.siege || G.pit || G.poker || G.tape) return;
     const K = comps(G);
-    if ((K.next || 0) > wNow(G)) return;
+    if (meetWait(G)) return;
     for (const id in MEET) if (!K.met[id] && MEET[id](G)) {
-      K.next = wNow(G) + 14 * 60;
+      K.next = wNow(G) + MEET_GAP;
       if (G.area === "world") {
         G.wstate.path = null;
         G.wstate.travelling = false;
@@ -48158,7 +48158,7 @@ You say it's {N}.
     if (G.area === "base" && inMilitia(G) && (N.f < 0.95 || N.w < 0.95)) needFill(G, "The mess is open, and it's free. That's what you signed up for");
     if (G.L && G.L.home) {
       const S = ST(G);
-      if (N.w < 0.8 && (HM(G).st >= 4 || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1;
+      if (N.w < 0.8 && (HM(G).st >= 4 || qState(G, "in7") === "done" || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1;
       if (N.f < 0.5 && S.food >= 1) {
         S.food--;
         N.f = 1;
@@ -48201,7 +48201,7 @@ You say it's {N}.
     const lv2 = needLv(G);
     if (lv2 > (N.said || 0) && !G.banner && !G.siege && !G.raid) {
       N.said = lv2;
-      const f = N.f <= N.w, m = f ? lv2 > 1 ? "STARVING" : "HUNGRY" : lv2 > 1 ? "PARCHED" : "THIRSTY", sub = f ? "Slower, and your hands shake. Find something to eat" : "Slower, and your hands shake. Find something to drink";
+      const f = N.f <= N.w, m = f ? lv2 > 1 ? "STARVING" : "HUNGRY" : lv2 > 1 ? "PARCHED" : "THIRSTY", sub = f ? "Trading posts and lit gas stations sell food" : "Trading posts and lit gas stations sell water";
       if (G.area === "world") G.wstate.msg = { text: m + " \xB7 " + (f ? "FIND SOMETHING TO EAT" : "FIND SOMETHING TO DRINK"), t: 4 };
       else G.banner = { text: m, sub, t: 3 };
       const c = comps(G).with[0];
@@ -48274,6 +48274,7 @@ You say it's {N}.
   function learn(G, k, n) {
     if (!G || !SK[k] || !(n > 0) || !G.players || G.pit) return;
     palWatch(G, k, n);
+    n *= LEARN9[k] || 0.4;
     const S = skOf(G), a = skillLv(G, k), pa = perkPicks(G, k);
     S.xp[k] = (S.xp[k] || 0) + n;
     const b = skillLv(G, k);
@@ -49466,7 +49467,7 @@ You say it's {N}.
     if (!PAL[id] || !PSK.includes(k) || !(n > 0) || G.pit) return;
     const S = palOf(G, id), a = palLv(G, id, k);
     if (a >= 10) return;
-    S.xp[k] = (S.xp[k] || 0) + n * (PAL[id][1].split(" ").includes(k) ? 1.5 : 0.8);
+    S.xp[k] = (S.xp[k] || 0) + n * (PAL[id][1].split(" ").includes(k) ? 0.75 : 0.4);
     const b = palLv(G, id, k);
     if (b <= a) return;
     const got = palPick(G, id), C = COMP[id].name;
@@ -69334,6 +69335,7 @@ You say it's {N}.
         return again(g);
       }]);
     }
+    if (k === "run") opts.push(...snackOpts(G, again));
     opts.push(["That'll do", k === "dead" && st.loud ? "You heard that too" : "", (g) => {
       g.mol7no = 0;
       return stay();
@@ -82486,6 +82488,33 @@ You say it's {N}.
     for (let i = 0; i < n; i++) if (!lnDone(G, "indie", i)) k++;
     return k;
   };
+  var LEARN9 = { run: 0.3, drive: 0.35, sneak: 0.35, melee: 0.35, shoot: 0.35, tough: 0.35, scav: 0.35, medic: 0.45, talk: 0.5, mech: 0.7 };
+  var MEET_GAP = 3 * 1440;
+  function meetWait(G) {
+    const K = comps(G), now = wNow(G);
+    if (!K.gap9) {
+      K.gap9 = 1;
+      if (Object.keys(K.met || {}).length) K.next = Math.max(K.next || 0, now + MEET_GAP);
+    }
+    return (K.next || 0) > now;
+  }
+  function snackOpts(G, again) {
+    return [["water", 6, "Bottled water", "One drink"], ["jerky", 11, "Jerky", "One meal"]].map(([id, price, nm, what]) => {
+      const c = priceOf(G, { price }), ok = G.cash >= c;
+      return [nm + " \xB7 $" + c, ok ? what + ". You've got " + countOf(G, id) : "You can't pay for it", (g) => {
+        if (g.cash >= c) {
+          if (bagAdd(g, id, 1)) {
+            g.banner = { text: "YOUR BAG IS FULL", sub: "", t: 2 };
+            sfx("nope");
+          } else {
+            g.cash -= c;
+            sfx("buy");
+          }
+        }
+        return again(g);
+      }];
+    });
+  }
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
     if (!L || !q || !L.sos) return;
@@ -87037,6 +87066,10 @@ You say it's {N}.
     }
   }
   var SHOP_ITEMS = [
+    { id: "b_water", name: "Bottled water", desc: "One drink. Fills most of your water", price: 6, icon: "ic_water" },
+    { id: "b_beans", name: "Can of beans", desc: "One meal", price: 9, icon: "ic_beans" },
+    { id: "b_jerky", name: "Jerky", desc: "One meal. Keeps well", price: 11, icon: "ic_jerky" },
+    { id: "b_mre", name: "MRE", desc: "A big meal", price: 16, icon: "ic_mre" },
     { id: "heal", name: "Med kit", desc: "Both of you back to full health", price: 40, icon: "pu_health" },
     { id: "armor", name: "Armor plates", desc: "50 armor for both of you", price: 60, icon: "pu_armor" },
     { id: "ammo", name: "Ammo crate", desc: "Refill both your guns", price: 35, icon: "pu_ammo" },
