@@ -7635,6 +7635,7 @@ function updateSurvivors(G, dt) {
     const d = Math.hypot(tgt.x - sv.x, tgt.y - sv.y), ox = sv.x, oy = sv.y;
     // personal space: nudge apart from anyone standing on top of you
     for (const o of list) if (o !== sv && o.hp > 0 && !o.incar && !!o.roof === !!sv.roof) { const dx = sv.x - o.x, dy = sv.y - o.y, dd = Math.hypot(dx, dy); if (dd < 0.75 * T) { const k = (0.75 * T - dd) * 3 * dt, ux = dd > 0.01 ? dx / dd : Math.cos(sv.seq || 1), uy = dd > 0.01 ? dy / dd : Math.sin(sv.seq || 1); moveCircle(L, sv, ux * k * 30, uy * k * 30); } }
+    stepAside(G, sv, p, dt);
     if (d > gap) {
       let dir = null;
       if (!sv.roof && d > 3 * T) dir = flowStep(L, G.flow, sv, -1);
@@ -8096,7 +8097,7 @@ function update(G, dt, inp) {
 
   if (L.town) updateCar(G, dt, inp);
   if (canDriveOut(G) && (G.players.some((p) => p.inCar && inp[p.id] && inp[p.id].map) || offTheEdge(G))) driveOut(G);
-  if (G.survivors && G.survivors.length) updateSurvivors(G, dt);
+  wedgeTick(G, dt); if (G.survivors && G.survivors.length) updateSurvivors(G, dt);
   if (G.turrets && G.turrets.length || G.turretCool > 0) updateTurrets(G, dt);
   if (G.area === "base") { updateGuns(G, dt); if (G.siege) updateSiege(G, dt); }
   if (cityMap(G)) cityTick(G, dt);
@@ -11267,7 +11268,7 @@ function compTick(G, dt) {
   const p = G.players[0]; if (G.gateSay > 0) { G.gateSay -= dt; if (G.gateSay <= 0 && G.gateFor) { const f = placeFac(G), id = G.gateFor; say(G, f && PFAC[f] ? PFAC[f].pics[0] : "portrait_surv_33", "AT THE GATE", id === "neighbor" ? "Not him. I'm sorry. I've got a list, and he's the first thing on it. He can wait out there." : "You can come in. " + COMP[id].name + " stays outside the gate, and knows why.", "#e2b854"); G.talk.t = 6; } }
   if (!L.inside && !G.siege && (HM(G).at ? atHome(G) === HM(G).at : G.area === "base")) Object.keys(K.home).forEach((id, n) => { if (hasComp(G, id) || K.gone[id] || G.survivors.some((s) => s.mate === id)) return; const s = mkComp(G, id, L.start.x + (n % 2 ? 1 : -1) * (3 + Math.floor(n / 2) * 1.7) * T, L.start.y - (5 + (n % 3)) * T); if (hitsWall(L, s.x, s.y, 14)) { s.x = L.start.x + (n % 2 ? 60 : -60) * (1 + n * 0.3); s.y = L.start.y - 2 * T; } Object.assign(s, { comp: null, mate: id, state: "home", home: 1, still: 1, wander: 0, line: COMP[id].lines[n % 3], face: Math.PI / 2, ang: Math.PI / 2, talkT: 2, gun: null }); G.survivors.push(s); }); G.survivors = G.survivors.some((s) => s.mate && hasComp(G, s.mate)) ? G.survivors.filter((s) => !(s.mate && hasComp(G, s.mate))) : G.survivors;
   if (hasComp(G, "surgeon") && !(G.combatT > 0)) for (const q of G.players) if (!q.down && q.hp < q.max * 0.9) q.hp = Math.min(q.max * 0.9, q.hp + 2.2 * dt); if (hasComp(G, "mechanic") && G.car && G.car.alive && G.car.hp < G.car.max) G.car.hp = Math.min(G.car.max, G.car.hp + 2 * dt);
-  let walk = null; K.with.forEach((id, n) => { let s = G.survivors.find((q) => q.comp === id); if (!s) { if (compHurt(G, id) || !(G.compT > 0.15) || G.waiting || p.down || G.pit || (L.inside && unwelcome(G, id))) return; s = mkComp(G, id, p.x + (n ? -1.55 : 1.55) * T, p.y + 0.5 * T); s.seq = 9e5 + n; if (unwelcome(G, id) && !L.inside && L.gate) { s.x = (L.gate.x + (n ? 2.6 : 0.4)) * T; s.y = ((L.yardH || L.H) + 1.1) * T; s.gated = 1; G.gateSay = 1.2; G.gateFor = id; } else if (hitsWall(L, s.x, s.y, 12)) { s.x = p.x; s.y = p.y; } G.survivors.push(s); }
+  let walk = null; K.with.forEach((id, n) => { let s = G.survivors.find((q) => q.comp === id); if (!s) { if (compHurt(G, id) || !(G.compT > 0.15) || G.waiting || p.down || G.pit || (L.inside && unwelcome(G, id))) return; s = mkComp(G, id, ...besideYou(G, p, n)); s.seq = 9e5 + n; if (unwelcome(G, id) && !L.inside && L.gate) { s.x = (L.gate.x + (n ? 2.6 : 0.4)) * T; s.y = ((L.yardH || L.H) + 1.1) * T; s.gated = 1; G.gateSay = 1.2; G.gateFor = id; } else if (hitsWall(L, s.x, s.y, 12)) { s.x = p.x; s.y = p.y; } G.survivors.push(s); }
     if (s.gated) { s.state = "gated"; s.walkAmt = 0; s.hp = 1000; s.face = -Math.PI / 2 + Math.sin(G.time * 0.4 + n * 2) * 0.5; return; } s.state = "comp"; if (!walk || Math.random() < 0.5) walk = s; const lost = 1000 - s.hp; if (lost <= 0) { s.chp = Math.min(palMax(G, id), s.chp + dt * (palHas(G, id, "walk") ? 2.4 : 1.2)); return; }
     s.hp = 1000; if (id === "neighbor" && !G.enemies.some((e) => ENEMY[e.type].raider && Math.hypot(e.x - s.x, e.y - s.y) < 9 * T)) return; s.chp -= Math.min(lost, 30) * (palHas(G, id, "thick") ? 0.9 : 1) * (compFit(G, id) === "iron" ? 0.42 : 1); palLearn(G, id, "tough", Math.min(lost, 30) * 0.12); if (s.chp > 0 || palWind(G, s, id)) return; (K.hurt = K.hurt || {})[id] = wNow(G) + (perk(G, "calls") ? 6 : 12) * 60; G.survivors = G.survivors.filter((q) => q !== s); burst(G, s.x, s.y, "#b02020", 12, 120); G.banner = { text: COMP[id].name + " IS HURT", sub: "Back at the car, and no use to anybody for half a day", t: 3 }; });
   if (!walk) return; K.sayT = (K.sayT ?? 40) - dt; if (K.sayT > 0 || G.talk || G.tape || G.wev || G.combatT > 0 || Math.hypot(p.x - walk.x, p.y - walk.y) > 4 * T) return; const C = COMP[walk.comp]; K.sayT = 80 + Math.random() * 80; K.ln = K.ln && typeof K.ln === "object" ? K.ln : {}; const k = (K.ln[walk.comp] = ((K.ln[walk.comp] ?? -1) + 1) % C.lines.length); say(G, "pq_co_" + walk.comp, C.name, C.lines[k], "#ffd9a0"); G.talk.t = 6;
@@ -11650,7 +11651,7 @@ function needFill(G, why) { const N = needs(G), low = N.f < 0.5 || N.w < 0.5; N.
 function needTick(G, dt) {
   if (!G.wstate || G.pit) return; const N = needs(G), t = wNow(G), d = Math.min(1440, Math.max(0, t - N.t)); N.t = t; if (d) { const cool = G.wstate.sleeping ? 0.5 : 1; N.f = Math.max(0, N.f - d / NEED.f * cool); N.w = Math.max(0, N.w - d / NEED.w * cool); }
   if (G.area === "base" && inMilitia(G) && (N.f < 0.95 || N.w < 0.95)) needFill(G, "The mess is open, and it's free. That's what you signed up for");
-  if (G.L && G.L.home) { const S = ST(G); if (N.w < 0.8 && (HM(G).st >= 4 || qState(G, "in7") === "done" || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1; if (N.f < 0.5 && S.food >= 1) { S.food--; N.f = 1; G.news = [...(G.news || []), { text: "YOU EAT SOMETHING", sub: "Out of your own pantry. " + Math.floor(S.food) + " left", snd: "pick" }]; } }
+  if (G.L && G.L.home) { homeScrap(G); const S = ST(G); if (N.w < 0.8 && (HM(G).st >= 4 || qState(G, "in7") === "done" || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1; if (N.f < 0.5 && S.food >= 1) { S.food--; N.f = 1; G.news = [...(G.news || []), { text: "YOU EAT SOMETHING", sub: "Out of your own pantry. " + Math.floor(S.food) + " left", snd: "pick" }]; } }
   if (N.f < 0.3 || N.w < 0.3) { const p = G.players[0]; for (const wet of [0, 1]) { if ((wet ? N.w : N.f) >= 0.3) continue; const s = foodIn(G, wet); if (!s) continue; takeIn(G, s.id); s.n--; if (!s.n) G.loot.splice(G.loot.indexOf(s), 1); const m = (wet ? "DRANK THE " : "ATE THE ") + ITEM[s.id].name.replace(/^(CAN|BAG) OF /, ""); if (G.area === "world") G.wstate.msg = { text: m, t: 2.6 }; else addText(G, p.x, p.y - 44, m, "#ffd9a0"); sfx("pick"); } }
   if (N.d == null) N.d = dayNo(G); if (dayNo(G) > N.d) { N.d = dayNo(G); const K = comps(G); let miss = 0; for (const id of K.with) { const s = foodIn(G, 0); if (s) { s.n--; if (!s.n) G.loot.splice(G.loot.indexOf(s), 1); } else if (G.L && G.L.home && ST(G).food >= 1) ST(G).food--; else if (!(G.area === "base")) { miss++; K.mood[id] = (K.mood[id] || 0) - 0.15; } } if (miss) G.news = [...(G.news || []), { text: miss > 1 ? "NOBODY ATE TODAY" : "SOMEBODY WENT HUNGRY", sub: "You didn't have anything for " + (miss > 1 ? "them" : COMP[K.with[K.with.length - 1]].name) + ". It's been noticed", snd: "nope" }]; }
   const lv = needLv(G); if (lv > (N.said || 0) && !G.banner && !G.siege && !G.raid) { N.said = lv; const f = N.f <= N.w, m = f ? (lv > 1 ? "STARVING" : "HUNGRY") : lv > 1 ? "PARCHED" : "THIRSTY", sub = f ? "Trading posts and lit gas stations sell food" : "Trading posts and lit gas stations sell water"; if (G.area === "world") G.wstate.msg = { text: m + " · " + (f ? "FIND SOMETHING TO EAT" : "FIND SOMETHING TO DRINK"), t: 4 }; else G.banner = { text: m, sub, t: 3 }; const c = comps(G).with[0]; if (c && G.area !== "world" && !G.talk && COMP[c]) { say(G, "pq_co_" + c, COMP[c].name, NEED_SAY[Math.floor(Math.random() * NEED_SAY.length)], "#ffd9a0"); G.talk.t = 5; } } else if (!lv) N.said = 0;
@@ -12548,7 +12549,7 @@ function bodyTick(G) { // you can't stand in somebody. The ones with you step as
   const ok = (o) => o && typeof o.x === "number" && !o.riding && !o.incar && !o.inCar && !o.climb && !o.asleep && !o.away && !o.door && !(o.hp <= 0) && !o.gone, folk = [...(G.survivors || []).filter((v) => ok(v) && v.state !== "wait" && !(G.sos && G.sos.carry != null && v.sos)), ...(G.agents || []).filter(ok), ...(G.troops || []).filter((t) => ok(t) && t.mode !== "tower" && t.mode !== "sleep")];
   for (const p of G.players) { if (!ok(p) || p.down) continue; p.ghost = Math.max(0, (p.ghost || 0) - dt); if (p.ghost > 0 || !(p.human || p.id === 0)) continue; let stuck = 0; const x0 = p.x, y0 = p.y;
     for (const o of [...folk, ...G.players.filter((q) => q !== p && ok(q) && !q.human)]) { if (!!o.roof !== !!p.roof) continue; let dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); const min = o.kid || o.small ? BODY - 6 : BODY; if (d >= min) continue; if (d < 0.5) { dx = Math.cos(o.seq || o.x); dy = Math.sin(o.seq || o.x); d = 1; } const ux = dx / d, uy = dy / d, gap = Math.min(min - d, 18), follows = ((o.state === "follow" || o.comp) && !o.pin && !o.lnPin && !o.gated) || o.isAI || o.agent, sd = ux * Math.sin(p.ang || 0) - uy * Math.cos(p.ang || 0) > 0 ? 1 : -1, m = { x: o.x, y: o.y, r: Math.min(o.r || 12, 12), roof: o.roof }; let moved = 0;
-      if (follows) { const side = (p.seq = p.seq || 1) * (Math.sin(o.seq || 1) > 0 ? 1 : -1) * 0.7; moveCircle(L, m, (ux - uy * side) * gap * 0.85, (uy + ux * side) * gap * 0.85); moved = Math.hypot(m.x - o.x, m.y - o.y); o.x = m.x; o.y = m.y; } const left = follows ? Math.max(0, min - Math.hypot(o.x - p.x, o.y - p.y)) : gap; if (left > 0.2) { const P1 = { x: p.x, y: p.y, r: p.r, roof: p.roof }; const sl = Math.min(2.2, left) * sd; moveCircle(L, P1, -ux * left - uy * sl, -uy * left + ux * sl); p.x = P1.x; p.y = P1.y; } if (!follows || moved < 0.4) stuck = 1; }
+      if (follows) { const side = (p.seq = p.seq || 1) * (Math.sin(o.seq || 1) > 0 ? 1 : -1) * 0.7; moveCircle(L, m, (ux - uy * side) * gap * 0.85, (uy + ux * side) * gap * 0.85); moved = Math.hypot(m.x - o.x, m.y - o.y); o.x = m.x; o.y = m.y; } const left = follows ? 0 : gap; if (left > 0.2) { const P1 = { x: p.x, y: p.y, r: p.r, roof: p.roof }; const sl = Math.min(2.2, left) * sd; moveCircle(L, P1, -ux * left - uy * sl, -uy * left + ux * sl); p.x = P1.x; p.y = P1.y; } if (!follows) stuck = 1; }
     p.bmp = stuck && Math.hypot(x0 - p.x, y0 - p.y) > 0.5 ? (p.bmp || 0) + dt : Math.max(0, (p.bmp || 0) - dt * 2); if (p.bmp > 1.1) { p.bmp = 0; p.ghost = 0.9; } } // nobody gets trapped behind anybody
   const D = G.dex; if (D && D.L === L && !D.car && D.mode !== "away") for (const p of G.players) { if (!ok(p)) continue; const d = Math.hypot(D.x - p.x, D.y - p.y); if (d < 24 && d > 0.1) moveCircle(L, D, (D.x - p.x) / d * Math.min(6, 24 - d), (D.y - p.y) / d * Math.min(6, 24 - d)); } }
 const DEE_CAT = ["Dex. DEX. ...He's never caught one. He wouldn't know what to do with it.", "There he goes. He does this. It's never about the cat, it's about the running.", "He had a cat, growing up. They didn't speak."];
@@ -16090,7 +16091,7 @@ function dadNext(G) { // the very next thing to do, in plain words
   const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]); if (c.done) return "Dad's car runs"; if (miss.length) return "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ");
   if (!G.indie) return mechLv(G) >= 5 || dadFixers(G).length ? "You've got the parts. Go fix Dad's car" : "Dad's car needs a mechanic: bring D, Rena or Basil, or get to Mechanic 5";
   if (!c.tried) return "You've got the parts. Go turn the key in Dad's car"; const i = lnOpen(G, "indie")[0], e = i != null && iL[i]; if (!e) return "Check the mailbox"; const s = qState(G, e.id), K = HM(G);
-  if (e.id === "@house") return "Next, finish your house: " + (HOME_ST[K.st] || HOME_ST[3]).t.toLowerCase() + ", " + (HOME_ST[K.st] || HOME_ST[3]).cost + " scrap (you've got " + (G.scrap || 0) + ")"; if (s === "active") return e.op ? "Next: " + e.t + ". It's on your map" : "Next: " + e.goal; return "Next: check the mailbox";
+  if (e.id === "@house") return "Next, finish your house: " + (HOME_ST[K.st] || HOME_ST[3]).t.toLowerCase() + ", " + (HOME_ST[K.st] || HOME_ST[3]).cost + " scrap (you've got " + (G.scrap || 0) + ")" + ((G.scrap || 0) < (HOME_ST[K.st] || HOME_ST[3]).cost ? ". Strip wrecks in town for more" : ""); if (s === "active") return e.op ? "Next: " + e.t + ". It's on your map" : "Next: " + e.goal; return "Next: check the mailbox";
 }
 const dadLeft = (G) => { const n = iL.findIndex((e) => e.id === "in16"); let k = 0; for (let i = 0; i < n; i++) if (!lnDone(G, "indie", i)) k++; return k; };
 /* ---------- pace: skills, people, and somewhere to buy lunch ---------- */
@@ -16099,6 +16100,39 @@ const MEET_GAP = 3 * 1440; // one new face, then three days before the next
 function meetWait(G) { const K = comps(G), now = wNow(G); if (!K.gap9) { K.gap9 = 1; if (Object.keys(K.met || {}).length) K.next = Math.max(K.next || 0, now + MEET_GAP); } return (K.next || 0) > now; } // a save from before this gets its three quiet days too
 function snackOpts(G, again) { // the sisters sell more than gas
   return [["water", 6, "Bottled water", "One drink"], ["jerky", 11, "Jerky", "One meal"]].map(([id, price, nm, what]) => { const c = priceOf(G, { price }), ok = G.cash >= c; return [nm + " · $" + c, ok ? what + ". You've got " + countOf(G, id) : "You can't pay for it", (g) => { if (g.cash >= c) { if (bagAdd(g, id, 1)) { g.banner = { text: "YOUR BAG IS FULL", sub: "", t: 2 }; sfx("nope"); } else { g.cash -= c; sfx("buy"); } } return again(g); }]; });
+}
+/* ---------- scrap: wrecks come apart, and what's in your bag counts when you get home ---------- */
+for (const n of Object.keys(PROPS)) if (/^wreck_|^fp_sedan_burnt$/.test(n) && !LOOT[n]) LOOT[n] = ["strip", /moto/.test(n) ? "WRECKED BIKE" : "WRECK"];
+const STRIP_BACK = 5; // days before there's anything left worth pulling off it again
+const stripArea = (G) => G.area === "town" || (G.area === "camp" && !!G.L.field), stripKey = (G, pr) => G.area + (G.L.uid || townKey(G)) + (G.L.city || "") + ":" + Math.round(pr.x) + "," + Math.round(pr.y);
+const stripped = (G, pr) => { const d = (comps(G).strip9 || {})[stripKey(G, pr)]; return d != null && dayNo(G) - d < STRIP_BACK; };
+function stripWreck(G, p, pr) {
+  const S = (comps(G).strip9 = comps(G).strip9 || {}), t = dayNo(G); for (const k in S) if (t - S[k] >= STRIP_BACK) delete S[k]; S[stripKey(G, pr)] = t; pr.looted = true;
+  let n = /moto/.test(pr.name) ? 2 + rnd(2) : 4 + rnd(4); if (perk(G, "bin")) n = Math.ceil(n * 1.33); G.scrap = (G.scrap || 0) + n; const P = PROPS[pr.name], x = (pr.x + (pr.fw || P[0]) / 2) * T, y = (pr.y + (pr.fh || P[1]) / 2) * T;
+  scavHit(G, p, pr); addText(G, x, y - 24, "+" + n + " SCRAP · " + G.scrap + " IN ALL", "#c8b48c"); burst(G, x, y, "#c8b48c", 10, 130); G.fx.push({ kind: "icon", img: "ic_scrap", x, y: y - 6, t: 0, rot: 0 }); sfx("hit"); wakeNoise(G, x, y, 6 * T);
+}
+const SCRAP_KEEP = /^(flashlight|batteries|crowbar|cutters|rope)$/; // things you'd miss
+function homeScrap(G) { // you don't live at the Firehouse: it all goes in the pile out back
+  let n = 0; const take = (sl) => { const I0 = sl && sl.id && ITEM[sl.id]; if (!I0 || !I0.scrap || sl.keep || SCRAP_KEEP.test(sl.id)) return false; n += I0.scrap * (sl.n || 1); return true; };
+  if (G.loot && G.loot.some((s) => ITEM[s.id] && ITEM[s.id].scrap)) G.loot = G.loot.filter((s) => !take(s)); if (G.trunk && G.trunk.some((s) => s.id && ITEM[s.id] && ITEM[s.id].scrap)) G.trunk = G.trunk.filter((s) => !take(s));
+  if (n) { G.scrap = (G.scrap || 0) + n; (G.news = G.news || []).push({ text: "+" + n + " SCRAP", sub: "Out of your bag and onto the pile. " + G.scrap + " in all", snd: "pick" }); } return n;
+}
+/* ---------- doors: nobody lands in a dumpster, and nobody stands in your way ---------- */
+function outSpot9(L, x, y, r, ox, oy) { // straight out first, then off to the sides
+  for (let k = 0; k <= 7; k++) for (const s of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5]) { const f = k * 0.5 * T, l = s * T, px = x + ox * f - oy * l, py = y + oy * f + ox * l; if (!hitsWall(L, px, py, r) && !hitsWall(L, px + ox * T * 0.5, py + oy * T * 0.5, r)) return [px, py]; } return putNear(L, x, y, r);
+}
+function doorOut(G, d) { G.players.forEach((p, i) => { if (!hitsWall(G.L, p.x, p.y, p.r + 1) && !hitsWall(G.L, p.x + d.ox * T * 0.5, p.y + d.oy * T * 0.5, p.r + 1)) return; const [x, y] = outSpot9(G.L, p.x, p.y, p.r + 1, d.ox, d.oy); p.x = x; p.y = y; p.lastX = x; p.lastY = y; }); for (const p of G.players) p.ghost = Math.max(p.ghost || 0, 1); G.out9 = { L: G.L, ox: d.ox, oy: d.oy, t: G.time || 0 }; }
+function besideYou(G, p, n) { // where a companion turns up: on either side of you, never in front
+  const o = G.out9 && G.out9.L === G.L && (G.time || 0) - G.out9.t < 2 ? G.out9 : { ox: 0, oy: -1 }, q = (n ? -1 : 1) * 1.4 * T, x = p.x - o.oy * q - o.ox * 0.2 * T, y = p.y + o.ox * q - o.oy * 0.2 * T; if (!hitsWall(G.L, x, y, 13)) return [x, y];
+  const b = putNear(G.L, x, y, 13); return Math.hypot(b[0] - p.x, b[1] - p.y) < 4 * T ? b : [p.x, p.y];
+}
+function stepAside(G, sv, p, dt) { // you're walking at them: they get out of the way
+  const V = G.pv9; if (!V || V.p !== p || V.s < 40) return; const dx = sv.x - p.x, dy = sv.y - p.y, d = Math.hypot(dx, dy); if (d > 1.5 * T || (dx * V.x + dy * V.y) < 0.35 * d) return; const side = (V.x * dy - V.y * dx) >= 0 ? 1 : -1, k = 250 * dt, x0 = sv.x, y0 = sv.y;
+  moveCircle(G.L, sv, -V.y * side * k, V.x * side * k); if (Math.hypot(sv.x - x0, sv.y - y0) < k * 0.3) moveCircle(G.L, sv, V.y * side * k * 2, -V.x * side * k * 2);
+}
+function wedgeTick(G, dt) { // which way you're really going, and whether you're wedged in something
+  const p = G.players[0], L = G.L; if (!p || !L || G.area === "world" || !(dt > 0)) return; const o = G.pv9; const vx = o && o.p === p ? p.x - o.px : 0, vy = o && o.p === p ? p.y - o.py : 0, m = Math.hypot(vx, vy); G.pv9 = { p, px: p.x, py: p.y, x: m ? vx / m : 0, y: m ? vy / m : 0, s: m / dt > 900 ? 0 : m / dt };
+  if (G.sos || G.pit || L.yard8) return; for (const q of G.players) { if (q.away || q.inCar || q.climb || q.roof || q.slide || q.down || !hitsWall(L, q.x, q.y, q.r - 2)) { q.wedge9 = 0; continue; } q.wedge9 = (q.wedge9 || 0) + dt; if (q.wedge9 > 0.35) { const [x, y] = putNear(L, q.x, q.y, q.r + 1); q.x = q.lastX = x; q.y = q.lastY = y; q.wedge9 = 0; } }
 }
 function drawPal4(ctx, G) { const L = G.L, q = G.sos; if (!L || !q || !L.sos) return; const k = q.kind; if (!/^(ab|lo|na)\d/.test(k)) return;
   if (k === "ab1") { ctx.fillStyle = "rgba(40,110,110,0.25)"; ctx.fillRect(21 * T, 3 * T, 35 * T, 29 * T); wav7(ctx, L, G.time, 21, 54); const K = q.tn7; L.spots.peg.forEach(([x, y], n) => { const v = K ? K.v[n] : 0, ok = !K || K.ok[n], X = x * T, Y = y * T, b = ok ? 0 : Math.sin(G.time * 60) * v * 5; ctx.strokeStyle = ok ? "#e8d8a0" : "#b8a878"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(38 * T, 16 * T); ctx.quadraticCurveTo((X + 38 * T) / 2 + b * 2, (Y + 16 * T) / 2 + (ok ? 0 : (1 - v) * 60) + b, X, Y); ctx.stroke(); post7(ctx, x, y, 14, 0.5, "#6a6e76", "#33353a"); ctx.save(); { const kk = LEAN.Z / (LEAN.Z - 0.5 * T); ctx.translate(CAM7.x + (X - CAM7.x) * kk, CAM7.y + (Y - CAM7.y) * kk); } ctx.rotate(v * 9); { const im = ART.kp_peg7; if (im && im.width) ctx.drawImage(im, -26, -26, 52, 52 * im.height / im.width); if (ok) { ctx.strokeStyle = "#7dff8f"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 25, 0, 6.283); ctx.stroke(); } } ctx.restore(); }); }
@@ -16185,7 +16219,7 @@ function lootNear(G, p) {
   const out = !G.L.inside; if (out && !doorArea(G)) return null;
   let best = null, bd = 0.75 * T;
   for (const pr of G.L.props) {
-    if (pr.looted || !LOOT[pr.name] || (out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood")) continue;
+    if (pr.looted || !LOOT[pr.name] || (out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip") || (LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr)))) continue;
     const P = PROPS[pr.name], fw = pr.fw || P[0], fh = pr.fh || P[1], cx = (pr.x + fw / 2) * T, cy = (pr.y + fh / 2) * T;
     const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - fw * T / 2), Math.max(0, Math.abs(p.y - cy) - fh * T / 2));
     if (d < bd) { bd = d; best = pr; }
@@ -16193,6 +16227,7 @@ function lootNear(G, p) {
   return best;
 }
 function searchProp(G, p, pr) {
+  if (LOOT[pr.name][0] === "strip") return stripWreck(G, p, pr);
   aldHint(G);
   if (LOOT[pr.name][0] === "vault") { // a safe or the bank vault: locked. A bomb opens it
     const P0 = PROPS[pr.name], vx = (pr.x + (pr.fw || P0[0]) / 2) * T, vy = (pr.y + (pr.fh || P0[1]) / 2) * T, big = pr.name === "bk_vault";
@@ -16494,8 +16529,8 @@ function exitInterior(G) {
   O.survivors.push(...go); G.survivors = O.survivors; if (G.area === "town") G.townSurv = O.survivors;
   const d = O.d, bx = d.x + d.ox * T * 0.6, by = d.y + d.oy * T * 0.6;
   G.players.forEach((p, i) => { p.x = bx + (d.oy ? (i ? 20 : -20) : 0); p.y = by + (d.ox ? (i ? 20 : -20) : 0); p.lastX = p.x; p.lastY = p.y; p.roof = false; p.inv = 1; p.stuck = 0; });
-  landFollowers(G, go);
-  G.cam.x = bx; G.cam.y = by; G.outside = null; G.doorArmed = false; if (G.area === "base") frShift(G, true); sfx("exit");
+  doorOut(G, d); landFollowers(G, go);
+  G.cam.x = G.players[0].x; G.cam.y = G.players[0].y; G.outside = null; G.doorArmed = false; if (G.area === "base") frShift(G, true); sfx("exit");
 }
 const FRONT_STYLE = { house_a: ["wood", 2], apartment_a: ["brick", 3], burned_house: ["burnt", 0], police: ["police", 2], grocery: ["grocery", 1], shop: ["guns", 1] };
 const FLAT_KEEP = new Set(["gas_canopy", "subway", "gas_station"]); // canopies and stair heads stay flat
@@ -17619,7 +17654,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
   for (const p of G.players) if (p.restAt && p.human && !G.sleepS) { const t = p.restAt.kind === "fire" ? (L.fire.lit ? "USE: COOK SOMETHING" : "USE: LIGHT THE FIRE") : "USE: SLEEP"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; const tw = ctx.measureText(t).width + 12; ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16); ctx.fillStyle = "#b8a8ff"; ctx.fillText(t, p.x, p.y - 46); }
   for (const p of G.players) { if (p.siph) drawSiphon(ctx, G, p); else if ((p.theirs || p.parked || (p.gasAt && bagHas(G, "siphon"))) && !p.stab && !p.act && p.human && !p.inCar) { const t = p.theirs ? (p.theirs.kind === "box" ? "USE: YOUR STUFF" : "USE: TAKE YOUR CAR BACK") : p.parked ? "USE: " + rideName(p.parked) : "USE: SIPHON " + gasName(p.gasAt); ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; const tw = ctx.measureText(t).width + 12; ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16); ctx.fillStyle = "#ff8c42"; ctx.fillText(t, p.x, p.y - 46); } }
   for (const p of G.players) if ((p.door || p.loot) && !p.stab && p.human && !p.climb && !p.inCar) { // ENTER / SEARCH
-    const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? (p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " · LOCKED") : (L0[0] === "wood" ? "CHOP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
+    const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? (p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " · LOCKED") : (L0[0] === "wood" ? "CHOP " : L0[0] === "strip" ? "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
     ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(0,0,0,0.6)";
     const tw = ctx.measureText(t).width + 12; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16);
     ctx.fillStyle = "#7dffb0"; ctx.fillText(t, p.x, p.y - 46);

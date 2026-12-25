@@ -32245,6 +32245,7 @@
           moveCircle(L, sv, ux * k * 30, uy * k * 30);
         }
       }
+      stepAside(G, sv, p, dt);
       if (d > gap) {
         let dir = null;
         if (!sv.roof && d > 3 * T) dir = flowStep(L, G.flow, sv, -1);
@@ -33235,6 +33236,7 @@
     }
     if (L.town) updateCar(G, dt, inp);
     if (canDriveOut(G) && (G.players.some((p) => p.inCar && inp[p.id] && inp[p.id].map) || offTheEdge(G))) driveOut(G);
+    wedgeTick(G, dt);
     if (G.survivors && G.survivors.length) updateSurvivors(G, dt);
     if (G.turrets && G.turrets.length || G.turretCool > 0) updateTurrets(G, dt);
     if (G.area === "base") {
@@ -45638,7 +45640,7 @@ You say it's {N}.
       let s = G.survivors.find((q) => q.comp === id);
       if (!s) {
         if (compHurt(G, id) || !(G.compT > 0.15) || G.waiting || p.down || G.pit || L.inside && unwelcome(G, id)) return;
-        s = mkComp(G, id, p.x + (n ? -1.55 : 1.55) * T, p.y + 0.5 * T);
+        s = mkComp(G, id, ...besideYou(G, p, n));
         s.seq = 9e5 + n;
         if (unwelcome(G, id) && !L.inside && L.gate) {
           s.x = (L.gate.x + (n ? 2.6 : 0.4)) * T;
@@ -48157,6 +48159,7 @@ You say it's {N}.
     }
     if (G.area === "base" && inMilitia(G) && (N.f < 0.95 || N.w < 0.95)) needFill(G, "The mess is open, and it's free. That's what you signed up for");
     if (G.L && G.L.home) {
+      homeScrap(G);
       const S = ST(G);
       if (N.w < 0.8 && (HM(G).st >= 4 || qState(G, "in7") === "done" || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1;
       if (N.f < 0.5 && S.food >= 1) {
@@ -53670,7 +53673,7 @@ You say it's {N}.
           o.x = m.x;
           o.y = m.y;
         }
-        const left = follows ? Math.max(0, min - Math.hypot(o.x - p.x, o.y - p.y)) : gap;
+        const left = follows ? 0 : gap;
         if (left > 0.2) {
           const P1 = { x: p.x, y: p.y, r: p.r, roof: p.roof };
           const sl = Math.min(2.2, left) * sd;
@@ -53678,7 +53681,7 @@ You say it's {N}.
           p.x = P1.x;
           p.y = P1.y;
         }
-        if (!follows || moved < 0.4) stuck = 1;
+        if (!follows) stuck = 1;
       }
       p.bmp = stuck && Math.hypot(x0 - p.x, y0 - p.y) > 0.5 ? (p.bmp || 0) + dt : Math.max(0, (p.bmp || 0) - dt * 2);
       if (p.bmp > 1.1) {
@@ -82478,7 +82481,7 @@ You say it's {N}.
     const i = lnOpen(G, "indie")[0], e = i != null && iL[i];
     if (!e) return "Check the mailbox";
     const s = qState(G, e.id), K = HM(G);
-    if (e.id === "@house") return "Next, finish your house: " + (HOME_ST[K.st] || HOME_ST[3]).t.toLowerCase() + ", " + (HOME_ST[K.st] || HOME_ST[3]).cost + " scrap (you've got " + (G.scrap || 0) + ")";
+    if (e.id === "@house") return "Next, finish your house: " + (HOME_ST[K.st] || HOME_ST[3]).t.toLowerCase() + ", " + (HOME_ST[K.st] || HOME_ST[3]).cost + " scrap (you've got " + (G.scrap || 0) + ")" + ((G.scrap || 0) < (HOME_ST[K.st] || HOME_ST[3]).cost ? ". Strip wrecks in town for more" : "");
     if (s === "active") return e.op ? "Next: " + e.t + ". It's on your map" : "Next: " + e.goal;
     return "Next: check the mailbox";
   }
@@ -82514,6 +82517,102 @@ You say it's {N}.
         return again(g);
       }];
     });
+  }
+  for (const n of Object.keys(PROPS)) if (/^wreck_|^fp_sedan_burnt$/.test(n) && !LOOT[n]) LOOT[n] = ["strip", /moto/.test(n) ? "WRECKED BIKE" : "WRECK"];
+  var STRIP_BACK = 5;
+  var stripArea = (G) => G.area === "town" || G.area === "camp" && !!G.L.field;
+  var stripKey = (G, pr) => G.area + (G.L.uid || townKey(G)) + (G.L.city || "") + ":" + Math.round(pr.x) + "," + Math.round(pr.y);
+  var stripped = (G, pr) => {
+    const d = (comps(G).strip9 || {})[stripKey(G, pr)];
+    return d != null && dayNo(G) - d < STRIP_BACK;
+  };
+  function stripWreck(G, p, pr) {
+    const S = comps(G).strip9 = comps(G).strip9 || {}, t = dayNo(G);
+    for (const k in S) if (t - S[k] >= STRIP_BACK) delete S[k];
+    S[stripKey(G, pr)] = t;
+    pr.looted = true;
+    let n = /moto/.test(pr.name) ? 2 + rnd(2) : 4 + rnd(4);
+    if (perk(G, "bin")) n = Math.ceil(n * 1.33);
+    G.scrap = (G.scrap || 0) + n;
+    const P = PROPS[pr.name], x = (pr.x + (pr.fw || P[0]) / 2) * T, y = (pr.y + (pr.fh || P[1]) / 2) * T;
+    scavHit(G, p, pr);
+    addText(G, x, y - 24, "+" + n + " SCRAP \xB7 " + G.scrap + " IN ALL", "#c8b48c");
+    burst(G, x, y, "#c8b48c", 10, 130);
+    G.fx.push({ kind: "icon", img: "ic_scrap", x, y: y - 6, t: 0, rot: 0 });
+    sfx("hit");
+    wakeNoise(G, x, y, 6 * T);
+  }
+  var SCRAP_KEEP = /^(flashlight|batteries|crowbar|cutters|rope)$/;
+  function homeScrap(G) {
+    let n = 0;
+    const take = (sl) => {
+      const I0 = sl && sl.id && ITEM[sl.id];
+      if (!I0 || !I0.scrap || sl.keep || SCRAP_KEEP.test(sl.id)) return false;
+      n += I0.scrap * (sl.n || 1);
+      return true;
+    };
+    if (G.loot && G.loot.some((s) => ITEM[s.id] && ITEM[s.id].scrap)) G.loot = G.loot.filter((s) => !take(s));
+    if (G.trunk && G.trunk.some((s) => s.id && ITEM[s.id] && ITEM[s.id].scrap)) G.trunk = G.trunk.filter((s) => !take(s));
+    if (n) {
+      G.scrap = (G.scrap || 0) + n;
+      (G.news = G.news || []).push({ text: "+" + n + " SCRAP", sub: "Out of your bag and onto the pile. " + G.scrap + " in all", snd: "pick" });
+    }
+    return n;
+  }
+  function outSpot9(L, x, y, r, ox, oy) {
+    for (let k = 0; k <= 7; k++) for (const s of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5]) {
+      const f = k * 0.5 * T, l = s * T, px = x + ox * f - oy * l, py = y + oy * f + ox * l;
+      if (!hitsWall(L, px, py, r) && !hitsWall(L, px + ox * T * 0.5, py + oy * T * 0.5, r)) return [px, py];
+    }
+    return putNear(L, x, y, r);
+  }
+  function doorOut(G, d) {
+    G.players.forEach((p, i) => {
+      if (!hitsWall(G.L, p.x, p.y, p.r + 1) && !hitsWall(G.L, p.x + d.ox * T * 0.5, p.y + d.oy * T * 0.5, p.r + 1)) return;
+      const [x, y] = outSpot9(G.L, p.x, p.y, p.r + 1, d.ox, d.oy);
+      p.x = x;
+      p.y = y;
+      p.lastX = x;
+      p.lastY = y;
+    });
+    for (const p of G.players) p.ghost = Math.max(p.ghost || 0, 1);
+    G.out9 = { L: G.L, ox: d.ox, oy: d.oy, t: G.time || 0 };
+  }
+  function besideYou(G, p, n) {
+    const o = G.out9 && G.out9.L === G.L && (G.time || 0) - G.out9.t < 2 ? G.out9 : { ox: 0, oy: -1 }, q = (n ? -1 : 1) * 1.4 * T, x = p.x - o.oy * q - o.ox * 0.2 * T, y = p.y + o.ox * q - o.oy * 0.2 * T;
+    if (!hitsWall(G.L, x, y, 13)) return [x, y];
+    const b = putNear(G.L, x, y, 13);
+    return Math.hypot(b[0] - p.x, b[1] - p.y) < 4 * T ? b : [p.x, p.y];
+  }
+  function stepAside(G, sv, p, dt) {
+    const V = G.pv9;
+    if (!V || V.p !== p || V.s < 40) return;
+    const dx = sv.x - p.x, dy = sv.y - p.y, d = Math.hypot(dx, dy);
+    if (d > 1.5 * T || dx * V.x + dy * V.y < 0.35 * d) return;
+    const side = V.x * dy - V.y * dx >= 0 ? 1 : -1, k = 250 * dt, x0 = sv.x, y0 = sv.y;
+    moveCircle(G.L, sv, -V.y * side * k, V.x * side * k);
+    if (Math.hypot(sv.x - x0, sv.y - y0) < k * 0.3) moveCircle(G.L, sv, V.y * side * k * 2, -V.x * side * k * 2);
+  }
+  function wedgeTick(G, dt) {
+    const p = G.players[0], L = G.L;
+    if (!p || !L || G.area === "world" || !(dt > 0)) return;
+    const o = G.pv9;
+    const vx = o && o.p === p ? p.x - o.px : 0, vy = o && o.p === p ? p.y - o.py : 0, m = Math.hypot(vx, vy);
+    G.pv9 = { p, px: p.x, py: p.y, x: m ? vx / m : 0, y: m ? vy / m : 0, s: m / dt > 900 ? 0 : m / dt };
+    if (G.sos || G.pit || L.yard8) return;
+    for (const q of G.players) {
+      if (q.away || q.inCar || q.climb || q.roof || q.slide || q.down || !hitsWall(L, q.x, q.y, q.r - 2)) {
+        q.wedge9 = 0;
+        continue;
+      }
+      q.wedge9 = (q.wedge9 || 0) + dt;
+      if (q.wedge9 > 0.35) {
+        const [x, y] = putNear(L, q.x, q.y, q.r + 1);
+        q.x = q.lastX = x;
+        q.y = q.lastY = y;
+        q.wedge9 = 0;
+      }
+    }
   }
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
@@ -83198,7 +83297,7 @@ You say it's {N}.
     if (out && !doorArea(G)) return null;
     let best = null, bd = 0.75 * T;
     for (const pr of G.L.props) {
-      if (pr.looted || !LOOT[pr.name] || out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood") continue;
+      if (pr.looted || !LOOT[pr.name] || out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip" || LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr))) continue;
       const P = PROPS[pr.name], fw = pr.fw || P[0], fh = pr.fh || P[1], cx = (pr.x + fw / 2) * T, cy = (pr.y + fh / 2) * T;
       const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - fw * T / 2), Math.max(0, Math.abs(p.y - cy) - fh * T / 2));
       if (d < bd) {
@@ -83209,6 +83308,7 @@ You say it's {N}.
     return best;
   }
   function searchProp(G, p, pr) {
+    if (LOOT[pr.name][0] === "strip") return stripWreck(G, p, pr);
     aldHint(G);
     if (LOOT[pr.name][0] === "vault") {
       const P02 = PROPS[pr.name], vx = (pr.x + (pr.fw || P02[0]) / 2) * T, vy = (pr.y + (pr.fh || P02[1]) / 2) * T, big2 = pr.name === "bk_vault";
@@ -84049,9 +84149,10 @@ You say it's {N}.
       p.inv = 1;
       p.stuck = 0;
     });
+    doorOut(G, d);
     landFollowers(G, go);
-    G.cam.x = bx;
-    G.cam.y = by;
+    G.cam.x = G.players[0].x;
+    G.cam.y = G.players[0].y;
     G.outside = null;
     G.doorArmed = false;
     if (G.area === "base") frShift(G, true);
@@ -86385,7 +86486,7 @@ You say it's {N}.
       }
     }
     for (const p of G.players) if ((p.door || p.loot) && !p.stab && p.human && !p.climb && !p.inCar) {
-      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "wood" ? "CHOP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
+      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "wood" ? "CHOP " : L0[0] === "strip" ? "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(0,0,0,0.6)";
