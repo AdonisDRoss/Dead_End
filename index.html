@@ -46051,31 +46051,6 @@ You say it's {N}.
       return S.done;
     }], ["Not today", "", stay]] });
   }
-  function stashPage(G) {
-    const S = stashOf(G), n = S.reduce((a, q) => a + q.n, 0), cap = 60, bag = (G.loot || []).filter((sl) => sl.id !== "walkman" && !(ITEM[sl.id] || {}).lamp);
-    mePage(G, { pic: "ic_padlock", title: "THE STASH", text: n ? "A steel box with a good lock. Inside: " + S.slice(0, 9).map((q) => (q.n > 1 ? q.n + " " : "") + (ITEM[q.id] || { name: q.id }).name.toLowerCase()).join(", ") + (S.length > 9 ? ", and more." : ".") : "A steel box with a good lock, and nothing in it yet.", opts: [["Put your bag in", bag.length ? "Everything but the Walkman and your light" : "Your bag's empty", (g) => {
-      let k = 0;
-      for (const sl of bag) {
-        if (stashOf(g).length >= cap) break;
-        const o = stashOf(g).find((q) => q.id === sl.id && q.g == null && sl.g == null);
-        if (o) o.n += sl.n;
-        else stashOf(g).push({ ...sl });
-        g.loot.splice(g.loot.indexOf(sl), 1);
-        k += sl.n;
-      }
-      return k ? "You put away " + k + (k === 1 ? " thing" : " things") + " and try the lid twice." : "You put your hand in the bag and it's just bag.";
-    }], ["Take things out", n ? "As much as your bag holds" : "It's empty", (g) => {
-      let k = 0;
-      const S2 = stashOf(g);
-      for (let i = S2.length - 1; i >= 0; i--) {
-        const left = bagAdd(g, S2[i].id, S2[i].n);
-        k += S2[i].n - left;
-        S2[i].n = left;
-        if (!left) S2.splice(i, 1);
-      }
-      return k ? "You take " + k + (k === 1 ? " thing" : " things") + " out." : "There isn't room, or there isn't anything. One of those.";
-    }], ["Leave it", "", () => ({ go: "play" })]] });
-  }
   function porchPage(G, nm) {
     const K = HM(G), here = K.at === nm;
     mePage(G, { pic: "ic_carkey", title: nm === OLD ? "HOME" : "YOUR PLACE", text: nm === OLD ? "There's a chair out here now. You don't remember buying a chair." : "One room, one window, one lock. It's yours, and there's a receipt.", opts: [["Sleep till you're rested", "Eight hours. Everybody wakes up at full health", (g) => {
@@ -82614,6 +82589,108 @@ You say it's {N}.
       }
     }
   }
+  var BOX_CAP = 60;
+  var boxStay = (sl) => sl.id === "walkman" || !!(ITEM[sl.id] || {}).lamp;
+  var boxTrunk = (G) => !G.onFoot && !!G.car && G.car.alive !== false && INV.trunkCap(G) > 0;
+  function boxMove(G, from, i, to, one) {
+    const p = G.players[0];
+    p.pack = p.pack || [];
+    G.loot = G.loot || [];
+    G.trunk = G.trunk || [];
+    const at = { bag: G.loot, guns: p.pack, stash: stashOf(G), trunk: G.trunk }, A = at[from], it = A && A[i];
+    if (!it) return false;
+    const full = (k) => k === "stash" ? at.stash.length >= BOX_CAP : at.trunk.length >= INV.trunkCap(G);
+    if (it.w) {
+      if (to === "bag") {
+        if (p.pack.length >= PACK_MAX) return false;
+        A.splice(i, 1);
+        p.pack.push({ w: it.w, ammo: it.ammo });
+        return true;
+      }
+      if (full(to)) return false;
+      A.splice(i, 1);
+      at[to].push(to === "stash" ? { w: it.w, ammo: it.ammo, n: 1 } : { w: it.w, ammo: it.ammo });
+      return true;
+    }
+    if (!it.id || !ITEM[it.id]) return false;
+    const n = one ? 1 : it.n || 1;
+    if (it.g != null) {
+      if (to === "bag" ? G.loot.length >= bagCap(G) : full(to)) return false;
+      A.splice(i, 1);
+      at[to].push(it);
+      return true;
+    }
+    let left = n;
+    if (to === "bag") left = bagAdd(G, it.id, n);
+    else {
+      const o = at[to].find((q) => q.id === it.id && q.g == null && !!q.keep === !!it.keep);
+      if (o) {
+        o.n = (o.n || 1) + n;
+        left = 0;
+      } else if (!full(to)) {
+        at[to].push({ id: it.id, n, ...it.keep ? { keep: 1 } : {} });
+        left = 0;
+      }
+    }
+    if (left === n) return false;
+    it.n = (it.n || 1) - (n - left);
+    if (it.n <= 0) A.splice(A.indexOf(it), 1);
+    return true;
+  }
+  function StashBox({ G, redo }) {
+    const [one, setOne] = (0, import_react.useState)(false), [side, setSide] = (0, import_react.useState)("stash"), [msg, setMsg] = (0, import_react.useState)(""), p = G.players[0], car = boxTrunk(G), where = side === "trunk" && car ? "trunk" : "stash", box = where === "trunk" ? G.trunk = G.trunk || [] : stashOf(G), cap = where === "trunk" ? INV.trunkCap(G) : BOX_CAP, bag = G.loot || [], guns = p.pack || [];
+    const move = (from, i, to) => {
+      const A = { bag, guns, stash: stashOf(G), trunk: G.trunk || [] }[from], it = A[i], nm = it ? it.w ? WEAPONS[it.w].name : ITEM[it.id] ? ITEM[it.id].name : "" : "", yes = boxMove(G, from, i, to, one);
+      sfx(yes ? "pick" : "nope");
+      setMsg(yes ? nm + (to === "bag" ? " \u2192 YOUR BAG" : to === "trunk" ? " \u2192 TRUNK" : " \u2192 STASH") : to === "bag" ? it && it.w ? "You can't carry another gun" : "Your bag's full" : "There's no room in there");
+      redo();
+    };
+    const all = (to) => {
+      let k = 0;
+      if (to !== "bag") {
+        for (let i = bag.length - 1; i >= 0; i--) if (!boxStay(bag[i]) && boxMove(G, "bag", i, to, false)) k++;
+      } else for (let i = box.length - 1; i >= 0; i--) if (!box[i].w && boxMove(G, where, i, "bag", false)) k++;
+      sfx(k ? "pick" : "nope");
+      setMsg(k ? to === "bag" ? "Took what fits" : "Put it all in, except your light and Walkman" : "Nothing moved");
+      redo();
+    };
+    const btn2 = (on, c = "#ffd23f") => ({ minHeight: 40, padding: "6px 10px", borderRadius: 8, border: "1px solid " + (on ? c : "#4a4a60"), background: on ? "rgba(255,210,63,0.16)" : "rgba(20,20,28,0.94)", color: on ? c : "#e8e8f0", font: "700 12px system-ui, sans-serif" });
+    const tile = (it, from, i, to) => {
+      const I0 = it.w ? null : ITEM[it.id], im = it.w ? ART["w_" + it.w] : I0 && ART[I0.icon], nm = it.w ? WEAPONS[it.w].name : I0 ? I0.name : it.name || "?";
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => move(from, i, to), style: { width: 76, height: 72, padding: 3, borderRadius: 8, position: "relative", border: "1px solid " + (it.w ? "#7fb2ff" : "#4a4a60"), background: "rgba(255,255,255,0.05)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }, children: [
+        im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: it.w ? 64 : 40, maxHeight: 40 } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { font: "600 10px/11px system-ui, sans-serif", color: "#c8c8dc", maxHeight: 22, overflow: "hidden" }, children: nm }),
+        (it.n || 1) > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", right: 4, top: 2, font: "700 12px system-ui", color: "#ffd23f", textShadow: "0 0 3px #000" }, children: it.n })
+      ] }, from + i);
+    };
+    const col = (title, sub, kids, none, b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 260px", minWidth: 0, background: "rgba(0,0,0,0.25)", borderRadius: 10, padding: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+          title,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 11, color: "#a0a0b8" }, children: sub })
+        ] }),
+        b
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", alignContent: "flex-start", gap: 5, minHeight: 74, maxHeight: "36vh", overflowY: "auto", WebkitOverflowScrolling: "touch" }, children: kids.length ? kids : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 13, color: "#8a8aa0", padding: 8 }, children: none }) })
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { textAlign: "left" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: "1 1 150px", fontSize: 13, color: msg ? "#ffd23f" : "#c8c8dc" }, children: msg || "Tap a thing to move it across" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(!one), onClick: () => setOne(false), children: "Move the stack" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(one), onClick: () => setOne(true), children: "Move one" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }, children: [
+        col(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "YOUR BAG" }), bag.length + "/" + bagCap(G) + " slots \xB7 " + guns.length + "/" + PACK_MAX + " guns", [...bag.map((it, i) => tile(it, "bag", i, where)), ...guns.map((it, i) => tile(it, "guns", i, where))], "Empty", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all(where), children: "Put all in" })),
+        col(car ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", gap: 5 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(where === "stash"), onClick: () => setSide("stash"), children: "STASH" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(where === "trunk", "#7fb2ff"), onClick: () => setSide("trunk"), children: "TRUNK" })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "STASH" }), box.length + "/" + cap + " slots", box.map((it, i) => tile(it, where, i, "bag")), where === "trunk" ? "Nothing in the trunk" : "A steel box with nothing in it yet", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all("bag"), children: "Take all" }))
+      ] })
+    ] });
+  }
+  function stashPage(G) {
+    mePage(G, { title: "THE STASH", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo }), opts: [["Shut the lid", "", () => ({ go: "play" })]] });
+  }
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
     if (!L || !q || !L.sos) return;
@@ -90262,7 +90339,12 @@ You say it's {N}.
                   " slots)",
                   heavy(g) >= 0.5 ? " \xB7 heavy load: " + Math.round((1 - loadK(g)) * 100) + "% slower" : "",
                   cap > BAG_LV[lv2] ? " \xB7 followers carry " + (cap - BAG_LV[lv2]) : "",
-                  " \xB7 food, meds and scrap go into the Firehouse stores when you get home, unless you mark them KEEP",
+                  " \xB7 ",
+                  g.indie ? "scrap goes on your pile" : "food, meds and scrap go into the Firehouse stores",
+                  " when you get home, unless you mark ",
+                  g.indie ? "it" : "them",
+                  " KEEP",
+                  tr || g.onFoot ? "" : " \xB7 stand by your car to use the trunk",
                   trade ? " \xB7 TRADER HERE" : "",
                   tr ? " \xB7 CAR TRUNK OPEN" : ""
                 ] }),
@@ -90318,7 +90400,7 @@ You say it's {N}.
                 }), children: "Pour in tank" }),
                 (I0.food || I0.meds || I0.scrap || I0.gas) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...mini, borderColor: sl.keep ? "#7dffb0" : void 0, color: sl.keep ? "#7dffb0" : void 0 }, onClick: () => invDo(() => {
                   sl.keep = !sl.keep;
-                  setLootMsg(sl.keep ? "Kept: stays in your bag when you get home" : "Goes into the Firehouse stores when you get home");
+                  setLootMsg(sl.keep ? "Kept: stays in your bag when you get home" : g.indie ? "Scrap goes on your pile when you get home" : "Goes into the Firehouse stores when you get home");
                 }), children: sl.keep ? "Kept" : "Keep" }),
                 g.area === "base" && (I0.food || I0.meds || I0.scrap || I0.gas) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: mini, onClick: () => invDo(() => {
                   const m = bagStore(g, lootSel);
