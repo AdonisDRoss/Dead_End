@@ -13782,7 +13782,7 @@
       });
     }
   });
-  var SONGS = { home: { url: MUSIC_URL, vol: 1 }, radio: { len: 142.22, vol: 0.9 }, drive: { len: 63.873, vol: 1 }, neon: { len: 106.417, vol: 0.8 }, dust: { len: 57.218, vol: 0.85 }, camp: { len: 89.248, vol: 0.75 }, deep: { len: 57.083, vol: 0.85 }, dread: { len: 62.727, vol: 0.9 }, dream: { len: 7.994, vol: 0.75 }, heist: { len: 38.527, vol: 0.85 }, box: { len: 75.251, vol: 0.8 }, banjo: { len: 133.374, vol: 0.8 } };
+  var SONGS = { home: { url: MUSIC_URL, vol: 1 }, radio: { len: 142.22, vol: 0.9 }, drive: { len: 63.873, vol: 1 }, neon: { len: 106.417, vol: 0.8 }, dust: { len: 57.218, vol: 0.85 }, camp: { len: 89.248, vol: 0.75 }, deep: { len: 57.083, vol: 0.85 }, dread: { len: 62.727, vol: 0.9 }, dream: { len: 7.994, vol: 0.75 }, heist: { len: 38.527, vol: 0.85 }, box: { len: 75.251, vol: 0.8 }, banjo: { len: 133.374, vol: 0.8 }, rock: { len: 60, vol: 0.95 }, metal: { len: 38.4, vol: 0.95 } };
   for (const k in SONGS) SONGS[k].url = SONGS[k].url || "art/mus_" + k + ".mp3";
   var songBytesP = {};
   var songBufs = /* @__PURE__ */ new Map();
@@ -13903,7 +13903,7 @@
     const id = songFor0(G, ui);
     if (!G || !G.L || /^(title|intro|maker|hero|mentor|slots|art|rescue)$/.test(ui || "")) return id;
     const p = G.players[0] || {}, car = G.area === "world" ? !G.onFoot : !!(p.inCar && G.car && G.car.alive);
-    if (car && (G.area === "world" || id !== "drive")) {
+    if (car && !FIGHTS9.has(id)) {
       const r = radSong9();
       if (r) return r;
     } else RAD9.on = null;
@@ -13965,18 +13965,30 @@
       });
     }
   }
+  var FIGHTS9 = /* @__PURE__ */ new Set(["drive", "rock", "metal"]);
+  function fight9(G, near2) {
+    const w = G.raid || G.siege || near2.some((e) => ENEMY[e.type].boss) ? "metal" : near2.filter((e) => ENEMY[e.type].raider || ENEMY[e.type].order).length > 1 ? "rock" : "drive", c = MUSIC.id;
+    return c === "metal" || c === "rock" && w !== "metal" ? c : w;
+  }
+  function chased9(G, ui) {
+    if (ui === "encounter") return !!(G.enc && G.enc.how === "caught");
+    const t = performance.now();
+    if ((G.parties || []).some((p) => p.mode === "chase" && p.tgt === "you" && partyVisible(G, p))) G.chT9 = t + 5e3;
+    return G.chT9 > t;
+  }
   function songFor0(G, ui) {
     if (!G || !G.L || ["title", "intro", "maker", "hero", "mentor", "slots", "art"].includes(ui)) return ui === "slots" && MUSIC.id ? MUSIC.id : "home";
     if (ui === "rescue") return "box";
     if (ui === "shop") return "dream";
     const L = G.L, p = G.players[0], h = (G.wstate ? G.wstate.time : G.preTime ?? 720) / 60 % 24, night = h >= 20.5 || h < 5.5;
+    if (G.area === "world" && chased9(G, ui)) return "rock";
     if (G.area === "world") return G.onFoot ? night ? "dread" : "dust" : "radio";
     if (G.sos && G.sos.kind === "home" && !G.enemies.some((e) => e.awake)) return "box";
     const near2 = G.enemies.filter((e) => e.awake && !e.sleep && Math.hypot(e.x - p.x, e.y - p.y) < 13 * T);
     if (G.siege || near2.length >= 4 || near2.some((e) => ENEMY[e.type].boss || ENEMY[e.type].raider && near2.length > 1)) {
       MUSIC.hot = Math.min(3, (MUSIC.hot || 0) + 1);
     } else if (!(G.combatT > 0) || near2.length < 2) MUSIC.hot = Math.max(0, (MUSIC.hot || 0) - 0.25);
-    if (G.siege || (MUSIC.id === "drive" ? MUSIC.hot > 0 : MUSIC.hot >= 2)) return "drive";
+    if (G.siege || G.raid || (FIGHTS9.has(MUSIC.id) ? MUSIC.hot > 0 : MUSIC.hot >= 2)) return fight9(G, near2);
     if (G.rc || G.ch9) return "drive";
     if (G.L && G.L.yard8 === "club") return "neon";
     if (G.area === "base") return night ? "neon" : "home";
@@ -14085,7 +14097,7 @@
     }
     const g = AC2.createGain(), at = AC2.currentTime;
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(MUSIC.vol * VOL.music * (MUSIC.duck || 1) * S.vol, at + (id === "drive" ? 1.1 : 2.2));
+    g.gain.linearRampToValueAtTime(MUSIC.vol * VOL.music * (MUSIC.duck || 1) * S.vol, at + (FIGHTS9.has(id) ? 0.9 : 2.2));
     MUSIC.songVol = S.vol;
     let out = AC2.destination;
     try {
@@ -14352,7 +14364,7 @@
   Object.assign(SND_CUT, { "ns#grv0": [0.1, 0.35], "ns#grv1": [0.54, 0.35], "ns#grv2": [0.98, 0.35], "ns#grv3": [1.42, 0.35], "ns#grv4": [1.86, 0.35], "ns#grv5": [2.3, 0.35], "ns#grv6": [2.74, 0.35], "ns#grv7": [3.18, 0.35], "ns#grv8": [3.62, 0.35], "ns#grv9": [4.06, 0.35], "ns#crn0": [4.5, 0.4], "ns#crn1": [4.99, 0.35], "ns#crn2": [5.43, 0.33], "ns#crn3": [5.85, 0.38], "ns#crn4": [6.32, 0.36], "ns#wds0": [6.77, 0.32], "ns#wds1": [7.18, 0.31], "ns#wds2": [7.58, 0.3], "ns#wds3": [7.97, 0.33], "ns#crk0": [8.39, 0.63], "ns#crk1": [9.11, 0.52], "ns#door": [9.72, 1.04], "ns#thd0": [10.85, 0.46], "ns#thd1": [11.4, 0.49], "ns#thd2": [11.98, 0.51], "ns#thd3": [12.58, 0.5], "ns#thd4": [13.17, 0.5], "ns#thd5": [13.76, 0.55], "ns#coin": [14.4, 0.45], "ns#clap": [14.94, 5.4], "ns#cat": [20.43, 0.675], "ns#howl": [21.195, 3.573], "ns#brk0": [24.858, 0.42], "ns#brk1": [25.368, 0.415], "ns#brk2": [25.873, 0.505], "ns#big0": [26.468, 0.37], "ns#big1": [26.928, 0.9], "ns#whn0": [27.918, 0.42], "ns#whn1": [28.428, 0.62], "ns#whn2": [29.138, 0.44], "ns#whn3": [29.668, 0.73], "ns#hrn0": [30.488, 0.73], "ns#hrn1": [31.308, 0.8], "ns#bep0": [32.198, 0.4], "ns#bep1": [32.688, 0.88], "ns#cuca": [33.658, 2.78], "ns#fob0": [36.528, 0.32], "ns#fob1": [36.938, 0.34], "ns#hl0": [37.368, 2], "ns#hl1": [39.458, 1.53], "alm#0": [0.1, 0.93], "alm#1": [1.12, 0.93], "alm#2": [2.14, 0.93], "alm#3": [3.16, 0.93] });
   {
     const N9 = (k, n) => Array.from({ length: n }, (_, i) => "ns#" + k + i);
-    Object.assign(SND_POOLS, { step: N9("grv", 10), crunch: N9("crn", 5), plank: N9("wds", 4), fcreak: N9("crk", 2), hdoor: ["ns#door"], thud: N9("thd", 6), hit: N9("thd", 6), coin: ["ns#coin"], clap: ["ns#clap"], hiss: ["ns#cat"], howl: ["ns#howl"], dog: N9("brk", 3), bigdog: N9("big", 2), whine: N9("whn", 4), horn: N9("hrn", 2), beep: N9("bep", 2), cuca: ["ns#cuca"], fob: N9("fob", 2), almh: ["alm#0", "alm#1", "alm#2", "alm#3"] });
+    Object.assign(SND_POOLS, { step: N9("grv", 10), crunch: N9("crn", 5), plank: N9("wds", 4), fcreak: N9("crk", 2), hdoor: ["ns#door"], thud: N9("thd", 6), hit: N9("thd", 6), coin: ["ns#coin"], clap: ["ns#clap"], hiss: ["ns#cat"], howl: ["ns#howl"], dog: N9("brk", 3), bigdog: N9("big", 2), whine: N9("whn", 4), horn: N9("hrn", 2), beep: N9("bep", 2), cuca: ["ns#cuca"], fob: N9("fob", 2), almh: ["alm#0", "alm#1", "alm#2", "alm#3"], bosd: ["bosd"] });
   }
   var HOLD9 = { car: ["ns#hl0", 0.4, 1.5], small: ["ns#hl1", 0.23, 1.2] };
   Object.assign(SFX_REAL, { buy: ["coin", 0.55, 1], step: ["step", 0.45, 0.9], thump9: ["thud", 0.4, 1], cheer: ["clap", 0.6, 1, null, 4] });
@@ -29783,6 +29795,7 @@
     thKill(G, e);
     if (e.roof && !e.tower && G.L.town) (G.roofKill = G.roofKill || []).push({ x: e.x, y: e.y, had: new Set(G.pickups) });
     G.enemies.splice(idx, 1);
+    if (ENEMY[e.type].boss) snd("bosd", { key: "bosd", gap: 3, vol: 0.55 });
     if (ENEMY[e.type].vehicle) {
       G.fx.push({ kind: "boom", x: e.x, y: e.y, t: 0, rot: 0, size: 210 });
       burst(G, e.x, e.y, "#ff8c42", 34, 260);
@@ -103722,7 +103735,7 @@ You say it's {N}.
               MUSIC_TRACK.artist,
               " \xB7 Music from Free To Use, ",
               MUSIC_TRACK.source,
-              '. Also from Freesound: tommasomotteran, itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh. "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube and AleXZavesa (CC BY), bella_rose (CC BY-NC), jentlemen, aunrea, RowanT.Films, abhisheky948, kyles, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001 (CC0). All trimmed and cleaned up'
+              '. Also from Freesound: tommasomotteran, itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh, fnakez, hazarmavethrec / Hazarmaveth Records (CC BY). "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube and AleXZavesa (CC BY), bella_rose and Robinhood76 (CC BY-NC), jentlemen, aunrea, RowanT.Films, abhisheky948, kyles, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001 (CC0). All trimmed and cleaned up'
             ] })
           ] })
         }

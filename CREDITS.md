@@ -25,6 +25,8 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | Heist | reg1n0ld |
 | Music box | muyo5438 |
 | Banjo | claywh |
+| Fights with raiders, being chased | [Heavy rock loop 120 BPM](https://freesound.org/people/fnakez/sounds/848755/) by fnakez (CC0) |
+| Raids and bosses | [155 BPM Dark Metal Combat Loop](https://freesound.org/people/hazarmavethrec/sounds/878064/) by hazarmavethrec, Hazarmaveth Records ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
 
 ## Sounds
 
@@ -40,6 +42,7 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Sick dogs, coyotes, hounds | [Dog Bark 9](https://freesound.org/people/alexzavesa/sounds/853723/) | AleXZavesa | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Steps on gravel, dirt and snow | [Footsteps on Gravel](https://freesound.org/people/curious_world_on_youtube/sounds/835121/) | curious_world_on_youtube | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Car alarm (`art/snd/alm.mp3`) | [car alarm](https://freesound.org/people/bella_rose/sounds/755516/) | bella_rose | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Bosses dying (`art/snd/bosd.mp3`) | [05152 twisted spell explosion.wav](https://freesound.org/people/robinhood76/sounds/246150/) | Robinhood76 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Clapping | [Medium Crowd Clapping 6](https://freesound.org/people/jentlemen/sounds/432333/) | jentlemen | CC0 |
 | Cats | [Cat Hissing](https://freesound.org/people/aunrea/sounds/485952/) | aunrea | CC0 |
 | Thuds | [Mat Hitting Floor/Thud Sound Effect](https://freesound.org/people/rowantfilms/sounds/496000/) | RowanT.Films | CC0 |
@@ -52,4 +55,4 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Pianos, all 37 notes | [Piano Chromatic Scale.mp3](https://freesound.org/people/tesabob2001/sounds/203494/) | Tesabob2001 | CC0 |
 | Car key | [Jeep Wrangler Key Fob Door Lock Horn](https://freesound.org/people/filmscore/sounds/830110/) | Filmscore | CC0 |
 
-> **The car alarm is non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`. The game goes back to its own made-up alarm.
+> **The car alarm and the boss explosion are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3` and `art/snd/bosd.mp3`. The alarm goes back to the made-up one, and bosses just die quieter.
