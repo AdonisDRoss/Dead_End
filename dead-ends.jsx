@@ -3736,7 +3736,7 @@ function renderWorld(ctx, G, w, h, dpr) {
   btn("zin", w - 58, h - 120, 46, 46, "+", "#c8c8d8"); btn("zout", w - 58, h - 66, 46, 46, "–", "#c8c8d8"); btn("car", w - 112, h - 66, 46, 46, "◎", "#c8c8d8");
   btn("wait", w - 112, h - 120, 46, 46, ws.waiting ? "GO" : "WAIT", ws.waiting ? "#ffd23f" : "#c8c8d8");
   { const at = (G.onFoot || G.borrow) && rideAt(G, ws.x, ws.y); btn("foot", w - 172, h - 66, 52, 46, G.onFoot ? "DRIVE" : at ? "SWAP" : "WALK", at || (!G.onFoot && ws.fuel <= 0) ? "#ffd23f" : G.onFoot ? "#6a6a78" : "#c8c8d8");
-    if (at && G.onFoot && !G.borrow && (G.left.trunk || []).some((it) => it.id || it.w)) btn("trunk", w - 232, h - 120, 54, 46, "TRUNK", "#ffd23f"); }
+    if (at && G.onFoot && !G.borrow && (G.left.trunk || []).some((it) => it.id || it.w)) { void ART.rn_trunk_open; btn("trunk", w - 232, h - 120, 54, 46, "TRUNK", "#ffd23f"); } }
   if (radioOk(G)) btn("wade", w - 232, h - 66, 54, 46, "WADE", "#7dff8f"); btn("facs", 10, h - 56, 104, 44, "FACTIONS", "#e2b854"); btn("menu", 10, h - 106, 104, 44, perksOpen(G) ? "MENU ●" : "MENU", perksOpen(G) ? "#7dff8f" : "#e2b854");
   btn("camp", w - 172, h - 120, 52, 46, "CAMP", tiredLv(G) ? "#ffd23f" : "#b8a8ff");
   { // your strength, and who's on your tail
@@ -6637,16 +6637,6 @@ function applyPickup(G, p, k) {
     addText(G, pk.x, pk.y - 14, ITEM[PU_ITEM[pk.kind]].name + " → BAG", "#7dffb0"); G.pickups.splice(k, 1); sfx("pick"); return true;
   }
   if (pk.kind === "bag") { if (p.id !== 0) return false; G.loot = G.loot || []; const left = []; for (const sl of pk.items) if (bagAdd(G, sl.id, sl.n)) left.push(sl); addText(G, p.x, p.y - 40, left.length ? "GOT THE BAG · SOME DIDN'T FIT" : "GOT THE BAG BACK", "#ffd23f"); if (left.length) { G.pickups.push({ ...pk, items: left, x: pk.x + 20, cool: 1.5 }); } return true; }
-  if (pk.kind === "trunkbox") { // a wreck's trunk, popped open: a weapon or an item, not just scrap
-    if (p.id !== 0) return false; const left = [];
-    for (const sl of pk.items) {
-      if (sl.w) { p.pack = p.pack || []; if (!p.prim) { p.prim = sl.w; p.ammo = sl.ammo || 0; p.useSide = false; } else if (p.pack.length < PACK_MAX) p.pack.push({ w: sl.w, ammo: sl.ammo || 0 }); else left.push(sl); }
-      else if (bagAdd(G, sl.id, sl.n)) left.push(sl);
-    }
-    addText(G, p.x, p.y - 40, left.length ? "FROM THE TRUNK · SOME DIDN'T FIT" : "FROM THE TRUNK", "#ffd23f");
-    sfx("pick"); G.pickups.splice(G.pickups.indexOf(pk), 1); if (left.length) G.pickups.push({ ...pk, items: left, x: pk.x + 20, cool: 1.5 });
-    return true;
-  }
   if (pk.kind === "meat") { if (G.wstate && G.L && G.L.field) (G.haul = G.haul || []).push({ id: "m" + Date.now() + Math.random(), type: "food", amt: pk.amt, x: Math.floor(G.wstate.x), y: Math.floor(G.wstate.y) }); else G.food = (G.food ?? 20) + pk.amt;
     G.texts.push({ x: pk.x, y: pk.y - 20, text: "+" + pk.amt + " FOOD", t: 1.4, color: "#ffd23f" }); sfx("pick"); return true; }
   if (pk.kind === "quest") { if (qState(G, pk.q) === "active") { qSet(G, pk.q, "return"); G.banner = { text: "FOUND " + QUESTS[pk.q].item.label, sub: QUESTS[pk.q].back, t: 3.5 }; sfx("pick"); } return true; }
@@ -7058,6 +7048,7 @@ function carOptions(G, o) {
   else if (!k.open) { out.push(["pick", "Pick the lock", picks ? picks + (picks > 1 ? " picks" : " pick") + " left · quiet" : "You need lockpicks", !picks]); out.push(["smash", "Smash the window", "Fast, and everything nearby hears it"]); }
   else out.push(["wire", "Hotwire it", "No keys. Two wires, don't slip"]);
   if (k.open && !o.glove) out.push(["glove", "Check the glovebox", ""]);
+  if (hasTrunk(G, o)) { const bar = bagHas(G, "crowbar"); out.push(["trunk", "Pop the trunk", k.open ? "There's a lever by the seat" : bar ? "With the crowbar. They'll hear it" : "Get the car open first, or find a crowbar", !k.open && !bar]); }
   out.push(["gas", "Siphon the gas", !kit ? "You need a siphon kit" : o.gas === 0 ? "Bone dry" : o.gas != null ? "About " + Math.round(o.gas) + " gas in it" : "", !kit || o.gas === 0]);
   return out;
 }
@@ -7065,6 +7056,7 @@ function carDo(G, id) { // returns the screen to show next
   const o = G.carAsk, p = G.players[0], k = carLock(G, o), [bx, by, w, h] = gasBox(o);
   if (id === "go") { takeCar(G, p, o); return "play"; }
   if (id === "gas") { siphonStart(G, p, o); return "play"; }
+  if (id === "trunk") { if (!k.open) { wakeNoise(G, bx + w / 2, by + h / 2, 9 * T); G.shake = Math.max(G.shake || 0, 0.12); sfx("hit"); } popTrunk(G, p, o); return "play"; }
   if (id === "pick") { G.lock = { kind: "car", what: rideName(o), pins: k.pins, set: 0, miss: 0 }; return "lock"; }
   if (id === "wire") { G.lock = { kind: "wire", what: rideName(o), pins: 2, set: 0, miss: 0 }; return "lock"; }
   if (id === "smash") { k.open = true; wakeNoise(G, bx + w / 2, by + h / 2, 13 * T); burst(G, bx + w / 2, by + h / 2, "#cfe6f0", 22, 160); sfx("glass"); if (hash01("al" + gasKey(G, o)) < 0.45) { G.carAlarm = { x: bx + w / 2, y: by + h / 2, t: 9, n: 0 }; G.banner = { text: "CAR ALARM!", sub: "Get it started or get out of here", t: 2.2 }; } return "cars"; }
@@ -7147,21 +7139,21 @@ function stolenUse(G, p, r) {
 }
 /* ---------- the trunk, right where you parked it: a loot box you don't have to drive home to open ---------- */
 function trunkItemName(it) { return it.w ? WEAPONS[it.w].name : (ITEM[it.id] ? ITEM[it.id].name : it.id); }
-function trunkGrab(G, it) { // true if it found room for it
-  const p = G.players[0];
-  if (it.w) { p.pack = p.pack || []; if (!p.prim) { p.prim = it.w; p.ammo = it.ammo || 0; p.useSide = false; return true; } if (p.pack.length < PACK_MAX) { p.pack.push({ w: it.w, ammo: it.ammo || 0 }); return true; } return false; }
-  return bagAdd(G, it.id, it.n || 1) === 0;
+function trunkGrab(G, it) { // true once it's all moved. A stack that only half fits leaves the other half behind
+  const p = G.players[0]; if (it.w) { p.pack = p.pack || []; if (p.pack.length >= PACK_MAX) return false; p.pack.push({ w: it.w, ammo: it.ammo }); return true; }
+  if (!ITEM[it.id]) return false; G.loot = G.loot || []; if (it.g != null || it.to) { if (G.loot.length >= bagCap(G)) return false; G.loot.push(it); return true; }
+  it.n = bagAdd(G, it.id, it.n || 1); return it.n === 0;
 }
 function trunkLootPage(G) {
   const K = G.left; if (!K) return "world";
   const items = (K.trunk || []).filter((it) => it.id || it.w);
   if (!items.length) { G.wstate.msg = { text: "TRUNK'S EMPTY", t: 2 }; return "world"; }
-  mePage(G, { title: "THE TRUNK", text: "Everything that's been riding along with you", opts: [
+  mePage(G, { pic: "rn_trunk_open", title: "THE TRUNK", text: "Everything that's been riding along with you", opts: [
     ...items.map((it) => [trunkItemName(it) + ((it.n || 1) > 1 ? " ×" + it.n : ""), it.w ? (it.ammo ? it.ammo + " rounds in it" : "") : "", (g) => {
       const K2 = g.left; if (!K2) return { go: "world" };
       const yes = trunkGrab(g, it); sfx(yes ? "pick" : "nope");
       if (yes) { K2.trunk = (K2.trunk || []).filter((q) => q !== it); g.banner = { text: "GOT IT", sub: trunkItemName(it), t: 1.8 }; }
-      else g.banner = { text: "NO ROOM FOR IT", sub: it.w ? "Your hands are full" : "Your bag's full", t: 2 };
+      else g.banner = { text: "NO ROOM FOR IT", sub: it.w ? "You can't carry another gun" : "Your bag's full", t: 2 };
       if ((K2.trunk || []).some((q) => q.id || q.w)) { trunkLootPage(g); return { again: true }; }
       return { go: "world" };
     }]),
@@ -7260,15 +7252,7 @@ function drawCar(ctx, G) {
   } else { ctx.fillStyle = "#a8402c"; ctx.fillRect(-Lc / 2, -Wc / 2, Lc, Wc); }
   C.trunk = (C.trunk || 0) + ((C.trunkOpen ? 1 : 0) - (C.trunk || 0)) * 0.22;
   const open = Math.max(C.doors.l, C.doors.r, VEH.doors === "side" ? 0 : C.trunk);
-  if (VEH.doors === "side" && body && C.alive && C.trunk > 0.02) { // hinged at the rear window: from above, the lid shortens toward the hinge and the boot shows
-    const t0 = 0.035, t1 = 0.2, x0 = -Lc / 2 + t0 * Lc, x1 = -Lc / 2 + t1 * Lc, hw = Wc * 0.36;
-    ctx.fillStyle = "#16110d"; ctx.beginPath(); rr(ctx, x0, -hw, x1 - x0, hw * 2, 6); ctx.fill();
-    ctx.fillStyle = "rgba(90,70,50,0.5)"; ctx.fillRect(x0 + 6, -hw + 6, (x1 - x0) * 0.5, hw * 2 - 12); // spare-tyre well / carpet
-    const k = 1 - 0.72 * C.trunk, lw = (x1 - x0) * k;
-    ctx.save(); ctx.globalAlpha = 1; ctx.filter = "brightness(" + (1 + 0.25 * C.trunk) + ")";
-    ctx.drawImage(body, t0 * body.width, (0.5 - 0.36) * body.height, (t1 - t0) * body.width, 0.72 * body.height, x1 - lw, -hw, lw, hw * 2);
-    ctx.restore();
-  }
+  if (VEH.doors === "side" && body && C.alive) drawLid(ctx, body, Lc, Wc, VEH.body, C.trunk);
   if (VEH.doors === "ramp") { // APC: rear ramp drops behind, roof hatch flips open
     const ramp = ART.veh_apc_ramp, hatch = ART.veh_apc_hatch, rw = Wc * 0.62, rl = Lc * 0.2 * open;
     if (open > 0.01 && ramp) { ctx.save(); ctx.translate(-Lc / 2, 0); ctx.rotate(Math.PI / 2); ctx.drawImage(ramp, -rw / 2, 0, rw, rl); ctx.restore(); }
@@ -10939,7 +10923,7 @@ function rideSet(G, id, paint) { // this one's yours now. The last one goes in t
   G.borrow = 0; G.vehicle = id; G.ridePaint = paint || null; G.onFoot = false; G.townCar = null; G.carHp = null; if (G.wstate) G.wstate.fuel = 30; tuneSync(G); useVehicle(id);
 }
 function dropBorrowed(G, L) { // the one you were only using stays where it stopped
-  const C = G.car, id = G.vehicle, P = PROPS[id]; if (!C || !C.alive || !P || !L || L.field) return; L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || undefined, lk: { open: true, keys: true, pins: 0 }, gas: G.wstate ? Math.round(G.wstate.fuel) : 5 });
+  const C = G.car, id = G.vehicle, P = PROPS[id]; if (!C || !C.alive || !P || !L || L.field) return; L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || undefined, lk: { open: true, keys: true, pins: 0 }, bare: 1, gas: G.wstate ? Math.round(G.wstate.fuel) : 5 });
 }
 const hereId = (G) => { const l = G.wstate && G.worldMap && worldLocAt(G); return l ? l.id : null; };
 function parkMine(G) { // you've just got into somebody else's car. Yours stays put
@@ -16151,13 +16135,65 @@ function stripWreck(G, p, pr) {
   const S = (comps(G).strip9 = comps(G).strip9 || {}), t = dayNo(G); for (const k in S) if (t - S[k] >= STRIP_BACK) delete S[k]; S[stripKey(G, pr)] = t; pr.looted = true;
   const moto = /moto/.test(pr.name); let n = moto ? 2 + rnd(2) : 4 + rnd(4); if (perk(G, "bin")) n = Math.ceil(n * 1.33); G.scrap = (G.scrap || 0) + n; const P = PROPS[pr.name], x = (pr.x + (pr.fw || P[0]) / 2) * T, y = (pr.y + (pr.fh || P[1]) / 2) * T;
   scavHit(G, p, pr); addText(G, x, y - 24, "+" + n + " SCRAP · " + G.scrap + " IN ALL", "#c8b48c"); burst(G, x, y, "#c8b48c", 10, 130); G.fx.push({ kind: "icon", img: "ic_scrap", x, y: y - 6, t: 0, rot: 0 }); sfx("hit"); wakeNoise(G, x, y, 6 * T);
-  if (!moto && Math.random() < 0.45) { // the body's stripped, but the trunk's still shut
-    const roll = Math.random(), a = Math.random() * 6.28, bx = x + Math.cos(a) * 0.85 * T, by = y + Math.sin(a) * 0.85 * T;
-    const item = roll < 0.12 ? { w: randWeapon(Math.max(2, (G.level || 2)), false) } : { id: roll < 0.42 ? pick(POOL.gear) : roll < 0.74 ? pick(POOL.item) : "gascan", n: 1 };
-    if (item.w) item.ammo = GUN_AMMO[item.w] ? AMMO[GUN_AMMO[item.w]][2] : 0;
-    G.pickups.push({ kind: "trunkbox", items: [item], x: bx, y: by, bob: 0 });
-    addText(G, x, y - 44, "THE TRUNK'S STILL SHUT", "#ffd23f");
+  if (hasTrunk(G, pr)) { if (Math.random() < 0.8) popTrunk(G, p, pr); else { trunkGot(G, pr); pr.lid = 1; addText(G, x, y - 44, "NOTHING IN THE TRUNK", "#c8c8e0"); } }
+}
+/* ---------- car trunks: somebody packed these in a hurry, five years ago ----------
+   Every car on the street and every wreck that's still got a back end. The lid's cut from the car's own body and swings on a hinge, same
+   as the doors do. What's inside is the strapped trunk off the rooftops: it slides out behind the car, and USE opens it. */
+LOOT.rn_trunk = ["trunk", "THE TRUNK"]; PROPS.rn_trunk = [1, 1, 0, 1.18, 0.74];
+const NO_TRUNK = /frame|shell|moto|bike|mower|golf/, lidOf = (n) => (NO_TRUNK.test(n) || /flipped/.test(n) ? "" : /minivan|hatch|wagon/.test(n) ? "hatch" : /pickup|army6/.test(n) ? "gate" : /boxvan|car_van|csu/.test(n) || (FITS[n] && !FITS[n][4]) ? "doors" : "lid");
+const LID_AT = { lid: [0.035, 0.2, 0.5, 0.36], hatch: [0.025, 0.14, 0.5, 0.37], gate: [0.005, 0.05, 0.5, 0.42], doors: [0.01, 0.045, 0.5, 0.42], wreck_sedan: [0.035, 0.19, 0.53, 0.25], car_wagon: [0.025, 0.11, 0.5, 0.37], car_wagon2: [0.025, 0.11, 0.5, 0.37] }; // from the tail: where it starts, where the hinge is, its middle, half its width
+function drawLid(ctx, im, L, W, name, a) { // the car's nose points right
+  const kind = lidOf(name); if (!kind || !(a > 0.02) || !im || !im.width) return;
+  const [t0, t1, yc, hf] = LID_AT[name] || LID_AT[kind], x0 = (t0 - 0.5) * L, x1 = (t1 - 0.5) * L, y0 = (yc - hf - 0.5) * W, h = 2 * hf * W, gap = x1 - x0, piece = (x, w) => ctx.drawImage(im, t0 * im.width, (yc - hf) * im.height, (t1 - t0) * im.width, 2 * hf * im.height, x, y0, w, h);
+  ctx.save(); if (kind === "gate") ctx.drawImage(im, t1 * im.width, (yc - hf) * im.height, 0.04 * im.width, 2 * hf * im.height, x0, y0, gap, h); else { ctx.fillStyle = "#16110d"; ctx.beginPath(); rr(ctx, x0, y0, gap, h, kind === "doors" ? 2 : 6); ctx.fill(); }
+  if (kind === "lid" || kind === "hatch") { // hinged at the rear window: from above, it shortens toward the hinge and the inside shows
+    ctx.fillStyle = "rgba(90,70,50,0.5)"; ctx.fillRect(x0 + 6, y0 + 6, gap * 0.5, h - 12); // spare-tyre well / carpet
+    const lw = gap * (1 - 0.72 * a); ctx.filter = "brightness(" + (1 + 0.25 * a) + ")"; piece(x1 - lw, lw);
+  } else if (kind === "gate") { // a tailgate drops flat behind the bed
+    const lw = L * 0.1 * a; ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x0 - lw + 5, y0 + 9, lw, h); ctx.translate(x0, 0); ctx.scale(-1, 1); piece(0, lw);
+  } else for (const sg of [-1, 1]) { // two back doors, swinging out behind
+    ctx.save(); ctx.translate(x0, y0 + (sg > 0 ? h : 0)); ctx.rotate(-sg * a * 1.75); ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fillRect(4, sg < 0 ? 5 : -h / 2 + 5, gap, h / 2); ctx.drawImage(im, t0 * im.width, (sg < 0 ? yc - hf : yc) * im.height, (t1 - t0) * im.width, hf * im.height, 0, sg < 0 ? 0 : -h / 2, gap, h / 2); ctx.restore();
   }
+  ctx.restore();
+}
+function drawTrunk(ctx, G, pr) { // closed art and open art, with the lid hinged between them
+  const K = pr.trk, shut = ART.rn_trunk, wide = ART.rn_trunk_open; if (!shut || !shut.width) return;
+  const age = G.time < K.t0 ? 9 : G.time - K.t0, u = clamp((age - 0.18) / 0.42, 0, 1), e = 1 - (1 - u) * (1 - u), x = K.fx + (pr.x + 0.5) * T * e - K.fx * e, y = K.fy + ((pr.y + 0.5) * T - K.fy) * e - Math.sin(u * 3.14) * 0.3 * T; if (age < 0.18) return;
+  K.a = (K.a || 0) + ((K.open ? 1 : 0) - (K.a || 0)) * 0.16; const w = PROPS.rn_trunk[3] * T, k = w / 150, a = K.a, foot = y + 47 * k; // the art's 150 across
+  if (!K.open || K.items.length) { ctx.save(); ctx.globalAlpha = 0.45 + 0.3 * Math.sin(G.time * 4); ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y + 5, w * 0.62, w * 0.42, 0, 0, 6.283); ctx.stroke(); ctx.restore(); } // so you can find it
+  ctx.fillStyle = "rgba(0,0,0,0.34)"; ctx.fillRect(x - w * 0.46 + 5, y - 38 * k + 6, w * 0.94, 86 * k);
+  if (a < 0.02 || !wide || !wide.width) { ctx.drawImage(shut, x - w / 2, y - 47 * k, w, 94 * k); return; }
+  const s = wide.width / 150, top = foot - 90 * k; ctx.drawImage(wide, 0, 66 * s, 150 * s, 90 * s, x - w / 2, top, w, 90 * k); // the box, and what's in it
+  if (a < 0.5) { const h = 80 * k * (1 - a * 2); ctx.drawImage(shut, 0, 0, shut.width, shut.height * 80 / 94, x - w / 2, top, w, h); } // coming up
+  else { const h = 66 * k * (a * 2 - 1); ctx.drawImage(wide, 0, 0, 150 * s, 66 * s, x - w / 2, top - h, w, h); } // and over
+}
+const trunkKey = (G, o) => (G.L.field ? G.L.uid || "" : "") + gasKey(G, o), trunkGot = (G, o) => { const K = comps(G), S = (K.trunk9 = K.trunk9 || {}), t = dayNo(G); for (const k in S) if (t - S[k] >= STRIP_BACK) delete S[k]; S[trunkKey(G, o)] = t; };
+function hasTrunk(G, o) { // still worth opening
+  if (!o || !o.name || o.bare || o.lid || !stripArea(G) || NO_TRUNK.test(o.name) || !(/^wreck_|^fp_sedan_burnt$/.test(o.name) || rideOf(o))) return false; const d = (comps(G).trunk9 || {})[trunkKey(G, o)]; return d == null || dayNo(G) - d >= STRIP_BACK;
+}
+const TRUNK_HAS = { car: ["food", "food", "drink", "item", "gear", "meds", "scrap"], work: ["scrap", "scrap", "gear", "gear", "drink", "food"], cop: ["gear", "gear", "meds", "scrap"], big: ["food", "food", "scrap", "gear", "item", "meds"] };
+function trunkFill(G, o) { // two or three things, and sometimes what they were carrying it all to
+  const kind = /cop|patrol|blackwhite|unmarked|csu/.test(o.name) ? "cop" : /pickup|jeep|rover|army6/.test(o.name) ? "work" : /van|limo/.test(o.name) ? "big" : "car", out = [], n = 2 + rnd(2) + (kind === "big" ? 1 : 0), put = (id) => { if (ITEM[id] && !out.some((q) => q.id === id) && !(id === "siphon" && bagHas(G, "siphon"))) out.push({ id, n: 1 }); };
+  if (Math.random() < 0.16) put("jerrycan"); for (let k = 0; k < 20 && out.length < n; k++) put(pick(POOL[pick(TRUNK_HAS[kind])])); return { items: out, cash: Math.random() < 0.4 ? 6 + rnd(30) : 0, gun: Math.random() < (kind === "cop" ? 0.5 : 0.15) };
+}
+function trunkSpot(G, p, o) { // open ground by the back bumper that you can walk to. Failing that, along the side, then the front
+  const L = G.L, P = PROPS[o.name], cx = (o.x + (o.fw || P[0]) / 2) * T, cy = (o.y + (o.fh || P[1]) / 2) * T, a = (o.rot || 0) + (VEHICLES[rideOf(o)] && VEHICLES[rideOf(o)].flip ? 0 : Math.PI), c = Math.cos(a), s = Math.sin(a), hl = (P[3] / 2 + 0.75) * T, hw = (P[4] / 2 + 0.6) * T, at = (u, v) => [cx + c * u - s * v, cy + s * u + c * v];
+  const px = Math.floor(p.x / T), py = Math.floor(p.y / T), seen = new Set([py * L.W + px]), q = [[px, py]]; for (let i = 0; i < q.length && q.length < 700; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = q[i][0] + dx, y = q[i][1] + dy, k = y * L.W + x; if (x < 0 || y < 0 || x >= L.W || y >= L.H || seen.has(k) || Math.abs(x - px) > 12 || Math.abs(y - py) > 12 || hitsWall(L, (x + 0.5) * T, (y + 0.5) * T, p.r)) continue; seen.add(k); q.push([x, y]); }
+  for (const [u, v] of [[hl, 0], [hl, -0.55 * T], [hl, 0.55 * T], [hl + 0.6 * T, 0], [hl * 0.6, hw], [hl * 0.6, -hw], [0, hw], [0, -hw], [-hl * 0.6, hw], [-hl * 0.6, -hw], [-hl, 0]]) { const [x, y] = at(u, v); if (!hitsWall(L, x, y, 0.4 * T) && seen.has(Math.floor(y / T) * L.W + Math.floor(x / T))) return [x, y, at(hl * 0.55, 0)]; }
+  return [p.x, p.y, at(hl * 0.55, 0)];
+}
+function popTrunk(G, p, o) { // up goes the lid, and out it comes
+  const L = G.L, [x, y, [fx, fy]] = trunkSpot(G, p, o); o.lid = 1; L.props.push({ x: x / T - 0.5, y: y / T - 0.5, name: "rn_trunk", solid: 0, rot: 0, trk: { ...trunkFill(G, o), of: o, fx, fy, t0: G.time, a: 0 } }); void ART.rn_trunk; void ART.rn_trunk_open;
+  sfx("door"); addText(G, x, y - 34, "SOMEBODY PACKED THIS", "#ffd23f");
+}
+function openTrunk(G, p, pr) { // what fits goes in your bag. The rest waits
+  const K = pr.trk, x = (pr.x + 0.5) * T, y = (pr.y + 0.5) * T, got = [], left = []; if (!K) return;
+  if (!K.open) { K.open = 1; trunkGot(G, K.of); scavHit(G, p, pr); sfx("open"); burst(G, x, y, "#c8b48c", 10, 120); if (K.cash) { G.cash += K.cash; got.push("$" + K.cash); }
+    if (K.gun) { const w = randWeapon(3 + (G.cleared || 0), false), a = Math.atan2(p.y - y, p.x - x) + 1.2, bx = x + Math.cos(a) * 0.95 * T, by = y + Math.sin(a) * 0.95 * T, ok = !hitsWall(G.L, bx, by, 14); G.pickups.push({ kind: "weapon", w, x: ok ? bx : x, y: ok ? by : y + 0.5 * T, bob: 0, cool: 0.8 }); got.push(WEAPONS[w].name.toLowerCase()); } }
+  let k = 0; for (const it of K.items) { const n = bagAdd(G, it.id, it.n); if (n < it.n) { got.push(ITEM[it.id].name.toLowerCase()); G.fx.push({ kind: "icon", img: ITEM[it.id].icon, x: x + (k++ - (K.items.length - 1) / 2) * 28, y: y - 8, t: 0, rot: 0 }); } if (n) left.push({ id: it.id, n }); }
+  K.items = left; pr.looted = !left.length; sfx(got.length ? "pick" : "nope"); const say = (t, c, i) => G.texts.push({ x, y: y - 98 - i * 17, text: t, color: c, life: 2.4 }); // small, so you can still see it open
+  got.forEach((t, i) => say(t.toUpperCase(), t[0] === "$" ? "#ffd23f" : "#ffffff", i)); if (left.length) say("BAG FULL · THE REST'S STILL IN THERE", "#ff8c42", got.length);
 }
 const SCRAP_KEEP = /^(flashlight|batteries|crowbar|cutters|rope)$/; // things you'd miss
 function homeScrap(G) { // you don't live at the Firehouse: it all goes in the pile out back
@@ -16293,7 +16329,7 @@ function lootNear(G, p) {
   const out = !G.L.inside; if (out && !doorArea(G)) return null;
   let best = null, bd = 0.75 * T;
   for (const pr of G.L.props) {
-    if (pr.looted || !LOOT[pr.name] || (out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip") || (LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr)))) continue;
+    if (pr.looted || !LOOT[pr.name] || (out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip" && LOOT[pr.name][0] !== "trunk") || (LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr)))) continue;
     const P = PROPS[pr.name], fw = pr.fw || P[0], fh = pr.fh || P[1], cx = (pr.x + fw / 2) * T, cy = (pr.y + fh / 2) * T;
     const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - fw * T / 2), Math.max(0, Math.abs(p.y - cy) - fh * T / 2));
     if (d < bd) { bd = d; best = pr; }
@@ -16301,7 +16337,7 @@ function lootNear(G, p) {
   return best;
 }
 function searchProp(G, p, pr) {
-  if (LOOT[pr.name][0] === "strip") return stripWreck(G, p, pr);
+  if (LOOT[pr.name][0] === "strip") return stripWreck(G, p, pr); if (LOOT[pr.name][0] === "trunk") return openTrunk(G, p, pr);
   aldHint(G);
   if (LOOT[pr.name][0] === "vault") { // a safe or the bank vault: locked. A bomb opens it
     const P0 = PROPS[pr.name], vx = (pr.x + (pr.fw || P0[0]) / 2) * T, vy = (pr.y + (pr.fh || P0[1]) / 2) * T, big = pr.name === "bk_vault";
@@ -17386,17 +17422,6 @@ function drawEnemy(ctx, G, e) {
   }
 }
 
-function drawTrunkBox(ctx, x, y) { // a real trunk/chest shape: body, lid, latch
-  ctx.save();
-  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, y + 13, 17, 6, 0, 0, 6.283); ctx.fill();
-  ctx.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 260); ctx.strokeStyle = "#ffd23f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 10, 21, 8, 0, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1;
-  const w = 30, h = 16, lidH = 8;
-  ctx.fillStyle = "#54391f"; rr(ctx, x - w / 2, y - h / 2, w, h, 3); ctx.fill(); // body
-  ctx.fillStyle = "#79532c"; rr(ctx, x - w / 2 - 1, y - h / 2 - lidH + 2, w + 2, lidH, 3); ctx.fill(); // lid
-  ctx.strokeStyle = "#241508"; ctx.lineWidth = 1.6; rr(ctx, x - w / 2, y - h / 2, w, h, 3); ctx.stroke(); rr(ctx, x - w / 2 - 1, y - h / 2 - lidH + 2, w + 2, lidH, 3); ctx.stroke();
-  ctx.fillStyle = "#d8b25a"; ctx.fillRect(x - 3, y - h / 2 - 1, 6, 7); ctx.strokeStyle = "#5a3e1e"; ctx.lineWidth = 1; ctx.strokeRect(x - 3, y - h / 2 - 1, 6, 7); // latch
-  ctx.restore();
-}
 function drawPickup(ctx, G, pk) {
   const y = pk.y + Math.sin(pk.bob * 3) * 3;
   if (pk.kind === "tape" || pk.kind === "boom") return drawTapePk(ctx, G, pk);
@@ -17406,7 +17431,6 @@ function drawPickup(ctx, G, pk) {
     const im = ART["bag_" + Math.min(3, G.bagLv || 0)]; if (im && im.width) { ctx.drawImage(im, pk.x - 18, y - 22, 36, 36 * im.height / im.width); return; }
     ctx.fillStyle = "#6b4a2a"; rr(ctx, pk.x - 15, y - 9, 30, 20, 6); ctx.fill(); ctx.strokeStyle = "#2a1a0c"; ctx.lineWidth = 2; ctx.stroke(); ctx.beginPath(); ctx.arc(pk.x, y - 9, 8, Math.PI, 0); ctx.stroke(); return;
   }
-  if (pk.kind === "trunkbox") return drawTrunkBox(ctx, pk.x, y); // a car's popped trunk: an actual box, not a circle
   if (pk.kind === "meat") { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(pk.x + 2, pk.y + 6, 12, 6, 0, 0, 6.283); ctx.fill(); ctx.font = "22px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText("🍖", pk.x, y + 7); return; }
   if (pk.kind === "quest") { const im = ART.mc_crates; ctx.strokeStyle = "#ffd23f"; ctx.globalAlpha = 0.5 + 0.4 * Math.sin(pk.bob * 4); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(pk.x, y, T * 0.75, 0, 6.283); ctx.stroke(); ctx.globalAlpha = 1; if (im) ctx.drawImage(im, pk.x - T * 0.5, y - T * 0.5, T, T * im.height / im.width); return; }
   if (pk.kind === "weapon") {
@@ -17576,6 +17600,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
       return;
     }
     if (pr.name === "prop_lamp" && pr.down) { footing(ctx, "sl_foot_round", (pr.x + 0.5) * T, (pr.y + 0.5) * T, 0.72 * T, pr.rot); return; }
+    if (pr.trk) { drawTrunk(ctx, G, pr); return; }
     if (!img) return; if (T4[pr.name] && !T4[pr.name].all && t4On(L, pr.name)) return;
     const cx = (pr.x + (pr.fw ?? P[0]) / 2) * T, cy = (pr.y + (pr.fh ?? P[1]) / 2) * T + (pr.under || 0), dw = (pr.dw || P[3]) * T, dh = (pr.dh || P[4]) * T;
     if (SOL7[pr.name] && (L.sos || L.yard8) && CAM7 && pr.solid) { img5(ctx, pr.name, cx / T, cy / T, dw / T, pr.rot || 0, 0.3, dh / T); return; }
@@ -17589,6 +17614,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
     ctx.save(); ctx.translate(cx, cy); if (cz) { const k = upK7(cz); ctx.translate((cx - CAM7.x) * (k - 1), (cy - CAM7.y) * (k - 1)); ctx.scale(k, k); } if (pr.rot) ctx.rotate(pr.rot);
     if (!cz && pr.solid && pr.name !== "prop_pole" && pr.name !== "prop_lamp" && pr.name !== "prop_tree" && pr.name !== "bld_cc_house" && !(pr.name || "").startsWith("cc_hedge") && pr.name !== "cc_heli") { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(4, dh * 0.25, dw * 0.45, dh * 0.3, 0, 0, 6.283); ctx.fill(); }
     ctx.drawImage(img, -ax * dw, -ay * dh, dw, dh);
+    if (pr.lid) { pr.lidA = (pr.lidA || 0) + (1 - (pr.lidA || 0)) * 0.16; drawLid(ctx, img, dw, dh, pr.name, pr.lidA); }
     if (pr.lights) copLights(ctx, 0, dh * 0.03, T * 1.9, G.time);
     if (pr.lamp) { const ly = -dh * 0.16; ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(0, ly, 2, 0, ly, T * 2.2); g.addColorStop(0, pr.lamp); g.addColorStop(0.25, pr.lamp + "aa"); g.addColorStop(1, pr.lamp + "00"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, ly, T * 2.2, 0, 6.283); ctx.fill(); ctx.restore(); }
     if (pr.name === "cx_steam") { if (pr.out) { ctx.fillStyle = "rgba(20,16,14,0.9)"; ctx.fillRect(-dw * 0.44, -dh * 0.09, dw * 0.09, dh * 0.2); } else { const f = 0.6 + 0.4 * Math.sin(G.time * 11 + pr.x), gl = ctx.createRadialGradient(-dw * 0.4, 0, 4, -dw * 0.4, 0, T * 2); gl.addColorStop(0, "rgba(255,150,50," + 0.5 * f + ")"); gl.addColorStop(1, "rgba(255,110,30,0)"); ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(-dw * 0.4, 0, T * 2, 0, 6.283); ctx.fill(); ctx.globalCompositeOperation = "source-over"; for (let k = 0; k < 7; k++) { const t = (G.time * 0.35 + k / 7) % 1; ctx.fillStyle = "rgba(170,168,160," + 0.4 * (1 - t) + ")"; ctx.beginPath(); ctx.arc(dw * 0.36 + Math.sin(k * 2.1 + G.time) * 16 * t + t * 46, -t * 90, 9 + t * 30, 0, 6.283); ctx.fill(); } } }
@@ -17740,7 +17766,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
   for (const p of G.players) if (p.restAt && p.human && !G.sleepS) { const t = p.restAt.kind === "fire" ? (L.fire.lit ? "USE: COOK SOMETHING" : "USE: LIGHT THE FIRE") : "USE: SLEEP"; ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; const tw = ctx.measureText(t).width + 12; ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16); ctx.fillStyle = "#b8a8ff"; ctx.fillText(t, p.x, p.y - 46); }
   for (const p of G.players) { if (p.siph) drawSiphon(ctx, G, p); else if ((p.theirs || p.parked || (p.gasAt && bagHas(G, "siphon"))) && !p.stab && !p.act && p.human && !p.inCar) { const t = p.theirs ? (p.theirs.kind === "box" ? "USE: YOUR STUFF" : "USE: TAKE YOUR CAR BACK") : p.parked ? "USE: " + rideName(p.parked) : "USE: SIPHON " + gasName(p.gasAt); ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; const tw = ctx.measureText(t).width + 12; ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16); ctx.fillStyle = "#ff8c42"; ctx.fillText(t, p.x, p.y - 46); } }
   for (const p of G.players) if ((p.door || p.loot) && !p.stab && p.human && !p.climb && !p.inCar) { // ENTER / SEARCH
-    const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? (p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " · LOCKED") : (L0[0] === "wood" ? "CHOP " : L0[0] === "strip" ? "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
+    const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? (p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " · LOCKED") : (L0[0] === "wood" ? "CHOP " : L0[0] === "trunk" ? "OPEN " : L0[0] === "strip" ? (hasTrunk(G, p.loot) ? "SEARCH " : "STRIP ") : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
     ctx.font = "bold 11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(0,0,0,0.6)";
     const tw = ctx.measureText(t).width + 12; ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16);
     ctx.fillStyle = "#7dffb0"; ctx.fillText(t, p.x, p.y - 46);
@@ -18078,7 +18104,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
     else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].stab) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#ff8fa3"; ctx.fillText("KNIFE", b.x, b.y); }
     else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].restAt) { const r = G.players[b.id === "car1" ? 1 : 0].restAt; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "#b8a8ff"; ctx.fillText(r.kind === "fire" ? (L.fire.lit ? "COOK" : "LIGHT") : "SLEEP", b.x, b.y); }
     else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].siph || G.players[b.id === "car1" ? 1 : 0].theirs || G.players[b.id === "car1" ? 1 : 0].parked || (G.players[b.id === "car1" ? 1 : 0].gasAt && !G.players[b.id === "car1" ? 1 : 0].act && !G.players[b.id === "car1" ? 1 : 0].loot && bagHas(G, "siphon")))) { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "#ff8c42"; ctx.fillText(G.players[b.id === "car1" ? 1 : 0].siph ? "STOP" : G.players[b.id === "car1" ? 1 : 0].theirs ? "TAKE" : G.players[b.id === "car1" ? 1 : 0].parked ? "CAR" : "SIPHON", b.x, b.y); }
-    else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) { const pl = G.players[b.id === "car1" ? 1 : 0]; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(pl.door ? "ENTER" : "SEARCH", b.x, b.y); }
+    else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) { const pl = G.players[b.id === "car1" ? 1 : 0]; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(pl.door ? "ENTER" : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b.x, b.y); }
     else if (b.id.startsWith("car")) { const pl = G.players[b.id === "car1" ? 1 : 0]; const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof; ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? (VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT") : nearCar ? (canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR") : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : "USE", b.x, b.y); }
     else { const pl = G.players[b.id === "bomb1" ? 1 : 0]; if (copWheel(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = G.siren ? "#ff6a6a" : "#8fb8ff"; ctx.fillText("SIREN", b.x, b.y); } else if (carBtn(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#7fd4ff"; ctx.fillText(carBtn(G, pl), b.x, b.y); } else ctx.fillText("BOMB " + pl.bombs, b.x, b.y); }
     ctx.textBaseline = "alphabetic";

@@ -21845,7 +21845,10 @@
     {
       const at = (G.onFoot || G.borrow) && rideAt(G, ws.x, ws.y);
       btn2("foot", w - 172, h - 66, 52, 46, G.onFoot ? "DRIVE" : at ? "SWAP" : "WALK", at || !G.onFoot && ws.fuel <= 0 ? "#ffd23f" : G.onFoot ? "#6a6a78" : "#c8c8d8");
-      if (at && G.onFoot && !G.borrow && (G.left.trunk || []).some((it) => it.id || it.w)) btn2("trunk", w - 232, h - 120, 54, 46, "TRUNK", "#ffd23f");
+      if (at && G.onFoot && !G.borrow && (G.left.trunk || []).some((it) => it.id || it.w)) {
+        void ART.rn_trunk_open;
+        btn2("trunk", w - 232, h - 120, 54, 46, "TRUNK", "#ffd23f");
+      }
     }
     if (radioOk(G)) btn2("wade", w - 232, h - 66, 54, 46, "WADE", "#7dff8f");
     btn2("facs", 10, h - 56, 104, 44, "FACTIONS", "#e2b854");
@@ -30111,26 +30114,6 @@
       }
       return true;
     }
-    if (pk.kind === "trunkbox") {
-      if (p.id !== 0) return false;
-      const left = [];
-      for (const sl of pk.items) {
-        if (sl.w) {
-          p.pack = p.pack || [];
-          if (!p.prim) {
-            p.prim = sl.w;
-            p.ammo = sl.ammo || 0;
-            p.useSide = false;
-          } else if (p.pack.length < PACK_MAX) p.pack.push({ w: sl.w, ammo: sl.ammo || 0 });
-          else left.push(sl);
-        } else if (bagAdd(G, sl.id, sl.n)) left.push(sl);
-      }
-      addText(G, p.x, p.y - 40, left.length ? "FROM THE TRUNK \xB7 SOME DIDN'T FIT" : "FROM THE TRUNK", "#ffd23f");
-      sfx("pick");
-      G.pickups.splice(G.pickups.indexOf(pk), 1);
-      if (left.length) G.pickups.push({ ...pk, items: left, x: pk.x + 20, cool: 1.5 });
-      return true;
-    }
     if (pk.kind === "meat") {
       if (G.wstate && G.L && G.L.field) (G.haul = G.haul || []).push({ id: "m" + Date.now() + Math.random(), type: "food", amt: pk.amt, x: Math.floor(G.wstate.x), y: Math.floor(G.wstate.y) });
       else G.food = (G.food ?? 20) + pk.amt;
@@ -30898,6 +30881,10 @@
       out.push(["smash", "Smash the window", "Fast, and everything nearby hears it"]);
     } else out.push(["wire", "Hotwire it", "No keys. Two wires, don't slip"]);
     if (k.open && !o.glove) out.push(["glove", "Check the glovebox", ""]);
+    if (hasTrunk(G, o)) {
+      const bar = bagHas(G, "crowbar");
+      out.push(["trunk", "Pop the trunk", k.open ? "There's a lever by the seat" : bar ? "With the crowbar. They'll hear it" : "Get the car open first, or find a crowbar", !k.open && !bar]);
+    }
     out.push(["gas", "Siphon the gas", !kit2 ? "You need a siphon kit" : o.gas === 0 ? "Bone dry" : o.gas != null ? "About " + Math.round(o.gas) + " gas in it" : "", !kit2 || o.gas === 0]);
     return out;
   }
@@ -30909,6 +30896,15 @@
     }
     if (id === "gas") {
       siphonStart(G, p, o);
+      return "play";
+    }
+    if (id === "trunk") {
+      if (!k.open) {
+        wakeNoise(G, bx + w / 2, by + h / 2, 9 * T);
+        G.shake = Math.max(G.shake || 0, 0.12);
+        sfx("hit");
+      }
+      popTrunk(G, p, o);
       return "play";
     }
     if (id === "pick") {
@@ -31232,19 +31228,19 @@
     const p = G.players[0];
     if (it.w) {
       p.pack = p.pack || [];
-      if (!p.prim) {
-        p.prim = it.w;
-        p.ammo = it.ammo || 0;
-        p.useSide = false;
-        return true;
-      }
-      if (p.pack.length < PACK_MAX) {
-        p.pack.push({ w: it.w, ammo: it.ammo || 0 });
-        return true;
-      }
-      return false;
+      if (p.pack.length >= PACK_MAX) return false;
+      p.pack.push({ w: it.w, ammo: it.ammo });
+      return true;
     }
-    return bagAdd(G, it.id, it.n || 1) === 0;
+    if (!ITEM[it.id]) return false;
+    G.loot = G.loot || [];
+    if (it.g != null || it.to) {
+      if (G.loot.length >= bagCap(G)) return false;
+      G.loot.push(it);
+      return true;
+    }
+    it.n = bagAdd(G, it.id, it.n || 1);
+    return it.n === 0;
   }
   function trunkLootPage(G) {
     const K = G.left;
@@ -31254,7 +31250,7 @@
       G.wstate.msg = { text: "TRUNK'S EMPTY", t: 2 };
       return "world";
     }
-    mePage(G, { title: "THE TRUNK", text: "Everything that's been riding along with you", opts: [
+    mePage(G, { pic: "rn_trunk_open", title: "THE TRUNK", text: "Everything that's been riding along with you", opts: [
       ...items.map((it) => [trunkItemName(it) + ((it.n || 1) > 1 ? " \xD7" + it.n : ""), it.w ? it.ammo ? it.ammo + " rounds in it" : "" : "", (g) => {
         const K2 = g.left;
         if (!K2) return { go: "world" };
@@ -31263,7 +31259,7 @@
         if (yes) {
           K2.trunk = (K2.trunk || []).filter((q) => q !== it);
           g.banner = { text: "GOT IT", sub: trunkItemName(it), t: 1.8 };
-        } else g.banner = { text: "NO ROOM FOR IT", sub: it.w ? "Your hands are full" : "Your bag's full", t: 2 };
+        } else g.banner = { text: "NO ROOM FOR IT", sub: it.w ? "You can't carry another gun" : "Your bag's full", t: 2 };
         if ((K2.trunk || []).some((q) => q.id || q.w)) {
           trunkLootPage(g);
           return { again: true };
@@ -31522,21 +31518,7 @@
     }
     C.trunk = (C.trunk || 0) + ((C.trunkOpen ? 1 : 0) - (C.trunk || 0)) * 0.22;
     const open = Math.max(C.doors.l, C.doors.r, VEH.doors === "side" ? 0 : C.trunk);
-    if (VEH.doors === "side" && body && C.alive && C.trunk > 0.02) {
-      const t0 = 0.035, t1 = 0.2, x0 = -Lc / 2 + t0 * Lc, x1 = -Lc / 2 + t1 * Lc, hw = Wc * 0.36;
-      ctx.fillStyle = "#16110d";
-      ctx.beginPath();
-      rr(ctx, x0, -hw, x1 - x0, hw * 2, 6);
-      ctx.fill();
-      ctx.fillStyle = "rgba(90,70,50,0.5)";
-      ctx.fillRect(x0 + 6, -hw + 6, (x1 - x0) * 0.5, hw * 2 - 12);
-      const k = 1 - 0.72 * C.trunk, lw = (x1 - x0) * k;
-      ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.filter = "brightness(" + (1 + 0.25 * C.trunk) + ")";
-      ctx.drawImage(body, t0 * body.width, (0.5 - 0.36) * body.height, (t1 - t0) * body.width, 0.72 * body.height, x1 - lw, -hw, lw, hw * 2);
-      ctx.restore();
-    }
+    if (VEH.doors === "side" && body && C.alive) drawLid(ctx, body, Lc, Wc, VEH.body, C.trunk);
     if (VEH.doors === "ramp") {
       const ramp = ART.veh_apc_ramp, hatch = ART.veh_apc_hatch, rw = Wc * 0.62, rl = Lc * 0.2 * open;
       if (open > 0.01 && ramp) {
@@ -43819,7 +43801,7 @@ You say it's {N}.
   function dropBorrowed(G, L) {
     const C = G.car, id = G.vehicle, P = PROPS[id];
     if (!C || !C.alive || !P || !L || L.field) return;
-    L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || void 0, lk: { open: true, keys: true, pins: 0 }, gas: G.wstate ? Math.round(G.wstate.fuel) : 5 });
+    L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || void 0, lk: { open: true, keys: true, pins: 0 }, bare: 1, gas: G.wstate ? Math.round(G.wstate.fuel) : 5 });
   }
   var hereId = (G) => {
     const l = G.wstate && G.worldMap && worldLocAt(G);
@@ -82602,13 +82584,167 @@ You say it's {N}.
     G.fx.push({ kind: "icon", img: "ic_scrap", x, y: y - 6, t: 0, rot: 0 });
     sfx("hit");
     wakeNoise(G, x, y, 6 * T);
-    if (!moto && Math.random() < 0.45) {
-      const roll = Math.random(), a = Math.random() * 6.28, bx = x + Math.cos(a) * 0.85 * T, by = y + Math.sin(a) * 0.85 * T;
-      const item = roll < 0.12 ? { w: randWeapon(Math.max(2, G.level || 2), false) } : { id: roll < 0.42 ? pick(POOL.gear) : roll < 0.74 ? pick(POOL.item) : "gascan", n: 1 };
-      if (item.w) item.ammo = GUN_AMMO[item.w] ? AMMO[GUN_AMMO[item.w]][2] : 0;
-      G.pickups.push({ kind: "trunkbox", items: [item], x: bx, y: by, bob: 0 });
-      addText(G, x, y - 44, "THE TRUNK'S STILL SHUT", "#ffd23f");
+    if (hasTrunk(G, pr)) {
+      if (Math.random() < 0.8) popTrunk(G, p, pr);
+      else {
+        trunkGot(G, pr);
+        pr.lid = 1;
+        addText(G, x, y - 44, "NOTHING IN THE TRUNK", "#c8c8e0");
+      }
     }
+  }
+  LOOT.rn_trunk = ["trunk", "THE TRUNK"];
+  PROPS.rn_trunk = [1, 1, 0, 1.18, 0.74];
+  var NO_TRUNK = /frame|shell|moto|bike|mower|golf/;
+  var lidOf = (n) => NO_TRUNK.test(n) || /flipped/.test(n) ? "" : /minivan|hatch|wagon/.test(n) ? "hatch" : /pickup|army6/.test(n) ? "gate" : /boxvan|car_van|csu/.test(n) || FITS[n] && !FITS[n][4] ? "doors" : "lid";
+  var LID_AT = { lid: [0.035, 0.2, 0.5, 0.36], hatch: [0.025, 0.14, 0.5, 0.37], gate: [5e-3, 0.05, 0.5, 0.42], doors: [0.01, 0.045, 0.5, 0.42], wreck_sedan: [0.035, 0.19, 0.53, 0.25], car_wagon: [0.025, 0.11, 0.5, 0.37], car_wagon2: [0.025, 0.11, 0.5, 0.37] };
+  function drawLid(ctx, im, L, W, name, a) {
+    const kind = lidOf(name);
+    if (!kind || !(a > 0.02) || !im || !im.width) return;
+    const [t0, t1, yc, hf] = LID_AT[name] || LID_AT[kind], x0 = (t0 - 0.5) * L, x1 = (t1 - 0.5) * L, y0 = (yc - hf - 0.5) * W, h = 2 * hf * W, gap = x1 - x0, piece = (x, w) => ctx.drawImage(im, t0 * im.width, (yc - hf) * im.height, (t1 - t0) * im.width, 2 * hf * im.height, x, y0, w, h);
+    ctx.save();
+    if (kind === "gate") ctx.drawImage(im, t1 * im.width, (yc - hf) * im.height, 0.04 * im.width, 2 * hf * im.height, x0, y0, gap, h);
+    else {
+      ctx.fillStyle = "#16110d";
+      ctx.beginPath();
+      rr(ctx, x0, y0, gap, h, kind === "doors" ? 2 : 6);
+      ctx.fill();
+    }
+    if (kind === "lid" || kind === "hatch") {
+      ctx.fillStyle = "rgba(90,70,50,0.5)";
+      ctx.fillRect(x0 + 6, y0 + 6, gap * 0.5, h - 12);
+      const lw = gap * (1 - 0.72 * a);
+      ctx.filter = "brightness(" + (1 + 0.25 * a) + ")";
+      piece(x1 - lw, lw);
+    } else if (kind === "gate") {
+      const lw = L * 0.1 * a;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(x0 - lw + 5, y0 + 9, lw, h);
+      ctx.translate(x0, 0);
+      ctx.scale(-1, 1);
+      piece(0, lw);
+    } else for (const sg of [-1, 1]) {
+      ctx.save();
+      ctx.translate(x0, y0 + (sg > 0 ? h : 0));
+      ctx.rotate(-sg * a * 1.75);
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(4, sg < 0 ? 5 : -h / 2 + 5, gap, h / 2);
+      ctx.drawImage(im, t0 * im.width, (sg < 0 ? yc - hf : yc) * im.height, (t1 - t0) * im.width, hf * im.height, 0, sg < 0 ? 0 : -h / 2, gap, h / 2);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawTrunk(ctx, G, pr) {
+    const K = pr.trk, shut = ART.rn_trunk, wide = ART.rn_trunk_open;
+    if (!shut || !shut.width) return;
+    const age = G.time < K.t0 ? 9 : G.time - K.t0, u = clamp((age - 0.18) / 0.42, 0, 1), e = 1 - (1 - u) * (1 - u), x = K.fx + (pr.x + 0.5) * T * e - K.fx * e, y = K.fy + ((pr.y + 0.5) * T - K.fy) * e - Math.sin(u * 3.14) * 0.3 * T;
+    if (age < 0.18) return;
+    K.a = (K.a || 0) + ((K.open ? 1 : 0) - (K.a || 0)) * 0.16;
+    const w = PROPS.rn_trunk[3] * T, k = w / 150, a = K.a, foot = y + 47 * k;
+    if (!K.open || K.items.length) {
+      ctx.save();
+      ctx.globalAlpha = 0.45 + 0.3 * Math.sin(G.time * 4);
+      ctx.strokeStyle = "#ffd23f";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 5, w * 0.62, w * 0.42, 0, 0, 6.283);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.fillRect(x - w * 0.46 + 5, y - 38 * k + 6, w * 0.94, 86 * k);
+    if (a < 0.02 || !wide || !wide.width) {
+      ctx.drawImage(shut, x - w / 2, y - 47 * k, w, 94 * k);
+      return;
+    }
+    const s = wide.width / 150, top = foot - 90 * k;
+    ctx.drawImage(wide, 0, 66 * s, 150 * s, 90 * s, x - w / 2, top, w, 90 * k);
+    if (a < 0.5) {
+      const h = 80 * k * (1 - a * 2);
+      ctx.drawImage(shut, 0, 0, shut.width, shut.height * 80 / 94, x - w / 2, top, w, h);
+    } else {
+      const h = 66 * k * (a * 2 - 1);
+      ctx.drawImage(wide, 0, 0, 150 * s, 66 * s, x - w / 2, top - h, w, h);
+    }
+  }
+  var trunkKey = (G, o) => (G.L.field ? G.L.uid || "" : "") + gasKey(G, o);
+  var trunkGot = (G, o) => {
+    const K = comps(G), S = K.trunk9 = K.trunk9 || {}, t = dayNo(G);
+    for (const k in S) if (t - S[k] >= STRIP_BACK) delete S[k];
+    S[trunkKey(G, o)] = t;
+  };
+  function hasTrunk(G, o) {
+    if (!o || !o.name || o.bare || o.lid || !stripArea(G) || NO_TRUNK.test(o.name) || !(/^wreck_|^fp_sedan_burnt$/.test(o.name) || rideOf(o))) return false;
+    const d = (comps(G).trunk9 || {})[trunkKey(G, o)];
+    return d == null || dayNo(G) - d >= STRIP_BACK;
+  }
+  var TRUNK_HAS = { car: ["food", "food", "drink", "item", "gear", "meds", "scrap"], work: ["scrap", "scrap", "gear", "gear", "drink", "food"], cop: ["gear", "gear", "meds", "scrap"], big: ["food", "food", "scrap", "gear", "item", "meds"] };
+  function trunkFill(G, o) {
+    const kind = /cop|patrol|blackwhite|unmarked|csu/.test(o.name) ? "cop" : /pickup|jeep|rover|army6/.test(o.name) ? "work" : /van|limo/.test(o.name) ? "big" : "car", out = [], n = 2 + rnd(2) + (kind === "big" ? 1 : 0), put = (id) => {
+      if (ITEM[id] && !out.some((q) => q.id === id) && !(id === "siphon" && bagHas(G, "siphon"))) out.push({ id, n: 1 });
+    };
+    if (Math.random() < 0.16) put("jerrycan");
+    for (let k = 0; k < 20 && out.length < n; k++) put(pick(POOL[pick(TRUNK_HAS[kind])]));
+    return { items: out, cash: Math.random() < 0.4 ? 6 + rnd(30) : 0, gun: Math.random() < (kind === "cop" ? 0.5 : 0.15) };
+  }
+  function trunkSpot(G, p, o) {
+    const L = G.L, P = PROPS[o.name], cx = (o.x + (o.fw || P[0]) / 2) * T, cy = (o.y + (o.fh || P[1]) / 2) * T, a = (o.rot || 0) + (VEHICLES[rideOf(o)] && VEHICLES[rideOf(o)].flip ? 0 : Math.PI), c = Math.cos(a), s = Math.sin(a), hl = (P[3] / 2 + 0.75) * T, hw = (P[4] / 2 + 0.6) * T, at = (u, v) => [cx + c * u - s * v, cy + s * u + c * v];
+    const px = Math.floor(p.x / T), py = Math.floor(p.y / T), seen = /* @__PURE__ */ new Set([py * L.W + px]), q = [[px, py]];
+    for (let i = 0; i < q.length && q.length < 700; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = q[i][0] + dx, y = q[i][1] + dy, k = y * L.W + x;
+      if (x < 0 || y < 0 || x >= L.W || y >= L.H || seen.has(k) || Math.abs(x - px) > 12 || Math.abs(y - py) > 12 || hitsWall(L, (x + 0.5) * T, (y + 0.5) * T, p.r)) continue;
+      seen.add(k);
+      q.push([x, y]);
+    }
+    for (const [u, v] of [[hl, 0], [hl, -0.55 * T], [hl, 0.55 * T], [hl + 0.6 * T, 0], [hl * 0.6, hw], [hl * 0.6, -hw], [0, hw], [0, -hw], [-hl * 0.6, hw], [-hl * 0.6, -hw], [-hl, 0]]) {
+      const [x, y] = at(u, v);
+      if (!hitsWall(L, x, y, 0.4 * T) && seen.has(Math.floor(y / T) * L.W + Math.floor(x / T))) return [x, y, at(hl * 0.55, 0)];
+    }
+    return [p.x, p.y, at(hl * 0.55, 0)];
+  }
+  function popTrunk(G, p, o) {
+    const L = G.L, [x, y, [fx, fy]] = trunkSpot(G, p, o);
+    o.lid = 1;
+    L.props.push({ x: x / T - 0.5, y: y / T - 0.5, name: "rn_trunk", solid: 0, rot: 0, trk: { ...trunkFill(G, o), of: o, fx, fy, t0: G.time, a: 0 } });
+    void ART.rn_trunk;
+    void ART.rn_trunk_open;
+    sfx("door");
+    addText(G, x, y - 34, "SOMEBODY PACKED THIS", "#ffd23f");
+  }
+  function openTrunk(G, p, pr) {
+    const K = pr.trk, x = (pr.x + 0.5) * T, y = (pr.y + 0.5) * T, got = [], left = [];
+    if (!K) return;
+    if (!K.open) {
+      K.open = 1;
+      trunkGot(G, K.of);
+      scavHit(G, p, pr);
+      sfx("open");
+      burst(G, x, y, "#c8b48c", 10, 120);
+      if (K.cash) {
+        G.cash += K.cash;
+        got.push("$" + K.cash);
+      }
+      if (K.gun) {
+        const w = randWeapon(3 + (G.cleared || 0), false), a = Math.atan2(p.y - y, p.x - x) + 1.2, bx = x + Math.cos(a) * 0.95 * T, by = y + Math.sin(a) * 0.95 * T, ok = !hitsWall(G.L, bx, by, 14);
+        G.pickups.push({ kind: "weapon", w, x: ok ? bx : x, y: ok ? by : y + 0.5 * T, bob: 0, cool: 0.8 });
+        got.push(WEAPONS[w].name.toLowerCase());
+      }
+    }
+    let k = 0;
+    for (const it of K.items) {
+      const n = bagAdd(G, it.id, it.n);
+      if (n < it.n) {
+        got.push(ITEM[it.id].name.toLowerCase());
+        G.fx.push({ kind: "icon", img: ITEM[it.id].icon, x: x + (k++ - (K.items.length - 1) / 2) * 28, y: y - 8, t: 0, rot: 0 });
+      }
+      if (n) left.push({ id: it.id, n });
+    }
+    K.items = left;
+    pr.looted = !left.length;
+    sfx(got.length ? "pick" : "nope");
+    const say2 = (t, c, i) => G.texts.push({ x, y: y - 98 - i * 17, text: t, color: c, life: 2.4 });
+    got.forEach((t, i) => say2(t.toUpperCase(), t[0] === "$" ? "#ffd23f" : "#ffffff", i));
+    if (left.length) say2("BAG FULL \xB7 THE REST'S STILL IN THERE", "#ff8c42", got.length);
   }
   var SCRAP_KEEP = /^(flashlight|batteries|crowbar|cutters|rope)$/;
   function homeScrap(G) {
@@ -83467,7 +83603,7 @@ You say it's {N}.
     if (out && !doorArea(G)) return null;
     let best = null, bd = 0.75 * T;
     for (const pr of G.L.props) {
-      if (pr.looted || !LOOT[pr.name] || out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip" || LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr))) continue;
+      if (pr.looted || !LOOT[pr.name] || out && !pr.name.startsWith("mb_") && LOOT[pr.name][0] !== "seed" && LOOT[pr.name][0] !== "wood" && LOOT[pr.name][0] !== "strip" && LOOT[pr.name][0] !== "trunk" || LOOT[pr.name][0] === "strip" && (!stripArea(G) || stripped(G, pr))) continue;
       const P = PROPS[pr.name], fw = pr.fw || P[0], fh = pr.fh || P[1], cx = (pr.x + fw / 2) * T, cy = (pr.y + fh / 2) * T;
       const d = Math.hypot(Math.max(0, Math.abs(p.x - cx) - fw * T / 2), Math.max(0, Math.abs(p.y - cy) - fh * T / 2));
       if (d < bd) {
@@ -83479,6 +83615,7 @@ You say it's {N}.
   }
   function searchProp(G, p, pr) {
     if (LOOT[pr.name][0] === "strip") return stripWreck(G, p, pr);
+    if (LOOT[pr.name][0] === "trunk") return openTrunk(G, p, pr);
     aldHint(G);
     if (LOOT[pr.name][0] === "vault") {
       const P02 = PROPS[pr.name], vx = (pr.x + (pr.fw || P02[0]) / 2) * T, vy = (pr.y + (pr.fh || P02[1]) / 2) * T, big2 = pr.name === "bk_vault";
@@ -85677,39 +85814,6 @@ You say it's {N}.
       ctx.fillRect(e.x - 16, e.y - e.r - 9, 32 * (e.hp / e.max), 4);
     }
   }
-  function drawTrunkBox(ctx, x, y) {
-    ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.beginPath();
-    ctx.ellipse(x, y + 13, 17, 6, 0, 0, 6.283);
-    ctx.fill();
-    ctx.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 260);
-    ctx.strokeStyle = "#ffd23f";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(x, y + 10, 21, 8, 0, 0, 6.283);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    const w = 30, h = 16, lidH = 8;
-    ctx.fillStyle = "#54391f";
-    rr(ctx, x - w / 2, y - h / 2, w, h, 3);
-    ctx.fill();
-    ctx.fillStyle = "#79532c";
-    rr(ctx, x - w / 2 - 1, y - h / 2 - lidH + 2, w + 2, lidH, 3);
-    ctx.fill();
-    ctx.strokeStyle = "#241508";
-    ctx.lineWidth = 1.6;
-    rr(ctx, x - w / 2, y - h / 2, w, h, 3);
-    ctx.stroke();
-    rr(ctx, x - w / 2 - 1, y - h / 2 - lidH + 2, w + 2, lidH, 3);
-    ctx.stroke();
-    ctx.fillStyle = "#d8b25a";
-    ctx.fillRect(x - 3, y - h / 2 - 1, 6, 7);
-    ctx.strokeStyle = "#5a3e1e";
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x - 3, y - h / 2 - 1, 6, 7);
-    ctx.restore();
-  }
   function drawPickup(ctx, G, pk) {
     const y = pk.y + Math.sin(pk.bob * 3) * 3;
     if (pk.kind === "tape" || pk.kind === "boom") return drawTapePk(ctx, G, pk);
@@ -85739,7 +85843,6 @@ You say it's {N}.
       ctx.stroke();
       return;
     }
-    if (pk.kind === "trunkbox") return drawTrunkBox(ctx, pk.x, y);
     if (pk.kind === "meat") {
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.beginPath();
@@ -86134,6 +86237,10 @@ You say it's {N}.
         footing(ctx, "sl_foot_round", (pr.x + 0.5) * T, (pr.y + 0.5) * T, 0.72 * T, pr.rot);
         return;
       }
+      if (pr.trk) {
+        drawTrunk(ctx, G, pr);
+        return;
+      }
       if (!img) return;
       if (T4[pr.name] && !T4[pr.name].all && t4On(L, pr.name)) return;
       const cx = (pr.x + (pr.fw ?? P[0]) / 2) * T, cy = (pr.y + (pr.fh ?? P[1]) / 2) * T + (pr.under || 0), dw = (pr.dw || P[3]) * T, dh = (pr.dh || P[4]) * T;
@@ -86188,6 +86295,10 @@ You say it's {N}.
         ctx.fill();
       }
       ctx.drawImage(img, -ax * dw, -ay * dh, dw, dh);
+      if (pr.lid) {
+        pr.lidA = (pr.lidA || 0) + (1 - (pr.lidA || 0)) * 0.16;
+        drawLid(ctx, img, dw, dh, pr.name, pr.lidA);
+      }
       if (pr.lights) copLights(ctx, 0, dh * 0.03, T * 1.9, G.time);
       if (pr.lamp) {
         const ly = -dh * 0.16;
@@ -86690,7 +86801,7 @@ You say it's {N}.
       }
     }
     for (const p of G.players) if ((p.door || p.loot) && !p.stab && p.human && !p.climb && !p.inCar) {
-      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "wood" ? "CHOP " : L0[0] === "strip" ? "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
+      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "wood" ? "CHOP " : L0[0] === "trunk" ? "OPEN " : L0[0] === "strip" ? hasTrunk(G, p.loot) ? "SEARCH " : "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(0,0,0,0.6)";
@@ -87328,7 +87439,7 @@ You say it's {N}.
       } else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         ctx.font = "bold 10px system-ui, sans-serif";
-        ctx.fillText(pl.door ? "ENTER" : "SEARCH", b.x, b.y);
+        ctx.fillText(pl.door ? "ENTER" : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b.x, b.y);
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
