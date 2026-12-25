@@ -4932,7 +4932,8 @@ function enterSOS(G, j) {
   G.bullets = []; G.parts = []; G.texts = []; G.fx = []; G.enemies = []; G.pickups = []; G.splats = []; G.keys = 0; G.slowT = 0; G.hazards = []; G.lobs = []; G.flow = null; G.flowP1 = null; G.flowT = 0; G.shopArmed = false; G.doorArmed = false; G.agents = []; G.troops = []; G.survivors = [];
   { const sq = (G.convoy || []).filter((q) => (G.waiting && G.area === "camp" && G.campSt && G.campSt.sos ? false : q.recruit || (q.gun && !q.kid))); G.convoy = (G.convoy || []).filter((q) => !sq.includes(q)); for (const q of sq) { q.state = "follow"; q.incar = false; q.riding = false; } G.squadIn = sq; }
   G.orderHostile = (G.orderRep || 0) <= BREAK; G.orderGreeted = true; const left = sosLeft(G, j), trap = j.out === "trap", late = !trap && left < 12;
-  let ppl = trap ? [] : [...S.ppl].map((c) => sosPerson(c === "k")); if (ppl[0] && S.who === "Church cellar" && !rev9(G)) Object.assign(ppl[0], { type: 3, tint: 3, kid: false, nameSet: pickOf(SURV_NAMES[3]) }); // the one doing the singing let dead = 0; if (late && ppl.filter((q) => !q.kid).length > 1) { ppl.splice(ppl.findIndex((q) => !q.kid), 1); dead = 1; }
+  let ppl = trap ? [] : [...S.ppl].map((c) => sosPerson(c === "k")); if (ppl[0] && S.who === "Church cellar" && !rev9(G)) Object.assign(ppl[0], { type: 3, tint: 3, kid: false, nameSet: pickOf(SURV_NAMES[3]) }); // the one doing the singing
+  let dead = 0; if (late && ppl.filter((q) => !q.kid).length > 1) { ppl.splice(ppl.findIndex((q) => !q.kid), 1); dead = 1; }
   G.sos = { j, kind: j.sk, s: 0, t: 0, wt: 6, objs: [], ppl, aboard: [], trap, sprung: false, dead, help: !trap && frFriends(G, "patrol") ? 12 + Math.random() * 10 : 0, age: 0, need: ppl.length };
   G.players.forEach((q, i) => { q.x = L.start.x + (i ? 24 : -24); q.y = L.start.y; q.lastX = q.x; q.lastY = q.y; q.stuck = 0; q.roof = false; q.inv = 1.5; q.beam = null; }); G.cam.x = L.start.x; G.cam.y = L.start.y; parkCar(G);
   if (G.squadIn && G.squadIn.length) { G.survivors = [...G.squadIn]; landFollowers(G, G.squadIn); } G.squadIn = null;
@@ -20541,7 +20542,7 @@ export default function DeadEnds() {
 
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", late); document.removeEventListener("visibilitychange", woke); window.removeEventListener("pageshow", woke);
+      window.removeEventListener("resize", late);
       window.removeEventListener("orientationchange", late);
       if (window.visualViewport) window.visualViewport.removeEventListener("resize", late);
       ro.disconnect();

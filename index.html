@@ -25555,6 +25555,11 @@
     const left = sosLeft(G, j), trap = j.out === "trap", late = !trap && left < 12;
     let ppl = trap ? [] : [...S.ppl].map((c) => sosPerson(c === "k"));
     if (ppl[0] && S.who === "Church cellar" && !rev9(G)) Object.assign(ppl[0], { type: 3, tint: 3, kid: false, nameSet: pickOf(SURV_NAMES[3]) });
+    let dead = 0;
+    if (late && ppl.filter((q) => !q.kid).length > 1) {
+      ppl.splice(ppl.findIndex((q) => !q.kid), 1);
+      dead = 1;
+    }
     G.sos = { j, kind: j.sk, s: 0, t: 0, wt: 6, objs: [], ppl, aboard: [], trap, sprung: false, dead, help: !trap && frFriends(G, "patrol") ? 12 + Math.random() * 10 : 0, age: 0, need: ppl.length };
     G.players.forEach((q, i) => {
       q.x = L.start.x + (i ? 24 : -24);
@@ -27631,15 +27636,15 @@
   function opLeave(G, q) {
     soloBack(G);
     const j = q.j, D = SOS[q.kind], Q = QUESTS[j.q];
-    let dead2 = 0;
+    let dead = 0;
     if (D.gas) {
       G.survivors = G.survivors.filter((v) => !v.sos && !v.guest);
       G.gsN = 0;
       if (j.gs != null) gsSt(G, j.gs).near = 1;
       return;
     }
-    if (D.soft) dead2 = D.guard.length - G.enemies.filter((e) => e.sq === 3 && e.hp > 0).length;
-    if (dead2 > 0) frepAdd(G, D.soft, -8 * dead2);
+    if (D.soft) dead = D.guard.length - G.enemies.filter((e) => e.sq === 3 && e.hp > 0).length;
+    if (dead > 0) frepAdd(G, D.soft, -8 * dead);
     G.survivors = G.survivors.filter((v) => !v.sos && !v.guest);
     if (q.failed && LOST[j.q]) lostEv(G, j.q);
     if (!q.done || D.end && !qPicked(G, j.q)) {
@@ -28546,9 +28551,9 @@
     } else G.banner = { text: clockAt(n), sub: hrs >= 5 ? "Slept like the dead. Everybody's patched up and rested" : "A nap's better than nothing", t: 3 };
   }
   function raidCamp(G) {
-    const L = G.L, p = G.players[0], lv2 = 2 + (G.cleared || 0), dead2 = L.inside || G.area === "town" || G.dungeon || Math.random() < 0.55, n = L.inside ? 2 + rnd(3) : dead2 ? 4 + rnd(4) : 3 + rnd(3);
+    const L = G.L, p = G.players[0], lv2 = 2 + (G.cleared || 0), dead = L.inside || G.area === "town" || G.dungeon || Math.random() < 0.55, n = L.inside ? 2 + rnd(3) : dead ? 4 + rnd(4) : 3 + rnd(3);
     for (let k = 0; k < n; k++) {
-      const type = dead2 ? zType(lv2) : ["r_gunner", "r_shotgun", "r_bruiser", "r_firebug"][rnd(4)], r = ENEMY[type].r;
+      const type = dead ? zType(lv2) : ["r_gunner", "r_shotgun", "r_bruiser", "r_firebug"][rnd(4)], r = ENEMY[type].r;
       let x = L.start.x + (k - n / 2) * 26, y = L.start.y;
       if (!L.inside) for (let t = 0; t < 80; t++) {
         const a = Math.random() * 6.283, d = (10 + Math.random() * 4) * T;
@@ -34348,9 +34353,9 @@
       const bdt = b.from === "e" ? edt : dt;
       b.life -= bdt;
       const steps = 3;
-      let dead2 = b.life <= 0;
-      if (dead2 && b.boom) explode(G, b.x, b.y, b.boom * T, b.boomDmg * (b.dmgK || 1));
-      for (let s2 = 0; s2 < steps && !dead2; s2++) {
+      let dead = b.life <= 0;
+      if (dead && b.boom) explode(G, b.x, b.y, b.boom * T, b.boomDmg * (b.dmgK || 1));
+      for (let s2 = 0; s2 < steps && !dead; s2++) {
         b.x += b.vx * bdt / steps;
         b.y += b.vy * bdt / steps;
         b.trav = (b.trav || 0) + Math.hypot(b.vx, b.vy) * bdt / steps;
@@ -34368,7 +34373,7 @@
           G.fx.push({ kind: "spark", x: b.x - b.vx * 4e-3, y: b.y - b.vy * 4e-3, t: 0, rot: Math.atan2(b.vy, b.vx), size: 18 });
         }
         if (b.roof ? tx < 0 || ty < 0 || tx >= L.W || ty >= L.H : solid(L, tx, ty) && !(L.camp && L.roof[ty * L.W + tx])) {
-          dead2 = true;
+          dead = true;
           if (b.boom) {
             explode(G, b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.boom * T, b.boomDmg * (b.dmgK || 1));
             break;
@@ -34395,7 +34400,7 @@
             if (e.roof && !b.roof && !e.tower) continue;
             if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r && !slideMiss(b, e)) {
               if (b.boom) {
-                dead2 = true;
+                dead = true;
                 explode(G, b.x, b.y, b.boom * T, (b.boomDmg + b.dmg) * (b.dmgK || 1));
                 break;
               }
@@ -34438,7 +34443,7 @@
               if (b.pierce > 0) {
                 b.pierce--;
                 (b.hitIds = b.hitIds || []).push(e);
-              } else dead2 = true;
+              } else dead = true;
               sfx("hit");
               if (b.src) gainXP(G, personOf(G, b.src), b.skill, e.hp <= 0 ? 6 : 0.6, b.src, b.src.name);
               if (e.hp <= 0) killEnemy(G, e, j);
@@ -34452,11 +34457,11 @@
             if (Math.hypot(sv.x - b.x, sv.y - b.y) < sv.r + b.r && !slideMiss(b, sv)) {
               sv.hp -= b.dmg;
               sv.hurt = 0.3;
-              dead2 = true;
+              dead = true;
               break;
             }
           }
-          if (dead2) break;
+          if (dead) break;
           for (const p of G.players) {
             if (p.climb || p.roof && !b.lob && !b.roof || !p.roof && b.roof && !b.lob) continue;
             if (!p.down && Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r && !slideMiss(b, p)) {
@@ -34464,13 +34469,13 @@
               G.byShot = 1;
               damagePlayer(G, p, b.dmg);
               G.byShot = 0;
-              dead2 = true;
+              dead = true;
               break;
             }
           }
         }
       }
-      if (dead2) {
+      if (dead) {
         const at = G.bullets[i] === b ? i : G.bullets.indexOf(b);
         if (at >= 0) G.bullets.splice(at, 1);
       }
@@ -38389,13 +38394,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     p.cool = Math.max(p.cool || 0, 0.25);
     p.inv = Math.max(p.inv, 0.1);
     R.t -= dt;
-    const dead2 = !G.enemies.includes(e);
-    if (!dead2) {
+    const dead = !G.enemies.includes(e);
+    if (!dead) {
       const a = Math.atan2(e.y - p.y, e.x - p.x);
       p.face = p.ang = a;
     }
     if (R.t > 0) return dt * 0.1;
-    if (dead2 || !R.q.length || !id) {
+    if (dead || !R.q.length || !id) {
       p.aimP = Math.min(aimMax(G, p), p.aimP + Math.floor(R.q.length / R.n));
       G.aimRun = null;
       return dt;
@@ -49934,7 +49939,7 @@ You say it's {N}.
   function thBetray(G) {
     const S = ST(G), V = TH9(G), P = V.spy, L = G.L, f = spyF(G, P), i = S.folk.indexOf(f), sv = G.survivors.find((s) => s.folk === i);
     const gd = G.survivors.filter((s) => s.gd9 && s.folk != null && s.folk !== i), miss = gd.filter((_, k) => k % 2 === 0).slice(0, 3), names = miss.map((s) => niceName(s.name));
-    let dead2 = "";
+    let dead = "";
     if (sv) {
       const [x, y] = putNear(L, (L.gate.x + L.gate.w / 2 + 2.2) * T, ((L.yardH || L.H) - 2.6) * T, 14), e = mkFoe(G, "r_gunner", x, y, { awake: true });
       e.raid = 1;
@@ -49943,7 +49948,7 @@ You say it's {N}.
       G.enemies.push(e);
     }
     if (f) thGone(G, f);
-    if (gd.length > 2 && Math.random() < 0.35) dead2 = thDie(G, 1);
+    if (gd.length > 2 && Math.random() < 0.35) dead = thDie(G, 1);
     V.spy = null;
     V.sd = dayNo(G) + 9;
     const gone = /* @__PURE__ */ new Set([i, ...miss.map((s) => s.folk)]);
@@ -49954,7 +49959,7 @@ You say it's {N}.
     G.gdT = 0;
     L.gd9 = 0;
     TLOG(G, P.nm + " let the raiders in. " + P.nm + " was one of them the whole time.");
-    return { n: names.length, t: P.nm + "'s got the key, and a lamp. " + (dead2 ? dead2 + " tried to stop it. " + dead2 + "'s dead. " : "") + (names.length ? names.join(" and ") + (names.length > 1 ? " have" : " has") + " been sent to look at a fire that isn't there" : "It was never " + P.nm + " at all") };
+    return { n: names.length, t: P.nm + "'s got the key, and a lamp. " + (dead ? dead + " tried to stop it. " + dead + "'s dead. " : "") + (names.length ? names.join(" and ") + (names.length > 1 ? " have" : " has") + " been sent to look at a fire that isn't there" : "It was never " + P.nm + " at all") };
   }
   function spyNight(G, dt) {
     const L = G.L;
@@ -58136,7 +58141,7 @@ You say it's {N}.
     }, [tall]);
     (0, import_react.useEffect)(() => {
       const im = new Image(), sh = new Image(), st = {};
-      let dead2 = 0, raf = 0, last = -1, calm = false;
+      let dead = 0, raf = 0, last = -1, calm = false;
       try {
         calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       } catch (e) {
@@ -58144,7 +58149,7 @@ You say it's {N}.
       im.src = "art/tt_table.jpg";
       sh.src = "art/tt_pieces.webp";
       const go = (ms) => {
-        if (dead2) return;
+        if (dead) return;
         raf = requestAnimationFrame(go);
         if (ms - last < (calm ? 900 : 48) || !im.complete || !im.naturalWidth || !cv.current) return;
         last = ms;
@@ -58155,7 +58160,7 @@ You say it's {N}.
       };
       raf = requestAnimationFrame(go);
       return () => {
-        dead2 = 1;
+        dead = 1;
         cancelAnimationFrame(raf);
       };
     }, []);
@@ -59326,11 +59331,11 @@ You say it's {N}.
     }
     return HSHADE;
   };
-  function hueyBody(ctx, len, slide2, dead2) {
+  function hueyBody(ctx, len, slide2, dead) {
     const b = ART.hy_body, w = len * 191 / 600;
     if (!b || !b.width) return;
     let im = b;
-    if (dead2) {
+    if (dead) {
       if (!WRECK) {
         WRECK = document.createElement("canvas");
         WRECK.width = b.width;
@@ -59345,7 +59350,7 @@ You say it's {N}.
     }
     ctx.drawImage(im, -HY.hub * len, -w / 2, len, w);
     const d = ART.hy_door;
-    if (d && d.width && !dead2) for (const [sd, sg] of [["l", 1], ["r", -1]]) {
+    if (d && d.width && !dead) for (const [sd, sg] of [["l", 1], ["r", -1]]) {
       const t = slide2 ? slide2[sd] : 0, q = t * t * (3 - 2 * t), A = HY.door, B = HY.back, dl = len * 0.1596, dh = dl * d.height / d.width;
       ctx.save();
       ctx.scale(1, sg);
@@ -86299,7 +86304,7 @@ You say it's {N}.
     c.flatI = im;
     return q;
   }
-  function bend8(src, dz, seed, dead2) {
+  function bend8(src, dz, seed, dead) {
     const W = src.width, H = src.height, [F, B, Lf, Rt] = dz, q = document.createElement("canvas");
     q.width = W;
     q.height = H;
@@ -86371,7 +86376,7 @@ You say it's {N}.
       x.drawImage(src, W * 0.74, H * 0.22, W * 0.2, H * 0.56, -2, -H * 0.27, W * 0.1, H * 0.54);
       x.restore();
     }
-    if (dead2) {
+    if (dead) {
       x.fillStyle = "rgba(20,15,12,0.62)";
       x.fillRect(0, 0, W, H);
     }
@@ -103304,8 +103309,6 @@ You say it's {N}.
       return () => {
         cancelAnimationFrame(raf);
         window.removeEventListener("resize", late);
-        document.removeEventListener("visibilitychange", woke);
-        window.removeEventListener("pageshow", woke);
         window.removeEventListener("orientationchange", late);
         if (window.visualViewport) window.visualViewport.removeEventListener("resize", late);
         ro.disconnect();
