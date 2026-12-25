@@ -14842,6 +14842,12 @@
         localStorage.setItem(slotKey(d.slot), JSON.stringify(d));
         ok = true;
       } catch (e) {
+        try {
+          for (const k of [1, 2, 3]) localStorage.removeItem(histKey(k));
+          localStorage.setItem(slotKey(d.slot), JSON.stringify(d));
+          ok = true;
+        } catch (e2) {
+        }
       }
       LAST_CLOUD = cloudPut(d);
       LOCAL_OK = ok;
@@ -14971,13 +14977,14 @@
   async function slotClear(k) {
     delete LAST_SAVE[k];
     try {
-      localStorage.removeItem(slotKey(k));
+      for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k)]) localStorage.removeItem(q);
     } catch (e) {
     }
     return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6e3))]);
   }
   var saveWho = (s) => (s.hero === "orange" && s.me ? s.me.name : String(s.hero || "red").toUpperCase()) + (s.mode === "local" ? " \xB7 2 PLAYERS" : "");
-  var saveLine = (s) => "Day " + ((s.day || 0) + 1) + " \xB7 " + (s.residents || []).filter((r) => !r.dead).length + (s.indie ? " at your place \xB7 $" : " at the Firehouse \xB7 $") + s.cash + (s.at ? " \xB7 saved " + ago(s.at) : "");
+  var dayOf = (d) => (d.indie && d.world ? Math.floor((d.world.time || 0) / 1440) : d.day || 0) + 1;
+  var saveLine = (s) => "Day " + dayOf(s) + " \xB7 " + (s.residents || []).filter((r) => !r.dead).length + (s.indie ? " at your place \xB7 $" : " at the Firehouse \xB7 $") + s.cash + (s.at ? " \xB7 saved " + ago(s.at) : "");
   var bakKey = (k) => "deadends_bak_" + k;
   var runMe = (d) => (d.hero || "red") + "|" + (d.me && d.me.name || "") + "|" + (d.indie ? 1 : 0);
   var sameRun9 = (a, b) => a.rid || b.rid ? a.rid === b.rid : runMe(a) === runMe(b);
@@ -14990,28 +14997,68 @@
       return null;
     }
   }
+  var histKey = (k) => "deadends_hist_" + k;
+  var HISTN = { mine: 10, day: 10, old: 4 };
+  var saveSig = (d) => [d.rid || runMe(d), Math.round(runT(d)), Math.round(d.cash || 0)].join("|");
+  function loadHist(k) {
+    let a = [];
+    try {
+      a = JSON.parse(localStorage.getItem(histKey(k)) || "[]");
+    } catch (e) {
+    }
+    if (!Array.isArray(a)) a = [];
+    const b = loadBak(k);
+    if (b) a.push({ why: "old", d: b });
+    return a.filter((q) => q && q.d && q.d.v === 1);
+  }
+  function pushHist(k, d, why) {
+    const n = {}, sig = saveSig(d);
+    if (why !== "mine" && loadHist(k).some((q) => q.why === "mine" && saveSig(q.d) === sig)) return true;
+    const a = [{ why, d }, ...loadHist(k).filter((q) => saveSig(q.d) !== sig)].sort((p, q) => (q.d.at || 0) - (p.d.at || 0)).filter((q) => (n[q.why] = (n[q.why] || 0) + 1) <= (HISTN[q.why] || 4));
+    for (let t = 0; t < 4; t++) {
+      try {
+        localStorage.setItem(histKey(k), JSON.stringify(a));
+        localStorage.removeItem(bakKey(k));
+        return true;
+      } catch (e) {
+        a.splice(Math.max(1, a.length >> 1));
+      }
+    }
+    return false;
+  }
   function keepOld(d) {
     try {
-      const k = slotKey(d.slot), raw = localStorage.getItem(k);
-      if (!raw) return;
-      const o = JSON.parse(raw);
-      if (o && o.v === 1 && !sameRun9(o, d) && runT(o) > 8 * 60) localStorage.setItem(bakKey(d.slot), raw);
+      const o = JSON.parse(localStorage.getItem(slotKey(d.slot)) || "null");
+      if (!o || o.v !== 1) return;
+      const same = sameRun9(o, d), a = runT(o), b = runT(d);
+      if (!same ? a > 8 * 60 : a > b + 5) pushHist(d.slot, o, "old");
+      else if (same && Math.floor(a / 1440) < Math.floor(b / 1440)) pushHist(d.slot, o, "day");
     } catch (e) {
     }
   }
-  function lostSave(k) {
+  function savesOf(k) {
+    const s = loadSlot(k), seen = new Set(s ? [saveSig(s)] : []), m = loadMid(k), out = [];
+    for (const q of [...m ? [{ why: "job", d: m }] : [], ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) {
+      const g = saveSig(q.d);
+      if (seen.has(g)) continue;
+      seen.add(g);
+      out.push({ ...q, other: !!s && !sameRun9(s, q.d) });
+    }
+    return out;
+  }
+  var WHY9 = { mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
+  var whenOf = (d) => {
+    const t = runT(d), h = Math.floor(t / 60) % 24, m = Math.floor(t % 60);
+    return "Day " + dayOf(d) + (t ? ", " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM") : "");
+  };
+  var lostSave = (k) => {
     const s = loadSlot(k);
-    return [loadBak(k), loadMid(k)].filter((d) => d && !(s && sameRun9(s, d))).reduce((a, b) => !a || runT(b) > runT(a) ? b : a, null);
-  }
-  function bringBack(k) {
-    const d = lostSave(k), s = loadSlot(k);
-    if (!d) return null;
-    try {
-      if (s) localStorage.setItem(bakKey(k), JSON.stringify(s));
-      else localStorage.removeItem(bakKey(k));
-    } catch (e) {
-      return null;
-    }
+    return savesOf(k).filter((q) => q.other || !s).reduce((a, q) => !a || runT(q.d) > runT(a) ? q.d : a, null);
+  };
+  function loadAt(k, d) {
+    const s = loadSlot(k);
+    d = JSON.parse(JSON.stringify(d));
+    if (s && saveSig(s) !== saveSig(d)) pushHist(k, s, "old");
     d.slot = k;
     d.at = Date.now();
     try {
@@ -15022,6 +15069,10 @@
     cloudPut(d);
     return d;
   }
+  var bringBack = (k) => {
+    const d = lostSave(k);
+    return d ? loadAt(k, d) : null;
+  };
   var runOf = (G) => ({ rid: G.rid || null, hero: G.players[0].agent, me: G.me, indie: G.indie });
   function lastRun9(G) {
     const k = G.slot || 1, me = runOf(G), s = loadSlot(k), m = loadMid(k), sv = s && sameRun9(s, me) ? s : null, md = m && sameRun9(m, me) && (!sv || (m.at || 0) > (sv.at || 0)) ? m : null;
@@ -99756,7 +99807,7 @@ You say it's {N}.
         return 0;
       }
     });
-    const [resume, setResume] = (0, import_react.useState)(null), [slotMode, setSlotMode] = (0, import_react.useState)("load"), [slotList, setSlotList] = (0, import_react.useState)(null), [slotArm, setSlotArm] = (0, import_react.useState)(""), slotPick = (0, import_react.useRef)(1), slotNext = (0, import_react.useRef)("hero");
+    const [resume, setResume] = (0, import_react.useState)(null), [slotMode, setSlotMode] = (0, import_react.useState)("load"), [slotList, setSlotList] = (0, import_react.useState)(null), [slotArm, setSlotArm] = (0, import_react.useState)(""), [slotOpen, setSlotOpen] = (0, import_react.useState)({}), slotPick = (0, import_react.useRef)(1), slotNext = (0, import_react.useRef)("hero");
     const openSlots = (m) => {
       setSlotMode(m);
       setSlotArm("");
@@ -101635,13 +101686,17 @@ You say it's {N}.
         }, L = slotList || [void 0, void 0, void 0];
         const go = async (k, act) => {
           const s = L[k - 1], key = act + k;
-          if (act === "back" && slotArm === key) {
+          if (typeof act === "object") {
+            if (M === "pause" && slotArm !== act.key) {
+              setSlotArm(act.key);
+              return;
+            }
             setSlotArm("");
-            const d = bringBack(k);
-            if (d) start(d.mode || "ai", d);
+            const d = loadAt(k, act.d);
+            start(d.mode || "ai", d);
             return;
           }
-          if ((act === "del" || act === "back" || s && (act === "new" || act === "save" && k !== cur) || act === "load" && M === "pause") && slotArm !== key) {
+          if ((act === "del" || s && (act === "new" || act === "save" && k !== cur) || act === "load" && M === "pause") && slotArm !== key) {
             setSlotArm(key);
             return;
           }
@@ -101653,6 +101708,7 @@ You say it's {N}.
           } else if (act === "save") {
             G.current.slot = k;
             saveGame(G.current);
+            if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine");
             setSlotList(L.map((x, i) => i === k - 1 ? loadSlot(k) : x));
           } else {
             await slotClear(k);
@@ -101660,10 +101716,10 @@ You say it's {N}.
             setResume(await bestSave());
           }
         };
-        const b = (k, act, text, main) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(k, act), style: { minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }, children: slotArm === act + k ? { del: "Tap again to erase", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load", back: "Tap again to bring it back" }[act] : text }, act);
+        const b = (k, act, text, main) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(k, act), style: { minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }, children: slotArm === act + k ? { del: "Erase all its saves?", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load" }[act] : text }, act);
         return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...overlay, background: "rgba(8,7,12,0.93)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...card, width: "min(640px, 100%)" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "400 28px 'Bungee', system-ui, sans-serif", margin: "0 0 4px" }, children: M === "new" ? "Which one goes?" : "Saved games" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px", color: "#c0c0d8", fontSize: 14 }, children: M === "new" ? "All three slots are full. Pick one to replace. It's kept until your new game saves for the first time." : M === "pause" ? "You're playing in slot " + cur + "." : "Three slots. A new game takes the first empty one." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "400 28px 'Bungee', system-ui, sans-serif", margin: "0 0 4px" }, children: M === "new" ? "Which one goes?" : M === "load" ? "Load game" : "Saved games" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px", color: "#c0c0d8", fontSize: 14 }, children: M === "new" ? "All three slots are full. Pick one to replace. The old one's kept as an earlier save." : M === "pause" ? "You're playing in slot " + cur + ". Loading anything loses what you've done since your last save." : "Pick any save. What you're loading over gets kept." }),
           [1, 2, 3].map((k) => {
             const s = L[k - 1], face = s && (s.hero === "orange" ? null : ART["portrait_" + (s.hero || "red")]), look = s && s.hero === "orange" && s.me ? makeLook(s.me) : null, im = look ? look.face : face;
             return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: 10, marginBottom: 8, borderRadius: 11, border: "2px solid " + (k === cur ? "#ffd23f" : "#3a3a4c"), background: "rgba(255,255,255,0.04)" }, children: [
@@ -101683,17 +101739,37 @@ You say it's {N}.
                 s && k !== cur && b(k, "del", "Erase")
               ] }) }),
               (() => {
-                const o = M !== "new" && k !== cur && s !== void 0 && lostSave(k);
-                return o ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 100%", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderTop: "1px solid #3a3a4c", paddingTop: 8 }, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: "1 1 190px", textAlign: "left", fontSize: 13, color: "#ffe29a" }, children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Used to be here:" }),
+                if (M === "new") return null;
+                const A = savesOf(k);
+                if (!A.length) return null;
+                const op = slotOpen[k] ?? (A.length < 3 || A.some((q) => q.other) || [1, 2, 3].filter((n) => L[n - 1]).length === 1);
+                return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 100%", borderTop: "1px solid #3a3a4c", paddingTop: 4 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSlotOpen((o) => ({ ...o, [k]: !op })), "aria-expanded": op, style: { width: "100%", minHeight: 44, padding: "0 4px", background: "none", border: "none", color: "#ffe29a", font: "bold 14px system-ui, sans-serif", textAlign: "left", cursor: "pointer" }, children: [
+                    op ? "\u25BE" : "\u25B8",
                     " ",
-                    saveWho(o),
-                    " \xB7 ",
-                    saveLine(o)
+                    A.length,
+                    " earlier save",
+                    A.length > 1 ? "s" : ""
                   ] }),
-                  b(k, "back", "Bring it back", true)
-                ] }) : null;
+                  op && A.map((q, n) => {
+                    const id = k + ":" + n + saveSig(q.d), arm = slotArm === id;
+                    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", minHeight: 52, padding: "4px 0 4px 6px", borderTop: n ? "1px solid rgba(255,255,255,0.08)" : "none" }, children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: "1 1 auto", minWidth: 0, textAlign: "left", fontSize: 13, lineHeight: 1.35, color: "#b8b8cc" }, children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#fff", fontSize: 14 }, children: [
+                          q.other ? saveWho(q.d) + " \xB7 " : "",
+                          whenOf(q.d)
+                        ] }),
+                        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                        q.other ? "Used to be in this slot" : WHY9[q.why],
+                        " \xB7 $",
+                        Math.round(q.d.cash || 0),
+                        " \xB7 ",
+                        ago(q.d.at)
+                      ] }),
+                      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(k, { d: q.d, key: id }), style: { minHeight: 44, minWidth: 74, padding: "0 14px", borderRadius: 9, border: "2px solid " + (arm ? "#ff6a5a" : "#4a4a60"), background: arm ? "rgba(90,20,16,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer", flex: "none" }, children: arm ? "Tap again" : "Load" })
+                    ] }, id);
+                  })
+                ] });
               })()
             ] }, k);
           }),
@@ -101752,7 +101828,10 @@ You say it's {N}.
               const d = bringBack(k);
               if (d) start(d.mode || "ai", d);
             } } : null;
-          })(), { t: "New game", s: "Make somebody and see how it goes", fn: () => {
+          })(), resume ? { t: "Load game", s: (() => {
+            const n = [1, 2, 3].reduce((a, k) => a + (loadSlot(k) ? 1 : 0) + savesOf(k).length, 0);
+            return n > 1 ? "Pick from " + n + " saves" : "Pick a save";
+          })(), fn: () => openSlots("load") } : null, { t: "New game", s: "Make somebody and see how it goes", fn: () => {
             unlockAudio();
             startMusic();
             setHeroMode("ai");
@@ -101771,7 +101850,7 @@ You say it's {N}.
               setTitleNote("");
             } else setTitleNote(CLOUD_ERR ? "No save on this phone, and your account save isn't reachable here (" + CLOUD_ERR + ")." : "No saved game yet. The game saves itself when you get home.");
           } }].filter(Boolean),
-          more: [resume ? { t: "Saved games", s: "All three slots", fn: () => openSlots("load") } : null, { t: "Two players, one screen", fn: () => {
+          more: [{ t: "Two players, one screen", fn: () => {
             unlockAudio();
             startMusic();
             setHeroMode("local");
@@ -103246,6 +103325,10 @@ You say it's {N}.
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: btnAlt, onClick: async () => {
           if (!G.current) return;
           saveGame(G.current);
+          {
+            const k = G.current.slot || 1;
+            if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine");
+          }
           setResume(loadSave());
           setSaveNote("Saving\u2026");
           const cloud = await Promise.race([LAST_CLOUD || Promise.resolve(false), new Promise((r) => setTimeout(() => r(false), 9e3))]);
