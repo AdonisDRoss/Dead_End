@@ -199,7 +199,7 @@ const ATTACH = {
 const ATTACH_IDS = Object.keys(ATTACH);
 const CLASS_COLOR = { pistol: "#e6e6f0", melee: "#ff5a5a", rifle: "#ffd23f", heavy: "#ff8c42" };
 ART_SLOTS.push(...ART_SLOTS_BASE, ...["sight", "scope", "suppressor", "mag", "grip"].map((a) => ({ key: "a_" + a, label: "Attachment: " + a, hint: "points RIGHT" })), ...WEAPON_IDS.map((id) => ({ key: "w_" + id, label: "Weapon: " + WEAPONS[id].name.toLowerCase(), hint: "points RIGHT, grip at left" })));
-const wid = (p) => (p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side);
+const wid = (p) => (p.keys9 && p.human && !p.inCar ? "keys" : p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side);
 function weaponPool(lv) {
   const pool = ["revolver", "mpistol", "knife", "machete", "butterfly", "assault", "assault", "shotgun", "sawedoff", "sniper", "bat", "axe", "crossbow"];
   if (lv >= 2) pool.push("lmg", "grenade", "flamer");
@@ -5587,6 +5587,7 @@ function explode(G, x, y, R, dmg, byOrder) {
       if (xx >= 0 && yy >= 0 && xx < L.W && yy < L.H && L.g[yy * L.W + xx] === SECRET && Math.hypot(xx + 0.5 - x / T, yy + 0.5 - y / T) <= R / T + 0.5) revealSecret(G, xx, yy);
 }
 function fire(G, p, W, id) {
+  if (id === "keys") return keysUse9(G, p);
   if (W.cls !== "melee" && !p.inCar) { // point blank: out comes the knife
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i]; if (!e || !!e.roof !== !!p.roof) continue;
@@ -6957,8 +6958,8 @@ function updateCar(G, dt, inp) {
     return;
   }
   const drv = C.seats.driver != null ? G.players[C.seats.driver] : null;
-  let thr = 0, want = null;
-  if (drv && drv.human) {
+  let thr = 0, want = null; const D9 = drv && drv.human && inp[drv.id].drv; hornTick9(G, C, drv && drv.human ? drv : null, drv && drv.human && inp[drv.id].horn, dt); if (!D9) { C.hb = 0; C.brkL = 0; }
+  if (drv && drv.human && !D9) {
     const c = inp[drv.id], m = Math.min(1, Math.hypot(c.mx, c.my));
     if (m > 0.2) {
       const dir = Math.atan2(c.my, c.mx);
@@ -6974,7 +6975,8 @@ function updateCar(G, dt, inp) {
   const tile = Math.floor(C.y / T) * L.W + Math.floor(C.x / T);
   const onRoad = ["road", "center", "cross", "pothole", "curb", "walk"].includes(L.vis[tile]) || (L.vis[tile] || "").startsWith("conc");
   const drag = mountDrag(G), top = CAR.maxSpd * (onRoad ? 1 : HD.off) * drag * nk;
-  if (thr) C.spd += clamp(thr * top - C.spd, -CAR.acc * HD.brake * dt, CAR.acc * drag * dt * (nk > 1 ? 2.2 : 1) * lineK(G, C));
+  if (D9) thr = wheel9(G, C, D9, dt, top, drag, nk, onRoad);
+  else if (thr) C.spd += clamp(thr * top - C.spd, -CAR.acc * HD.brake * dt, CAR.acc * drag * dt * (nk > 1 ? 2.2 : 1) * lineK(G, C));
   else C.spd *= Math.max(0, 1 - HD.coast * dt);
   const wedged = carHitsWall(L, C, C.x, C.y, C.ang); // already touching something: let it drive free
   if (want !== null) {
@@ -7285,6 +7287,7 @@ function drawCar(ctx, G) {
     ctx.restore();
   }
   rider9(ctx, G, Lc); if (cab) drawCab(ctx, G, VEH, Lc, Wc, cab);
+  if (C.alive) carLit9(ctx, G, C, Lc, Wc);
   if (G.siren && C.alive) { ctx.save(); if (VEH.open) ctx.translate(Lc * 0.27, 0); ctx.rotate(Math.PI / 2); ctx.globalAlpha = 0.6; copLights(ctx, 0, 0, VEH.open ? T * 0.95 : T * 1.8, G.time); ctx.restore(); }
   if (VEH.open && C.alive) { const sv = (G.survivors || []).find((q) => q.incar && q.hp > 0); if (isBike(G.vehicle)) drawRiders(ctx, G, C.seats.driver != null ? G.players[C.seats.driver] : null, C.seats.passenger != null ? G.players[C.seats.passenger] : sv, Lc); else if (sv && C.seats.passenger == null) drawSeated(ctx, personArt(G, sv), VEH.seatsAt[1] * Lc - 14, 0, sv.kid ? 24 : 32); } // riding pillion
   { const M = C.alive && mountOf(G); if (M) { ctx.save(); ctx.translate(mountX(G) * Lc, 0); if (cab && cab.gun) { ctx.save(); ctx.rotate((C.mAng ?? C.ang) - C.ang); drawSeated(ctx, personArt(G, cab.gun), -30, 0, 33); ctx.restore(); } drawMount(ctx, M.art, (C.mAng ?? C.ang) - C.ang, C.mFlash, C.mKick); ctx.restore(); } }
@@ -8011,7 +8014,7 @@ function drawCritters(ctx, G, inView) {
 function update(G, dt, inp) {
   if (G.rc) { raceTick(G, dt, inp); return; } if (G.ch9) { chTick(G, dt, inp); return; }
   if (G.aimRun) dt = aimStep(G, dt); aimTick(G, dt);
-  deckMake(G.L); swingTick(G, dt); playTick(G, dt); actTick(G, dt); chatTick9(G, dt); dinTick(G, dt); guardTick9(G, dt); spyNight(G, dt); goldTick(G, dt); bellTick9(G); stashSync9(G); lvTick(G, dt); cookTick(G, dt); deadTick(G, dt); fireSnd(G, dt); roofTip(G); perchTick(G, dt); sniperTick(G); warTick(G); probieTick(G); limbTick(G, dt); if (G.sos && G.sos.h9) huntUse(G, inp); if (G.sos && G.sos.a9) rmUse(G, inp); G.players[0].u99 = G.movie9 && inp && inp[0] && inp[0].use ? 1 : 0; rmTick(G, dt); gateLvl9(G); if (G.mh) huntTick(G); champTick(G); lotHome(G); if (G.cr7) craneTick(G, dt, inp); clubTick(G, dt); nightTick(G);
+  deckMake(G.L); swingTick(G, dt); playTick(G, dt); actTick(G, dt); chatTick9(G, dt); dinTick(G, dt); guardTick9(G, dt); spyNight(G, dt); almTick9(G, dt); if (HORN9.n && performance.now() - (HORN9.at || 0) > 200) hornSnd9(false); goldTick(G, dt); bellTick9(G); stashSync9(G); lvTick(G, dt); cookTick(G, dt); deadTick(G, dt); fireSnd(G, dt); roofTip(G); perchTick(G, dt); sniperTick(G); warTick(G); probieTick(G); limbTick(G, dt); if (G.sos && G.sos.h9) huntUse(G, inp); if (G.sos && G.sos.a9) rmUse(G, inp); G.players[0].u99 = G.movie9 && inp && inp[0] && inp[0].use ? 1 : 0; rmTick(G, dt); gateLvl9(G); if (G.mh) huntTick(G); champTick(G); lotHome(G); if (G.cr7) craneTick(G, dt, inp); clubTick(G, dt); nightTick(G);
   if (G.L && !G.over && !G.sleepS) { if (G.wstate) G.wstate.time += dt * 0.75; else G.preTime = (G.preTime ?? 420) + dt * 0.75; } // the clock keeps running while you're on foot
   if (G.gyroLand) { // riding the gyrocopter down: everyone stays in their seat until it lands
     G.gyroLand.t -= dt;
@@ -8023,7 +8026,7 @@ function update(G, dt, inp) {
   }
   if (G.sleepS) { sleepTick(G, dt); return; }
   if (G.pit) { pitTick(G, dt, inp); return; }
-  if (G.carAlarm) { const A = G.carAlarm; A.t -= dt; A.n -= dt; if (A.n <= 0) { A.n = 0.8; sfx("alarm"); wakeNoise(G, A.x, A.y, 15 * T); addText(G, A.x + (Math.random() - 0.5) * 40, A.y - 30, "WEE-OO", "#ff4d4d"); } if (A.t <= 0) G.carAlarm = null; }
+  if (G.carAlarm) { const A = G.carAlarm; A.t -= dt; A.n -= dt; if (A.n <= 0) { A.n = 0.95; A.k = (A.k || 0) + 1; almSnd9(A.k, clamp(1.05 - Math.hypot(A.x - G.cam.x, A.y - G.cam.y) / T / 24, 0.12, 1)); wakeNoise(G, A.x, A.y, 15 * T); addText(G, A.x + (Math.random() - 0.5) * 40, A.y - 30, "WEE-OO", "#ff4d4d"); } if (A.t <= 0) G.carAlarm = null; }
   if (G.siege || G.enemies.some((e) => e.awake && !e.sleep && Math.hypot(e.x - G.players[0].x, e.y - G.players[0].y) < 11 * T)) G.combatT = 6; else G.combatT = Math.max(0, (G.combatT || 0) - dt);
   smokeTick(G, dt); gearTick(G, dt); talkTick(G, dt); if (G.saveOn && !G.gaveLight) { G.gaveLight = 1; if (!lampsOwned(G).length) bagAdd(G, "flashlight", 1); }
   { G.leftClk = (G.leftClk || 0) + dt; if (G.leftClk > 2) { G.leftClk = 0; leftTick(G); } }
@@ -8116,7 +8119,7 @@ function update(G, dt, inp) {
     }
     let aim = null;
     if (Math.hypot(c.ax, c.ay) > 0.3) aim = Math.atan2(c.ay, c.ax);
-    else if (c.auto) {
+    else if (c.auto && wId !== "keys") { // you've got to mean it, with the keys
       const e = nearestTarget(G, p, W.cls === "melee" ? W.reach * 2.2 : 8.5 * perchFar(p, 1.55) * T);
       if (e) aim = Math.atan2(e.y - p.y, e.x - p.x);
     }
@@ -8496,7 +8499,7 @@ function touchButtons(w, h, mode, touch, town, pad, drive) {
     if (HUD_G && HUD_G.players && HUD_G.area !== "base") (mode === "local" ? [0, 1] : [0]).forEach((k) => { if (aimGun(HUD_G.players[k])) b.push({ id: "aim" + k, x: mode === "local" ? (k ? w - 104 : 104) : w - 122, y: mode === "local" ? h * 0.45 - 32 : h * 0.45 + 36, r: mode === "local" ? 22 : 26 }); });
     if (town) {
       if (mode === "local") b.push({ id: "car0", x: 46, y: h * 0.45 + 66, r: 26 }, { id: "car1", x: w - 46, y: h * 0.45 + 66, r: 26 });
-      else b.push({ id: "car0", x: w - 52, y: h * 0.45 - 70, r: 28 });
+      else { b.push({ id: "car0", x: w - 52, y: h * 0.45 - 70, r: 28 }); if (HUD_G && HUD_G.players && HUD_G.players[0].inCar === "driver" && !VEH.heli) b.push({ id: "horn", x: w - 122, y: h * 0.45 + 36, r: 27 }); }
     }
   }
   return b;
@@ -8543,25 +8546,25 @@ function readInputs(G, S) {
     const b = pad.buttons, btn = (n) => !!(b[n] && (b[n].pressed || b[n].value > 0.35));
     let lx = dz(pad.axes[0] || 0), ly = dz(pad.axes[1] || 0); const rx = dz(pad.axes[2] || 0), ry = dz(pad.axes[3] || 0);
     if (!lx && !ly) { lx = (btn(15) ? 1 : 0) - (btn(14) ? 1 : 0); ly = (btn(13) ? 1 : 0) - (btn(12) ? 1 : 0); }
+    const plD = G.players[i], drvN = !!(plD && plD.inCar === "driver" && G.car && G.car.alive && !VEH.heli && G.L && G.L.town); if (drvN) { inp[i].drv = padDrive9(pad, btn, lx, ly); if (btn(0)) inp[i].horn = true; }
     if (lx || ly) { inp[i].mx = lx; inp[i].my = ly; }
     if (rx || ry) { inp[i].ax = rx; inp[i].ay = ry; }
-    else if (btn(7)) { const pl = G.players[i]; if (pl) { inp[i].ax = Math.cos(pl.face); inp[i].ay = Math.sin(pl.face); } } // RT: shoot where you face
-    const bombNow = btn(1) || btn(5);
-    if (bombNow && !S.padPrev[i]) inp[i].bomb = true;
-    S.padPrev[i] = bombNow;
+    else if (btn(7) && !drvN) { const pl = G.players[i]; if (pl) { inp[i].ax = Math.cos(pl.face); inp[i].ay = Math.sin(pl.face); } } // RT: shoot where you face
+    S.padP5 = S.padP5 || []; if ((btn(5) && !S.padP5[i]) || (btn(1) && !S.padPrev[i] && !drvN)) inp[i].bomb = true; // behind the wheel, B is the handbrake
+    S.padPrev[i] = btn(1); S.padP5[i] = btn(5);
     const mapNow = btn(3); // Y: drive out to the world map (when you're in the car)
     if (mapNow && !S.padMapPrev[i]) { inp[i].map = true; const pl = G.players[i]; if (pl && !pl.inCar) swapGun(G, pl); } // on foot, Y swaps guns
     S.padMapPrev[i] = mapNow;
     if (i === 0) { const lt = btn(11); if (lt && !S.padLight) cycleLight(G); S.padLight = lt; } // click the right stick: light on, off
     const crNow = btn(4); // LB: crouch. Hold LT: run
-    { const rs = (S.padRun = S.padRun || []); rs[i] = btn(6); if (rs[i]) inp[i].run = true; }
+    { const rs = (S.padRun = S.padRun || []); rs[i] = btn(6) && !drvN; if (rs[i]) inp[i].run = true; }
     S.padCrPrev = S.padCrPrev || []; if (crNow && !S.padCrPrev[i]) inp[i].crouch = true;
     S.padCrPrev[i] = crNow;
-    const useNow = btn(0) || btn(2); // A / X: car, ladders, doors
-    if (useNow && !S.padUsePrev[i]) inp[i].use = true;
-    S.padUsePrev[i] = useNow;
+    S.padU2 = S.padU2 || []; if ((btn(2) && !S.padU2[i]) || (btn(0) && !S.padUsePrev[i] && !drvN)) inp[i].use = true; // A / X: car, ladders, doors. Behind the wheel A is the horn, and X gets you out
+    S.padUsePrev[i] = btn(0); S.padU2[i] = btn(2);
   });
 
+  if (k.KeyH || S.hornTap > performance.now()) inp[0].horn = true;
   for (let i = 0; i < 2; i++) {
     if (S.pendingBomb[i]) { inp[i].bomb = true; S.pendingBomb[i] = false; }
     if (S.pendingUse[i]) { inp[i].use = true; S.pendingUse[i] = false; }
@@ -9071,7 +9074,7 @@ function gearTick(G, dt) {
     if (b.t < 0) continue; b.n -= dt; if (b.n <= 0 && b.t < BELL_T) { b.n = 1.05; b.ring = 0.5; const d = Math.hypot(p.x - b.x, p.y - b.y) / T; bellTone(Math.max(0.12, 1 - d / 26)); for (const e of G.enemies) if (!e.awake && !e.roof && foeSort(e) === "dead" && Math.hypot(e.x - b.x, e.y - b.y) < BELL_R * T) e.awake = true; } b.ring = Math.max(0, (b.ring || 0) - dt); }
   if (G.bells.some((b) => b.L !== G.L || b.t >= BELL_T)) { for (const b of G.bells) if (b.L === G.L && b.t >= BELL_T) burst(G, b.x, b.y, "#8a8070", 10, 90); G.bells = G.bells.filter((b) => b.L === G.L && b.t < BELL_T); }
 }
-function bellFor(G, e) { if (!G.bells || !G.bells.length || e.roof || foeSort(e) !== "dead") return null; let best = null, bd = BELL_R * T; for (const b of G.bells) { if (b.L !== G.L || b.t < 0) continue; const d = Math.hypot(e.x - b.x, e.y - b.y); if (d < bd) { bd = d; best = b; } } return best; }
+function bellFor(G, e) { const A9 = almOn9(G) ? G.alarm9 : null; if ((!A9 && (!G.bells || !G.bells.length)) || e.roof || foeSort(e) !== "dead") return null; let best = null, bd = BELL_R * T; if (A9 && Math.hypot(e.x - A9.x, e.y - A9.y) < 26 * T) { best = A9; bd = Math.min(bd, Math.hypot(e.x - A9.x, e.y - A9.y)); } for (const b of G.bells || []) { if (b.L !== G.L || b.t < 0) continue; const d = Math.hypot(e.x - b.x, e.y - b.y); if (d < bd) { bd = d; best = b; } } return best; }
 function strollTo(G, L, e, vx, vy, spd, edt) { // walking without a target
   const ox = e.x, oy = e.y; if (spd > 0) { moveCircle(L, e, vx * spd * edt, vy * spd * edt); e.ang = Math.atan2(vy, vx); } const mv = Math.hypot(e.x - ox, e.y - oy); e.walk += mv * 0.07; e.walkAmt += ((mv / edt > 10 ? 1 : 0) - e.walkAmt) * Math.min(1, edt * 8); e.reach += (0 - e.reach) * Math.min(1, edt * 6); e.face += angDiff(e.ang, e.face) * Math.min(1, edt * 5); return mv;
 }
@@ -9612,8 +9615,9 @@ function fireStation(G, id) { // the map, the shop and the garage belong to the 
 }
 function fireBack(G) { const b = G.backIn; G.backIn = null; if (!b || G.area !== "base" || G.siege || G.L.inside) return; const bn = G.banner; enterInterior(G, b.d); if (bn) G.banner = bn; G.players.forEach((p, i) => { p.x = b.at[0] + i * 24; p.y = b.at[1]; p.lastX = p.x; p.lastY = p.y; }); G.cam.x = b.at[0]; G.cam.y = b.at[1]; for (const t of G.L.talks || []) if (Math.hypot(t.x - b.at[0], t.y - b.at[1]) < (t.r + 0.7) * T) t.used = 1; }
 /* ---------- main gun, sidearm ---------- */
-function swapGun(G, p) { if (!p || p.down || p.inCar) return false; if (!(p.prim && p.ammo > 0)) { addText(G, p.x, p.y - 36, "ONLY GOT THE " + WEAPONS[p.side].name, "#c8c8d8"); return false; } p.useSide = !p.useSide; p.beam = null; p.cool = Math.max(p.cool || 0, 0.18); addText(G, p.x, p.y - 36, WEAPONS[wid(p)].name, "#ffd23f"); sfx("open"); return true; }
-const swapTo = (p) => (p && p.prim && p.ammo > 0 && !p.inCar && !p.down ? (p.useSide ? p.prim : p.side) : null);
+function swapGun(G, p) { if (!p || p.down || p.inCar) return false; { const to = swapTo(p); if (to === "keys" || p.keys9) { p.keys9 = to === "keys" ? 1 : 0; if (!p.keys9) p.useSide = !(p.prim && p.ammo > 0); p.beam = null; p.cool = Math.max(p.cool || 0, 0.18); addText(G, p.x, p.y - 36, WEAPONS[wid(p)].name, "#ffd23f"); sfx("open"); return true; } } if (!(p.prim && p.ammo > 0)) { addText(G, p.x, p.y - 36, "ONLY GOT THE " + WEAPONS[p.side].name, "#c8c8d8"); return false; } p.useSide = !p.useSide; p.beam = null; p.cool = Math.max(p.cool || 0, 0.18); addText(G, p.x, p.y - 36, WEAPONS[wid(p)].name, "#ffd23f"); sfx("open"); return true; }
+WEAPONS.keys = { name: "CAR KEYS", cls: "melee", hands: 1, grip: 0.5, rate: 0.5, dmg: 1, reach: 40, arc: 1.2, scale: 0.42 }; DEFAULT_ART.w_keys = "art/ic_keyring.png";
+const swapTo = (p) => { if (!p || p.inCar || p.down) return null; const gun = p.prim && p.ammo > 0, ka = HUD_G && p.human && almCan9(HUD_G); if (p.keys9) return gun ? p.prim : p.side; if (gun && !p.useSide) return p.side; return ka ? "keys" : gun ? p.prim : null; }; // gun, then what's on your belt, then your keys if they do anything
 function swapButton(ctx, G, b) { const p = G.players[b.id === "swap1" ? 1 : 0], id = swapTo(p), im = id && ART["w_" + id]; const ink = ctx.fillStyle; ctx.fillStyle = "rgba(214,204,184,0.9)"; ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 3, 0, 6.283); ctx.fill(); ctx.fillStyle = "#1a140e"; void ink; if (im && im.width) { const k = Math.min(40 / im.width, 22 / im.height); ctx.drawImage(im, b.x - im.width * k / 2, b.y - 5 - im.height * k / 2, im.width * k, im.height * k); } ctx.font = "bold 9px system-ui, sans-serif"; ctx.fillText("SWAP", b.x, b.y + 14); }
 
 /* ---------- tables that stand up off the floor ---------- */
@@ -10981,7 +10985,7 @@ function tuneApply(id) { const t = tuneOf(id); Object.assign(HD, handOf(id, t));
 function tuneSync(G) { const want = G.borrow ? NOTUNE : (G.tune = G.tune || {}); if (TUNE !== want) { TUNE = want; useVehicle(G.vehicle || "car"); } }
 const thirst = (G) => (wedTo(G, "mechanic") ? 0.88 : 1) * (G.vehicle === "huey" && !G.onFoot && G.comp && G.comp.lor ? 0.75 : 1) * (1 - (G.borrow ? 0 : 0.12 * lv((G.tune || {})[G.vehicle || "car"] || NOTUNE, "fuel")) + (G.onFoot ? 0 : boltSum(G).gas)), tuneMap = (G) => 1 + (G.onFoot ? 0 : boltSum(G).spd) + (G.borrow || G.onFoot ? 0 : 0.06 * lv((G.tune || {})[G.vehicle || "car"] || NOTUNE, "eng"));
 function slide(G, C, dt, onRoad) { // which way it's really going, which isn't always the way it's pointing
-  if (C.mv == null || C.spd < 60) { C.mv = C.ang; return; } let s = angDiff(C.mv, C.ang) * Math.exp(-HD.grip * (onRoad ? 1 : 0.62 + 0.2 * (HD.off - 0.6)) * dt); s = Math.max(-0.65, Math.min(0.65, s)); C.mv = C.ang + s; C.spd *= 1 - Math.abs(s) * 0.45 * dt;
+  if (C.mv == null || C.spd < 60) { C.mv = C.ang; return; } let s = angDiff(C.mv, C.ang) * Math.exp(-HD.grip * (onRoad ? 1 : 0.62 + 0.2 * (HD.off - 0.6)) * (C.hbK = Math.min(1, C.hb ? 0.14 : (C.hbK ?? 1) + dt * 1.5)) * dt); { const m = C.hb || C.hbK < 0.9 ? 1.15 : 0.65; s = Math.max(-m, Math.min(m, s)); } C.mv = C.ang + s; C.spd *= 1 - Math.abs(s) * 0.45 * dt;
   if (Math.abs(s) > 0.24 && C.spd > 170) { C.skT = (C.skT || 0) - dt; if (C.skT <= 0) { C.skT = 0.05; for (const k of [-1, 1]) { const x = C.x - Math.cos(C.ang) * CAR.len * 0.32 - Math.sin(C.ang) * k * CAR.wid * 0.34, y = C.y - Math.sin(C.ang) * CAR.len * 0.32 + Math.cos(C.ang) * k * CAR.wid * 0.34; G.parts.push({ x, y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5, color: onRoad ? "rgba(200,200,200,0.28)" : "rgba(150,120,80,0.4)", size: 7 }); (G.skids = G.skids || []).push([x, y, C.mv, onRoad ? 1 : 0]); if (G.skids.length > 160) G.skids.shift(); } } }
 }
 function drawSkids(ctx, G) { if (!G.skids || !G.skids.length) return; if (G.skidL !== G.L) { G.skids.length = 0; G.skidL = G.L; return; } ctx.save(); for (const [x, y, a, r] of G.skids) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = r ? "rgba(12,12,14,0.3)" : "rgba(60,40,20,0.3)"; ctx.fillRect(-8, -3, 16, 6); ctx.restore(); } ctx.restore(); }
@@ -11572,18 +11576,52 @@ const BOLT = { // slot, name, what it does, cash, scrap, effects
   nos: ["trunk", "NITROUS", "Three good shoves. They fill back up at every new place", 320, 24, { nos: 3, kg: 30 }] };
 const BOLT_SLOT = { front: "FRONT", hood: "HOOD", glass: "WINDSHIELD", roof: "ROOF", side: "SIDES", trunk: "TRUNK LID", back: "BACK" };
 for (const k in BOLT) DEFAULT_ART["bo_" + k] = "art/bo_" + k + ".png";
+Object.assign(BOLT, { alarm: ["wire", "CAR ALARM", "Take your keys out and press. The dead go and bother the car, not you", 160, 14, { alarm: 1, kg: 3 }] }); BOLT_SLOT.wire = "WIRING"; DEFAULT_ART.bo_alarm = "art/bz_horn.png";
 /* where things are on each car, as a share of its length from the tail: roof middle, roof length, windshield, hood, trunk lid (0 = there isn't one), and how much of the width is metal */
 const FITS = { _: [0.42, 0.24, 0.6, 0.79, 0.09, 0.84], car_body: [0.47, 0.2, 0.62, 0.78, 0.09, 0.8], car_armor: [0.38, 0.3, 0.63, 0.8, 0, 0.8], car_beater: [0.43, 0.27, 0.62, 0.81, 0.1, 0.84], car_blackwhite: [0.45, 0.28, 0.63, 0.82, 0.11, 0.84], car_boxvan: [0.3, 0.44, 0.83, 0.93, 0, 0.86], car_bubble: [0.36, 0.2, 0.66, 0.84, 0, 0.84], car_cop: [0.42, 0.24, 0.61, 0.8, 0.09, 0.84], car_coupe2: [0.42, 0.24, 0.6, 0.79, 0.07, 0.86], car_csu: [0.42, 0.46, 0.81, 0.92, 0, 0.84], car_dad: [0.41, 0.22, 0.61, 0.79, 0.1, 0.76], car_general: [0.4, 0.2, 0.52, 0.76, 0.06, 0.84], car_hatch: [0.38, 0.28, 0.58, 0.79, 0, 0.84], car_jeep: [0.2, 0.2, 0.6, 0.79, 0, 0.74], car_limo: [0.44, 0.34, 0.69, 0.85, 0.08, 0.84], car_louver: [0.38, 0.2, 0.57, 0.79, 0.09, 0.84], car_minivan: [0.36, 0.3, 0.7, 0.87, 0, 0.84], car_muscle: [0.42, 0.22, 0.6, 0.8, 0.1, 0.84], car_patrol: [0.45, 0.24, 0.63, 0.82, 0.09, 0.84], car_pickup: [0.56, 0.13, 0.7, 0.87, 0, 0.84], car_roadster: [0.4, 0.2, 0.58, 0.79, 0.21, 0.8], car_rover: [0.32, 0.36, 0.65, 0.84, 0, 0.84], car_sams: [0.42, 0.2, 0.59, 0.78, 0.07, 0.84], car_sedan: [0.42, 0.24, 0.6, 0.8, 0.1, 0.84], car_starion: [0.43, 0.22, 0.61, 0.8, 0.06, 0.84], car_suv: [0.33, 0.32, 0.65, 0.84, 0, 0.84], car_taxi: [0.45, 0.24, 0.65, 0.84, 0.1, 0.84], car_unmarked: [0.45, 0.24, 0.62, 0.81, 0.11, 0.84], car_usa: [0.35, 0.36, 0.67, 0.85, 0, 0.84], car_van: [0.42, 0.46, 0.83, 0.93, 0, 0.84], car_wagon: [0.36, 0.3, 0.65, 0.84, 0, 0.84], car_wagon2: [0.34, 0.3, 0.65, 0.84, 0, 0.84], car_vette: [0.56, 0.2, 0.69, 0.86, 0.17, 0.86], veh_vette_body: [0.42, 0.2, 0.6, 0.8, 0.12, 0.86], veh_amb_body: [0.36, 0.3, 0.79, 0.91, 0, 0.84], veh_apc_body: [0.4, 0.16, 0.8, 0.88, 0, 0.84] };
 const boltAt = (V) => FITS[V.body] || FITS._, boltless = (V) => !V || V.fly || V.heli || isBike(Object.keys(VEHICLES).find((k) => VEHICLES[k] === V)) || /bike|chopper|gyro|mower|tractor|golf|walker|tank/.test(V.body || "");
 const boltsOf = (G, id) => (G && G.bolts && !(G.borrow && (id || G.vehicle) === G.vehicle) && G.bolts[id || G.vehicle || "car"]) || null;
 function boltFits(G, id, k) { // why it won't go on, or nothing
   const V = VEHICLES[id], F = boltAt(V), s = BOLT[k][0]; if (boltless(V)) return "Nowhere to bolt it"; if ((s === "roof" || s === "glass") && (V.open || id === "roadster")) return s === "roof" ? "There's no roof" : "It wouldn't match"; if (s === "trunk" && !F[4]) return "No trunk lid on this one"; if (s === "roof" && V.gun) return "The gun's up there"; if (k === "solar" && id === "bubble") return "It's got plenty"; if (k === "cage" && VEHICLES[id].ev) return "It doesn't burn gas"; return ""; }
-function boltSum(G, id) { const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0 }; if (b) for (const s in b) { const e = b[s] && BOLT[b[s]] && BOLT[b[s]][5]; if (e) for (const k in e) o[k] += e[k]; } if (G && G.players) { const d = teamLv(G, "drive"); o.grip += 0.025 * d; o.hurt += 0.05 * d; o.hp += 0.015 * teamLv(G, "mech") + (perk(G, "crumple") ? 0.33 : 0); if (perk(G, "lead")) o.spd += 0.06; if (perk(G, "mileage")) o.gas -= 0.15; } return o; }
+function boltSum(G, id) { const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0, alarm: 0 }; if (b) for (const s in b) { const e = b[s] && BOLT[b[s]] && BOLT[b[s]][5]; if (e) for (const k in e) o[k] += e[k]; } if (G && G.players) { const d = teamLv(G, "drive"); o.grip += 0.025 * d; o.hurt += 0.05 * d; o.hp += 0.015 * teamLv(G, "mech") + (perk(G, "crumple") ? 0.33 : 0); if (perk(G, "lead")) o.spd += 0.06; if (perk(G, "mileage")) o.gas -= 0.15; } return o; }
 let BO = boltSum(null);
 const boltKey = (G) => (G.vehicle || "car") + "|" + (G.borrow ? 1 : 0) + "|" + JSON.stringify(boltsOf(G) || 0) + "|" + teamLv(G, "drive") + teamLv(G, "mech") + (perk(G, "lead") ? "L" : "") + (perk(G, "crumple") ? "C" : "");
 function boltSync(G) { const k = boltKey(G); if (BO.key === k) return; const hp0 = G.car && CAR.hp ? G.car.hp / CAR.hp : 0; BO = boltSum(G); BO.key = k; useVehicle(G.vehicle || "car"); if (G.car && G.car.alive && hp0) G.car.hp = Math.max(1, Math.round(CAR.hp * Math.min(1, hp0))); }
 function boltApply(id) { // on top of the car's own numbers and the body shop's
   const b = BO; if (!b.key || b.key.split("|")[0] !== id) return; CAR.maxSpd *= Math.max(0.6, 1 + b.spd); CAR.acc *= Math.max(0.6, 1 + b.acc); CAR.hp = Math.round(CAR.hp * (1 + b.hp)); HD.ram *= 1 + b.ram; HD.give /= 1 + b.give; HD.hurt /= 1 + b.hurt; HD.off = Math.min(1, HD.off + b.off); HD.grip *= 1 + b.grip; HD.kg += b.kg; }
+/* ===== BEHIND THE WHEEL: gas, brake, handbrake, horn, and the alarm on your keys ===== */
+const STEER9 = (() => { try { return { rel: localStorage.getItem("deadends_steer") !== "point" }; } catch (e) { return { rel: true }; } })();
+function setSteer9(rel) { STEER9.rel = rel; try { localStorage.setItem("deadends_steer", rel ? "wheel" : "point"); } catch (e) { /* fine */ } }
+function padDrive9(pad, btn, lx, ly) { const v = (n) => { const b = pad.buttons[n]; return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0; }; return { gas: v(7), brk: v(6), hb: btn(1), st: lx, sy: ly }; }
+function wheel9(G, C, D, dt, top, drag, nk, onRoad) { // one pedal each, and a lever in the middle. Returns how hard the engine's working
+  let thr = D.gas > 0.06 ? Math.min(1, D.gas * 1.08) : 0, brk = D.brk > 0.06 ? Math.min(1, D.brk * 1.08) : 0; const ws = G.wstate; if (ws && (thr || brk) && ws.fuel <= 0) { if (thr || C.spd < 30) { if (!(G.fuelWarnT > G.time)) { G.fuelWarnT = G.time + 3; addText(G, C.x, C.y - 46, isEV(G) ? "FLAT BATTERY" : "OUT OF FUEL", "#ff8c42"); sfx("hurt"); } } thr = 0; if (C.spd < 30) brk = 0; }
+  C.hb = D.hb && Math.abs(C.spd) > 20 ? 1 : 0; const acc = CAR.acc * drag * (nk > 1 ? 2.2 : 1) * lineK(G, C); C.brkL = brk > 0 && C.spd > 20 || C.hb ? 1 : 0;
+  if (brk && C.spd > 24) C.spd = Math.max(0, C.spd - CAR.acc * (0.9 + HD.brake * 0.55) * brk * dt); else if (brk) C.spd = Math.max(-top * 0.42, C.spd - acc * 0.8 * brk * dt); else if (thr) { if (C.spd < -20) C.spd = Math.min(0, C.spd + CAR.acc * 2.2 * thr * dt); else if (C.spd < top * thr) C.spd = Math.min(top * thr, C.spd + acc * (C.hb ? 0.35 : 1) * (0.35 + 0.65 * thr) * dt); else C.spd *= Math.max(0, 1 - 0.5 * dt); } else C.spd *= Math.max(0, 1 - HD.coast * 0.62 * dt);
+  if (C.hb) C.spd *= Math.max(0, 1 - 0.95 * dt); const sg = C.spd < -8 ? -1 : 1; let w = D.st; if (!STEER9.rel) { const m = Math.hypot(D.st, D.sy); w = m > 0.25 ? clamp(angDiff(Math.atan2(D.sy, D.st), C.ang + (sg < 0 ? Math.PI : 0)) * 2.4, -1, 1) * sg : 0; }
+  C.stw = (C.stw || 0) + (w - (C.stw || 0)) * Math.min(1, dt * (Math.abs(w) > Math.abs(C.stw || 0) ? 8 : 12)); const v = Math.abs(C.spd), k = clamp(v / 120, 0, 1) * (1 - (HD.under * 0.8 + 0.12) * clamp(v / CAR.maxSpd, 0, 1)), da = C.stw * sg * CAR.turn * (isBike(G.vehicle) ? 0.85 : 0.95) * k * (C.hb ? 1.28 : 1) * dt;
+  if (Math.abs(da) > 0.0001) { const na = C.ang + da; if (carHitsWall(G.L, C, C.x, C.y, C.ang) || !carHitsWall(G.L, C, C.x, C.y, na)) C.ang = na; } if (onRoad && ((C.hb && v > 130) || (brk > 0.8 && C.spd > CAR.maxSpd * 0.5))) snd("skid", { gap: 1.1, vol: 0.34 * clamp(v / CAR.maxSpd, 0.3, 1) }); return thr || (brk && C.spd <= 24 ? brk * 0.6 : 0); }
+/* ----- the horn ----- */
+const HORN9 = { n: null, on: 0 }; const hornKind9 = (id) => { const t = engType(id); return t === "diesel" ? "truck" : isBike(id) ? "bike" : "car"; };
+function hornSnd9(on, kind) { // two notes that never got on
+  if (!!HORN9.n === !!on) return; if (!on) { const N = HORN9.n; HORN9.n = null; try { const t = AC.currentTime; N.g.gain.cancelScheduledValues(t); N.g.gain.setTargetAtTime(0, t, 0.025); for (const o of N.o) o.stop(t + 0.2); } catch (e) { /* gone */ } return; }
+  if (!AC || AC.state !== "running") return; try { const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), pk = AC.createBiquadFilter(), F = kind === "truck" ? [147, 185, 220] : kind === "bike" ? [440, 554] : [349, 440, 443]; lp.type = "lowpass"; lp.frequency.value = kind === "truck" ? 1500 : 2600; pk.type = "peaking"; pk.frequency.value = kind === "truck" ? 520 : 1250; pk.gain.value = 9; pk.Q.value = 1.1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(kind === "truck" ? 0.13 : 0.095, t + 0.02); const o = F.map((f, i) => { const q = AC.createOscillator(); q.type = i % 2 ? "square" : "sawtooth"; q.frequency.setValueAtTime(f * 0.94, t); q.frequency.linearRampToValueAtTime(f, t + 0.05); q.connect(lp); q.start(t); return q; }); lp.connect(pk); pk.connect(g); g.connect(fxBus()); HORN9.n = { g, o }; } catch (e) { HORN9.n = null; } }
+function hornTick9(G, C, drv, on, dt) { // lean on it, and everything that's dead comes to see who it is
+  on = !!(on && drv && C && C.alive && !VEH.heli); if (on) HORN9.at = performance.now(); hornSnd9(on, hornKind9(G.vehicle || "car")); if (!on) { C && (C.hnT = 0); return; } const was = C.hnT || 0; C.hnT = was + dt; if (was && Math.floor(was / 0.55) === Math.floor(C.hnT / 0.55)) return; const R = (hornKind9(G.vehicle || "car") === "truck" ? 28 : 22) * T; wakeNoise(G, C.x, C.y, R); heard9(G, C.x, C.y, R); (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R, t: G.time }); G.din = Math.min(12, (G.din || 0) + 1.1); if (G.L && G.L.home && G.hm) { const V = TH9(G); V.loud = Math.min(6, (V.loud || 0) + 0.05); }
+  if (!was) { addText(G, C.x, C.y - 70, "HONK", "#ffe29a"); let n = 0; for (const e of G.enemies) if (e.hp > 0 && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < R) n++; if (!G.hornSaid && n > 2) { G.hornSaid = 1; G.banner = { text: "THEY HEARD YOU", sub: "Everything dead for a couple of blocks is on its way", t: 2.6 }; } } }
+/* ----- the alarm: press your keys, and they go and see what the car wants ----- */
+const ALM9 = 24, almOn9 = (G) => !!(G.alarm9 && G.alarm9.L === G.L), almCan9 = (G) => !!(BO.alarm && G.car && G.car.alive && !VEH.heli && !G.onFoot && G.L && !G.L.inside), keysOut9 = (p) => !!(p.keys9 && p.human && !p.inCar);
+function almSnd9(k, vol) { // the one everybody's slept through
+  if (!AC || AC.state !== "running" || vol <= 0.01) return; try { const t = AC.currentTime + 0.01, o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(), P = k % 5; o.type = "square"; lp.type = "lowpass"; lp.frequency.value = 2600; const f = o.frequency; if (P === 0) for (let i = 0; i < 8; i++) f.setValueAtTime(i % 2 ? 820 : 1120, t + i * 0.11); else if (P === 1) for (let i = 0; i < 3; i++) { f.setValueAtTime(620, t + i * 0.3); f.linearRampToValueAtTime(1500, t + i * 0.3 + 0.28); } else if (P === 2) for (let i = 0; i < 9; i++) { f.setValueAtTime(700, t + i * 0.1); f.linearRampToValueAtTime(1380, t + i * 0.1 + 0.09); } else if (P === 3) for (let i = 0; i < 2; i++) { f.setValueAtTime(1500, t + i * 0.45); f.exponentialRampToValueAtTime(520, t + i * 0.45 + 0.42); } else for (let i = 0; i < 5; i++) f.setValueAtTime(i % 2 ? 1 : 980, t + i * 0.18); g.gain.setValueAtTime(0.075 * vol, t); g.gain.setValueAtTime(0.075 * vol, t + 0.86); g.gain.linearRampToValueAtTime(0, t + 0.9); o.connect(lp); lp.connect(g); g.connect(fxBus()); o.start(t); o.stop(t + 0.92); } catch (e) { /* quiet, then */ } }
+function chirp9(n) { if (!AC || AC.state !== "running") return; try { for (let i = 0; i < n; i++) { const t = AC.currentTime + i * 0.13, o = AC.createOscillator(), g = AC.createGain(); o.type = "square"; o.frequency.setValueAtTime(1900, t); o.frequency.exponentialRampToValueAtTime(2700, t + 0.06); g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075); o.connect(g); g.connect(fxBus()); o.start(t); o.stop(t + 0.09); } } catch (e) { /* fine */ } }
+function almSet9(G, C, own) { G.alarm9 = { t: ALM9, n: 0, k: 0, L: G.L, x: C.x, y: C.y, flow: bfs(G.L, [[Math.floor(C.x / T), Math.floor(C.y / T)]]), own }; }
+function keysUse9(G, p) { // point them at the car, and press
+  p.cool = 0.55; p.recoil = 0.6; const C = G.car, say9 = (t, c = "#ffb08a") => { addText(G, p.x, p.y - 46, t, c); sfx("nope"); }; if (!C || !C.alive || G.onFoot) return say9("NO CAR"); if (!BO.alarm) return say9("NO ALARM ON THIS ONE"); if (G.players.some((q) => q.inCar)) return say9("SOMEBODY'S IN IT"); if (almOn9(G)) { G.alarm9 = null; chirp9(1); addText(G, p.x, p.y - 46, "ALARM OFF", "#c8c8d8"); return; } if (Math.hypot(C.x - p.x, C.y - p.y) > 45 * T) return say9("TOO FAR AWAY"); if (G.almCd > G.time) return say9("GIVE IT A SECOND"); chirp9(2); almSet9(G, C, 1); p.keysBk = G.time + 0.8; G.almCd = G.time + ALM9 + 8; const n = G.enemies.filter((e) => e.hp > 0 && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < 26 * T).length; addText(G, p.x, p.y - 46, "ALARM ON", "#ffd23f"); if (!G.almSaid) { G.almSaid = 1; G.banner = { text: "GO ON, THEN", sub: n ? "They're all off to see the car. You've got about " + ALM9 + " seconds" : "Nobody's listening. Try it when there's company", t: 3 }; } }
+function almTick9(G, dt) { for (const p of G.players) if (p.keysBk && G.time > p.keysBk) { p.keysBk = 0; p.keys9 = 0; } const A = G.alarm9; if (!A) return; const C = G.car; if (A.L !== G.L || !C || !C.alive || G.players.some((q) => q.inCar)) { G.alarm9 = null; if (A.L === G.L) chirp9(1); return; } A.t -= dt; A.n -= dt; A.x = C.x; A.y = C.y; if (A.n <= 0) { A.n = 0.95; const d = Math.hypot(C.x - G.cam.x, C.y - G.cam.y) / T; almSnd9(A.k, clamp(1.05 - d / 34, 0.12, 1)); A.k++; wakeNoise(G, C.x, C.y, 24 * T); (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R: 9 * T, t: G.time }); if (A.k % 2) addText(G, C.x + (Math.random() - 0.5) * 60, C.y - 50, A.k % 4 === 1 ? "WEE-OO" : "WOOP WOOP", "#ffb04a"); }
+  let n = 0; for (const e of G.enemies) if (e.hp > 0 && !e.roof && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < CAR.len / 2 + 46) n++; if (n && C.hp > C.max * 0.45) { C.hp -= Math.min(6, n) * 0.7 * dt; if (Math.random() < dt * Math.min(4, n)) { sndAt(G, "cardoor", C.x, C.y, { key: "bng", gap: 0.25, vol: 0.35, rate: 0.7 }); G.shake = Math.max(G.shake || 0, 0.03); } } if (A.t <= 0) { G.alarm9 = null; chirp9(1); } }
+function carLit9(ctx, G, C, L, W) { // brake lights, and all four corners when it's shouting
+  const on = almOn9(G) && Math.sin(G.time * 14) > 0, spot = (x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); }; if (!on && !C.brkL) return; ctx.save(); ctx.globalCompositeOperation = "lighter"; if (C.brkL && G.players.some((p) => p.inCar)) for (const s of [-1, 1]) spot(-L * 0.485, s * W * 0.33, W * 0.24, "rgba(255,40,24,0.85)"); if (on) for (const s of [-1, 1]) for (const e of [-1, 1]) spot(e * L * 0.47, s * W * 0.34, W * 0.42, "rgba(255,150,30,0.95)"); ctx.restore(); }
+function padHelp9(ctx, G, w, h, S) { // for the first few times you sit down
+  const p = G.players[0], C = p.inCar === "driver" && G.car; if (!S.padOn || !C || !C.alive || VEH.heli) { S.drvT = 0; return; } S.drvN = S.drvN || 0; if (!S.drvT) { S.drvT = performance.now(); S.drvN++; } if (S.drvN > 4) return; const t = (performance.now() - S.drvT) / 1000; if (t > 9) return; const b = carBtn(G, p), L = [["RT", "Gas"], ["LT", "Brake, reverse"], ["B", "Handbrake"], ["A", "Horn"], ["X", "Get out"], ["Y", "Map"], ...(b || copWheel(G, p) ? [["RB", copWheel(G, p) ? "Siren" : b.split(" ")[0].charAt(0) + b.split(" ")[0].slice(1).toLowerCase()]] : [])]; ctx.save(); ctx.globalAlpha = Math.min(1, t * 3, (9 - t) * 1.5); ctx.font = "bold 12.5px system-ui, sans-serif"; ctx.textBaseline = "middle"; ctx.textAlign = "left"; let tw = 14; const M = L.map(([k, s]) => { const kw = Math.max(20, ctx.measureText(k).width + 10), sw = ctx.measureText(s).width; tw += kw + sw + 20; return [kw, sw]; }); let x = w / 2 - tw / 2; const y = h - 26; ctx.fillStyle = "rgba(12,11,16,0.84)"; rr(ctx, x, y - 16, tw, 32, 16); ctx.fill(); x += 12; L.forEach(([k, s], i) => { ctx.fillStyle = PKC9[k] || "#5a5a70"; rr(ctx, x, y - 10, M[i][0], 20, 10); ctx.fill(); ctx.fillStyle = PKC9[k] ? "#101010" : "#fff"; ctx.textAlign = "center"; ctx.fillText(k, x + M[i][0] / 2, y + 0.5); ctx.textAlign = "left"; ctx.fillStyle = "#f0ece2"; ctx.fillText(s, x + M[i][0] + 6, y + 0.5); x += M[i][0] + M[i][1] + 20; }); ctx.restore(); }
 /* the car's button: a shove of nitrous if you've got it, or a slick out the back if you've got the drums */
 function nosTick(G, dt) {
   const C = G.car; if (!C || !C.alive) return 1; const max = BO.nos; if (BO.loud && Math.abs(C.spd) > 90 && !(C.loudT > G.time)) { C.loudT = G.time + 0.8; wakeNoise(G, C.x, C.y, 9 * T); } if (!max && !BO.slick) { G.nosT = 0; return 1; } if (nosTick.L !== G.L) { nosTick.L = G.L; G.nosN = null; G.slickN = null; } if (G.nosN == null || G.nosN > max) G.nosN = max; if (BO.slick && G.slickN == null) G.slickN = 2;
@@ -19781,6 +19819,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
       if ((G.loot || []).length >= bagCap(G)) { ctx.fillStyle = "#ff4d4d"; ctx.beginPath(); ctx.arc(b.x + 14, b.y - 14, 7, 0, 6.283); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText("!", b.x + 14, b.y - 13.5); } // full
     }
     else if (b.id.startsWith("map")) ctx.fillText("MAP", b.x, b.y);
+    else if (b.id === "horn") { ctx.fillStyle = S.hornTap > performance.now() ? "#ffd23f" : "#ffe29a"; ctx.fillText("HORN", b.x, b.y); }
     else if (b.id.startsWith("crouch")) { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(((q) => (q.run && canSlide(G, q) ? "SLIDE" : q.crouch ? "STAND" : "SNEAK"))(G.players[b.id === "crouch1" ? 1 : 0]), b.x, b.y); }
     else if (b.id === "car0" && G.sos && G.sos.a9 && G.sos.a9.on) { ctx.font = "900 15px system-ui, sans-serif"; ctx.fillStyle = "#ff8aa4"; ctx.fillText("TAP", b.x, b.y); }
     else if (b.id === "car0" && G.sos && G.sos.h9 && !G.sos.done) { ctx.font = "900 13px system-ui, sans-serif"; ctx.fillStyle = G.sos.h9.cd > 0 ? "#6a6458" : "#8fd8ff"; ctx.fillText("STUN", b.x, b.y); }
@@ -19793,7 +19832,7 @@ function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
     else { const pl = G.players[b.id === "bomb1" ? 1 : 0]; if (copWheel(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = G.siren ? "#ff6a6a" : "#8fb8ff"; ctx.fillText("SIREN", b.x, b.y); } else if (carBtn(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#7fd4ff"; ctx.fillText(carBtn(G, pl), b.x, b.y); } else ctx.fillText("BOMB " + pl.bombs, b.x, b.y); }
     ctx.textBaseline = "alphabetic";
   }
-  padWrench9(ctx, G, S); hud9(ctx, G, w, h, S); fade9(ctx, G, w, h);
+  padWrench9(ctx, G, S); padHelp9(ctx, G, w, h, S); hud9(ctx, G, w, h, S); fade9(ctx, G, w, h);
   if (S.sticks.L) drawStick(ctx, S.sticks.L, p1.color);
   if (S.sticks.R) drawStick(ctx, S.sticks.R, local ? p2.color : "#ffffff");
 
@@ -20056,6 +20095,7 @@ export default function DeadEnds() {
         else if (b.id.startsWith("swap")) { if (G.current) swapGun(G.current, G.current.players[b.id === "swap1" ? 1 : 0]); }
         else if (b.id.startsWith("aim")) { if (G.current && aimOpen(G.current, b.id === "aim1" ? 1 : 0)) { st.sticks = { L: null, R: null }; api.current.setUi("aim"); } }
         else if (b.id === "inv") st.wantInv = true; else if (b.id === "zoom") zoomNext();
+        else if (b.id === "horn") { st.hornTap = performance.now() + 1e6; st.hornId = e.pointerId; }
         else if (b.id === "make") { if (G.current) furnishPage(G.current); }
         else if (b.id === "orders") { if (G.current) ordersPage(G.current); }
         else if (b.id === "light") { if (G.current) cycleLight(G.current); }
@@ -20087,6 +20127,7 @@ export default function DeadEnds() {
       }
     };
     const pu = (e) => {
+      if (st.hornId === e.pointerId) { st.hornId = null; st.hornTap = performance.now() + 60; }
       if (uiRef.current === "work") { wsPtr9(G.current, e.type === "pointercancel" ? "c" : "u", e); return; }
       if (st.wdrag && st.wdrag.id === e.pointerId) { if (st.wdrag.moved <= 10) st.worldTap = { x: e.clientX, y: e.clientY }; st.wdrag = null; return; }
       if (e.pointerType === "mouse") st.mouse.down = false;
@@ -20112,7 +20153,7 @@ export default function DeadEnds() {
       if (dpr > 1.5 && rawDt < 0.25 && uiRef.current === "play") { st.ft = (st.ft || 0.016) * 0.97 + rawDt * 0.03; st.ftN = (st.ftN || 0) + 1;
         // can't keep up (e.g. mirroring to a TV): step the resolution down, 3x -> 2x -> 1.5x
         if (st.ftN > 150 && st.ft > 0.021) { S.current.dprCap = dpr > 2 ? 2 : 1.5; st.ftN = 0; st.ft = 0.016; resize(); } }
-      const g = G.current; if (!(st.songT > now)) { st.songT = now + 500; if (MUSIC.on) try { setSong(songFor(g, uiRef.current)); } catch (e) {} }
+      if (HORN9.n && uiRef.current !== "play") hornSnd9(false); const g = G.current; if (!(st.songT > now)) { st.songT = now + 500; if (MUSIC.on) try { setSong(songFor(g, uiRef.current)); } catch (e) {} }
       if (c.clientWidth !== w || c.clientHeight !== h || st.wantResize) { st.wantResize = false; resize(); } // belt and braces: never draw at a stale size
       // gamepad: Start pauses; A / B drive the menus; any connected pad hides the touch buttons
       if (navigator.getGamepads) {
@@ -20126,7 +20167,7 @@ export default function DeadEnds() {
           st.padStartPrev[i] = sb;
           const edge = (n) => { const now = !!(pad.buttons[n] && pad.buttons[n].pressed), k = i + ":" + n, was = st.padBtnPrev[k]; st.padBtnPrev[k] = now; return now && !was; };
           const A = edge(0), B0 = edge(1), ui = uiRef.current; let B = B0;
-          if (ui !== "play") { const dn = (n) => !!(pad.buttons[n] && (pad.buttons[n].pressed || pad.buttons[n].value > 0.35)); st.padPrev[i] = dn(1) || dn(5); (st.padUsePrev = st.padUsePrev || [])[i] = dn(0) || dn(2); st.padMapPrev[i] = dn(3); } // the button that shut the menu doesn't also throw something
+          if (ui !== "play") { const dn = (n) => !!(pad.buttons[n] && (pad.buttons[n].pressed || pad.buttons[n].value > 0.35)); st.padPrev[i] = dn(1); (st.padP5 = st.padP5 || [])[i] = dn(5); (st.padUsePrev = st.padUsePrev || [])[i] = dn(0); (st.padU2 = st.padU2 || [])[i] = dn(2); st.padMapPrev[i] = dn(3); } // the button that shut the menu doesn't also throw something
           if (B && ui === "work" && G.current && G.current.ws9) { st.wantPause = true; B = false; } else if (B && ui !== "play" && ui !== "world" && ui !== "aim" && ui !== "hero" && padBack()) B = false; else if (B && (ui === "wevent" || ui === "encounter" || ui === "ending")) { sfx("nope"); B = false; } // you've got to pick one
           { const sel = !!(pad.buttons[8] && pad.buttons[8].pressed), was = (st.selWas = st.selWas || [])[i]; st.selWas[i] = sel; if (ui !== "play") { if (i === 0) st.selAt = 0; } else if (sel && !was) { if (i === 0) { st.selAt = performance.now(); st.selDid = 0; } else st.wantInv = true; } else if (i === 0 && sel && st.selAt && !st.selDid && performance.now() - st.selAt > 450) { st.selDid = 1; if (G.current) selHold9(G.current); } else if (i === 0 && !sel && was && st.selAt) { if (!st.selDid) st.wantInv = true; st.selAt = 0; } } // Select: a tap's your bag, hold it for the workshop
           if (ui === "work" && i === 0 && G.current) wsPad9(G.current, pad, st, dt, edge, A);
@@ -21190,6 +21231,10 @@ export default function DeadEnds() {
             <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
               <input type="checkbox" checked={aimAssist} onChange={(e) => setAimAssist(e.target.checked)} style={{ width: 20, height: 20 }} />
               Aim assist
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
+              <input type="checkbox" checked={STEER9.rel} onChange={(e) => { setSteer9(e.target.checked); setEncTick((t) => t + 1); }} style={{ width: 20, height: 20 }} />
+              Steer like a car <span style={{ fontSize: 12, color: "#9a9ab0" }}>(controller. Off: point the stick where you want to go)</span>
             </label>
             <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44 }}>
               <input type="checkbox" checked={musicOn} onChange={(e) => { setMusicOn(e.target.checked); setMusic(e.target.checked); }} style={{ width: 20, height: 20 }} />

@@ -13070,7 +13070,7 @@
   var ATTACH_IDS = Object.keys(ATTACH);
   var CLASS_COLOR = { pistol: "#e6e6f0", melee: "#ff5a5a", rifle: "#ffd23f", heavy: "#ff8c42" };
   ART_SLOTS.push(...ART_SLOTS_BASE, ...["sight", "scope", "suppressor", "mag", "grip"].map((a) => ({ key: "a_" + a, label: "Attachment: " + a, hint: "points RIGHT" })), ...WEAPON_IDS.map((id) => ({ key: "w_" + id, label: "Weapon: " + WEAPONS[id].name.toLowerCase(), hint: "points RIGHT, grip at left" })));
-  var wid = (p) => p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
+  var wid = (p) => p.keys9 && p.human && !p.inCar ? "keys" : p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
   function weaponPool(lv2) {
     const pool = ["revolver", "mpistol", "knife", "machete", "butterfly", "assault", "assault", "shotgun", "sawedoff", "sniper", "bat", "axe", "crossbow"];
     if (lv2 >= 2) pool.push("lmg", "grenade", "flamer");
@@ -27871,6 +27871,7 @@
         if (xx >= 0 && yy >= 0 && xx < L.W && yy < L.H && L.g[yy * L.W + xx] === SECRET && Math.hypot(xx + 0.5 - x / T, yy + 0.5 - y / T) <= R / T + 0.5) revealSecret(G, xx, yy);
   }
   function fire(G, p, W, id) {
+    if (id === "keys") return keysUse9(G, p);
     if (W.cls !== "melee" && !p.inCar) {
       for (let i = G.enemies.length - 1; i >= 0; i--) {
         const e = G.enemies[i];
@@ -30868,7 +30869,13 @@
     }
     const drv = C.seats.driver != null ? G.players[C.seats.driver] : null;
     let thr = 0, want = null;
-    if (drv && drv.human) {
+    const D9 = drv && drv.human && inp[drv.id].drv;
+    hornTick9(G, C, drv && drv.human ? drv : null, drv && drv.human && inp[drv.id].horn, dt);
+    if (!D9) {
+      C.hb = 0;
+      C.brkL = 0;
+    }
+    if (drv && drv.human && !D9) {
       const c = inp[drv.id], m = Math.min(1, Math.hypot(c.mx, c.my));
       if (m > 0.2) {
         const dir = Math.atan2(c.my, c.mx);
@@ -30893,7 +30900,8 @@
     const tile = Math.floor(C.y / T) * L.W + Math.floor(C.x / T);
     const onRoad = ["road", "center", "cross", "pothole", "curb", "walk"].includes(L.vis[tile]) || (L.vis[tile] || "").startsWith("conc");
     const drag = mountDrag(G), top = CAR.maxSpd * (onRoad ? 1 : HD.off) * drag * nk;
-    if (thr) C.spd += clamp(thr * top - C.spd, -CAR.acc * HD.brake * dt, CAR.acc * drag * dt * (nk > 1 ? 2.2 : 1) * lineK(G, C));
+    if (D9) thr = wheel9(G, C, D9, dt, top, drag, nk, onRoad);
+    else if (thr) C.spd += clamp(thr * top - C.spd, -CAR.acc * HD.brake * dt, CAR.acc * drag * dt * (nk > 1 ? 2.2 : 1) * lineK(G, C));
     else C.spd *= Math.max(0, 1 - HD.coast * dt);
     const wedged = carHitsWall(L, C, C.x, C.y, C.ang);
     if (want !== null) {
@@ -31742,6 +31750,7 @@
     }
     rider9(ctx, G, Lc);
     if (cab) drawCab(ctx, G, VEH, Lc, Wc, cab);
+    if (C.alive) carLit9(ctx, G, C, Lc, Wc);
     if (G.siren && C.alive) {
       ctx.save();
       if (VEH.open) ctx.translate(Lc * 0.27, 0);
@@ -33367,6 +33376,8 @@
     dinTick(G, dt);
     guardTick9(G, dt);
     spyNight(G, dt);
+    almTick9(G, dt);
+    if (HORN9.n && performance.now() - (HORN9.at || 0) > 200) hornSnd9(false);
     goldTick(G, dt);
     bellTick9(G);
     stashSync9(G);
@@ -33428,8 +33439,9 @@
       A.t -= dt;
       A.n -= dt;
       if (A.n <= 0) {
-        A.n = 0.8;
-        sfx("alarm");
+        A.n = 0.95;
+        A.k = (A.k || 0) + 1;
+        almSnd9(A.k, clamp(1.05 - Math.hypot(A.x - G.cam.x, A.y - G.cam.y) / T / 24, 0.12, 1));
         wakeNoise(G, A.x, A.y, 15 * T);
         addText(G, A.x + (Math.random() - 0.5) * 40, A.y - 30, "WEE-OO", "#ff4d4d");
       }
@@ -33666,7 +33678,7 @@
       }
       let aim = null;
       if (Math.hypot(c.ax, c.ay) > 0.3) aim = Math.atan2(c.ay, c.ax);
-      else if (c.auto) {
+      else if (c.auto && wId !== "keys") {
         const e = nearestTarget(G, p, W.cls === "melee" ? W.reach * 2.2 : 8.5 * perchFar(p, 1.55) * T);
         if (e) aim = Math.atan2(e.y - p.y, e.x - p.x);
       }
@@ -34341,7 +34353,10 @@
       });
       if (town) {
         if (mode === "local") b.push({ id: "car0", x: 46, y: h * 0.45 + 66, r: 26 }, { id: "car1", x: w - 46, y: h * 0.45 + 66, r: 26 });
-        else b.push({ id: "car0", x: w - 52, y: h * 0.45 - 70, r: 28 });
+        else {
+          b.push({ id: "car0", x: w - 52, y: h * 0.45 - 70, r: 28 });
+          if (HUD_G && HUD_G.players && HUD_G.players[0].inCar === "driver" && !VEH.heli) b.push({ id: "horn", x: w - 122, y: h * 0.45 + 36, r: 27 });
+        }
       }
     }
     return b;
@@ -34407,6 +34422,11 @@
         lx = (btn2(15) ? 1 : 0) - (btn2(14) ? 1 : 0);
         ly = (btn2(13) ? 1 : 0) - (btn2(12) ? 1 : 0);
       }
+      const plD = G.players[i], drvN = !!(plD && plD.inCar === "driver" && G.car && G.car.alive && !VEH.heli && G.L && G.L.town);
+      if (drvN) {
+        inp[i].drv = padDrive9(pad, btn2, lx, ly);
+        if (btn2(0)) inp[i].horn = true;
+      }
       if (lx || ly) {
         inp[i].mx = lx;
         inp[i].my = ly;
@@ -34414,16 +34434,17 @@
       if (rx || ry) {
         inp[i].ax = rx;
         inp[i].ay = ry;
-      } else if (btn2(7)) {
+      } else if (btn2(7) && !drvN) {
         const pl = G.players[i];
         if (pl) {
           inp[i].ax = Math.cos(pl.face);
           inp[i].ay = Math.sin(pl.face);
         }
       }
-      const bombNow = btn2(1) || btn2(5);
-      if (bombNow && !S.padPrev[i]) inp[i].bomb = true;
-      S.padPrev[i] = bombNow;
+      S.padP5 = S.padP5 || [];
+      if (btn2(5) && !S.padP5[i] || btn2(1) && !S.padPrev[i] && !drvN) inp[i].bomb = true;
+      S.padPrev[i] = btn2(1);
+      S.padP5[i] = btn2(5);
       const mapNow = btn2(3);
       if (mapNow && !S.padMapPrev[i]) {
         inp[i].map = true;
@@ -34439,16 +34460,18 @@
       const crNow = btn2(4);
       {
         const rs = S.padRun = S.padRun || [];
-        rs[i] = btn2(6);
+        rs[i] = btn2(6) && !drvN;
         if (rs[i]) inp[i].run = true;
       }
       S.padCrPrev = S.padCrPrev || [];
       if (crNow && !S.padCrPrev[i]) inp[i].crouch = true;
       S.padCrPrev[i] = crNow;
-      const useNow = btn2(0) || btn2(2);
-      if (useNow && !S.padUsePrev[i]) inp[i].use = true;
-      S.padUsePrev[i] = useNow;
+      S.padU2 = S.padU2 || [];
+      if (btn2(2) && !S.padU2[i] || btn2(0) && !S.padUsePrev[i] && !drvN) inp[i].use = true;
+      S.padUsePrev[i] = btn2(0);
+      S.padU2[i] = btn2(2);
     });
+    if (k.KeyH || S.hornTap > performance.now()) inp[0].horn = true;
     for (let i = 0; i < 2; i++) {
       if (S.pendingBomb[i]) {
         inp[i].bomb = true;
@@ -35573,9 +35596,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function bellFor(G, e) {
-    if (!G.bells || !G.bells.length || e.roof || foeSort(e) !== "dead") return null;
+    const A9 = almOn9(G) ? G.alarm9 : null;
+    if (!A9 && (!G.bells || !G.bells.length) || e.roof || foeSort(e) !== "dead") return null;
     let best = null, bd = BELL_R * T;
-    for (const b of G.bells) {
+    if (A9 && Math.hypot(e.x - A9.x, e.y - A9.y) < 26 * T) {
+      best = A9;
+      bd = Math.min(bd, Math.hypot(e.x - A9.x, e.y - A9.y));
+    }
+    for (const b of G.bells || []) {
       if (b.L !== G.L || b.t < 0) continue;
       const d = Math.hypot(e.x - b.x, e.y - b.y);
       if (d < bd) {
@@ -37517,6 +37545,18 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function swapGun(G, p) {
     if (!p || p.down || p.inCar) return false;
+    {
+      const to = swapTo(p);
+      if (to === "keys" || p.keys9) {
+        p.keys9 = to === "keys" ? 1 : 0;
+        if (!p.keys9) p.useSide = !(p.prim && p.ammo > 0);
+        p.beam = null;
+        p.cool = Math.max(p.cool || 0, 0.18);
+        addText(G, p.x, p.y - 36, WEAPONS[wid(p)].name, "#ffd23f");
+        sfx("open");
+        return true;
+      }
+    }
     if (!(p.prim && p.ammo > 0)) {
       addText(G, p.x, p.y - 36, "ONLY GOT THE " + WEAPONS[p.side].name, "#c8c8d8");
       return false;
@@ -37528,7 +37568,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     sfx("open");
     return true;
   }
-  var swapTo = (p) => p && p.prim && p.ammo > 0 && !p.inCar && !p.down ? p.useSide ? p.prim : p.side : null;
+  WEAPONS.keys = { name: "CAR KEYS", cls: "melee", hands: 1, grip: 0.5, rate: 0.5, dmg: 1, reach: 40, arc: 1.2, scale: 0.42 };
+  DEFAULT_ART.w_keys = "art/ic_keyring.png";
+  var swapTo = (p) => {
+    if (!p || p.inCar || p.down) return null;
+    const gun = p.prim && p.ammo > 0, ka = HUD_G && p.human && almCan9(HUD_G);
+    if (p.keys9) return gun ? p.prim : p.side;
+    if (gun && !p.useSide) return p.side;
+    return ka ? "keys" : gun ? p.prim : null;
+  };
   function swapButton(ctx, G, b) {
     const p = G.players[b.id === "swap1" ? 1 : 0], id = swapTo(p), im = id && ART["w_" + id];
     const ink = ctx.fillStyle;
@@ -44222,8 +44270,11 @@ You say it's {N}.
       C.mv = C.ang;
       return;
     }
-    let s = angDiff(C.mv, C.ang) * Math.exp(-HD.grip * (onRoad ? 1 : 0.62 + 0.2 * (HD.off - 0.6)) * dt);
-    s = Math.max(-0.65, Math.min(0.65, s));
+    let s = angDiff(C.mv, C.ang) * Math.exp(-HD.grip * (onRoad ? 1 : 0.62 + 0.2 * (HD.off - 0.6)) * (C.hbK = Math.min(1, C.hb ? 0.14 : (C.hbK ?? 1) + dt * 1.5)) * dt);
+    {
+      const m = C.hb || C.hbK < 0.9 ? 1.15 : 0.65;
+      s = Math.max(-m, Math.min(m, s));
+    }
     C.mv = C.ang + s;
     C.spd *= 1 - Math.abs(s) * 0.45 * dt;
     if (Math.abs(s) > 0.24 && C.spd > 170) {
@@ -47181,6 +47232,9 @@ You say it's {N}.
   };
   var BOLT_SLOT = { front: "FRONT", hood: "HOOD", glass: "WINDSHIELD", roof: "ROOF", side: "SIDES", trunk: "TRUNK LID", back: "BACK" };
   for (const k in BOLT) DEFAULT_ART["bo_" + k] = "art/bo_" + k + ".png";
+  Object.assign(BOLT, { alarm: ["wire", "CAR ALARM", "Take your keys out and press. The dead go and bother the car, not you", 160, 14, { alarm: 1, kg: 3 }] });
+  BOLT_SLOT.wire = "WIRING";
+  DEFAULT_ART.bo_alarm = "art/bz_horn.png";
   var FITS = { _: [0.42, 0.24, 0.6, 0.79, 0.09, 0.84], car_body: [0.47, 0.2, 0.62, 0.78, 0.09, 0.8], car_armor: [0.38, 0.3, 0.63, 0.8, 0, 0.8], car_beater: [0.43, 0.27, 0.62, 0.81, 0.1, 0.84], car_blackwhite: [0.45, 0.28, 0.63, 0.82, 0.11, 0.84], car_boxvan: [0.3, 0.44, 0.83, 0.93, 0, 0.86], car_bubble: [0.36, 0.2, 0.66, 0.84, 0, 0.84], car_cop: [0.42, 0.24, 0.61, 0.8, 0.09, 0.84], car_coupe2: [0.42, 0.24, 0.6, 0.79, 0.07, 0.86], car_csu: [0.42, 0.46, 0.81, 0.92, 0, 0.84], car_dad: [0.41, 0.22, 0.61, 0.79, 0.1, 0.76], car_general: [0.4, 0.2, 0.52, 0.76, 0.06, 0.84], car_hatch: [0.38, 0.28, 0.58, 0.79, 0, 0.84], car_jeep: [0.2, 0.2, 0.6, 0.79, 0, 0.74], car_limo: [0.44, 0.34, 0.69, 0.85, 0.08, 0.84], car_louver: [0.38, 0.2, 0.57, 0.79, 0.09, 0.84], car_minivan: [0.36, 0.3, 0.7, 0.87, 0, 0.84], car_muscle: [0.42, 0.22, 0.6, 0.8, 0.1, 0.84], car_patrol: [0.45, 0.24, 0.63, 0.82, 0.09, 0.84], car_pickup: [0.56, 0.13, 0.7, 0.87, 0, 0.84], car_roadster: [0.4, 0.2, 0.58, 0.79, 0.21, 0.8], car_rover: [0.32, 0.36, 0.65, 0.84, 0, 0.84], car_sams: [0.42, 0.2, 0.59, 0.78, 0.07, 0.84], car_sedan: [0.42, 0.24, 0.6, 0.8, 0.1, 0.84], car_starion: [0.43, 0.22, 0.61, 0.8, 0.06, 0.84], car_suv: [0.33, 0.32, 0.65, 0.84, 0, 0.84], car_taxi: [0.45, 0.24, 0.65, 0.84, 0.1, 0.84], car_unmarked: [0.45, 0.24, 0.62, 0.81, 0.11, 0.84], car_usa: [0.35, 0.36, 0.67, 0.85, 0, 0.84], car_van: [0.42, 0.46, 0.83, 0.93, 0, 0.84], car_wagon: [0.36, 0.3, 0.65, 0.84, 0, 0.84], car_wagon2: [0.34, 0.3, 0.65, 0.84, 0, 0.84], car_vette: [0.56, 0.2, 0.69, 0.86, 0.17, 0.86], veh_vette_body: [0.42, 0.2, 0.6, 0.8, 0.12, 0.86], veh_amb_body: [0.36, 0.3, 0.79, 0.91, 0, 0.84], veh_apc_body: [0.4, 0.16, 0.8, 0.88, 0, 0.84] };
   var boltAt = (V) => FITS[V.body] || FITS._;
   var boltless = (V) => !V || V.fly || V.heli || isBike(Object.keys(VEHICLES).find((k) => VEHICLES[k] === V)) || /bike|chopper|gyro|mower|tractor|golf|walker|tank/.test(V.body || "");
@@ -47196,7 +47250,7 @@ You say it's {N}.
     return "";
   }
   function boltSum(G, id) {
-    const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0 };
+    const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0, alarm: 0 };
     if (b) for (const s in b) {
       const e = b[s] && BOLT[b[s]] && BOLT[b[s]][5];
       if (e) for (const k in e) o[k] += e[k];
@@ -47234,6 +47288,333 @@ You say it's {N}.
     HD.off = Math.min(1, HD.off + b.off);
     HD.grip *= 1 + b.grip;
     HD.kg += b.kg;
+  }
+  var STEER9 = (() => {
+    try {
+      return { rel: localStorage.getItem("deadends_steer") !== "point" };
+    } catch (e) {
+      return { rel: true };
+    }
+  })();
+  function setSteer9(rel) {
+    STEER9.rel = rel;
+    try {
+      localStorage.setItem("deadends_steer", rel ? "wheel" : "point");
+    } catch (e) {
+    }
+  }
+  function padDrive9(pad, btn2, lx, ly) {
+    const v = (n) => {
+      const b = pad.buttons[n];
+      return b ? Math.max(b.value || 0, b.pressed ? 1 : 0) : 0;
+    };
+    return { gas: v(7), brk: v(6), hb: btn2(1), st: lx, sy: ly };
+  }
+  function wheel9(G, C, D, dt, top, drag, nk, onRoad) {
+    let thr = D.gas > 0.06 ? Math.min(1, D.gas * 1.08) : 0, brk = D.brk > 0.06 ? Math.min(1, D.brk * 1.08) : 0;
+    const ws = G.wstate;
+    if (ws && (thr || brk) && ws.fuel <= 0) {
+      if (thr || C.spd < 30) {
+        if (!(G.fuelWarnT > G.time)) {
+          G.fuelWarnT = G.time + 3;
+          addText(G, C.x, C.y - 46, isEV(G) ? "FLAT BATTERY" : "OUT OF FUEL", "#ff8c42");
+          sfx("hurt");
+        }
+      }
+      thr = 0;
+      if (C.spd < 30) brk = 0;
+    }
+    C.hb = D.hb && Math.abs(C.spd) > 20 ? 1 : 0;
+    const acc = CAR.acc * drag * (nk > 1 ? 2.2 : 1) * lineK(G, C);
+    C.brkL = brk > 0 && C.spd > 20 || C.hb ? 1 : 0;
+    if (brk && C.spd > 24) C.spd = Math.max(0, C.spd - CAR.acc * (0.9 + HD.brake * 0.55) * brk * dt);
+    else if (brk) C.spd = Math.max(-top * 0.42, C.spd - acc * 0.8 * brk * dt);
+    else if (thr) {
+      if (C.spd < -20) C.spd = Math.min(0, C.spd + CAR.acc * 2.2 * thr * dt);
+      else if (C.spd < top * thr) C.spd = Math.min(top * thr, C.spd + acc * (C.hb ? 0.35 : 1) * (0.35 + 0.65 * thr) * dt);
+      else C.spd *= Math.max(0, 1 - 0.5 * dt);
+    } else C.spd *= Math.max(0, 1 - HD.coast * 0.62 * dt);
+    if (C.hb) C.spd *= Math.max(0, 1 - 0.95 * dt);
+    const sg = C.spd < -8 ? -1 : 1;
+    let w = D.st;
+    if (!STEER9.rel) {
+      const m = Math.hypot(D.st, D.sy);
+      w = m > 0.25 ? clamp(angDiff(Math.atan2(D.sy, D.st), C.ang + (sg < 0 ? Math.PI : 0)) * 2.4, -1, 1) * sg : 0;
+    }
+    C.stw = (C.stw || 0) + (w - (C.stw || 0)) * Math.min(1, dt * (Math.abs(w) > Math.abs(C.stw || 0) ? 8 : 12));
+    const v = Math.abs(C.spd), k = clamp(v / 120, 0, 1) * (1 - (HD.under * 0.8 + 0.12) * clamp(v / CAR.maxSpd, 0, 1)), da = C.stw * sg * CAR.turn * (isBike(G.vehicle) ? 0.85 : 0.95) * k * (C.hb ? 1.28 : 1) * dt;
+    if (Math.abs(da) > 1e-4) {
+      const na = C.ang + da;
+      if (carHitsWall(G.L, C, C.x, C.y, C.ang) || !carHitsWall(G.L, C, C.x, C.y, na)) C.ang = na;
+    }
+    if (onRoad && (C.hb && v > 130 || brk > 0.8 && C.spd > CAR.maxSpd * 0.5)) snd("skid", { gap: 1.1, vol: 0.34 * clamp(v / CAR.maxSpd, 0.3, 1) });
+    return thr || (brk && C.spd <= 24 ? brk * 0.6 : 0);
+  }
+  var HORN9 = { n: null, on: 0 };
+  var hornKind9 = (id) => {
+    const t = engType(id);
+    return t === "diesel" ? "truck" : isBike(id) ? "bike" : "car";
+  };
+  function hornSnd9(on, kind) {
+    if (!!HORN9.n === !!on) return;
+    if (!on) {
+      const N = HORN9.n;
+      HORN9.n = null;
+      try {
+        const t = AC.currentTime;
+        N.g.gain.cancelScheduledValues(t);
+        N.g.gain.setTargetAtTime(0, t, 0.025);
+        for (const o of N.o) o.stop(t + 0.2);
+      } catch (e) {
+      }
+      return;
+    }
+    if (!AC || AC.state !== "running") return;
+    try {
+      const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), pk = AC.createBiquadFilter(), F = kind === "truck" ? [147, 185, 220] : kind === "bike" ? [440, 554] : [349, 440, 443];
+      lp.type = "lowpass";
+      lp.frequency.value = kind === "truck" ? 1500 : 2600;
+      pk.type = "peaking";
+      pk.frequency.value = kind === "truck" ? 520 : 1250;
+      pk.gain.value = 9;
+      pk.Q.value = 1.1;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(kind === "truck" ? 0.13 : 0.095, t + 0.02);
+      const o = F.map((f, i) => {
+        const q = AC.createOscillator();
+        q.type = i % 2 ? "square" : "sawtooth";
+        q.frequency.setValueAtTime(f * 0.94, t);
+        q.frequency.linearRampToValueAtTime(f, t + 0.05);
+        q.connect(lp);
+        q.start(t);
+        return q;
+      });
+      lp.connect(pk);
+      pk.connect(g);
+      g.connect(fxBus());
+      HORN9.n = { g, o };
+    } catch (e) {
+      HORN9.n = null;
+    }
+  }
+  function hornTick9(G, C, drv, on, dt) {
+    on = !!(on && drv && C && C.alive && !VEH.heli);
+    if (on) HORN9.at = performance.now();
+    hornSnd9(on, hornKind9(G.vehicle || "car"));
+    if (!on) {
+      C && (C.hnT = 0);
+      return;
+    }
+    const was = C.hnT || 0;
+    C.hnT = was + dt;
+    if (was && Math.floor(was / 0.55) === Math.floor(C.hnT / 0.55)) return;
+    const R = (hornKind9(G.vehicle || "car") === "truck" ? 28 : 22) * T;
+    wakeNoise(G, C.x, C.y, R);
+    heard9(G, C.x, C.y, R);
+    (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R, t: G.time });
+    G.din = Math.min(12, (G.din || 0) + 1.1);
+    if (G.L && G.L.home && G.hm) {
+      const V = TH9(G);
+      V.loud = Math.min(6, (V.loud || 0) + 0.05);
+    }
+    if (!was) {
+      addText(G, C.x, C.y - 70, "HONK", "#ffe29a");
+      let n = 0;
+      for (const e of G.enemies) if (e.hp > 0 && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < R) n++;
+      if (!G.hornSaid && n > 2) {
+        G.hornSaid = 1;
+        G.banner = { text: "THEY HEARD YOU", sub: "Everything dead for a couple of blocks is on its way", t: 2.6 };
+      }
+    }
+  }
+  var ALM9 = 24;
+  var almOn9 = (G) => !!(G.alarm9 && G.alarm9.L === G.L);
+  var almCan9 = (G) => !!(BO.alarm && G.car && G.car.alive && !VEH.heli && !G.onFoot && G.L && !G.L.inside);
+  function almSnd9(k, vol) {
+    if (!AC || AC.state !== "running" || vol <= 0.01) return;
+    try {
+      const t = AC.currentTime + 0.01, o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(), P = k % 5;
+      o.type = "square";
+      lp.type = "lowpass";
+      lp.frequency.value = 2600;
+      const f = o.frequency;
+      if (P === 0) for (let i = 0; i < 8; i++) f.setValueAtTime(i % 2 ? 820 : 1120, t + i * 0.11);
+      else if (P === 1) for (let i = 0; i < 3; i++) {
+        f.setValueAtTime(620, t + i * 0.3);
+        f.linearRampToValueAtTime(1500, t + i * 0.3 + 0.28);
+      }
+      else if (P === 2) for (let i = 0; i < 9; i++) {
+        f.setValueAtTime(700, t + i * 0.1);
+        f.linearRampToValueAtTime(1380, t + i * 0.1 + 0.09);
+      }
+      else if (P === 3) for (let i = 0; i < 2; i++) {
+        f.setValueAtTime(1500, t + i * 0.45);
+        f.exponentialRampToValueAtTime(520, t + i * 0.45 + 0.42);
+      }
+      else for (let i = 0; i < 5; i++) f.setValueAtTime(i % 2 ? 1 : 980, t + i * 0.18);
+      g.gain.setValueAtTime(0.075 * vol, t);
+      g.gain.setValueAtTime(0.075 * vol, t + 0.86);
+      g.gain.linearRampToValueAtTime(0, t + 0.9);
+      o.connect(lp);
+      lp.connect(g);
+      g.connect(fxBus());
+      o.start(t);
+      o.stop(t + 0.92);
+    } catch (e) {
+    }
+  }
+  function chirp9(n) {
+    if (!AC || AC.state !== "running") return;
+    try {
+      for (let i = 0; i < n; i++) {
+        const t = AC.currentTime + i * 0.13, o = AC.createOscillator(), g = AC.createGain();
+        o.type = "square";
+        o.frequency.setValueAtTime(1900, t);
+        o.frequency.exponentialRampToValueAtTime(2700, t + 0.06);
+        g.gain.setValueAtTime(0.045, t);
+        g.gain.exponentialRampToValueAtTime(1e-4, t + 0.075);
+        o.connect(g);
+        g.connect(fxBus());
+        o.start(t);
+        o.stop(t + 0.09);
+      }
+    } catch (e) {
+    }
+  }
+  function almSet9(G, C, own) {
+    G.alarm9 = { t: ALM9, n: 0, k: 0, L: G.L, x: C.x, y: C.y, flow: bfs(G.L, [[Math.floor(C.x / T), Math.floor(C.y / T)]]), own };
+  }
+  function keysUse9(G, p) {
+    p.cool = 0.55;
+    p.recoil = 0.6;
+    const C = G.car, say9 = (t, c = "#ffb08a") => {
+      addText(G, p.x, p.y - 46, t, c);
+      sfx("nope");
+    };
+    if (!C || !C.alive || G.onFoot) return say9("NO CAR");
+    if (!BO.alarm) return say9("NO ALARM ON THIS ONE");
+    if (G.players.some((q) => q.inCar)) return say9("SOMEBODY'S IN IT");
+    if (almOn9(G)) {
+      G.alarm9 = null;
+      chirp9(1);
+      addText(G, p.x, p.y - 46, "ALARM OFF", "#c8c8d8");
+      return;
+    }
+    if (Math.hypot(C.x - p.x, C.y - p.y) > 45 * T) return say9("TOO FAR AWAY");
+    if (G.almCd > G.time) return say9("GIVE IT A SECOND");
+    chirp9(2);
+    almSet9(G, C, 1);
+    p.keysBk = G.time + 0.8;
+    G.almCd = G.time + ALM9 + 8;
+    const n = G.enemies.filter((e) => e.hp > 0 && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < 26 * T).length;
+    addText(G, p.x, p.y - 46, "ALARM ON", "#ffd23f");
+    if (!G.almSaid) {
+      G.almSaid = 1;
+      G.banner = { text: "GO ON, THEN", sub: n ? "They're all off to see the car. You've got about " + ALM9 + " seconds" : "Nobody's listening. Try it when there's company", t: 3 };
+    }
+  }
+  function almTick9(G, dt) {
+    for (const p of G.players) if (p.keysBk && G.time > p.keysBk) {
+      p.keysBk = 0;
+      p.keys9 = 0;
+    }
+    const A = G.alarm9;
+    if (!A) return;
+    const C = G.car;
+    if (A.L !== G.L || !C || !C.alive || G.players.some((q) => q.inCar)) {
+      G.alarm9 = null;
+      if (A.L === G.L) chirp9(1);
+      return;
+    }
+    A.t -= dt;
+    A.n -= dt;
+    A.x = C.x;
+    A.y = C.y;
+    if (A.n <= 0) {
+      A.n = 0.95;
+      const d = Math.hypot(C.x - G.cam.x, C.y - G.cam.y) / T;
+      almSnd9(A.k, clamp(1.05 - d / 34, 0.12, 1));
+      A.k++;
+      wakeNoise(G, C.x, C.y, 24 * T);
+      (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R: 9 * T, t: G.time });
+      if (A.k % 2) addText(G, C.x + (Math.random() - 0.5) * 60, C.y - 50, A.k % 4 === 1 ? "WEE-OO" : "WOOP WOOP", "#ffb04a");
+    }
+    let n = 0;
+    for (const e of G.enemies) if (e.hp > 0 && !e.roof && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < CAR.len / 2 + 46) n++;
+    if (n && C.hp > C.max * 0.45) {
+      C.hp -= Math.min(6, n) * 0.7 * dt;
+      if (Math.random() < dt * Math.min(4, n)) {
+        sndAt(G, "cardoor", C.x, C.y, { key: "bng", gap: 0.25, vol: 0.35, rate: 0.7 });
+        G.shake = Math.max(G.shake || 0, 0.03);
+      }
+    }
+    if (A.t <= 0) {
+      G.alarm9 = null;
+      chirp9(1);
+    }
+  }
+  function carLit9(ctx, G, C, L, W) {
+    const on = almOn9(G) && Math.sin(G.time * 14) > 0, spot = (x, y, r, c) => {
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+      g.addColorStop(0, c);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 6.283);
+      ctx.fill();
+    };
+    if (!on && !C.brkL) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    if (C.brkL && G.players.some((p) => p.inCar)) for (const s of [-1, 1]) spot(-L * 0.485, s * W * 0.33, W * 0.24, "rgba(255,40,24,0.85)");
+    if (on) for (const s of [-1, 1]) for (const e of [-1, 1]) spot(e * L * 0.47, s * W * 0.34, W * 0.42, "rgba(255,150,30,0.95)");
+    ctx.restore();
+  }
+  function padHelp9(ctx, G, w, h, S) {
+    const p = G.players[0], C = p.inCar === "driver" && G.car;
+    if (!S.padOn || !C || !C.alive || VEH.heli) {
+      S.drvT = 0;
+      return;
+    }
+    S.drvN = S.drvN || 0;
+    if (!S.drvT) {
+      S.drvT = performance.now();
+      S.drvN++;
+    }
+    if (S.drvN > 4) return;
+    const t = (performance.now() - S.drvT) / 1e3;
+    if (t > 9) return;
+    const b = carBtn(G, p), L = [["RT", "Gas"], ["LT", "Brake, reverse"], ["B", "Handbrake"], ["A", "Horn"], ["X", "Get out"], ["Y", "Map"], ...b || copWheel(G, p) ? [["RB", copWheel(G, p) ? "Siren" : b.split(" ")[0].charAt(0) + b.split(" ")[0].slice(1).toLowerCase()]] : []];
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 3, (9 - t) * 1.5);
+    ctx.font = "bold 12.5px system-ui, sans-serif";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    let tw = 14;
+    const M = L.map(([k, s]) => {
+      const kw = Math.max(20, ctx.measureText(k).width + 10), sw = ctx.measureText(s).width;
+      tw += kw + sw + 20;
+      return [kw, sw];
+    });
+    let x = w / 2 - tw / 2;
+    const y = h - 26;
+    ctx.fillStyle = "rgba(12,11,16,0.84)";
+    rr(ctx, x, y - 16, tw, 32, 16);
+    ctx.fill();
+    x += 12;
+    L.forEach(([k, s], i) => {
+      ctx.fillStyle = PKC9[k] || "#5a5a70";
+      rr(ctx, x, y - 10, M[i][0], 20, 10);
+      ctx.fill();
+      ctx.fillStyle = PKC9[k] ? "#101010" : "#fff";
+      ctx.textAlign = "center";
+      ctx.fillText(k, x + M[i][0] / 2, y + 0.5);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#f0ece2";
+      ctx.fillText(s, x + M[i][0] + 6, y + 0.5);
+      x += M[i][0] + M[i][1] + 20;
+    });
+    ctx.restore();
   }
   function nosTick(G, dt) {
     const C = G.car;
@@ -99788,7 +100169,10 @@ You say it's {N}.
           ctx.fillText("!", b.x + 14, b.y - 13.5);
         }
       } else if (b.id.startsWith("map")) ctx.fillText("MAP", b.x, b.y);
-      else if (b.id.startsWith("crouch")) {
+      else if (b.id === "horn") {
+        ctx.fillStyle = S.hornTap > performance.now() ? "#ffd23f" : "#ffe29a";
+        ctx.fillText("HORN", b.x, b.y);
+      } else if (b.id.startsWith("crouch")) {
         ctx.font = "bold 10px system-ui, sans-serif";
         ctx.fillText(((q) => q.run && canSlide(G, q) ? "SLIDE" : q.crouch ? "STAND" : "SNEAK")(G.players[b.id === "crouch1" ? 1 : 0]), b.x, b.y);
       } else if (b.id === "car0" && G.sos && G.sos.a9 && G.sos.a9.on) {
@@ -99838,6 +100222,7 @@ You say it's {N}.
       ctx.textBaseline = "alphabetic";
     }
     padWrench9(ctx, G, S);
+    padHelp9(ctx, G, w, h, S);
     hud9(ctx, G, w, h, S);
     fade9(ctx, G, w, h);
     if (S.sticks.L) drawStick(ctx, S.sticks.L, p1.color);
@@ -100350,7 +100735,10 @@ You say it's {N}.
             }
           } else if (b.id === "inv") st.wantInv = true;
           else if (b.id === "zoom") zoomNext();
-          else if (b.id === "make") {
+          else if (b.id === "horn") {
+            st.hornTap = performance.now() + 1e6;
+            st.hornId = e.pointerId;
+          } else if (b.id === "make") {
             if (G.current) furnishPage(G.current);
           } else if (b.id === "orders") {
             if (G.current) ordersPage(G.current);
@@ -100416,6 +100804,10 @@ You say it's {N}.
         }
       };
       const pu = (e) => {
+        if (st.hornId === e.pointerId) {
+          st.hornId = null;
+          st.hornTap = performance.now() + 60;
+        }
         if (uiRef.current === "work") {
           wsPtr9(G.current, e.type === "pointercancel" ? "c" : "u", e);
           return;
@@ -100467,6 +100859,7 @@ You say it's {N}.
             resize();
           }
         }
+        if (HORN9.n && uiRef.current !== "play") hornSnd9(false);
         const g = G.current;
         if (!(st.songT > now)) {
           st.songT = now + 500;
@@ -100500,8 +100893,10 @@ You say it's {N}.
             let B = B0;
             if (ui2 !== "play") {
               const dn = (n) => !!(pad.buttons[n] && (pad.buttons[n].pressed || pad.buttons[n].value > 0.35));
-              st.padPrev[i] = dn(1) || dn(5);
-              (st.padUsePrev = st.padUsePrev || [])[i] = dn(0) || dn(2);
+              st.padPrev[i] = dn(1);
+              (st.padP5 = st.padP5 || [])[i] = dn(5);
+              (st.padUsePrev = st.padUsePrev || [])[i] = dn(0);
+              (st.padU2 = st.padU2 || [])[i] = dn(2);
               st.padMapPrev[i] = dn(3);
             }
             if (B && ui2 === "work" && G.current && G.current.ws9) {
@@ -103683,6 +104078,14 @@ You say it's {N}.
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: aimAssist, onChange: (e) => setAimAssist(e.target.checked), style: { width: 20, height: 20 } }),
           "Aim assist"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: STEER9.rel, onChange: (e) => {
+            setSteer9(e.target.checked);
+            setEncTick((t) => t + 1);
+          }, style: { width: 20, height: 20 } }),
+          "Steer like a car ",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12, color: "#9a9ab0" }, children: "(controller. Off: point the stick where you want to go)" })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: musicOn, onChange: (e) => {
