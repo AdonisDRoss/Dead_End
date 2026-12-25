@@ -14755,6 +14755,10 @@
         hm: G.hm || null,
         stash: G.stash || [],
         dug9: G.dug9 || {},
+        ring: G.ring || null,
+        palCar: G.palCar || null,
+        fuelOf: G.fuelOf || {},
+        hpOf: G.hpOf || {},
         mechXp: G.mechXp || 0,
         hitNext: G.hitNext || 0,
         warrant: G.warrant || null,
@@ -15141,7 +15145,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -31002,7 +31006,15 @@
         p.inv = 0;
         damagePlayer(G, p, 15);
       }
-      G.banner = { text: "CAR DESTROYED", sub: G.borrow ? "It wasn't yours anyway" : NOTOW8.has(G.vehicle || "car") ? "The shop can get you a new one" : "The Haulers will tow it to their lot when you go", t: 3.4 };
+      {
+        const w9 = G.palCar;
+        if (w9) {
+          ringOf(G).shop[w9] = dayNo(G) + 2;
+          const K = comps(G);
+          K.mood[w9] = (K.mood[w9] || 0) - 1.5;
+        }
+      }
+      G.banner = { text: "CAR DESTROYED", sub: G.palCar ? "That was " + palNm9(G.palCar) + "'s. You'd better be the one to tell them" : G.borrow ? "It wasn't yours anyway" : NOTOW8.has(G.vehicle || "car") ? "The shop can get you a new one" : "The Haulers will tow it to their lot when you go", t: 3.4 };
     }
     for (const p of G.players) if (p.inCar) {
       if (VEH.open) {
@@ -31097,7 +31109,7 @@
     const r = hash01((G.L.field ? G.L.uid : "") + "lk" + gasKey(G, o)), r2 = hash01("ky" + gasKey(G, o));
     return o.lk = { open: r < 0.28, keys: r2 < 0.3, pins: isBike(rideOf(o)) ? 0 : r > 0.75 ? 4 : 3 };
   }
-  var keyFor = (G, o) => (G.loot || []).find((s) => s.id === "carkey" && s.to === gasKey(G, o));
+  var keyFor = (G, o) => ringOf(G).found.find((s) => s.to === gasKey(G, o));
   function carNear(G, p) {
     const o = p.gasAt || p.human && gasNear(G, p, true);
     return o && rideOf(o) ? o : null;
@@ -31201,7 +31213,7 @@
   }
   function takeCar(G, p, o) {
     const L = G.L, id = rideOf(o), [bx, by, w, h] = gasBox(o), old = VEHICLES[G.vehicle || "car"], had = !!G.car && !G.onFoot, key = keyFor(G, o);
-    if (key) G.loot.splice(G.loot.indexOf(key), 1);
+    if (key) ringOf(G).found = ringOf(G).found.filter((q) => q !== key);
     const gas = gasIn(G, o);
     L.props = L.props.filter((q) => q !== o);
     L.low = null;
@@ -31250,9 +31262,9 @@
     const from = G.outside && G.outside.d ? G.outside.d : G.players[0];
     list.sort((a, b) => Math.hypot(a.x * T - from.x, a.y * T - from.y) - Math.hypot(b.x * T - from.x, b.y * T - from.y));
     const o = list[rnd(Math.min(5, list.length))];
-    if (!o || (G.loot || []).length >= bagCap(G)) return null;
-    const s = { id: "carkey", n: 1, to: "t" + townKey(G) + ":" + o.name + o.x + "," + o.y, nm: rideName(o), at: [(o.x + (o.fw || 4) / 2) * T, (o.y + (o.fh || 2) / 2) * T] };
-    G.loot.push(s);
+    if (!o) return null;
+    const s = { to: "t" + townKey(G) + ":" + o.name + o.x + "," + o.y, nm: rideName(o), at: [(o.x + (o.fw || 4) / 2) * T, (o.y + (o.fh || 2) / 2) * T] };
+    ringOf(G).found.push(s);
     return s;
   }
   var doorLocked = (G, d) => G.area === "town" && d.b.land == null && !d.b.hotel && !(G.insides && G.insides[insideKey(G, d.b)]) && !(G.unlocked || {})[insideKey(G, d.b)] && hash01("dr" + insideKey(G, d.b)) < 0.24;
@@ -33377,6 +33389,7 @@
     guardTick9(G, dt);
     spyNight(G, dt);
     almTick9(G, dt);
+    ringTick9(G, dt);
     if (HORN9.n && performance.now() - (HORN9.at || 0) > 200) hornSnd9(false);
     goldTick(G, dt);
     bellTick9(G);
@@ -33580,12 +33593,14 @@
       }
       p.gasAt = p.human && !p.door && !p.loot && !p.siph ? gasNear(G, p) : null;
       p.parked = p.human && p.id === 0 && !p.door && !p.loot && !p.siph ? carNear(G, p) : null;
-      p.theirs = p.human && G.left && G.left.stolen ? stolenNear(G, p) : null;
+      p.theirs = p.human && G.left && (G.left.stolen || G.L && G.L.stolenCar) ? stolenNear(G, p) : null;
+      p.keyc = p.human && p.id === 0 && !p.door && !p.loot && !p.siph && !p.stab && !p.theirs ? keyCar9(G, p) : null;
+      if (p.keyc) p.parked = p.gasAt = null;
       p.ownTr = !p.door && !p.loot && !p.siph && !p.stab ? ownTr9(G, p) : null;
       if (p.ownTr) p.parked = p.gasAt = null;
       p.restAt = p.human && !p.door && !p.loot && !p.siph && !p.stab ? restNear(G, p) : null;
       if (p.id === 0) {
-        p.talk = !p.door && !p.loot && !p.stab && !p.parked && !p.theirs && !p.restAt && !p.ownTr ? talkNear(G, p) : null;
+        p.talk = !p.door && !p.loot && !p.stab && !p.parked && !p.theirs && !p.restAt && !p.ownTr && !p.keyc ? talkNear(G, p) : null;
         if (G.boxT && (G.boxT.t -= dt) <= 0) {
           const b9 = G.boxT.pr;
           G.boxT = null;
@@ -33608,7 +33623,11 @@
         if (p.restAt.kind === "fire") fireUse(G, p);
         else askSleep(G, p, p.restAt);
       } else if (c.use && p.theirs) stolenUse(G, p, p.theirs);
-      else if (c.use && p.id === 0 && p.parked && !p.act) {
+      else if (c.use && p.keyc && !p.act) {
+        keyGo9(G, p, p.keyc);
+        c.use = false;
+        if (p.inCar) continue;
+      } else if (c.use && p.id === 0 && p.parked && !p.act) {
         G.carAsk = p.parked;
         G.carMsg = "";
         G.wantCar = true;
@@ -44357,7 +44376,7 @@ You say it's {N}.
   function dropBorrowed(G, L) {
     const C = G.car, id = G.vehicle, P = PROPS[id];
     if (!C || !C.alive || !P || !L || L.field) return;
-    L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || void 0, lk: { open: true, keys: true, pins: 0 }, bare: 1, gas: G.wstate ? Math.round(G.wstate.fuel) : 5 });
+    L.props.push({ x: C.x / T - P[0] / 2, y: C.y / T - P[1] / 2, name: id, solid: 1, rot: C.ang + (VEHICLES[id].flip ? Math.PI : 0), paint: G.ridePaint || void 0, lk: { open: true, keys: true, pins: 0 }, bare: 1, gas: G.wstate ? Math.round(G.wstate.fuel) : 5, ...G.palCar ? { cv: G.palCar } : {} });
   }
   var hereId = (G) => {
     const l = G.wstate && G.worldMap && worldLocAt(G);
@@ -44456,7 +44475,7 @@ You say it's {N}.
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1 }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: V.name }),
             " ",
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12, color: G.borrow ? "#ff8c42" : "#ffd23f" }, children: G.borrow ? "BORROWED" : "YOUR RIDE" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12, color: G.borrow ? "#ff8c42" : "#ffd23f" }, children: G.palCar ? palNm9(G.palCar).toUpperCase() + "'S" : G.borrow ? "BORROWED" : "YOUR RIDE" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: small, children: [
               Math.round(H.kg * 2.205 / 10) * 10,
@@ -44475,7 +44494,8 @@ You say it's {N}.
           bar("Tough", V.hp * (1 + 0.25 * a1) / 700)
         ] })
       ] }),
-      !!G.borrow && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gap: 8, marginTop: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRing, { G, redo }),
+      !!G.borrow && !G.palCar && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gap: 8, marginTop: 8 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...box, borderColor: "#7dff8f" }, onClick: () => {
           (G.garage = G.garage || {})[cur] = G.ridePaint || null;
           rideSet(G, cur, G.ridePaint);
@@ -44581,7 +44601,8 @@ You say it's {N}.
         })(),
         own.map((id) => {
           const v = VEHICLES[id], gone = lost[id], short = Math.max(0, 30 - scrap), cash = 250 + short * BUILD_SCRAP_PRICE;
-          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: gone && G.cash < cash, style: { ...box, borderStyle: gone ? "dashed" : "solid" }, onClick: () => {
+          const hk = !!ringOf(G).hook[id];
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: hk || gone && G.cash < cash, style: { ...box, opacity: hk ? 0.55 : 1, borderStyle: gone ? "dashed" : "solid" }, onClick: () => {
             const pt = (G.garage || {})[id] || null;
             if (gone) {
               G.cash -= cash;
@@ -44596,7 +44617,7 @@ You say it's {N}.
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1 }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: v.name }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: gone ? "Gone for good. Build another: " + (30 - short) + " scrap, $" + cash : v.desc })
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: hk ? "The key's on the hook. Put it on your ring first" : gone ? "Gone for good. Build another: " + (30 - short) + " scrap, $" + cash : v.desc })
             ] })
           ] }, id);
         })
@@ -52021,9 +52042,9 @@ You say it's {N}.
   var BAY_Y = 41;
   function parkHome(G, L, set) {
     const cars = [], cur = G.onFoot ? null : G.vehicle || "car";
-    for (const id of myPeople(G)) if (PROPS[COMP_CAR[id]] && placeOf(G, id) === OLD && !(COMP_RIDE[id] && COMP_RIDE[id] === cur)) cars.push([COMP_CAR[id], null, id, homeOf(G, id)]);
+    for (const id of myPeople(G)) if (PROPS[COMP_CAR[id]] && placeOf(G, id) === OLD && !(COMP_RIDE[id] && COMP_RIDE[id] === cur) && G.palCar !== id && !(ringOf(G).shop[id] > dayNo(G))) cars.push([COMP_CAR[id], null, id, homeOf(G, id)]);
     let mine = 0;
-    for (const id of Object.keys(G.garage || {})) if (id !== cur && PROPS[id] && VEHICLES[id] && !VEHICLES[id].fly && !VEHICLES[id].heli && mine < 6) {
+    for (const id of Object.keys(G.garage || {})) if (id !== cur && PROPS[id] && VEHICLES[id] && !VEHICLES[id].fly && !VEHICLES[id].heli && !(G.left && G.left.vehicle === id) && mine < 9) {
       mine++;
       cars.push([id, G.garage[id], "you", null]);
     }
@@ -70174,7 +70195,7 @@ You say it's {N}.
   }
   var COMP_CAR = { deserter: "car_jeep", clerk: "car_wagon2", raider: "vh_muscle_green", sergeant: "car_blackwhite", owl: "cc_dish", pilot: "cc_canoe", choir: "cc_hearse", digger: "cc_flatbed", neighbor: "cc_sedan", mechanic: "cc_tow", surgeon: "cc_medic", dealer: "car_louver", champ: "car_limo", dee: "car_roadster", basil: "car_bubble", wade: "huey" };
   var CAR_ROOM = { wade: [6, 10], dee: [2, 3], basil: [2, 6], digger: [2, 10], owl: [4, 9], champ: [5, 6], neighbor: [4, 8], choir: [3, 10], mechanic: [2, 8] };
-  var convoyOf = (G) => !G || !perk(G, "convoy") || G.onFoot || G.pit || VEHICLES[G.vehicle || "car"].heli || VEHICLES[G.vehicle || "car"].fly ? [] : withYou(G).filter((id) => COMP_CAR[id] && COMP_RIDE[id] !== (G.vehicle || "car"));
+  var convoyOf = (G) => !G || !perk(G, "convoy") || G.onFoot || G.pit || VEHICLES[G.vehicle || "car"].heli || VEHICLES[G.vehicle || "car"].fly ? [] : withYou(G).filter((id) => COMP_CAR[id] && COMP_RIDE[id] !== (G.vehicle || "car") && G.palCar !== id);
   var convoySeats = (G) => convoyOf(G).reduce((a, id) => a + (CAR_ROOM[id] || [3, 6])[0], 0);
   var convoyTrunk = (G) => convoyOf(G).reduce((a, id) => a + (CAR_ROOM[id] || [3, 6])[1], 0);
   function convoyMap(ctx, G, ox, oy, cell, ws) {
@@ -70266,6 +70287,366 @@ You say it's {N}.
       L.low = null;
       void tall;
     }
+  }
+  for (const [k, d] of Object.entries({ cc_tow: ["TOW TRUCK", 440, 300, [0.88, 1.35, 2], 10], cc_canoe: ["CANOE WAGON", 480, 210, [0.98, 1, 4], 13], cc_hearse: ["HEARSE", 460, 240, [0.92, 1.2, 2], 16], cc_medic: ["MEDIC CAR", 470, 230, [0.98, 1, 3], 11], cc_dish: ["LISTENING VAN", 430, 260, [0.88, 1.25, 4], 15], cc_flatbed: ["FLATBED", 440, 290, [0.88, 1.35, 2], 18], cc_sedan: ["TAN SEDAN", 500, 200, [1, 1, 4], 10], car_limo: ["LIMO", 490, 270, [0.96, 1.4, 6], 12] })) {
+    if (VEHICLES[k]) continue;
+    const P = PROPS[k], len = Math.round(P[3] * T), wid2 = P[4] * T;
+    VEHICLES[k] = { name: d[0], who: "A FRIEND", taken: true, body: k, len, aspect: P[4] / P[3], maxSpd: d[1], acc: Math.round(d[1] * 0.78), turn: 2.7 - len / 1200, hp: d[2], circles: [-0.33, -0.11, 0.11, 0.33].map((u) => u * len), cr: Math.round(wid2 * 0.36), wallR: Math.min(24, Math.round(wid2 * 0.25)), doors: "side", world: [...d[3], false], trunk: d[4], desc: "It belongs to a friend of yours." };
+    NOT_SOLD.add(k);
+    NO_PAINT.add(k);
+  }
+  for (const id of ["car", "vette", "bike", "chopper", "amb", "apc", "loaner", "sams", "dads", "car_champ"]) {
+    const V = VEHICLES[id];
+    if (V && !PROPS[id] && !DEFAULT_ART[id]) {
+      PROPS[id] = [Math.max(2, Math.round(V.len / T)), 2, 1, V.len / T, V.len * V.aspect / T];
+      DEFAULT_ART[id] = DEFAULT_ART[V.body] || "art/" + V.body + ".png";
+    }
+  }
+  var RINGN = 5;
+  var ringOf = (G) => {
+    const R = G.ring = G.ring || {};
+    R.hook = R.hook || {};
+    R.pal = R.pal || {};
+    R.off = R.off || {};
+    R.found = R.found || [];
+    R.shop = R.shop || {};
+    return R;
+  };
+  var palVeh9 = (id) => COMP_RIDE[id] || COMP_CAR[id];
+  var palIn9 = (G, id) => {
+    const K = comps(G);
+    return !!(K.home[id] && !(K.gone || {})[id] && palVeh9(id) && VEHICLES[palVeh9(id)]);
+  };
+  var palNm9 = (id) => niceName(COMP[id].name);
+  function myCars9(G) {
+    const p = G.players[0], pals = new Set(Object.entries(COMP_RIDE).filter(([c]) => palIn9(G, c)).map(([, v]) => v)), out = new Set(Object.keys(G.garage || {}));
+    if (!isMe(p)) {
+      out.add("car");
+      if (BORN_RIDE[p.agent]) out.add(BORN_RIDE[p.agent]);
+    }
+    if (!G.borrow && !G.onFoot && owned(G, G.vehicle || "car")) out.add(G.vehicle || "car");
+    if (G.left && VEHICLES[G.left.vehicle] && owned(G, G.left.vehicle)) out.add(G.left.vehicle);
+    return [...out].filter((id) => VEHICLES[id] && !pals.has(id) && !impd(G, id) && !(isMe(p) && LEND[id] && !(id in (G.garage || {}))));
+  }
+  var onRing9 = (G) => myCars9(G).filter((id) => !ringOf(G).hook[id]);
+  var hasKey9 = (G, who, id) => who === "you" ? !ringOf(G).hook[id] : !!ringOf(G).pal[who] && !(ringOf(G).shop[who] > dayNo(G));
+  function ringTick9(G, dt) {
+    G.ringT = (G.ringT || 0) - dt;
+    if (G.ringT > 0) return;
+    G.ringT = 0.8;
+    if (!G.players || !G.players[0].agent) return;
+    const R = ringOf(G), K = comps(G), cur = G.onFoot || G.borrow ? null : G.vehicle || "car";
+    if (!G.borrow && G.palCar) G.palCar = null;
+    if (!G.borrow) G.keepAsk = null;
+    else if (G.L && G.L.home && G.indie && !G.raid && !G.banner && G.area !== "world" && G.time - (G.L.kpT ?? (G.L.kpT = G.time)) > 2.5) keepPage9(G);
+    if (cur && R.hook[cur]) delete R.hook[cur];
+    const mine = onRing9(G);
+    if (mine.length > RINGN) {
+      const extra = mine.filter((id) => id !== cur && !(G.left && G.left.vehicle === id)).slice(-(mine.length - RINGN));
+      for (const id of extra) R.hook[id] = 1;
+      if (extra.length) (G.news = G.news || []).push({ text: "YOUR KEY RING'S FULL", sub: extra.map((id) => niceName(VEHICLES[id].name)).join(" and ") + (extra.length > 1 ? " are" : " is") + " on the hook at home. Take one off and you can put it on" });
+    }
+    const got = [];
+    for (const id of Object.keys(COMP_CAR)) {
+      if (!palIn9(G, id)) {
+        delete R.pal[id];
+        delete R.off[id];
+        continue;
+      }
+      if (!R.pal[id] && !R.off[id] && ((K.mood || {})[id] || 0) >= 0) {
+        R.pal[id] = 1;
+        got.push(id);
+      }
+    }
+    if (got.length) (G.news = G.news || []).push({ text: got.length > 1 ? "YOUR PEOPLE GAVE YOU THEIR SPARE KEYS" : palNm9(got[0]).toUpperCase() + " GAVE YOU A KEY", sub: got.length > 1 ? got.slice(0, 4).map(palNm9).join(", ") + (got.length > 4 ? " and " + (got.length - 4) + " more" : "") + ". They're on your key ring, in your bag" : "It's for the " + VEHICLES[palVeh9(got[0])].name.toLowerCase() + ". It's on your key ring, in your bag", snd: "pick" });
+    for (const s of (G.loot || []).filter((q) => q.id === "carkey")) {
+      G.loot.splice(G.loot.indexOf(s), 1);
+      if (s.to && !R.found.some((q) => q.to === s.to)) R.found.push({ to: s.to, nm: s.nm, at: s.at });
+    }
+    if (R.found.length) R.found = R.found.filter((q) => !(G.takenCars || {})[q.to]).slice(-12);
+  }
+  function keyCar9(G, p) {
+    const L = G.L;
+    if (!L || L.inside || p.inCar || p.down || p.roof || p.climb || G.put || G.ws9 || G.pit) return null;
+    let b = null, bd = 0.85 * T;
+    for (const q of L.props || []) {
+      if (!q.cv || q.gone || q.solid === 0 || !PROPS[q.name]) continue;
+      const P = PROPS[q.name], w = (q.fw ?? P[0]) * T, h = (q.fh ?? P[1]) * T, d = Math.hypot(Math.max(0, Math.abs(p.x - q.x * T - w / 2) - w / 2), Math.max(0, Math.abs(p.y - q.y * T - h / 2) - h / 2));
+      if (d < bd) {
+        bd = d;
+        b = q;
+      }
+    }
+    if (!b) return null;
+    if (G.car && G.car.alive && Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.wid / 2 + 34) return null;
+    const who = b.cv, id = who === "you" ? b.name : palVeh9(who);
+    return VEHICLES[id] ? { q: b, who, id, has: hasKey9(G, who, id) } : null;
+  }
+  function keyGo9(G, p, K) {
+    const L = G.L, q = K.q, id = K.id, nm = VEHICLES[id].name, R = ringOf(G);
+    if (!K.has) {
+      sfx("nope");
+      G.banner = K.who === "you" ? { text: "WRONG KEYS", sub: "That one's on the hook. Open your key ring in the bag and put it on", t: 3 } : R.shop[K.who] > dayNo(G) ? { text: "IT'S IN PIECES", sub: palNm9(K.who) + " says it'll run again on day " + (R.shop[K.who] + 1), t: 3 } : { text: palNm9(K.who).toUpperCase() + "'S CAR", sub: "You took their key off your ring. It's in the bag, under key ring", t: 3 };
+      return;
+    }
+    const P = PROPS[q.name], w = q.fw ?? P[0], h = q.fh ?? P[1], x = (q.x + w / 2) * T, y = (q.y + h / 2) * T, V = VEHICLES[id], ang = (q.rot || 0) + (V.flip ? Math.PI : 0), C = G.car, F = G.fuelOf = G.fuelOf || {}, H = G.hpOf = G.hpOf || {}, ws = G.wstate, was = G.vehicle || "car", old = C && C.alive && !G.onFoot ? { x: C.x, y: C.y, ang: C.ang, hp: C.hp } : null;
+    L.props = L.props.filter((o) => o !== q);
+    {
+      const r = q.yr || [Math.round(q.x), Math.round(q.y), w, h];
+      for (let b = r[1]; b < r[1] + r[3]; b++) for (let a = r[0]; a < r[0] + r[2]; a++) if (L.g[b * L.W + a] === WALL) L.g[b * L.W + a] = FLOOR;
+    }
+    L.low = null;
+    G.flowT = 0;
+    if (old && ws) {
+      F[G.palCar ? "p:" + G.palCar : was] = ws.fuel;
+      H[G.palCar ? "p:" + G.palCar : was] = old.hp;
+    }
+    const leave = (who) => {
+      const Q = PROPS[was];
+      if (old && Q) L.props.push({ x: old.x / T - Q[0] / 2, y: old.y / T - Q[1] / 2, name: was, solid: 1, rot: old.ang + (VEHICLES[was].flip ? Math.PI : 0), cv: who, paint: G.ridePaint || void 0, looted: true });
+    };
+    ejectAll(G);
+    if (K.who === "you") {
+      if (old) {
+        if (G.palCar) leave(G.palCar);
+        else if (G.borrow) dropBorrowed(G, L);
+        else leave("you");
+      }
+      G.palCar = null;
+      if (G.borrow) G.borrow = 0;
+      if (old && !G.left) {
+        G.garage = G.garage || {};
+        if (!(was in G.garage) && owned(G, was)) G.garage[was] = G.ridePaint || null;
+      }
+      {
+        const kl = G.left, sc9 = L.stolenCar;
+        if (kl && !kl.stolen && sc9 && PROPS[kl.vehicle]) {
+          const Q = PROPS[kl.vehicle];
+          L.props.push({ x: sc9.x / T - Q[0] / 2, y: sc9.y / T - Q[1] / 2, name: kl.vehicle, solid: 1, rot: (sc9.ang || 0) + (VEHICLES[kl.vehicle].flip ? Math.PI : 0), cv: "you", paint: kl.paint || void 0, looted: true });
+          L.stolenCar = null;
+        }
+      }
+      rideSet(G, id, (G.garage || {})[id] ?? q.paint ?? null);
+      if (ws) ws.fuel = F[id] ?? 24;
+    } else {
+      if (old) {
+        if (G.palCar) leave(G.palCar);
+        else if (G.borrow) dropBorrowed(G, L);
+        else if (hereOf(G) && !G.left) {
+          leave("you");
+          G.garage = G.garage || {};
+          if (!(was in G.garage) && !(!isMe(p) && (was === "car" || was === BORN_RIDE[p.agent]))) G.garage[was] = G.ridePaint || null;
+        } else if (!G.left) parkMine(G);
+      }
+      G.borrow = 1;
+      G.palCar = K.who;
+      G.vehicle = id;
+      G.ridePaint = null;
+      G.onFoot = false;
+      G.carHp = null;
+      G.townCar = null;
+      tuneSync(G);
+      boltSync(G);
+      useVehicle(id);
+      if (ws) ws.fuel = F["p:" + K.who] ?? 18;
+    }
+    G.car = { x, y, ang, spd: 0, hp: Math.max(40, Math.min(CAR.hp, H[K.who === "you" ? id : "p:" + K.who] ?? CAR.hp)), max: CAR.hp, alive: true, seats: { driver: p.id, passenger: null }, doors: { l: 0, r: 0 }, doorT: { l: 0.55, r: 0 }, sndT: 0, smokeT: 0 };
+    p.inCar = "driver";
+    p.keyc = null;
+    G.carHintL = L;
+    chirp9(1);
+    sfx("door");
+    sfx("engine");
+    G.banner = { text: nm, sub: K.who === "you" ? "Your key, your car. Gas for about " + Math.round((ws ? ws.fuel : 20) * 10) + " miles" : palNm9(K.who) + "'s. " + pick(["Bring it back in one piece", "Adjust the mirrors back when you're done", "They'll know if you change the station", "There's a towel on the seat for a reason"]), t: 2.8 };
+    if (G.indie) indieSave(G);
+  }
+  function keyMark9(ctx, G, p) {
+    const K = p.keyc;
+    if (!K) return;
+    const im = ART.ic_carkey, r = 18, x = p.x, y = p.y - 79 + Math.sin(G.time * 5) * 2.2, nm = VEHICLES[K.id].name + (K.who === "you" ? "" : " \xB7 " + palNm9(K.who).toUpperCase());
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.arc(x + 2, y + 3, r, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = "#14161c";
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 6.283);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = K.has ? "#7fb2ff" : "#ff6a5a";
+    ctx.beginPath();
+    ctx.arc(x, y, r - 1, 0, 6.283);
+    ctx.stroke();
+    if (im && im.width) {
+      ctx.globalAlpha = K.has ? 1 : 0.35;
+      const k = 24 / Math.max(im.width, im.height);
+      ctx.drawImage(im, x - im.width * k / 2, y - im.height * k / 2, im.width * k, im.height * k);
+      ctx.globalAlpha = 1;
+    }
+    if (!K.has) {
+      ctx.strokeStyle = "#ff6a5a";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - 9);
+      ctx.lineTo(x + 9, y + 9);
+      ctx.stroke();
+    }
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const tw = ctx.measureText(nm).width + 12;
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(x - tw / 2, y - r - 20, tw, 16);
+    ctx.fillStyle = K.has ? "#cfe0ff" : "#ffb0a4";
+    ctx.fillText(nm, x, y - r - 12);
+    ctx.restore();
+  }
+  function keepPage9(G) {
+    const id = G.vehicle, V = VEHICLES[id];
+    if (!G.borrow || G.palCar || !V || !V.taken || !PROPS[id] || owned(G, id) || G.keepAsk === id || G.wev || G.wantWev) return;
+    G.keepAsk = id;
+    const n = onRing9(G).length, full = n >= RINGN, sell = Math.round(ridePrice(id) * 0.35 / 10) * 10;
+    mePage(G, { pic: "ic_keyring", title: "WHOSE IS THIS?", text: "There's a " + V.name.toLowerCase() + " in your yard, and nobody here knows it. The key was behind the visor. There's a parking ticket back there, too. It's from 2029.", opts: [[full ? "Keep it, on the hook" : "Keep it", full ? "Your ring's full. The key goes on the hook by the door" : "The key goes on your ring. That's " + (n + 1) + " of " + RINGN, (g) => {
+      const K = g.left, f = g.wstate && g.wstate.fuel;
+      (g.garage = g.garage || {})[id] = g.ridePaint || null;
+      if (K && !K.stolen) {
+        const kf = K.fuel;
+        (g.fuelOf = g.fuelOf || {})[K.vehicle] = kf;
+      }
+      rideSet(g, id, g.ridePaint);
+      if (g.wstate) g.wstate.fuel = f;
+      indieSave(g);
+      return "You hang the ticket up in the kitchen." + (K && !K.stolen ? " Somebody goes and gets your " + niceName(VEHICLES[K.vehicle].name).toLowerCase() + ", and doesn't say how." : "");
+    }], ["Sell it for parts \xB7 $" + sell, "It's in pieces before you've counted it", (g) => {
+      const K = g.left;
+      g.cash += sell;
+      g.borrow = 0;
+      ejectAll(g);
+      g.car = null;
+      g.townCar = null;
+      g.carHp = null;
+      if (K) {
+        g.vehicle = K.vehicle;
+        g.ridePaint = K.paint;
+      } else {
+        g.vehicle = myCars9(g)[0] || "car";
+        g.ridePaint = (g.garage || {})[g.vehicle] || null;
+      }
+      g.onFoot = true;
+      useVehicle(g.vehicle);
+      indieSave(g);
+      return "+$" + sell + ". They leave you the ticket.";
+    }], ["Not yet", "You're only borrowing it", () => ({ go: "play" })]] });
+  }
+  function KeyRing({ G, redo, open0 }) {
+    const [open, setOpen] = (0, import_react.useState)(!!open0), [sel, setSel] = (0, import_react.useState)(""), [msg, setMsg] = (0, import_react.useState)(""), R = ringOf(G), mine = onRing9(G), hook = myCars9(G).filter((id) => R.hook[id]), pals = Object.keys(COMP_CAR).filter((id) => palIn9(G, id)), pk = pals.filter((id) => R.pal[id]), im = ART.ic_keyring, home = !!hereOf(G), cur = G.onFoot ? null : G.vehicle || "car", up = () => redo(), say2 = (t, bad) => {
+      setMsg(t);
+      sfx(bad ? "nope" : "pick");
+    };
+    const btn2 = (c, on2) => ({ minHeight: 40, padding: "0 13px", borderRadius: 9, border: "2px solid " + c, background: on2 ? c : "rgba(20,20,28,0.94)", color: on2 ? "#14100a" : "#fff", font: "bold 13px system-ui, sans-serif", cursor: "pointer", flex: "none" });
+    const pic = (id, paint, dim) => {
+      const v = VEHICLES[id], pt = G.ridePaint;
+      G.ridePaint = paint || null;
+      let b = null;
+      try {
+        b = boltPic(G, id, vehBody(G, v) || ART[v.body]);
+      } catch (e) {
+      }
+      G.ridePaint = pt;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 74, height: 38, display: "flex", alignItems: "center", justifyContent: "center", flex: "none", opacity: dim ? 0.45 : 1 }, children: b && b.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(b), alt: "", style: { maxWidth: 74, maxHeight: 38 } }) : null });
+    };
+    const row = (key, img, nm, sub, off2, act, lab) => {
+      const on2 = sel === key;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 9, padding: "5px 8px", borderRadius: 9, border: on2 ? "2px solid #ffd23f" : "1px solid rgba(255,255,255,0.13)", background: on2 ? "rgba(58,48,24,0.9)" : "rgba(255,255,255,0.04)", minHeight: 48 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+          setSel(on2 ? "" : key);
+          setMsg("");
+          sfx("tick9");
+        }, style: { display: "flex", alignItems: "center", gap: 9, flex: 1, minWidth: 0, background: "none", border: "none", color: off2 ? "#a09a90" : "#fff", textAlign: "left", font: "13px system-ui, sans-serif", padding: 0, cursor: "pointer", minHeight: 44 }, children: [
+          img,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5 }, children: nm }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#b8b8cc", fontSize: 12 }, children: sub })
+          ] })
+        ] }),
+        on2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(off2 ? "#7dff8f" : "#ff8a70", off2), onClick: act, children: lab }) : null
+      ] }, key);
+    };
+    const where = (id) => id === cur && !G.borrow ? G.players[0].inCar ? "You're driving it" : "Your ride. It's parked" : G.left && G.left.vehicle === id ? G.left.stolen ? "Stolen. It's at " + G.left.stolen.name : "Where you left it" : G.indie ? "In the yard" : "At the Firehouse";
+    const off = (id) => {
+      if (id === cur && !G.borrow || G.left && G.left.vehicle === id) return say2(id === cur ? "You're using that one. Park it, and take another car first" : "Go and fetch it first. You'll want the key", 1);
+      R.hook[id] = 1;
+      setSel("");
+      say2("The " + niceName(VEHICLES[id].name) + " key's on the hook at home. You can't drive it till you put it back");
+      up();
+    }, on = (id) => {
+      if (!home) return say2("The hook's at home. Go and get it", 1);
+      if (onRing9(G).length >= RINGN) return say2("Five's all it holds. Take one off first", 1);
+      delete R.hook[id];
+      setSel("");
+      say2("It's back on your ring");
+      up();
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "8px 0" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+        setOpen(!open);
+        setMsg("");
+        sfx("tick9");
+      }, "aria-expanded": open, style: { display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 52, padding: "5px 11px", borderRadius: 11, border: "1.5px solid " + (open ? "#ffd23f" : "#6a5a3a"), background: "rgba(48,38,20,0.75)", color: "#fff", font: "14px system-ui, sans-serif", textAlign: "left", cursor: "pointer" }, children: [
+        im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: 40, height: 40, objectFit: "contain" } }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "KEY RING" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12.5, color: "#d8cba8" }, children: [
+            mine.length,
+            " of ",
+            RINGN,
+            " of yours",
+            pk.length ? " \xB7 " + pk.length + " from friends" : "",
+            R.found.length ? " \xB7 " + R.found.length + " you found" : ""
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffd23f", fontSize: 16 }, children: open ? "\u25BE" : "\u25B8" })
+      ] }),
+      open ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { padding: "8px 2px 2px" }, children: [
+        msg ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 7px", color: "#ffe29a", fontSize: 13 }, children: msg }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))", gap: 6 }, children: [
+          mine.map((id) => row("m" + id, pic(id, id === cur && !G.borrow ? G.ridePaint : (G.garage || {})[id]), niceName(VEHICLES[id].name), where(id), false, () => off(id), "TAKE IT OFF")),
+          pk.map((id) => row("p" + id, pic(palVeh9(id), null, R.shop[id] > dayNo(G)), niceName(VEHICLES[palVeh9(id)].name), R.shop[id] > dayNo(G) ? palNm9(id) + "'s. In pieces till day " + (R.shop[id] + 1) : G.palCar === id ? palNm9(id) + "'s. You're driving it" : palNm9(id) + " gave you a spare", false, () => {
+            if (G.palCar === id) return say2("Give them the car back first", 1);
+            delete R.pal[id];
+            R.off[id] = 1;
+            setSel("");
+            say2("You give " + palNm9(id) + " the key back");
+            up();
+          }, "GIVE IT BACK")),
+          R.found.map((q, i) => row("f" + i, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 74, display: "flex", justifyContent: "center", flex: "none" }, children: ART.ic_carkey ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART.ic_carkey), style: { height: 32 } }) : null }), niceName(q.nm || "A car"), "Found it. It fits one that's parked in town", false, () => {
+            R.found = R.found.filter((o) => o !== q);
+            setSel("");
+            say2("Gone. Somebody else can wonder about it");
+            up();
+          }, "THROW IT OUT"))
+        ] }),
+        hook.length || pals.some((id) => R.off[id]) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { margin: "10px 0 5px", fontSize: 12.5, color: "#ffd58a", fontWeight: 700 }, children: [
+            "ON THE HOOK AT HOME ",
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#a89c8a", fontWeight: 400 }, children: "\xB7 you can't drive these" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(258px, 1fr))", gap: 6 }, children: [
+            hook.map((id) => row("h" + id, pic(id, (G.garage || {})[id], 1), niceName(VEHICLES[id].name), G.indie ? "In the yard" : "At the Firehouse", true, () => on(id), "PUT IT ON")),
+            pals.filter((id) => R.off[id]).map((id) => row("o" + id, pic(palVeh9(id), null, 1), niceName(VEHICLES[palVeh9(id)].name), palNm9(id) + " has the key", true, () => {
+              delete R.off[id];
+              R.pal[id] = 1;
+              setSel("");
+              say2(palNm9(id) + " hands it over");
+              up();
+            }, "ASK FOR IT"))
+          ] })
+        ] }) : null
+      ] }) : null
+    ] });
   }
   var MEP = ["pawn", "trunk", "halfway", "salon", "startline", "tuba", "horn6", "sixty", "beanporch", "audience", "tail", "loretta"];
   for (const n of MEP) DEFAULT_ART["me_" + n] = "art/me_" + n + ".png";
@@ -87071,7 +87452,7 @@ You say it's {N}.
     L.pk8 = 1;
     const K = comps(G), names = [];
     for (const id of Object.keys(G.garage || {})) if (id !== (G.vehicle || "car") && PROPS[id] && !VEHICLES[id].fly && !VEHICLES[id].heli && names.length < 4) names.push([id, G.garage[id], "you"]);
-    for (const id in K.home || {}) if (K.home[id] && !(K.gone || {})[id] && placeOf(G, id) === "base" && COMP_CAR[id] && PROPS[COMP_CAR[id]] && names.length < 10 && !names.some((n) => n[0] === COMP_CAR[id]) && !(L.props || []).some((q) => q.cv === id)) names.push([COMP_CAR[id], null, id]);
+    for (const id in K.home || {}) if (K.home[id] && !(K.gone || {})[id] && placeOf(G, id) === "base" && COMP_CAR[id] && PROPS[COMP_CAR[id]] && G.palCar !== id && !(ringOf(G).shop[id] > dayNo(G)) && names.length < 10 && !names.some((n) => n[0] === COMP_CAR[id]) && !(L.props || []).some((q) => q.cv === id)) names.push([COMP_CAR[id], null, id]);
     if (!names.length) return;
     const d = (L.doors || []).find((q) => q.kind === "motor") || (L.doors || []).find((q) => q.kind === "leave");
     if (!d) return;
@@ -93448,7 +93829,7 @@ You say it's {N}.
         if (k) {
           addText(G, x, y - 40, "KEY TO A " + k.nm, "#ffd23f");
           G.fx.push({ kind: "icon", img: "ic_carkey", x: x + 18, y: y - 6, t: 0, rot: 0 });
-          G.banner = { text: "CAR KEY", sub: "Fits a " + k.nm.toLowerCase() + ". It's marked outside", t: 2.6 };
+          G.banner = { text: "CAR KEY", sub: "Fits a " + k.nm.toLowerCase() + ". It's on your key ring, and marked outside", t: 2.6 };
         }
       } else if (r < 0.11 && bagAdd(G, "housekey", 1) === 0) {
         addText(G, x, y - 40, "OLD KEY", "#ffd23f");
@@ -99127,7 +99508,7 @@ You say it's {N}.
       ctx.fillText("YOUR CAR", S2.x, S2.y - wd / 2 - 12 + b);
     }
     if (G.area === "town" && !L.inside) {
-      for (const k of G.loot || []) if (k.id === "carkey" && k.at && ART.ic_carkey && String(k.to).startsWith("t" + townKey(G) + ":")) {
+      for (const k of ringOf(G).found) if (k.at && ART.ic_carkey && String(k.to).startsWith("t" + townKey(G) + ":")) {
         const b = Math.sin(G.time * 4) * 4, im = ART.ic_carkey, hh = 30;
         if (inView(k.at[0] / T - 2, k.at[1] / T - 2, 4, 4)) {
           ctx.fillStyle = "rgba(0,0,0,0.5)";
@@ -99517,6 +99898,7 @@ You say it's {N}.
       ctx.fillStyle = "#b8a8ff";
       ctx.fillText(t, p.x, p.y - 46);
     }
+    for (const p of G.players) if (p.keyc && p.human && !p.inCar && !p.act) keyMark9(ctx, G, p);
     for (const p of G.players) {
       if (p.siph) drawSiphon(ctx, G, p);
       else if ((p.theirs || p.parked || p.gasAt && bagHas(G, "siphon")) && !p.stab && !p.act && p.human && !p.inCar) {
@@ -100183,6 +100565,9 @@ You say it's {N}.
         ctx.font = "900 13px system-ui, sans-serif";
         ctx.fillStyle = G.sos.h9.cd > 0 ? "#6a6458" : "#8fd8ff";
         ctx.fillText("STUN", b.x, b.y);
+      } else if (b.id === "car0" && G.players[0].keyc && !G.players[0].inCar) {
+        ctx.fillStyle = G.players[0].keyc.has ? "#7fb2ff" : "#ff8a70";
+        ctx.fillText(G.players[0].keyc.has ? "DRIVE" : "LOCKED", b.x, b.y);
       } else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].stab) {
         ctx.font = "bold 11px system-ui, sans-serif";
         ctx.fillStyle = "#ff8fa3";
@@ -103506,6 +103891,7 @@ You say it's {N}.
             } else setEncTick((t) => t + 1);
           } }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TapeDeck, { G: g, redo: () => setEncTick((t) => t + 1) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRing, { G: g, redo: () => setEncTick((t) => t + 1) }),
           (() => {
             const loot = g.loot || [], cap = bagCap(g), sl = loot[lootSel], I0 = sl && ITEM[sl.id], trade = canTrade(g), lv2 = g.bagLv || 0;
             const tile = { width: 52, height: 52, borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flex: "none" };
