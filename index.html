@@ -18299,7 +18299,7 @@
       bumpSaved(G, 1);
       G.cash += 60;
       const pr = ensureStats(sv, false);
-      G.residents.push({ type: sv.type, name: sv.name, gun: sv.gun || null, bk: pr.bk, sk: pr.sk, xp: pr.xp });
+      G.residents.push({ type: sv.type, name: sv.name, gun: sv.gun || null, bk: pr.bk, sk: pr.sk, xp: pr.xp, pk: pr.pk });
     }
     if (G.saveOn && G.area !== "base") {
       runDay(G, new Set(carried.map((q) => q.rid).filter((x) => x != null)));
@@ -24354,7 +24354,7 @@
     const pr = ensureStats(sv, false);
     if (bk) for (const k in bk) pr.bk[k] = Math.max(pr.bk[k] || 0, bk[k]);
     bumpSaved(G, 1);
-    G.residents.push({ type: sv.type, name: sv.name, gun: null, bk: pr.bk, sk: pr.sk, xp: pr.xp });
+    G.residents.push({ type: sv.type, name: sv.name, gun: null, bk: pr.bk, sk: pr.sk, xp: pr.xp, pk: pr.pk });
   }
   function cityVip(G, sv) {
     const L = cityMap(G), nm = L && L.city;
@@ -30911,6 +30911,7 @@
     }
     if (id === "trunk") {
       if (!k.open) {
+        o.pry = G.time;
         wakeNoise(G, bx + w / 2, by + h / 2, 9 * T);
         G.shake = Math.max(G.shake || 0, 0.12);
         sfx("hit");
@@ -31231,69 +31232,6 @@
       return;
     }
     G.banner = { text: "GOT IT BACK", sub: "Your " + nm.toLowerCase() + ", and they even put gas in it. Drive", t: 3.2 };
-  }
-  function trunkItemName(it) {
-    return it.w ? WEAPONS[it.w].name : ITEM[it.id] ? ITEM[it.id].name : it.id;
-  }
-  function trunkGrab(G, it) {
-    const p = G.players[0];
-    if (it.w) {
-      p.pack = p.pack || [];
-      if (p.pack.length >= PACK_MAX) return false;
-      p.pack.push({ w: it.w, ammo: it.ammo });
-      return true;
-    }
-    if (!ITEM[it.id]) return false;
-    G.loot = G.loot || [];
-    if (it.g != null || it.to) {
-      if (G.loot.length >= bagCap(G)) return false;
-      G.loot.push(it);
-      return true;
-    }
-    it.n = bagAdd(G, it.id, it.n || 1);
-    return it.n === 0;
-  }
-  function trunkLootPage(G) {
-    const K = G.left;
-    if (!K) return "world";
-    const items = (K.trunk || []).filter((it) => it.id || it.w);
-    if (!items.length) {
-      G.wstate.msg = { text: "TRUNK'S EMPTY", t: 2 };
-      return "world";
-    }
-    mePage(G, { pic: "rn_trunk_open", title: "THE TRUNK", text: "Everything that's been riding along with you", opts: [
-      ...items.map((it) => [trunkItemName(it) + ((it.n || 1) > 1 ? " \xD7" + it.n : ""), it.w ? it.ammo ? it.ammo + " rounds in it" : "" : "", (g) => {
-        const K2 = g.left;
-        if (!K2) return { go: "world" };
-        const yes = trunkGrab(g, it);
-        sfx(yes ? "pick" : "nope");
-        if (yes) {
-          K2.trunk = (K2.trunk || []).filter((q) => q !== it);
-          g.banner = { text: "GOT IT", sub: trunkItemName(it), t: 1.8 };
-        } else g.banner = { text: "NO ROOM FOR IT", sub: it.w ? "You can't carry another gun" : "Your bag's full", t: 2 };
-        if ((K2.trunk || []).some((q) => q.id || q.w)) {
-          trunkLootPage(g);
-          return { again: true };
-        }
-        return { go: "world" };
-      }]),
-      ["Take it all", "Everything that fits", (g) => {
-        const K2 = g.left;
-        let got = 0, left = 0;
-        for (const it of [...K2.trunk || []]) {
-          if (!it.id && !it.w) continue;
-          if (trunkGrab(g, it)) {
-            got++;
-            K2.trunk = K2.trunk.filter((q) => q !== it);
-          } else left++;
-        }
-        sfx(got ? "pick" : "nope");
-        g.banner = { text: got ? "GOT " + got + (got > 1 ? " THINGS" : " THING") : "NOTHING FIT", sub: left ? left + " more, once you've got room" : "", t: 2.6 };
-        return { go: "world" };
-      }],
-      ["Shut the lid", "", () => ({ go: "world" })]
-    ] });
-    return "wevent";
   }
   var vehBody = (G, V) => (V.body === "car_dad" ? dadBody(G) : V.taken ? takenBody(G, V) : V.openBody && !G.hardtop && ART[V.openBody]) || ART[V.body];
   var topDown = (G) => {
@@ -31647,8 +31585,8 @@
     }
     for (const sv of G.survivors || []) if (Math.hypot(sv.x - p.x, sv.y - p.y) < 5 * T) sv.hp = Math.min(sv.max, sv.hp + 30);
   }
-  function recruitSurvivor(G, p) {
-    const sv = (G.survivors || []).filter((q) => !q.kid && q.hp > 0 && (q.state === "home" || q.state === "follow" && q.recruit)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+  function recruitSurvivor(G, p, only) {
+    const sv = only || (G.survivors || []).filter((q) => !q.kid && q.hp > 0 && (q.state === "home" || q.state === "follow" && q.recruit)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     if (!sv || Math.hypot(sv.x - p.x, sv.y - p.y) > 1.9 * T) return false;
     const r = sv.rid != null ? G.residents[sv.rid] : null;
     if (sv.state === "follow") {
@@ -32088,6 +32026,7 @@
         sv.ouch = true;
       }
       if (sv.hurt < 0.2) sv.ouch = false;
+      if (sv.state === "follow" && !sv.kid && !sv.comp && sv.hp > 0) sv.hp = Math.min(sv.max, sv.hp + patchSelf(G, sv, sv.hp, sv.max));
       sv.bob += dt;
       sv.hurt = Math.max(0, sv.hurt - dt);
       if (sv.lastHp != null && sv.hp < sv.lastHp && sv.hp > 0 && !sv.kid) gainXP(G, personOf(G, sv), "tough", (sv.lastHp - sv.hp) * 0.3, sv, sv.name);
@@ -32117,6 +32056,7 @@
         list.splice(i, 1);
         if (G.townSurv && G.townSurv !== list) G.townSurv = G.townSurv.filter((q) => q !== sv);
         if (sv.rid != null && G.residents && G.residents[sv.rid]) G.residents[sv.rid].dead = true;
+        packDrop(G, sv, 1);
         G.lost++;
         G.eatAt = { x: sv.x, y: sv.y, t: 0.9 };
         sndAt(G, (sv.voice || "m") + "die", sv.x, sv.y, { key: "svd", gap: 0.3, vol: 0.85 });
@@ -32357,6 +32297,7 @@
       if (L.town && !L.city && !L.inside && !G.sos && !sv.recruit && !sv.comp && !sv.guest && !sv.lnPin && !sv.roof && L.shopDoor && Math.hypot((L.shopDoor[0] + 0.5) * T - sv.x, (L.shopDoor[1] + 0.5) * T - sv.y) < 4 * T) {
         list.splice(i, 1);
         if (G.townSurv && G.townSurv !== list) G.townSurv = G.townSurv.filter((q) => q !== sv);
+        packDrop(G, sv, 0);
         bumpSaved(G, 1);
         G.cash += 60;
         G.score += 1e3;
@@ -33157,6 +33098,14 @@
       p.parked = p.human && p.id === 0 && !p.door && !p.loot && !p.siph ? carNear(G, p) : null;
       p.theirs = p.human && G.left && G.left.stolen ? stolenNear(G, p) : null;
       p.restAt = p.human && !p.door && !p.loot && !p.siph && !p.stab ? restNear(G, p) : null;
+      if (p.id === 0) {
+        p.talk = !p.door && !p.loot && !p.stab && !p.parked && !p.theirs && !p.restAt ? talkNear(G, p) : null;
+        if (G.boxT && (G.boxT.t -= dt) <= 0) {
+          const b9 = G.boxT.pr;
+          G.boxT = null;
+          if (!p.down && G.L.props.includes(b9) && b9.trk) lootPage(G, b9);
+        }
+      }
       if (c.use && p.door && !p.inCar) {
         if (p.id === 0 && doorLocked(G, p.door)) {
           G.doorAsk = p.door;
@@ -33172,12 +33121,13 @@
         G.carMsg = "";
         G.wantCar = true;
       } else if (c.use && p.gasAt && !p.act && bagHas(G, "siphon")) siphonStart(G, p, p.gasAt);
-      else if (c.use && G.area === "base" && p.human && (recruitNear(G, p) || recruitSurvivor(G, p))) {
+      else if (c.use && G.area === "base" && p.human && !(p.id === 0 && p.talk) && (recruitNear(G, p) || recruitSurvivor(G, p))) {
       } else if (c.use) {
         const nearCar = G.car && !p.roof && (p.inCar || Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50);
         if (p.act && !nearCar) startClimb(G, p, p.act);
-        else if (!nearCar && !p.roof && tryVault(G, p, c)) {
-        } else if (!nearCar && p.gasAt && !p.roof) addText(G, p.x, p.y - 34, "YOU NEED A SIPHON KIT", "#c8c8e0");
+        else if (!nearCar && !p.roof && !(p.talk && G.area === "base") && tryVault(G, p, c)) {
+        } else if (!nearCar && p.talk && !p.act) talkTo(G, p, p.talk);
+        else if (!nearCar && p.gasAt && !p.roof) addText(G, p.x, p.y - 34, "YOU NEED A SIPHON KIT", "#c8c8e0");
         else if (!p.roof) useCar(G, p);
       }
       const wId = wid(p), W = WEAPONS[wId];
@@ -34838,6 +34788,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   ITEM.herb = { name: "HERB", icon: "ic_herb", smoke: "herb", what: "roll it in papers or a cigar. Time slows, things get strange", price: 20, stack: 5 };
   ITEM.papers = { name: "ROLLING PAPERS", icon: "ic_papers", what: "for rolling herb", price: 3, stack: 5 };
   DEFAULT_ART.pr_lighter = "art/pr_lighter.png";
+  Object.assign(ITEM.crowbar, { what: "pops the trunk on a locked car. Loud, and it never wears out" });
   ITEM.lockpick = { name: "LOCKPICKS", icon: "ic_lockpick", tool: 1, what: "open locked cars, doors and safes. A slip snaps one", price: 3, stack: 10 };
   ITEM.carkey = { name: "CAR KEY", icon: "ic_carkey", what: "fits a car parked in town", price: 2, stack: 1 };
   ITEM.housekey = { name: "OLD KEY", icon: "ic_housekey", what: "opens one locked door", price: 2, stack: 3 };
@@ -34851,7 +34802,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     food: "beans peaches dogfood crackers cereal candy chips peanut water soda coffeetin mre rice jerky".split(" "),
     drink: "beer beer whiskey water soda flask".split(" "),
     meds: "bandage bandage painkillers painkillers antiseptic splint gauze antibiotics firstaid insulin bloodbag surgkit filter syringe pills iodine syrup inhaler".split(" "),
-    scrap: "tape wrench screwdrivers hammer nails wire battery plugs scrap scrap scrap circuit rope flashlight batteries crowbar cutters emptycan jerrycan siphon lockpick lockpick".split(" "),
+    scrap: "tape wrench screwdrivers hammer nails wire battery plugs scrap scrap scrap circuit rope flashlight batteries crowbar crowbar cutters emptycan jerrycan siphon lockpick lockpick".split(" "),
     item: "pocketwatch chain ring pearls coins cigs cigs carton lighter lotto lotto lighter cigar herb papers papers knife wristwatch cards cassette walkman flask".split(" "),
     paper: "key keyring keycard padlock journal photo letter news polaroid dogtags badge tape2 diary folder notebook".split(" "),
     gear: "grenade pipebomb molotov walkie binoculars compass map cleankit backpack duffel sleepbag ammobox rounds shells bullets magazine bolts".split(" ")
@@ -34892,7 +34843,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const store = (sl) => {
       const I0 = ITEM[sl.id];
       if (!I0) return true;
-      if (sl.keep) return false;
+      if (sl.keep || sl.id === "crowbar") return false;
       let used = false;
       if (I0.seed && !cropKnown(G, I0.seed)) {
         (G.seeds = G.seeds || {})[I0.seed] = 1;
@@ -37901,6 +37852,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function svDry(G, sv) {
     const id = GUN_AMMO[sv.gun.w];
+    {
+      const H = packRec(G, sv), it = id && H && H.bag.find((q) => q.id === id);
+      if (it) {
+        packUse(H, it);
+        sv.gun.ammo = AMMO[id][2];
+        addText(G, sv.x, sv.y - 40, "RELOADED", "#7dffb0");
+        return true;
+      }
+    }
     if (!id || G.players.some((p) => !p.away && hasGun(p, id)) || !bagTake(G, id, 1)) return false;
     sv.gun.ammo = AMMO[id][2];
     addText(G, sv.x, sv.y - 40, "RELOADED", "#7dffb0");
@@ -39367,6 +39327,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return { again: true };
     }]);
     opts.push(...lnOpts(G, id));
+    opts.push(["Swap things", packOf(G, colorWho(id)).bag.length + " of 10 slots in their bag", (g) => {
+      swapPage(g, colorWho(id));
+      return agP(g);
+    }]);
     if (id === "white" && !lesLeft().length && !q) opts.push(["\u2605 That's all six", "She's been waiting for this", (g) => {
       mePage(g, { pic, title: "WHITE \xB7 COMMANDER", text: QUESTS.probie.intro, opts: [["I'll go", QUESTS.probie.goal, (h) => {
         qSet(h, "probie", "active");
@@ -45740,6 +45704,11 @@ You say it's {N}.
         return;
       }
       s.state = "comp";
+      armComp(G, s);
+      {
+        const v9 = patchSelf(G, s, s.chp, palMax(G, id));
+        if (v9) s.chp = Math.min(palMax(G, id), s.chp + v9);
+      }
       if (!walk || Math.random() < 0.5) walk = s;
       const lost = 1e3 - s.hp;
       if (lost <= 0) {
@@ -45763,7 +45732,7 @@ You say it's {N}.
     K.sayT = 80 + Math.random() * 80;
     K.ln = K.ln && typeof K.ln === "object" ? K.ln : {};
     const k = K.ln[walk.comp] = ((K.ln[walk.comp] ?? -1) + 1) % C.lines.length;
-    say(G, "pq_co_" + walk.comp, C.name, C.lines[k], "#ffd9a0");
+    say(G, "pq_co_" + walk.comp, C.name, COMP_TALK[walk.comp] && Math.random() < 0.65 ? aloud(hiLine(G, { k: "comp", id: walk.comp })) : C.lines[k], "#ffd9a0");
     G.talk.t = 6;
   }
   var MOOD = (m) => m <= -3 ? "about to leave" : m < 0 ? "not happy with you" : m < 3 ? "getting used to you" : m < 6 ? "likes you" : "would follow you into the plant";
@@ -45805,8 +45774,8 @@ You say it's {N}.
       compDrop(G, id);
       K.gone[id] = 1;
       delete K.home[id];
-      const w = G.area === "world";
-      mePage(G, { pic: "pq_co_" + id, title: COMP[id].name + " IS LEAVING", text: '"' + COMP[id].bye + '"', opts: [["Let them go", "They won't be back", () => ({ go: w ? "world" : "play" })]] });
+      const w = G.area === "world", n9 = packBack(G, id);
+      mePage(G, { pic: "pq_co_" + id, title: COMP[id].name + " IS LEAVING", text: '"' + COMP[id].bye + '"' + (n9 ? " Your things are in a neat pile on the seat." : ""), opts: [["Let them go", "They won't be back", () => ({ go: w ? "world" : "play" })]] });
       if (w) {
         G.wantWev = false;
         G.wev = null;
@@ -48242,6 +48211,7 @@ You say it's {N}.
       const K = comps(G);
       let miss = 0;
       for (const id of K.with) {
+        if (packEat(G, id)) continue;
         const s = foodIn(G, 0);
         if (s) {
           s.n--;
@@ -48718,7 +48688,7 @@ You say it's {N}.
           dayNo(G) + 1
         ] })
       ] }),
-      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuJobs, { G }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
+      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuJobs, { G }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
         "Your bag opens when you're out of the car and off the map. You're carrying ",
         (G.loot || []).length,
         " of ",
@@ -49019,7 +48989,7 @@ You say it's {N}.
   var sentences = (t) => String(t || "").match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || [];
   var noteKept = (n) => !!(n.b || n.hl && n.hl.length);
   var NOT_TALK = /^(TIP|AT THE GATE|SAVED)/;
-  var isTalk = (E) => typeof E.text === "string" && (/["“]/.test(E.text) || /^(portrait_|pq_|pf_)/.test(String(E.pic || "")));
+  var isTalk = (E) => !E.chat && typeof E.text === "string" && (/["“]/.test(E.text) || /^(portrait_|pq_|pf_)/.test(String(E.pic || "")));
   function noteDown(G, w, t, more) {
     if (!G || !w || !t || typeof t !== "string" || t.length < 28 || NOT_TALK.test(w)) return null;
     const N = G.notes = G.notes || [];
@@ -49571,7 +49541,7 @@ You say it's {N}.
     burst(G, s.x, s.y, "#ffd23f", 14, 160);
     return true;
   }
-  function MenuPeople({ G, redo }) {
+  function MenuPeople({ G, redo, go }) {
     const K = comps(G), dog = dexIn(G), ids = [.../* @__PURE__ */ new Set([...K.with, ...Object.keys(K.home)])].filter((id2) => COMP[id2] && !K.gone[id2]), all = dog ? [...ids.slice(0, K.with.length), "dex", ...ids.slice(K.with.length)] : ids, [at, setAt] = (0, import_react.useState)(all[0]), [tab, setTab] = (0, import_react.useState)("stats"), id = all.includes(at) ? at : all[0], thin = MENU_THIN(), low2 = MENU_LOW();
     if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody's with you. People turn up on the road, and there's somebody at your old house. You can bring two." });
     const isD = id === "dex", C = COMP[id], S = isD ? null : palOf(G, id), w = !isD && K.with.includes(id), hurt = !isD && compHurt(G, id), sv = !isD && (G.survivors || []).find((s) => s.comp === id), mx = isD ? 100 : palMax(G, id), hp = isD ? 100 : hurt ? 0 : sv ? Math.max(0, Math.min(mx, sv.chp)) : mx, pic = ART[isD ? "pq_dex" : "pq_co_" + id], gun = C && C.gun && WEAPONS[C.gun], found = K.dexN || 0;
@@ -49607,6 +49577,11 @@ You say it's {N}.
               isD ? dexGone(G) ? "Out looking" : "With D" : hurt ? "Hurt" : w ? "With you" : K.home[id] ? "At " + (HM(G).at || !G.indie ? HM(G).at ? "home" : "the Firehouse" : "home") : ""
             ] })
           ] }),
+          w && !hurt && !G.sos && go && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginTop: 8 }, children: [["Talk", (W9) => talkPage(G, W9)], ["Bag " + packOf(G, { k: "comp", id }).bag.length + "/" + packCap(G, { k: "comp", id }), (W9) => swapPage(G, W9)]].map(([t, f]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+            f({ k: "comp", id, sv, nm: niceName(C.name), pic: "pq_co_" + id });
+            G.wantWev = false;
+            go("wevent");
+          }, style: { ...chip(false), flex: 1, minHeight: 40 }, children: t }, t)) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 9, borderRadius: 5, background: "#34302b", margin: "8px 0 3px", overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 9, width: hp / mx * 100 + "%", background: hp / mx > 0.5 ? "#5fd38a" : "#e0703a" } }) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: isD ? "Health: excellent. Knows it" : "Health " + Math.round(hp) + "/" + mx }),
           !isD && gun && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -82645,10 +82620,21 @@ You say it's {N}.
     }
     ctx.restore();
   }
+  function drawPry(ctx, L, t) {
+    const im = ART.t_crowbar;
+    if (!im || !im.width) return;
+    const w = 0.95 * T, h = w * im.height / im.width, a = t < 0.2 ? 0 : 0.42 * Math.abs(Math.sin((t - 0.2) * 9));
+    ctx.save();
+    ctx.translate(-L / 2 + 0.12 * T, 0);
+    ctx.rotate(-0.35 - a);
+    ctx.globalAlpha = t > 0.62 ? Math.max(0, (0.75 - t) / 0.13) : 1;
+    ctx.drawImage(im, -w * 0.92, -h / 2, w, h);
+    ctx.restore();
+  }
   function drawTrunk(ctx, G, pr) {
     const K = pr.trk, shut = ART.rn_trunk, wide = ART.rn_trunk_open;
     if (!shut || !shut.width) return;
-    const age = G.time < K.t0 ? 9 : G.time - K.t0, u = clamp((age - 0.18) / 0.42, 0, 1), e = 1 - (1 - u) * (1 - u), x = K.fx + (pr.x + 0.5) * T * e - K.fx * e, y = K.fy + ((pr.y + 0.5) * T - K.fy) * e - Math.sin(u * 3.14) * 0.3 * T;
+    const age = G.time < K.t0 - 1 ? 9 : G.time - K.t0, u = clamp((age - 0.18) / 0.42, 0, 1), e = 1 - (1 - u) * (1 - u), x = K.fx + (pr.x + 0.5) * T * e - K.fx * e, y = K.fy + ((pr.y + 0.5) * T - K.fy) * e - Math.sin(u * 3.14) * 0.3 * T;
     if (age < 0.18) return;
     K.a = (K.a || 0) + ((K.open ? 1 : 0) - (K.a || 0)) * 0.16;
     const w = PROPS.rn_trunk[3] * T, k = w / 150, a = K.a, foot = y + 47 * k;
@@ -82695,6 +82681,7 @@ You say it's {N}.
       if (ITEM[id] && !out.some((q) => q.id === id) && !(id === "siphon" && bagHas(G, "siphon"))) out.push({ id, n: 1 });
     };
     if (Math.random() < 0.16) put("jerrycan");
+    if (!bagHas(G, "crowbar") && Math.random() < (kind === "work" ? 0.45 : 0.2)) put("crowbar");
     for (let k = 0; k < 20 && out.length < n; k++) put(pick(POOL[pick(TRUNK_HAS[kind])]));
     return { items: out, cash: Math.random() < 0.4 ? 6 + rnd(30) : 0, gun: Math.random() < (kind === "cop" ? 0.5 : 0.15) };
   }
@@ -82716,14 +82703,14 @@ You say it's {N}.
   function popTrunk(G, p, o) {
     const L = G.L, [x, y, [fx, fy]] = trunkSpot(G, p, o);
     o.lid = 1;
-    L.props.push({ x: x / T - 0.5, y: y / T - 0.5, name: "rn_trunk", solid: 0, rot: 0, trk: { ...trunkFill(G, o), of: o, fx, fy, t0: G.time, a: 0 } });
+    L.props.push({ x: x / T - 0.5, y: y / T - 0.5, name: "rn_trunk", solid: 0, rot: 0, trk: { ...trunkFill(G, o), of: o, fx, fy, t0: G.time + (o.pry != null && G.time - o.pry < 0.1 ? 0.55 : 0), a: 0 } });
     void ART.rn_trunk;
     void ART.rn_trunk_open;
     sfx("door");
     addText(G, x, y - 34, "SOMEBODY PACKED THIS", "#ffd23f");
   }
   function openTrunk(G, p, pr) {
-    const K = pr.trk, x = (pr.x + 0.5) * T, y = (pr.y + 0.5) * T, got = [], left = [];
+    const K = pr.trk, x = (pr.x + 0.5) * T, y = (pr.y + 0.5) * T;
     if (!K) return;
     if (!K.open) {
       K.open = 1;
@@ -82733,29 +82720,19 @@ You say it's {N}.
       burst(G, x, y, "#c8b48c", 10, 120);
       if (K.cash) {
         G.cash += K.cash;
-        got.push("$" + K.cash);
+        G.texts.push({ x, y: y - 98, text: "+$" + K.cash, color: "#ffd23f", life: 2.4 });
+        cashSound();
       }
       if (K.gun) {
-        const w = randWeapon(3 + (G.cleared || 0), false), a = Math.atan2(p.y - y, p.x - x) + 1.2, bx = x + Math.cos(a) * 0.95 * T, by = y + Math.sin(a) * 0.95 * T, ok = !hitsWall(G.L, bx, by, 14);
-        G.pickups.push({ kind: "weapon", w, x: ok ? bx : x, y: ok ? by : y + 0.5 * T, bob: 0, cool: 0.8 });
-        got.push(WEAPONS[w].name.toLowerCase());
+        const w = randWeapon(3 + (G.cleared || 0), false);
+        K.gun = 0;
+        K.items.unshift({ w, ammo: WEAPONS[w].ammo || null });
+        if (GUN_AMMO[w] && ITEM[GUN_AMMO[w]] && Math.random() < 0.6) K.items.push({ id: GUN_AMMO[w], n: 1 });
       }
+      G.boxT = { pr, t: 0.5 };
+      return;
     }
-    let k = 0;
-    for (const it of K.items) {
-      const n = bagAdd(G, it.id, it.n);
-      if (n < it.n) {
-        got.push(ITEM[it.id].name.toLowerCase());
-        G.fx.push({ kind: "icon", img: ITEM[it.id].icon, x: x + (k++ - (K.items.length - 1) / 2) * 28, y: y - 8, t: 0, rot: 0 });
-      }
-      if (n) left.push({ id: it.id, n });
-    }
-    K.items = left;
-    pr.looted = !left.length;
-    sfx(got.length ? "pick" : "nope");
-    const say2 = (t, c, i) => G.texts.push({ x, y: y - 98 - i * 17, text: t, color: c, life: 2.4 });
-    got.forEach((t, i) => say2(t.toUpperCase(), t[0] === "$" ? "#ffd23f" : "#ffffff", i));
-    if (left.length) say2("BAG FULL \xB7 THE REST'S STILL IN THERE", "#ff8c42", got.length);
+    if (!G.boxT) lootPage(G, pr);
   }
   var SCRAP_KEEP = /^(flashlight|batteries|crowbar|cutters|rope)$/;
   function homeScrap(G) {
@@ -82832,14 +82809,14 @@ You say it's {N}.
   var BOX_CAP = 60;
   var boxStay = (sl) => sl.id === "walkman" || !!(ITEM[sl.id] || {}).lamp;
   var boxTrunk = (G) => !G.onFoot && !!G.car && G.car.alive !== false && INV.trunkCap(G) > 0;
-  function boxMove(G, from, i, to, one) {
+  function boxMove(G, from, i, to, one, X) {
     const p = G.players[0];
     p.pack = p.pack || [];
     G.loot = G.loot || [];
     G.trunk = G.trunk || [];
-    const at = { bag: G.loot, guns: p.pack, stash: stashOf(G), trunk: G.trunk }, A = at[from], it = A && A[i];
+    const at = { bag: G.loot, guns: p.pack, stash: stashOf(G), trunk: G.trunk, x: X && X.list }, A = at[from], it = A && A[i];
     if (!it) return false;
-    const full = (k) => k === "stash" ? at.stash.length >= BOX_CAP : at.trunk.length >= INV.trunkCap(G);
+    const full = (k) => k === "x" ? at.x.length >= X.cap || it.w && X.guns != null && at.x.filter((q) => q.w).length >= X.guns : k === "stash" ? at.stash.length >= BOX_CAP : at.trunk.length >= INV.trunkCap(G);
     if (it.w) {
       if (to === "bag") {
         if (p.pack.length >= PACK_MAX) return false;
@@ -82854,14 +82831,16 @@ You say it's {N}.
     }
     if (!it.id || !ITEM[it.id]) return false;
     const n = one ? 1 : it.n || 1;
-    if (it.g != null) {
+    if (it.g != null || it.to != null) {
       if (to === "bag" ? G.loot.length >= bagCap(G) : full(to)) return false;
       A.splice(i, 1);
+      delete it.own;
       at[to].push(it);
       return true;
     }
     let left = n;
     if (to === "bag") left = bagAdd(G, it.id, n);
+    else if (to === "x" && X.person) left = packAdd(at.x, X.cap, it.id, n, it.keep);
     else {
       const o = at[to].find((q) => q.id === it.id && q.g == null && !!q.keep === !!it.keep);
       if (o) {
@@ -82877,21 +82856,44 @@ You say it's {N}.
     if (it.n <= 0) A.splice(A.indexOf(it), 1);
     return true;
   }
-  function StashBox({ G, redo }) {
-    const [one, setOne] = (0, import_react.useState)(false), [side, setSide] = (0, import_react.useState)("stash"), [msg, setMsg] = (0, import_react.useState)(""), p = G.players[0], car = boxTrunk(G), where = side === "trunk" && car ? "trunk" : "stash", box = where === "trunk" ? G.trunk = G.trunk || [] : stashOf(G), cap = where === "trunk" ? INV.trunkCap(G) : BOX_CAP, bag = G.loot || [], guns = p.pack || [];
+  function StashBox({ G, redo, X }) {
+    const [one, setOne] = (0, import_react.useState)(false), [side, setSide] = (0, import_react.useState)("stash"), [msg, setMsg] = (0, import_react.useState)(""), p = G.players[0], car = !X && boxTrunk(G), where = X ? "x" : side === "trunk" && car ? "trunk" : "stash", box = X ? X.list : where === "trunk" ? G.trunk = G.trunk || [] : stashOf(G), cap = X ? X.cap : where === "trunk" ? INV.trunkCap(G) : BOX_CAP, bag = G.loot || [], guns = p.pack || [], lists = () => ({ bag, guns, stash: stashOf(G), trunk: G.trunk || [], x: box });
+    const nameOf2 = (it) => it.w ? WEAPONS[it.w].name : ITEM[it.id] ? ITEM[it.id].name : "", go1 = (from, i, to, single) => {
+      const A = lists()[from], it = A[i], n0 = it && it.n || 1, yes = boxMove(G, from, i, to, single, X);
+      if (yes && X && X.did) X.did(it, to, it.w || !A.includes(it) ? it.w ? 1 : n0 : n0 - it.n);
+      return yes;
+    };
     const move = (from, i, to) => {
-      const A = { bag, guns, stash: stashOf(G), trunk: G.trunk || [] }[from], it = A[i], nm = it ? it.w ? WEAPONS[it.w].name : ITEM[it.id] ? ITEM[it.id].name : "" : "", yes = boxMove(G, from, i, to, one);
+      const it = lists()[from][i];
+      if (!it) return;
+      const nm = nameOf2(it), why = X ? X.no(it, to, one ? 1 : it.n || 1) : "";
+      if (why) {
+        sfx("nope");
+        setMsg(why);
+        return;
+      }
+      const yes = go1(from, i, to, one);
       sfx(yes ? "pick" : "nope");
-      setMsg(yes ? nm + (to === "bag" ? " \u2192 YOUR BAG" : to === "trunk" ? " \u2192 TRUNK" : " \u2192 STASH") : to === "bag" ? it && it.w ? "You can't carry another gun" : "Your bag's full" : "There's no room in there");
+      setMsg(yes ? nm + (to === "bag" ? " \u2192 YOUR BAG" : to === "x" ? " \u2192 " + X.short : to === "trunk" ? " \u2192 TRUNK" : " \u2192 STASH") : to === "bag" ? it && it.w ? "You can't carry another gun" : "Your bag's full" : "There's no room in there");
       redo();
     };
     const all = (to) => {
-      let k = 0;
+      let k = 0, no = "";
       if (to !== "bag") {
-        for (let i = bag.length - 1; i >= 0; i--) if (!boxStay(bag[i]) && boxMove(G, "bag", i, to, false)) k++;
-      } else for (let i = box.length - 1; i >= 0; i--) if (!box[i].w && boxMove(G, where, i, "bag", false)) k++;
+        for (let i = bag.length - 1; i >= 0; i--) {
+          if (boxStay(bag[i])) continue;
+          const w = X ? X.no(bag[i], to, bag[i].n || 1) : "";
+          if (w) no = w;
+          else if (go1("bag", i, to, false)) k++;
+        }
+      } else for (let i = box.length - 1; i >= 0; i--) {
+        if (!X && box[i].w) continue;
+        const w = X ? X.no(box[i], "bag", box[i].n || 1) : "";
+        if (w) no = w;
+        else if (go1(where, i, "bag", false)) k++;
+      }
       sfx(k ? "pick" : "nope");
-      setMsg(k ? to === "bag" ? "Took what fits" : "Put it all in, except your light and Walkman" : "Nothing moved");
+      setMsg(no && !k ? no : k ? to === "bag" ? box.length ? "Took what you could" : "Got the lot" : "Put it all in, except your light and Walkman" : "Nothing moved");
       redo();
     };
     const btn2 = (on, c = "#ffd23f") => ({ minHeight: 40, padding: "6px 10px", borderRadius: 8, border: "1px solid " + (on ? c : "#4a4a60"), background: on ? "rgba(255,210,63,0.16)" : "rgba(20,20,28,0.94)", color: on ? c : "#e8e8f0", font: "700 12px system-ui, sans-serif" });
@@ -82900,7 +82902,8 @@ You say it's {N}.
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => move(from, i, to), style: { width: 76, height: 72, padding: 3, borderRadius: 8, position: "relative", border: "1px solid " + (it.w ? "#7fb2ff" : "#4a4a60"), background: "rgba(255,255,255,0.05)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }, children: [
         im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: it.w ? 64 : 40, maxHeight: 40 } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {}),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { font: "600 10px/11px system-ui, sans-serif", color: "#c8c8dc", maxHeight: 22, overflow: "hidden" }, children: nm }),
-        (it.n || 1) > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", right: 4, top: 2, font: "700 12px system-ui", color: "#ffd23f", textShadow: "0 0 3px #000" }, children: it.n })
+        (it.n || 1) > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", right: 4, top: 2, font: "700 12px system-ui", color: "#ffd23f", textShadow: "0 0 3px #000" }, children: it.n }),
+        it.own && X && X.person ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", left: 3, top: 2, font: "700 9px system-ui", color: "#ffb861", textShadow: "0 0 3px #000" }, children: "THEIRS" }) : it.on ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", left: 3, top: 2, font: "700 9px system-ui", color: "#7fb2ff", textShadow: "0 0 3px #000" }, children: "IN HAND" }) : null
       ] }, from + i);
     };
     const col = (title, sub, kids, none, b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 260px", minWidth: 0, background: "rgba(0,0,0,0.25)", borderRadius: 10, padding: 8 }, children: [
@@ -82920,8 +82923,11 @@ You say it's {N}.
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(one), onClick: () => setOne(true), children: "Move one" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }, children: [
-        col(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "YOUR BAG" }), bag.length + "/" + bagCap(G) + " slots \xB7 " + guns.length + "/" + PACK_MAX + " guns", [...bag.map((it, i) => tile(it, "bag", i, where)), ...guns.map((it, i) => tile(it, "guns", i, where))], "Empty", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all(where), children: "Put all in" })),
-        col(car ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", gap: 5 }, children: [
+        col(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "YOUR BAG" }), bag.length + "/" + bagCap(G) + " slots \xB7 " + guns.length + "/" + PACK_MAX + " guns", [...bag.map((it, i) => tile(it, "bag", i, where)), ...guns.map((it, i) => tile(it, "guns", i, where))], "Empty", X && !X.put ? null : X && X.person ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all(where), children: "Put all in" })),
+        X ? col(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", alignItems: "center", gap: 6 }, children: [
+          X.pic && ART[X.pic] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[X.pic]), style: { width: 34, height: 34, objectFit: "contain" } }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: X.name })
+        ] }), X.sub(), box.map((it, i) => tile(it, where, i, "bag")), X.none, X.person ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all("bag"), children: "Take all" })) : col(car ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", gap: 5 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(where === "stash"), onClick: () => setSide("stash"), children: "STASH" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(where === "trunk", "#7fb2ff"), onClick: () => setSide("trunk"), children: "TRUNK" })
         ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "STASH" }), box.length + "/" + cap + " slots", box.map((it, i) => tile(it, where, i, "bag")), where === "trunk" ? "Nothing in the trunk" : "A steel box with nothing in it yet", /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2(false), onClick: () => all("bag"), children: "Take all" }))
@@ -82930,6 +82936,926 @@ You say it's {N}.
   }
   function stashPage(G) {
     mePage(G, { title: "THE STASH", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo }), opts: [["Shut the lid", "", () => ({ go: "play" })]] });
+  }
+  var COMP_TALK = {
+    deserter: [
+      "I'm counting exits. It's nothing personal. It's a little personal.|He's standing nearer the door than you.",
+      "I'm still working out when you people eat. It seems to be whenever. I like that.",
+      "I slept six hours. In a row. I didn't tell anybody, in case it stopped.",
+      "If this goes wrong, I'm not running. I wanted to say that out loud to somebody. It was going to be you.",
+      "They change the watch at two. They always change it at two. Nobody ever told them why.",
+      "You're leaking. I can do a bandage. It won't be pretty, but it'll be square.",
+      "The Order ate at six sharp. It was always turnip. I'd eat the turnip.",
+      "Stay off the middle of the street. I know it's wide. That's what's wrong with it.",
+      "Two ways in, and they're watching one of them. They're always only watching one.",
+      "Check behind the counter. I'd be behind the counter.",
+      "I swept the step. Nobody asked. I just like knowing it's swept.",
+      "That's a lot of people to get through one door. Let me go last.",
+      "I showed the kid how to salute. I wish I hadn't. He's really good at it.",
+      "I can do that. Tell me which end to stand at.",
+      "No orders today? I keep looking at the wall where they'd be.",
+      "{N}'s all right. {N} stands where you can see both hands.",
+      "This is for me? To keep?|He puts it in the pocket that buttons.",
+      "Yes. Okay. It's yours. I'm used to handing things in.",
+      "That one's mine. I don't have a lot that's mine.",
+      { sergeant: "The sergeant asked for my papers. I haven't got papers. He said 'good lad' and gave me a mint.", mechanic: "Rena said my rifle was filthy. It wasn't. She showed me. It was.", choir: "Naomi walked out of hers, too. We don't talk about it. We sit near each other and don't talk about it.", raider: "Vix keeps taking my left boot. She says it's training. For what?" }
+    ],
+    clerk: [
+      "I've started writing things down about you. Just the date, so far.",
+      "You owe me for half a sandwich. I'm not asking. I'm telling you it's in the book.",
+      "I've put you down under PEOPLE. You were under TRAVEL till last week.",
+      "I've got one key that doesn't open anything. I was going to throw it out. I think it's yours.|She puts it in your hand and closes your fingers on it.",
+      "I did the books at night. Nobody ever died at night, on paper. They all died at nine.",
+      "That's coming out of somebody's pay. Sit down.",
+      "Four crackers and three people. I've done it twice. It's still four crackers.",
+      "Eleven shops on this street, and I'd have audited every one of them.",
+      "Somebody in there's keeping a list. It's a bad list. I can tell from the tents.",
+      "The cash drawer's a decoy. There's always an envelope. Look under things.",
+      "I sorted the pantry. It's by date now. Don't look at the dates.",
+      "Is that everybody? Say your names. I only like to count people once.",
+      "The little one asked what payroll is. I said it's a list of everybody who matters. Don't correct me.",
+      "I've put an hour down for it. It's never an hour.",
+      "There's nothing in the book for today. I don't care for that. Find something.",
+      "{N} rounds up. I've decided to live with it.",
+      "I'll write you a receipt.|She does. She signs it.",
+      "That's one item, out. Initial here.",
+      "Not on credit. I know what happened to the last people who did credit.",
+      { dealer: "Finn says he's never cheated anybody. He's four dollars over and he doesn't know why. I do.", digger: "Sione and I knew the same people. I had their names. He had the rest.", raider: "Vix robbed my payroll truck once. We've talked it out. She's very sorry, and she's still got the bag.", sergeant: "Sergeant Tate returned a pencil today. He'd logged it." }
+    ],
+    raider: [
+      "You're being nice again. Quit it.",
+      "I haven't robbed you. I just want that noticed.",
+      "I've been sleeping near you guys. It's for tactics.",
+      "If anybody takes you, I'm going to go and get you. I'll be really mean about it. But I'll go.",
+      "This is when I'd do it. If I was them. I'm not them. I'm just saying: now.",
+      "Ooh. That's a good one. Do you want to keep the scar, or what?",
+      "I left a whole crew over soup. Think what I'd do for a sandwich.",
+      "I've hit that one, that one and that one. That one had a dog, so I just petted the dog.",
+      "Guy on the left's asleep standing up. Guy on the right's about to be.",
+      "Nobody hides stuff in the safe. The safe's where you put the note that says HA HA.",
+      "Somebody put a blanket on my bed. Who did that? I'm not mad. Who did it?",
+      "Look at us. We're a gang. We're a really polite gang. It's embarrassing.",
+      "The kid asked if I'm a bad guy. I said I'm on a break.",
+      "Fine. But I go in first, and I get to kick something.",
+      "I'm bored. You don't want me bored. Last time I was bored I owned a bus.",
+      "{N}? I could take {N}. I don't want to. Write that down, that's growth.",
+      "What do you want for it? Nothing? What's WRONG with you?|She keeps it.",
+      "Did you just rob me? I'm so proud.",
+      "Nope. I stole that fair and square.",
+      { sergeant: "Tate arrested me once. He was very fair about it. I send him a card.", neighbor: "The old guy under the scarf's all right. He played me something. I had dust in my eyes. Both eyes.", clerk: "Odessa looks at me like I've still got her bag. I've still got her bag. It's a good bag.", deserter: "I took Reed's boot and he hopped for a mile before he said anything. He needs to say things." }
+    ],
+    sergeant: [
+      "I've seen how this goes. I was usually the one with the clipboard.",
+      "You rolled through that stop sign. I know there's nobody. It isn't for them.",
+      "My wife would've fed you. She fed everybody. I'd come home and there'd be a prisoner eating pie.",
+      "I had eleven partners. I told every one of them to drive safe. I'm telling you.",
+      "Lights off, go slow, and count the driveways. That's how you work a night road.",
+      "Sit on the bumper. Follow my finger. That's my other finger. You're fine.",
+      "There was a diner on 61 that kept a stool for me. I think about that stool.",
+      "Thirty-one years, and I never once got a parking spot on this street.",
+      "That's an unlawful assembly. I've always wanted to say it and have it matter.",
+      "Police! ... Nobody ever says come in.",
+      "I fixed the gate. It was the hinge. It's always the hinge.",
+      "Single file, and nobody wanders off. I'm looking at all of you.",
+      "I gave the kid my whistle. I've regretted it since Tuesday.",
+      "Right. Seat belts.",
+      "It's quiet. I don't trust quiet. I'll walk the fence.",
+      "{N}'s got a good head. I'd have let {N} off with a warning.",
+      "I can't accept gifts. ... I'm retired. Give it here.",
+      "I'll want that logged.",
+      "That's personal property. There's a form. There isn't a form. The answer's no.",
+      { raider: "I've read that young woman her rights three times. She does it along with me now.", dealer: "I know a marked deck when I see one. He knows I know. He's let me win twice.", owl: "The boy used to read out where my speed trap was. On the radio. Every morning. He had a very clear voice.", deserter: "Reed stands up when I come in. I've told him to stop. He sits down so fast it's worse." }
+    ],
+    owl: [
+      "I'm not recording. That light's just on. ... I'm recording a little.",
+      "I know everybody's voice out here and nobody's face. You're taller than you sound.",
+      "I told Mama Hoot about you, on the air. I said you were a weather system. It's code.",
+      "I was always the voice in somebody else's car. It's better being in one.",
+      "This is when it's best. Everybody's whispering. You can hear Nebraska.",
+      "You sound bad. I mean it. There's a wheeze. It's a B flat.",
+      "There's a guy on channel six who describes sandwiches. I can't listen to it any more.",
+      "This whole street used to hum. It was fridges. You don't miss it till it's gone.",
+      "They've got a radio, and it's on the wrong channel. They've been talking to a farmer for a week.",
+      "Shh. ... No, nothing. It's just really good in here. Say something. Say 'potato'.",
+      "I put an antenna on the roof. And the shed. And the cat. The cat's fine.",
+      "Can everybody breathe one at a time? I'm trying to hear the road.",
+      "The kid did the weather with me. 'Cold, and there's a bug.' It was pretty accurate.",
+      "Copy that. That's radio for okay. It's also radio for I'm scared.",
+      "There's nothing on any channel. Not even the soup lady.",
+      "{N} hums when {N}'s nervous. I've got nine minutes of it.",
+      "Oh! Nobody ever hands me a thing. They just read it out.",
+      "Okay. Over. I mean, not over. You know what I mean.",
+      "Uh, negative. That one's got my initials on it.",
+      { sergeant: "I used to read out where Sergeant Tate was parked. He knows. He's never said. He just looks at my headset.", choir: "Naomi hums in her sleep. It's four notes. I've stopped taping it.", wade: "Wade did the traffic on nine. On NINE. I learned to talk from that guy.", dee: "Dex barked on the air. We got letters." }
+    ],
+    neighbor: [
+      "I've been looked at like that by worse people. It's the same look, though.",
+      "You needn't talk louder. It's only the one side that's gone.",
+      "You sat on my bad side today. You didn't notice. I did.",
+      "If I'm ever not me, I'd like it to be you that's there. Not today. I've got a whole tune to finish.",
+      "They're livelier now. It's the cool. I feel it too. It's rather nice.",
+      "Oh, that's only red. It's when it stops being red that you want to worry.",
+      "I'm not hungry for what they're hungry for. I'd like that understood. I'd love a pear.",
+      "I tuned a piano in nearly every house on this road. That one was always flat.",
+      "They'll shoot at me first. It's quite useful. You'll know where they are.",
+      "Somebody loved this room. Look at the curtains.",
+      "I've been practicing. I'm sorry about the low notes. They're the ones I've got.",
+      "They all walk on the other side of you from me. It's all right. It's a start.",
+      "The child held my hand. That hand. She said it was cold, and she put her mitten on it.",
+      "I'm slow, but I do arrive.",
+      "Might we just sit? It's a thing people used to do.",
+      "{N} says good morning to me, every day. You'd be surprised how few do.",
+      "How kind. I'll keep it in the good pocket.",
+      "Do take it. I've been traveling very light, lately.",
+      "Not that one, if you don't mind. It's got somebody in it.",
+      { surgeon: "The doctor takes my pulse every day. He has to wait for it. He's very patient.", raider: "Miss Vix carried my sheet music two miles. She said if I told anyone, she'd burn it.", dee: "D painted my nails. The good hand. She said the other one was doing its own thing.", champ: "Gus listens with his mouth open. It's the best audience I've ever had." }
+    ],
+    pilot: [
+      "The water's cold between us just now. It'll turn, or it won't.",
+      "I don't know you yet. I know your kind of boat.",
+      "You'd have made a deckhand. Not a good one. I'd have kept you on.",
+      "I've only told two people where the deep channel is. Come here.",
+      "Keep the bank on your left, and don't answer anything that calls you by name.",
+      "You're taking on water. Sit, before you list.",
+      "Catfish and a cold biscuit, every day for forty years. I was sick of it. I was an idiot.",
+      "Too many corners. A river's only got two sides, and it tells you which one you're on.",
+      "They've put the fire upwind. That's not a camp, that's a smokehouse.",
+      "There's no window on the water side. Who builds like that?",
+      "Houses don't rock. I can't sleep. I've put a brick under one leg of the bed.",
+      "I had a ferry that held sixty. It was quieter than you lot.",
+      "I let the kid steer. We were parked. We're in Missouri now, apparently.",
+      "Then cast off. Standing about never moved a boat.",
+      "Slack water. It's allowed. Just don't get used to it.",
+      "{N} gets seasick in a car. I've stopped taking the corners fast. Mostly.",
+      "That's handsome of you. I'll find you a fish.",
+      "Over the side with it, then.",
+      "That stays aboard.",
+      { wade: "Wade says it's just another river, up there. I told him ours has got a bottom. He said so has his.", digger: "Sione's never once complained about a bag. I've known barges that complained more.", owl: "The boy asked me what the river sounds like. I said, well, you're the one with the headset." }
+    ],
+    choir: [
+      "I've followed somebody who didn't listen. I know what the back of that head looks like.",
+      "You make a lot of noise. It's good. Keep doing it.",
+      "I laughed yesterday. Did you hear? I had to check who it was.",
+      "I used to know where all of them were, all the time. Now I just know where you are. It's much quieter.",
+      "Don't count them. That's how it starts.",
+      "Press there. Hard. Now tell me something boring.",
+      "We fasted on Sundays. Then it was Mondays as well. I eat standing up now, just in case.",
+      "They went down this street singing. You can still see where. Look at the doors.",
+      "Nobody's singing. Good. I can work with people who don't sing.",
+      "It's got a nice echo. I'm not going to use it.",
+      "I took the bell off the door. I put up a spoon. It's a friendlier noise.",
+      "There are people walking behind me, and they're all alive. I keep turning around to look.",
+      "The little one wanted a song. I did the one about the bus. It's the only one I trust.",
+      "All right. Quietly, though. Let me go in front.",
+      "It's nice when nobody's calling. Stay a minute.",
+      "{N} snores. It's the best sound there is. It means nobody's listening for anything.",
+      "You're giving it to me? And it doesn't mean anything? Good. I like it.",
+      "That's all right. I had everything taken once. This is just a thing.",
+      "No. I've only just got to where I can keep things.",
+      { deserter: "Reed stands guard even when it's my turn. So then I stand guard too. We look ridiculous.", owl: "Jun used to tape me sleeping. He told me. Then he asked, and then he stopped.", neighbor: "Mr. Abel knew the hymn. The real one. I'd never heard it done nicely before.", digger: "Sione puts them back neat, and I tell them goodnight. We've got a system." }
+    ],
+    digger: [
+      "You're sad to stand next to, this week. Sorry. I'd rather say.",
+      "I'm big. I know. I'll stand over here and be big.",
+      "I told my mum about you. In my head. She says bring a jacket.",
+      "If it ever comes to it, I'd do yours nice. I'd find a good tree. ... That's a compliment.",
+      "I used to work nights. It's softer ground, and nobody asks what you're doing.",
+      "I can carry you. I don't mind. You're only about a shovel and a half.",
+      "I could eat. I can always eat. I could eat, and then carry you.",
+      "Nobody ever buried this lot. Look at them. Somebody should've.",
+      "I know one of them. He owes me a hat.",
+      "Low ceiling. Don't laugh. It's every time.",
+      "I dug the garden. It's just digging, but then things come UP. It's brilliant.",
+      "Give me the bags. All of them. I look stupid with just two.",
+      "They sat on my shoulders all day. I didn't notice till they got down.",
+      "Yeah, okay. What do you want lifted?",
+      "I might have a sit. Watch that log for me. I break a lot of logs.",
+      "{N}'s little, but {N}'s not SMALL. You know?",
+      "For me? It's so tiny. I love it.",
+      "Yeah, course. I've got pockets I've never even been in.",
+      "Can't do that one. That's my mum's.",
+      { clerk: "Odessa read me the names. All of them. I told her where each one is. It took all night. It was good.", surgeon: "Me and the doc had the same customers. We don't joke about it. We did once. It was a really good joke.", champ: "Me and Gus had an arm wrestle. The table lost.", choir: "Naomi says goodnight to them. I never thought of that. I always just patted." }
+    ],
+    mechanic: [
+      "I hear a knock. It isn't the engine.",
+      "You ride the brake. I'm not judging. I'm going to replace the brake.",
+      "I named the jack after you. It holds things up. Don't make it weird.",
+      "My grandmother's porch looks right at the river. When this is done, you should see it. I'm only saying that to you.",
+      "Cold air's good for her. She'll run sweet till sunup. People don't.",
+      "That's a gasket. You're a person, but that's basically a gasket. Hold still.",
+      "I've got half a granola bar from basic training. It's not food any more. It's a part.",
+      "That one's a '94. That one's a '97. That one's three cars, and somebody should be ashamed.",
+      "They've got a generator going, and it's out of oil. Give it ten minutes. It'll be dark in there.",
+      "Nobody's bled these pipes. You can hear it. Well, I can.",
+      "I fixed the fridge. And the other fridge. Why have we got two fridges? I'm not mad.",
+      "That's four hundred extra pounds on the back axle. No offense. I'm talking to the axle.",
+      "The kid knows what a ten-millimeter is. The kid knows WHERE the ten-millimeter is. Hire the kid.",
+      "Give me five minutes under the hood first. It's ticking. It shouldn't tick.",
+      "If nobody needs me, I'm going to take something apart.",
+      "{N} puts tools back. Wrong drawer. But BACK.",
+      "Huh. This is good steel. ... You noticed I needed one?",
+      "Fine. Bring it back with the same number of bolts.",
+      "That's not coming out of my box. You wouldn't put it back right.",
+      { deserter: "Reed and me both took an oath. Mine expired. His exploded.", basil: "Basil held the wrong end of a wrench for ten minutes, explaining wrenches. It worked, though. I hate that it worked.", wade: "Wade lets me do the Huey's oil. He stands there and tells her it's okay.", dee: "D's car is perfect. I've been over it twice. I'm a little bit in love with it." }
+    ],
+    surgeon: [
+      "I took an oath to help people. I have been rereading the small print.",
+      "You have not had a checkup in five years. I can tell from here. I could tell from Nebraska.",
+      "I have stopped keeping a bag packed. I noticed this morning. I was surprised also.",
+      "I lost a clinic. I thought that was my whole life. It turns out it was only a building.",
+      "People make their worst decisions between two and four in the morning. I made all of mine at lunch.",
+      "You are bleeding on my shoe. I have only the two shoes. Sit.",
+      "You cannot live on crackers. I wrote this down for you. You ate the paper.",
+      "There was a pharmacy on every corner, and not one of them had parking.",
+      "That one has a limp. That one has a cough. We could simply wait.",
+      "Touch nothing. ... You have touched it. Of course you have.",
+      "I have made a waiting room. It has a chair. Nobody is allowed to be fine until they have sat in it.",
+      "So many patients. They are all pretending not to be patients.",
+      "The child asked if it would hurt. I said yes. We are friends now. Children like a fact.",
+      "I will bring the bag. The big bag. I know you.",
+      "Nobody is bleeding. Do not say it out loud.",
+      "{N} will not take a vitamin. {N} will outlive us all. It is very annoying.",
+      "This is very kind, and also not sterile. I accept.",
+      "Take it. You will be back. They always come back.",
+      "No. That one is for when you have done something stupid. So, Thursday.",
+      { neighbor: "Mr. Abel has the heartbeat of a very calm tree. I listen to it when I cannot sleep.", digger: "Sione and I worked at two ends of the same business. He was always gentler than I was.", basil: "Basil has invented a thermometer. It is a normal thermometer. He is so proud. Say nothing.", raider: "Vix stitches herself. In front of me. While looking at me." }
+    ],
+    dealer: [
+      "I'd fold, if I were me.",
+      "You've got a tell. I'm not saying what it is. It's your whole face.",
+      "I let you win that one. ... I didn't. I don't know how you did that. Do it again.",
+      "I've walked away from every table I ever sat at. I've got my coat off. Look at that.",
+      "Finally. Office hours.",
+      "I'd bet on you. I wouldn't bet a lot.",
+      "House sandwich. Two slices, no filling. I'd like to see the manager.",
+      "There was a game behind that laundromat every Thursday. I'm still up nine hundred. They can't pay. I've forgiven them.",
+      "There's one in there holding, and four bluffing.",
+      "Always sit facing the door. Unless it's my door. Then sit where I say.",
+      "I've taught the house gin rummy. The house owes me a house.",
+      "Full table. I like a full table. Somebody always pays.",
+      "The kid beat me at Go Fish. I checked the deck. I checked my sleeves. The kid's just good.",
+      "What are the odds? No, don't tell me. I know them. I was being polite.",
+      "Cut the deck. High card does the dishes.",
+      "{N} can't bluff at all. It's like playing cards with a window.",
+      "What's the catch? ... I've looked at both sides of it. There's no catch. Huh.",
+      "That's fine. I know where it is.",
+      "The house keeps that one.",
+      { clerk: "Odessa counts my winnings for me. I don't ask her to. It's a little frightening.", sergeant: "I let the sergeant win now and then. He thinks I don't know he knows.", champ: "I dealt at table four. Gus was upstairs, taking punches for tips. He always said good evening.", raider: "Vix and I split a con once. We were both the other one's mark." }
+    ],
+    dee: [
+      "I'm wearing my leaving shoes. I'm just letting you know what they look like.",
+      "I haven't decided about you. The boots don't help.",
+      "Dex slept on your coat. That's not nothing. He's got standards. He's got ONE standard.",
+      "I don't unpack, mijo. Anywhere. I unpacked. Don't open the closet, it'll fall on you.",
+      "Everything looks better in the dark. Not the driving. Slow down.",
+      "You're bleeding on suede. I'm kidding. It's leather. Come here.",
+      "I could eat a tamale the size of that car. I could eat the car.",
+      "There was a shoe place right there. I'm going to need a minute.",
+      "Look at those sandals. With SOCKS. Go on, I won't stop you.",
+      "Check the closets. I don't care about the safe. Check the closets.",
+      "I hung curtains. You didn't have windows there. Now it looks like you do.",
+      "Everybody looks like a laundry basket. I love you all. We're going shopping.",
+      "The little one's laces were wrong. I fixed them. I cried a little. It's dusty.",
+      "Fine, but I'm driving, and I'm picking the music.",
+      "Let's go nowhere, fast, with the top down. That's a plan. It's a good one.",
+      "{N} needs better socks. I say that with my whole heart.",
+      "For ME? Don't look at me. Dex, don't let them look at me.",
+      "You could've asked nicely. You did? Do it again, I liked it.",
+      "Touch that and Dex will be disappointed in you. You don't want that.",
+      { basil: "Basil's coat's got eleven pockets, and there's a sandwich in nine of them. I've stopped asking about the other two.", neighbor: "Mr. Abel dresses better than any of you. He's been dead on one side for five years. Think about that.", raider: "Vix stole my red heels. She can't even walk in them. She just wanted to have them. I respect it.", mechanic: "Rena polished my hubcaps. I didn't ask. I came out and she was just there, polishing." }
+    ],
+    basil: [
+      "I've made a graph of us. It goes down, and then it's off the paper.",
+      "You haven't asked what's in the coat. Most people ask. I've got an answer ready and everything.",
+      "I've named a screw after you. It's a good screw. It's load-bearing.",
+      "I've got one invention that works every time. It's leaving. I don't seem to be using it.",
+      "The stars are all still plugged in. I check.",
+      "I've got a thing for that. It's glue. It's VERY good glue.",
+      "I can make a meal out of anything. I said make. I didn't say you'd like it.",
+      "That traffic light's still thinking. Look at it. It's been thinking for five years.",
+      "They've wired that fence backwards. The only safe place to stand is on it.",
+      "Nobody move. I want to look at this light switch.",
+      "I've improved the toaster. Stand behind the line. There's a line now.",
+      "There are enough of us for a boat. I'm not saying I've got a boat.",
+      "The child asked me 'why' eleven times. I've never been so happy.",
+      "Excellent. I've got a device for that. I've got half a device for that.",
+      "If we're not busy, could somebody hold this wire? No reason.",
+      "{N} laughed at my theory. Then {N} wrote it down. I saw.",
+      "Oh, it's got a spring in it. Oh, this is the best day.",
+      "Careful. It's only asleep.",
+      "You can't have that. It's holding the rest of me together.",
+      { mechanic: "Rena fixed my fix. We didn't speak for an hour. It was the best hour of my month.", dee: "D says my shoes are a cry for help. They're two different shoes. I thought she'd like that I had two.", wade: "Wade let me look at Loretta's gearbox. I took off my hat.", owl: "Jun and I built a radio out of a radio. It's smaller now." }
+    ],
+    wade: [
+      "I've flown with folks I didn't like. You just don't look left.",
+      "You're a nervous passenger. I'm a nervous pilot, but I hide it in the mustache.",
+      "I told Loretta about you. She didn't stall or anything.",
+      "I've put people down in fields all my life and flown off. I'd circle back for you. I'd land ON something.",
+      "Can't see the wires at night. Can't see 'em in the day, either, but at night I've got an excuse.",
+      "You've sprung a leak. That's all right. I've flown home on less.",
+      "I had a burrito in the door pocket. That was June. I'm not saying I'd do it.",
+      "Looks different from down here. There's a lot more sides to it.",
+      "I'd come in from the west, with the sun behind me and something loud playing.",
+      "I don't care for a ceiling. No offense to the ceiling.",
+      "I've hung my hammock off the porch. The porch has opinions about it.",
+      "Everybody strap in. I know we're walking. It makes me feel better.",
+      "Kid asked if I know how to do a loop. I know how to do ONE loop.",
+      "Roger. Let me go kick her skids and say a few words.",
+      "Good flying weather. Shame to waste it on the ground.",
+      "{N}'d throw up in the door. I can always tell. I like {N} anyway.",
+      "Well, look at that. I'll hang it off the mirror.",
+      "Take it. She's overweight anyhow.",
+      "That rides with me. It's rode with me since the Guard.",
+      { pilot: "Lorna says I'm just a boat that gave up. I've been laughing about it since Keokuk.", owl: "Jun knows all my old traffic reports. By heart. He did me the big pileup at supper.", mechanic: "Rena's the only one I let touch Loretta. She warms her hands first.", basil: "Basil asked if he could make one small change. I said to what. He said, 'Up.'" }
+    ],
+    champ: [
+      "I thought you were the good one. I'm not mad. My corner's just real quiet.",
+      "Hi. I'm Gus. I said that already. I like saying it to somebody who says hi back.",
+      "I told the arm about you. It came up cherries.",
+      "Four hundred and eleven nights, and nobody was ever in my corner. You're in it. You don't have to do anything. Just stay there.",
+      "This is when the crowd'd start. It's nicer like this. You can hear a bug.",
+      "Ooh, that's a nine count. Sit, sit. I've got a towel.",
+      "I eat eleven eggs. I haven't seen an egg since March. I dream about the one.",
+      "Big place. Nobody's clapping. That's okay. I'm not doing anything.",
+      "There's a lot of them. That's fine. They only ever come one at a time, if you stand in a door.",
+      "I'll go in first. I'm wide. They mostly hit the wide one.",
+      "I've got a bed, and it's got a bedspread, and it's got a DUCK on it.",
+      "Everybody stay behind me. There's room. I counted.",
+      "The kid pulled the arm. Three lemons. We both yelled.",
+      "Okay, boss. Just point me at it and ring something.",
+      "Can I do nothing? Is that allowed? I never had a night off.",
+      "{N} shook my hand. The regular one AND the other one.",
+      "That's mine? Like, mine-mine? ... I'm going to put it by the duck.",
+      "Sure, boss. I was only holding it.",
+      "Aw. Not that one. I won that one.",
+      { dealer: "Finn used to slip me an orange between rounds. He thinks I didn't know it was him.", digger: "Sione's the only one who hugs me back as hard. We broke a rib. We don't know whose.", neighbor: "Mr. Abel plays, and I sit. It's the best thing we do.", raider: "Vix says I'm the only guy she'd rob last. That's so nice." }
+    ]
+  };
+  var TALK_AT = ["cold", "new", "warm", "close", "night", "hurt", "hungry", "town", "camp", "inside", "home", "crew", "kid", "goal", "idle", "on", "gift", "took", "no"];
+  var FOLK_TALK = {
+    // the people behind you, and the people you've brought home
+    hurt: ["You're bleeding. I'm only saying it because you keep asking if I'M all right.", "Sit down a second. I'll watch the door. I'm good at doors now."],
+    hungry: ["I ate a candle in March. It wasn't a food candle.", "If you find crackers, I saw them first. I'm just getting that in early."],
+    night: ["Was it always this dark? It was always this dark. We just had lamps.", "I don't sleep. I lie there and say my old phone number."],
+    snow: ["Cold's good. It slows them down. It slows me down, too, but I've got a coat.", "I used to complain about shoveling. I'd shovel the whole county now."],
+    town: ["I had a dentist on this street. I'd be so nice to him now.", "That was a bank, and that was a better bank.", "I keep wanting to look both ways."],
+    camp: ["I don't like that smell. Is that a people smell?", "Can we not knock?"],
+    inside: ["Somebody left their coffee. There's a whole garden in it.", "Is it stealing if they're dead? I asked a lawyer once. She said, 'How dead?'"],
+    home: ["I've got a hook here with my name on it. I walk past it on purpose.", "It's the quiet that gets me. It's the good kind. I'm not used to the good kind."],
+    new: ["I'm right behind you. If I'm not right behind you, turn around.", "I can carry things. I can hold a light. I can scream, if that's any use."],
+    warm: ["You didn't have to come back for me. I've been over it and over it. You didn't have to.", "I'd have been a stain on that floor. I think about that, and then I have a nice day on purpose."],
+    on: ["Is {N} always like that? No, I like it. I just want to know if it stops.", "{N} gave me half of something. I didn't ask what."],
+    crew: ["There's a lot of us. I keep counting, and I keep getting a good number."],
+    goal: ["I'll stay out of the way. Unless you want me in the way. I can be in the way.", "Is that a big one? You said it like it's a small one."],
+    idle: ["Nothing? We're doing nothing? That's my favorite.", "I'll just stand here, then. I've got good at it."],
+    gift: ["You're sure? You're not going to want it back?", "Nobody's given me a thing since the Blowdown. I'm going to be weird about it."],
+    took: ["Oh. Sure. I was only carrying it.", "Go on. You need it more than I do. I think. Do you?"],
+    no: ["I'd rather hang on to that. It's most of what I've got.", "What've you got for it? I'm sorry. It's just been that kind of five years."],
+    farm: ["The corn's up. I told it about you."],
+    kitchen: ["It's stew. Don't ask what kind. The kind is 'stew'."],
+    infirmary: ["Nobody died today. I wrote it on the board. I drew a little sun."],
+    motor: ["If anybody asks, it made that noise when I got here."],
+    lab: ["It's supposed to bubble. It's NOT supposed to blink."],
+    scav: ["I found a whole spoon. It's already somebody's favorite."],
+    guard: ["Nothing out there but Iowa."],
+    armory: ["I've counted the bullets. Then I counted them again for fun."],
+    drill: ["Left, right. That's most of it."],
+    scout: ["I went out nine miles. I'd have gone ten, but there was a goose."],
+    transport: ["The truck's called Brenda. I didn't name her. She just is."]
+  };
+  var KID_TALK = {
+    hurt: ["You've got red on you. It's okay. I've got a sticker."],
+    hungry: ["Do we have the noodles? The ones shaped like the thing?"],
+    night: ["I'm not scared of the dark. I'm scared of what's in it. That's different."],
+    snow: ["If it's snowing there's no school. There's no school ANYWAY. I'm so rich."],
+    town: ["That was a toy store. I'm not sad. I'm just looking."],
+    camp: ["Those are bad guys. You can tell. They've got bad guy hats."],
+    inside: ["I found a drawer with ONLY batteries in it."],
+    home: ["I've got a bunk, and it's the top one."],
+    new: ["I can be really quiet. Watch. ... That was it. Did you see?", "Are you a soldier or a regular?"],
+    warm: ["You're my second favorite grown-up. I'm not allowed to say who's first.", "I drew you. That's your arm. That's also your arm."],
+    on: ["{N} let me hold the map. I know where everything is now."],
+    crew: ["This is like a field trip, but nobody signed anything."],
+    goal: ["Is it dangerous? Can I hold something?"],
+    idle: ["I'm bored. Tell me a thing with a shark in it."],
+    gift: ["FOR ME? For keeps? For KEEPS for keeps?"],
+    took: ["Okay. But I'm telling."],
+    no: ["No! That's mine! I found it!"]
+  };
+  var TOWN_TALK = {
+    haulers: ["You park like a farmer. That's a compliment. Farmers can back up.", "Road's a road. It's the people on it."],
+    mercy: ["If you're here to sit down, sit down. If you're here to bleed, take a number.", "Wash your hands. I don't care what you've come for."],
+    owls: ["Keep it down, we're on. ... Okay, we're off. Hi.", "You're the one from Tuesday! You sounded shorter."],
+    river: ["Mind the edge. We lose two a week, and one of them's always Carl.", "You smell like dry land."],
+    grange: ["You've come at the right time. There's pie. There's always pie. It's always the right time.", "Shut the gate. I don't care which gate."],
+    guard: ["State your business. Then have a cookie, they're going stale.", "This is a restricted area. It's mostly a parking lot."],
+    patrol: ["Keep it under forty.", "I've run your plate. It's a nice plate."],
+    order: ["You're permitted to stand there.", "Eyes front. Sorry. Habit. I'm on my lunch."],
+    folk: ["We don't get many. We get some. We don't get many twice.", "If you're buying, I'm selling. If you're selling, I'm just looking.", "My cousin went to the city. He sent a postcard. It just said NO."],
+    gift: ["Well, now. You didn't have to do that. I'll take it, though."],
+    took: ["Pleasure doing business."],
+    no: ["I'm not a charity. I looked into it."]
+  };
+  var COMP_PACK = { deserter: ["mre", "compass", "dogtags"], clerk: ["notebook", "keyring", "crackers"], raider: ["peaches", "knife", "lockpick"], sergeant: ["badge", "coffeetin", "flashlight"], owl: ["walkie", "batteries", "candy"], neighbor: ["letter", "tape2"], pilot: ["rope", "flask", "jerky"], choir: ["crackers", "diary"], digger: ["rice", "rope", "peanut"], mechanic: ["wrench", "tape", "plugs"], surgeon: ["bandage", "antiseptic", "gauze"], dealer: ["cards", "cigs", "coins"], dee: ["candy", "lighter", "polaroid"], basil: ["circuit", "wire", "battery"], wade: ["map", "chips", "binoculars"], champ: ["beans", "bandage", "photo"] };
+  var TOWN_PACK = { haulers: ["scrap", "scrap", "drink"], mercy: ["meds", "meds", "food"], owls: ["scrap", "item"], river: ["food", "drink", "gear"], grange: ["food", "food", "scrap"], guard: ["gear", "food"], patrol: ["gear", "item"], order: ["gear", "meds"], folk: ["food", "item", "scrap", "meds"] };
+  var niceName = (n) => String(n || "").toLowerCase().replace(/(^|[\s.\-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  var NOT_FOR_KIDS = (it) => !!it.w || !!((ITEM[it.id] || {}).bomb || (ITEM[it.id] || {}).booze || (ITEM[it.id] || {}).smoke || /^(cigs|carton|knife|syringe|pills|iodine|lotto)$/.test(it.id));
+  function whoIs(G, sv) {
+    const id = sv.comp || sv.mate;
+    if (id) return { k: "comp", id, sv, nm: niceName(COMP[id].name), pic: "pq_co_" + id };
+    const ours = sv.rid != null || sv.state === "follow" || sv.folk != null, k = !ours ? "town" : sv.kid ? "kid" : "surv", pt = survPortrait(sv);
+    return { k, sv, nm: niceName(String(sv.name).replace(/ · .*/, "")), pic: sv.qPic && hasArt(sv.qPic) ? sv.qPic : typeof pt === "string" ? pt : sv.spr && hasArt(sv.spr) ? sv.spr : null };
+  }
+  var colorWho = (id) => {
+    const A = AGENTS.find((a) => a.id === id);
+    return { k: "color", id, nm: niceName(A.name), pic: "portrait_" + id };
+  };
+  function packOf(G, W) {
+    const K = comps(G), mk = (ids) => ({ bag: ids.filter((id) => ITEM[id]).map((id) => ({ id, n: 1, own: 1 })), cr: 0, fr: 0 });
+    if (W.k === "comp" || W.k === "color") {
+      const P = K.pk = K.pk || {}, key = W.k === "comp" ? W.id : "c_" + W.id;
+      return P[key] || (P[key] = mk(W.k === "comp" ? COMP_PACK[W.id] || [] : ["bandage", "rounds", "mre"]));
+    }
+    const seedy = (name, pools, lo, hi) => {
+      const R = mulberry(strHash(name)), n = lo + Math.floor(R() * (hi - lo + 1)), out = [];
+      for (let k = 0; k < 12 && out.length < n; k++) {
+        const p = POOL[pools[Math.floor(R() * pools.length)]], id = p[Math.floor(R() * p.length)];
+        if (!out.includes(id) && !(ITEM[id] || {}).tool) out.push(id);
+      }
+      return out;
+    };
+    if (W.k === "town") {
+      const T9 = K.tp = K.tp || {}, key = (G.settleLoc ?? G.area) + ":" + W.nm, d = dayNo(G);
+      for (const q in T9) if (d - T9[q].d > 1) delete T9[q];
+      return T9[key] || (T9[key] = { ...mk(seedy(key + d, TOWN_PACK[placeFac(G)] || TOWN_PACK.folk, 2, 4)), d, paid: 0 });
+    }
+    const sv = W.sv, rec = sv.folk != null && ST(G).folk[sv.folk] ? ST(G).folk[sv.folk] : personOf(G, sv);
+    return rec.pk || (rec.pk = mk(W.k === "kid" ? seedy(sv.name, ["food"], 1, 1).concat(Math.random() < 0.5 ? ["cards"] : []) : seedy(sv.name + "!", ["food", "item", "paper", "meds", "drink"], 1, 3)));
+  }
+  var packCap = (G, W) => W.k === "comp" ? (W.id === "digger" ? 14 : 8) + Math.floor(palLv(G, W.id, "tough") / 3) : W.k === "color" ? 10 : W.k === "kid" ? 3 : W.sv && W.sv.recruit ? 8 : 6;
+  function packAdd(list, cap, id, n, keep) {
+    const I0 = ITEM[id];
+    if (!I0) return n;
+    for (const s of list) if (s.id === id && s.g == null && !s.own && n > 0 && s.n < I0.stack) {
+      const k = Math.min(n, I0.stack - s.n);
+      s.n += k;
+      n -= k;
+    }
+    while (n > 0 && list.length < cap) {
+      const k = Math.min(n, I0.stack);
+      list.push({ id, n: k, ...keep ? { keep: 1 } : {} });
+      n -= k;
+    }
+    return n;
+  }
+  var gunVal = (w) => {
+    const s = SHOP_ITEMS.find((q) => q.id === "w_" + w), W = WEAPONS[w] || {};
+    return s ? s.price : { pistol: 40, rifle: 90, heavy: 160, melee: 25 }[W.cls] || 60;
+  };
+  var thingVal = (it, n = 1) => it.w ? gunVal(it.w) : Math.max(1, (ITEM[it.id] || {}).price || 1) * n;
+  var moodOf = (G, id) => comps(G).mood[id] || 0;
+  var closeTo = (G, W) => W.k === "comp" && (moodOf(G, W.id) >= 6 || LOVE9[W.id] && st9r(G, W.id) > 0);
+  function slackOf(G, W) {
+    if (closeTo(G, W)) return 1e9;
+    if (W.k === "comp") {
+      const m = moodOf(G, W.id);
+      return m < 0 ? 0 : m < 3 ? 12 : 45;
+    }
+    if (W.k === "color") return 60;
+    if (W.k === "surv") return W.sv.recruit ? 60 : 15 + Math.round(12 * (packOf(G, W).fr || 0));
+    return 0;
+  }
+  function goalNow(G, id) {
+    if (G.sos && SOS[G.sos.kind] && SOS[G.sos.kind].steps && !G.sos.done) {
+      const S = SOS[G.sos.kind].steps[G.sos.s];
+      if (S && S.text) return S.text;
+    }
+    const ks = Object.keys(G.quests || {}).filter((k2) => QUESTS[k2] && k2 !== "rmx" && (G.quests[k2] === "active" || G.quests[k2] === "return")).reverse(), k = ks.find((q) => CQE[q] && CQE[q].who === id) || ks.find((q) => G.quests[q] === "active") || ks[0];
+    return k ? (G.quests[k] === "return" ? QUESTS[k].back : QUESTS[k].goal) || null : null;
+  }
+  function talkAbout(G) {
+    const p = G.players[0], N = G.need || { f: 1, w: 1 }, L = G.L || {}, out = G.outside && G.outside.area, crew = (G.survivors || []).filter((s) => s.state === "follow" && s.hp > 0), home = G.area === "base" || out === "base" || !!L.home || !!L.homeIn || !!atHome(G), w = G.area === "world";
+    return { hurt: p.hp < p.max * 0.4, hungry: N.f < 0.3 || N.w < 0.3, night: !!G.wstate && isNight(G.wstate), snow: !!G.wstate && snowDay(dayNo(G)) === 2, home, inside: !w && !home && !!L.inside, town: G.area === "town" && !L.inside, camp: G.area === "camp" && !L.inside && !!(G.enemies || []).length, crew: crew.length >= 3, kid: crew.some((s) => s.kid) };
+  }
+  var pickNew = (H, list) => {
+    const seen = H.tk = H.tk || [], open = list.filter((q) => q[2] && !seen.includes(q[1])), L = open.length ? open : list.filter((q) => q[2]);
+    let r = Math.random() * L.reduce((a, q) => a + q[0], 0), hit = L[L.length - 1];
+    for (const q of L) if ((r -= q[0]) <= 0) {
+      hit = q;
+      break;
+    }
+    if (!hit) return "...";
+    seen.push(hit[1]);
+    while (seen.length > 6) seen.shift();
+    return hit[2];
+  };
+  var others9 = (G, W) => [...comps(G).with.filter((o) => o !== W.id && !compHurt(G, o)).map((o) => ({ id: o, nm: niceName(COMP[o].name) })), ...G.players[1] && !G.players[1].away && G.players[1].agent && W.id !== G.players[1].agent && G.mode !== "local" ? [{ nm: niceName((AGENTS.find((a) => a.id === G.players[1].agent) || { name: "them" }).name) }] : []];
+  var compLine = (id, key, nm) => {
+    const D = COMP_TALK[id], i = TALK_AT.indexOf(key);
+    return D && D[i] ? D[i].replace(/\{N\}/g, nm || "") : "";
+  };
+  function hiLine(G, W) {
+    const H = packOf(G, W), A = talkAbout(G), W8 = { hurt: 7, hungry: 5, night: 2, snow: 2, home: 3, inside: 3, town: 3, camp: 4, crew: 2, kid: 2 }, on = Object.keys(W8).filter((k) => A[k]), list = [];
+    if (W.k === "comp") {
+      const m = moodOf(G, W.id), D2 = COMP_TALK[W.id];
+      if (!D2) return COMP[W.id].lines[0];
+      for (const k of on) list.push([W8[k], k, compLine(W.id, k)]);
+      list.push([closeTo(G, W) ? 4 : 3, "mood" + Math.sign(m) + (m >= 3), compLine(W.id, m < 0 ? "cold" : m < 3 ? "new" : closeTo(G, W) ? "close" : "warm")]);
+      for (const o of others9(G, W)) list.push(o.id && D2[19][o.id] ? [5, "w" + o.id, D2[19][o.id]] : [2, "o" + o.nm, compLine(W.id, "on", o.nm)]);
+      COMP[W.id].lines.forEach((t, i) => list.push([0.8, "l" + i, t]));
+      return pickNew(H, list);
+    }
+    if (W.k === "color") {
+      FR_SAY[W.id].forEach((t, i) => list.push([1, "f" + i, t.replace(/^"|"$/g, "")]));
+      return pickNew(H, list);
+    }
+    if (W.k === "town") {
+      if (W.sv.line) list.push([3, "own", W.sv.line.replace(/^"|"$/g, "")]);
+      (TOWN_TALK[placeFac(G)] || TOWN_TALK.folk).forEach((t, i) => list.push([2, "t" + i, t]));
+      return pickNew(H, list);
+    }
+    const D = W.k === "kid" ? KID_TALK : FOLK_TALK, add = (w, k, nm) => (D[k] || []).forEach((t, i) => list.push([w, k + i, t.replace(/\{N\}/g, nm || "")]));
+    for (const k of on) add(W8[k], k);
+    add(2, (H.fr || 0) >= 1 ? "warm" : "new");
+    if (W.sv.duty) add(4, W.sv.duty);
+    for (const o of others9(G, W)) add(1.5, "on", o.nm);
+    if (W.sv.type >= 5 && SURV_PEOPLE[W.sv.type - 5]) SURV_PEOPLE[W.sv.type - 5].slice(1).forEach((t, i) => list.push([1.5, "s" + i, t]));
+    return pickNew(H, list);
+  }
+  var theyDo = (W, key, nm) => W.k === "comp" ? compLine(W.id, key, nm) : W.k === "color" ? { gift: "Appreciate it.", took: "Take it. Bring it back.", no: "I'm going to need that.", goal: "I'm ready when you are.", idle: "Nothing on the board. Enjoy it." }[key] : pick((W.k === "kid" ? KID_TALK : W.k === "town" ? TOWN_TALK : FOLK_TALK)[key] || ["Hm."]).replace(/\{N\}/g, nm || "");
+  var spoken = (t) => {
+    const [a, b] = String(t).split("|");
+    return '"' + a + '"' + (b ? " " + b : "");
+  };
+  var aloud = (t) => String(t).split("|")[0];
+  function feelNow(G, W) {
+    const H = packOf(G, W);
+    if (W.k === "comp") {
+      const s = LOVE9[W.id] ? st9r(G, W.id) : 0;
+      return [s ? ["", "Going out with you", "Engaged to you", "Married to you"][s] : cap9(MOOD(moodOf(G, W.id))), disp(G, W.id)];
+    }
+    if (W.k === "town") return ["Lives here", 0];
+    if (W.k === "color") return ["One of the six", 0];
+    return [(H.fr || 0) >= 2 ? "Would do anything for you" : (H.fr || 0) >= 1 ? "Thinks a lot of you" : W.sv.recruit ? "Valley Militia" : "Glad you turned up", 0];
+  }
+  function TalkTop({ G, W }) {
+    const [t, v] = feelNow(G, W), H = packOf(G, W);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, margin: "0 0 10px", fontSize: 13, color: "#c8bfae" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffd9a0", fontWeight: 700 }, children: t }),
+      W.k === "comp" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, maxWidth: 170, height: 8, borderRadius: 4, background: "#34302b", overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", width: v + "%", height: 8, background: "#ffb84a" } }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        "Bag ",
+        H.bag.length,
+        "/",
+        packCap(G, W)
+      ] })
+    ] });
+  }
+  var backSet = (G) => {
+    if (G.wev) G.wev.back = G.area === "world" ? "world" : "play";
+  };
+  function talkPage(G, W, text) {
+    const K = comps(G), sv = W.sv, id = W.id, H = packOf(G, W), stay = () => ({ go: "play" }), say9 = (f) => (g) => {
+      talkPage(g, W, f(g));
+      return agP(g);
+    }, opts = [], at = HM(G).at, home = G.area === "base" || at && atHome(G) === at || !!(G.L && G.L.home);
+    opts.push([W.k === "town" ? "Trade" : "Swap things", H.bag.length ? H.bag.length + " of " + packCap(G, W) + " slots in their bag" : "Their bag's empty", (g) => {
+      swapPage(g, W);
+      return agP(g);
+    }]);
+    opts.push(["What are we doing?", "", say9((g) => {
+      const t = goalNow(g, id);
+      return t ? '"' + t.replace(/[.!]$/, "").replace(/"/g, "'") + '," you say. ' + spoken(theyDo(W, "goal")) : spoken(theyDo(W, "idle"));
+    })]);
+    if (W.k !== "town") {
+      opts.push(["How are you holding up?", "", say9((g) => {
+        if (W.k === "color") return spoken(hiLine(g, W));
+        if (W.k === "comp") {
+          const m = moodOf(g, id);
+          return spoken(compLine(id, m < 0 ? "cold" : m < 3 ? "new" : closeTo(g, W) ? "close" : "warm"));
+        }
+        return spoken(theyDo(W, (H.fr || 0) >= 1 ? "warm" : "new"));
+      })]);
+      for (const o of others9(G, W).slice(0, 2)) opts.push(["What do you make of " + o.nm + "?", "", say9(() => spoken(W.k === "comp" && o.id && COMP_TALK[id] && COMP_TALK[id][19][o.id] ? COMP_TALK[id][19][o.id] : W.k === "color" ? "They'll do." : theyDo(W, "on", o.nm)))]);
+    }
+    if (W.k === "comp") {
+      const Q = COMPQ[id], act = Q && Q.jobs.some((e) => qState(G, e.id) === "active"), ret = Q && Q.jobs.some((e) => qState(G, e.id) === "return"), n = cqDone(G, id);
+      if (Q && !act && (ret || (n < Q.jobs.length ? disp(G, id) >= CQ_AT[n] && !((K.cqT || 0) > wNow(G)) : Q.top && disp(G, id) >= 100 && !palBig(G, id)))) opts.unshift(["\u2605 " + W.nm + " wants a word", "It's something of their own", (g) => cqPage(g, id) ? (backSet(g), agP(g)) : stay()]);
+      if (LOVE9[id] && (likes9(G, id) || st9r(G, id))) opts.push(["\u2665 Something else", "", (g) => {
+        lovePage(g, id);
+        backSet(g);
+        return agP(g);
+      }]);
+      if (!hasComp(G, id)) opts.push(['"Come with me"', K.with.length >= COMP_MAX ? "You've already got two" : COMP[id].perk, (g) => {
+        if (comps(g).with.length >= COMP_MAX) {
+          talkPage(g, W, "There's only room for two. " + W.nm + "'s counted.");
+          return agP(g);
+        }
+        if (compHurt(g, id)) {
+          talkPage(g, W, W.nm + "'s still patched up from last time. Give it half a day.");
+          return agP(g);
+        }
+        compJoin(g, id);
+        sfx("pick");
+        return stay();
+      }]);
+      else if (home) opts.push(['"Stay here for now"', "They'll be here when you want them", (g) => {
+        compDrop(g, id);
+        g.survivors = (g.survivors || []).filter((s) => s.comp !== id);
+        sfx("pick");
+        return stay();
+      }]);
+    }
+    if (sv && G.area === "base" && sv.rid != null && W.k === "surv") opts.push([sv.state === "follow" ? '"Stand down"' : '"Come with me"', sv.state === "follow" ? "Back to the Firehouse" : sv.recruit ? "They're ready" : "They join the Valley Militia", (g) => {
+      recruitSurvivor(g, g.players[0], sv);
+      return stay();
+    }]);
+    if (W.k === "color" && G.agents && G.agents.some((a) => a.id === id) && G.area === "base") opts.push(['"Ride with me"', (AGENT_KIT[id] || {}).desc || "", (g) => {
+      recruitNear(g, g.players[0], true);
+      return stay();
+    }]);
+    opts.push(["See you later", "", stay]);
+    if (sv) sv.talkT = 12;
+    G.talk = null;
+    mePage(G, { chat: 1, pic: W.pic, title: W.nm.toUpperCase(), text: text || spoken(hiLine(G, W)), node: (g) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TalkTop, { G: g, W }), opts });
+    backSet(G);
+  }
+  function personBox(G, W) {
+    const H = packOf(G, W), cap = packCap(G, W);
+    return {
+      person: 1,
+      name: W.nm.toUpperCase() + "'S BAG",
+      short: W.nm.toUpperCase(),
+      get list() {
+        return H.bag;
+      },
+      cap,
+      guns: W.k === "kid" ? 0 : 2,
+      none: "Nothing in there",
+      put: 1,
+      sub: () => {
+        const c = Math.round(H.cr), s = slackOf(G, W);
+        return H.bag.length + "/" + cap + " slots \xB7 " + (s > 1e6 ? "take what you like" : c > 0 ? "you're $" + c + " up" : c < 0 ? "you owe $" + -c : W.k === "town" ? "fair trades only" : "you're even");
+      },
+      no: (it, to, n) => {
+        if (it.id && !ITEM[it.id]) return "Not that";
+        if (to === "x") {
+          if (W.k === "kid" && NOT_FOR_KIDS(it)) return "No. " + W.nm + "'s a kid";
+          if (it.w && H.bag.filter((q) => q.w).length >= 2) return W.nm + "'s got two guns already";
+          if (H.bag.length >= cap && !(it.id && H.bag.some((q) => q.id === it.id && !q.own && q.n < ITEM[it.id].stack))) return W.nm + "'s bag is full";
+          return "";
+        }
+        const v = thingVal(it, n), have = H.cr + slackOf(G, W);
+        return have >= v ? "" : spoken(theyDo(W, "no")) + " Put in $" + Math.ceil(v - have) + " more first";
+      },
+      did: (it, to, n) => {
+        H.cr += (to === "x" ? 1 : -1) * thingVal(it, n);
+        if (slackOf(G, W) > 1e6) H.cr = Math.max(0, H.cr);
+      }
+    };
+  }
+  function handRow(G, W, redo) {
+    const H = packOf(G, W), sv = W.sv, b = { minHeight: 36, padding: "4px 10px", borderRadius: 8, border: "1px solid #7fb2ff", background: "rgba(127,178,255,0.12)", color: "#cfe0ff", font: "700 12px system-ui, sans-serif" }, guns = H.bag.filter((q) => q.w), im = (w) => ART["w_" + w] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART["w_" + w]), style: { maxWidth: 54, maxHeight: 24 } }) : null;
+    if (W.k === "comp") {
+      const own = COMP[W.id].gun, on = guns.find((q) => q.on), cur = on ? on.w : own;
+      if (!cur && !guns.length) return null;
+      const put = (it) => () => {
+        for (const q of guns) delete q.on;
+        if (it) it.on = 1;
+        sfx("pick");
+        redo();
+      };
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 7, fontSize: 12, color: "#c8c8dc" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Using" }),
+        cur ? im(cur) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#fff" }, children: cur ? WEAPONS[cur].name : "nothing" }),
+        on && on.ammo != null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          on.ammo,
+          " rounds"
+        ] }) : null,
+        guns.filter((q) => q !== on).map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: b, onClick: put(q), children: [
+          "Use the ",
+          WEAPONS[q.w].name.toLowerCase()
+        ] }, i)),
+        on && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, onClick: put(null), children: own ? "Back to their own" : "Put it away" })
+      ] });
+    }
+    if (W.k !== "surv" || !sv) return null;
+    const swap = (it) => () => {
+      const old = sv.gun;
+      H.bag.splice(H.bag.indexOf(it), 1);
+      sv.gun = { w: it.w, ammo: it.ammo };
+      if (old) H.bag.push({ w: old.w, ammo: old.ammo });
+      INV.sync(G, sv);
+      sfx("pick");
+      redo();
+    }, away = () => {
+      if (guns.length >= 2 || H.bag.length >= packCap(G, W)) {
+        sfx("nope");
+        return;
+      }
+      H.bag.push({ w: sv.gun.w, ammo: sv.gun.ammo });
+      sv.gun = null;
+      INV.sync(G, sv);
+      sfx("pick");
+      redo();
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 7, fontSize: 12, color: "#c8c8dc" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Using" }),
+      sv.gun ? im(sv.gun.w) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#fff" }, children: sv.gun ? WEAPONS[sv.gun.w].name : "nothing" }),
+      guns.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: b, onClick: swap(q), children: [
+        "Use the ",
+        WEAPONS[q.w].name.toLowerCase()
+      ] }, i)),
+      sv.gun && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, onClick: away, children: "Put it in the bag" })
+    ] });
+  }
+  function swapPage(G, W) {
+    const H = packOf(G, W), X = personBox(G, W), cash = (redo) => () => {
+      if (G.cash < 10) {
+        sfx("nope");
+        return;
+      }
+      G.cash -= 10;
+      H.cr += 10;
+      H.paid = (H.paid || 0) + 10;
+      cashSound();
+      redo();
+    };
+    H.c0 = H.cr;
+    mePage(G, { chat: 1, title: W.k === "town" ? "TRADE WITH " + W.nm.toUpperCase() : W.nm.toUpperCase(), text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      handRow(g, W, redo),
+      W.k === "town" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginBottom: 7, fontSize: 12, color: "#c8c8dc" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: cash(redo), style: { minHeight: 36, padding: "4px 12px", borderRadius: 8, border: "1px solid #ffd23f", background: "rgba(255,210,63,0.12)", color: "#ffd23f", font: "700 12px system-ui, sans-serif", marginRight: 8 }, children: "Put in $10" }),
+        "You've got $",
+        Math.floor(g.cash)
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X })
+    ] }), opts: [["Done", "", (g) => {
+      talkPage(g, W, swapDone(g, W));
+      return agP(g);
+    }]] });
+    backSet(G);
+  }
+  function swapDone(G, W) {
+    const H = packOf(G, W);
+    if (W.k === "town" && H.paid > 0) {
+      const r = Math.max(0, Math.min(H.paid, Math.floor(H.cr)));
+      if (r) {
+        G.cash += r;
+        H.cr -= r;
+      }
+      H.paid = 0;
+    }
+    const net = H.cr - (H.c0 || 0), K = comps(G), d = dayNo(G);
+    if (net > 2) {
+      if (H.gd !== d) {
+        H.gd = d;
+        const v = clamp(net / 60, 0.1, 0.4);
+        if (W.k === "comp") K.mood[W.id] = clamp(moodOf(G, W.id) + v, -6, 9);
+        else H.fr = Math.min(3, (H.fr || 0) + v * 2);
+      }
+      return spoken(theyDo(W, "gift"));
+    }
+    if (net < -2) {
+      if (W.k === "comp" && H.cr < 0 && !closeTo(G, W)) K.mood[W.id] = clamp(moodOf(G, W.id) - clamp(-net / 120, 0.05, 0.3), -6, 9);
+      return spoken(theyDo(W, "took"));
+    }
+    return spoken(hiLine(G, W));
+  }
+  var packRec = (G, sv) => sv.comp || sv.mate ? (comps(G).pk || {})[sv.comp || sv.mate] : (personOf(G, sv) || {}).pk;
+  var packUse = (H, it) => {
+    it.n = (it.n || 1) - 1;
+    if (it.n <= 0) H.bag.splice(H.bag.indexOf(it), 1);
+  };
+  function armComp(G, s) {
+    const own = COMP[s.comp].gun, H = packRec(G, s), it = H && H.bag.find((q) => q.on && q.w && WEAPONS[q.w] && (q.ammo == null || q.ammo > 0));
+    if (it) {
+      if (s.gun !== it) s.gun = it;
+    } else if (own ? !s.gun || s.gun.own9 !== 1 : s.gun) s.gun = own ? { w: own, ammo: 9999, own9: 1 } : null;
+  }
+  function patchSelf(G, s, hp, max) {
+    if (hp > max * 0.4 || (s.pillT || 0) > G.time) return 0;
+    const H = packRec(G, s), it = H && H.bag.find((q) => q.id && (ITEM[q.id].heal || 0) >= 10 && !ITEM[q.id].booze && !ITEM[q.id].food);
+    if (!it) return 0;
+    s.pillT = G.time + 4;
+    const v = ITEM[it.id].heal;
+    addText(G, s.x, s.y - 46, "USED A " + ITEM[it.id].name, "#7dffb0");
+    sfx("pick");
+    packUse(H, it);
+    return v;
+  }
+  function packEat(G, id) {
+    const H = (comps(G).pk || {})[id], it = H && H.bag.find((q) => q.id && ITEM[q.id].food);
+    if (!it) return false;
+    packUse(H, it);
+    return true;
+  }
+  function packDrop(G, sv, all) {
+    const H = packRec(G, sv);
+    if (!H) return;
+    const mine = H.bag.filter((q) => all || !q.own);
+    H.bag = H.bag.filter((q) => !mine.includes(q));
+    const its = mine.filter((q) => q.id && ITEM[q.id]).map((q) => ({ id: q.id, n: q.n || 1 }));
+    if (its.length) G.pickups.push({ kind: "bag", items: its, who: sv.name, x: sv.x, y: sv.y + 6, bob: 0, cool: 0.5 });
+    for (const q of mine) if (q.w) G.pickups.push({ kind: "weapon", w: q.w, x: sv.x + 18, y: sv.y + 14, bob: 0, cool: 0.8 });
+  }
+  function packBack(G, id) {
+    const H = (comps(G).pk || {})[id];
+    if (!H) return 0;
+    let n = 0;
+    for (const q of H.bag) {
+      if (q.own) continue;
+      n++;
+      if (q.id) {
+        const l = bagAdd(G, q.id, q.n || 1);
+        if (l) stashOf(G).push({ id: q.id, n: l });
+      } else if (q.w) stashOf(G).push({ w: q.w, ammo: q.ammo, n: 1 });
+    }
+    H.bag = H.bag.filter((q) => q.own);
+    return n;
+  }
+  function talkNear(G, p) {
+    if (!G.L || p.id !== 0 || !p.human || p.inCar || p.down || p.climb || p.siph || G.siege || G.raid || G.pit || G.poker || G.sleepS || G.combatT > 0 && G.enemies.some((e) => e.awake && Math.hypot(e.x - p.x, e.y - p.y) < 8 * T)) return null;
+    if (G.sos && !G.sos.done && (G.sos.objs || []).some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 2.4 * T)) return null;
+    let best = null, bd = 1.9 * T;
+    const odd = !!(G.sos || G.L.yard8 && G.L.yard8 !== "" || G.ns && G.L.ns);
+    for (const s of G.survivors || []) {
+      if (s.hp <= 0 || s.incar || s.riding || s.asleep || s.climb || !!s.roof !== !!p.roof || s.state === "wait" || s.evid || s.actor || odd && !s.comp && s.state !== "follow") continue;
+      const d = Math.hypot(s.x - p.x, s.y - p.y), f = Math.abs(angDiff(Math.atan2(s.y - p.y, s.x - p.x), p.face)) < 1 ? 0.55 : 1;
+      if (d < 1.9 * T && d * f < bd) {
+        bd = d * f;
+        best = { sv: s, x: s.x, y: s.y, nm: niceName(String(s.name).replace(/ · .*/, "")) };
+      }
+    }
+    for (const a of G.area === "base" && G.agents ? G.agents : []) {
+      const d = Math.hypot(a.x - p.x, a.y - p.y);
+      if (d < 1.8 * T && d < bd) {
+        bd = d;
+        best = { color: a.id, x: a.x, y: a.y, nm: niceName(a.name) };
+      }
+    }
+    const q = G.players[1];
+    if (q && !q.away && !q.human && !q.down && !q.inCar && !q.climb && q.agent && !!q.roof === !!p.roof) {
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < 1.9 * T && d < bd) best = { color: q.agent, mate: 1, x: q.x, y: q.y, nm: niceName((AGENTS.find((a) => a.id === q.agent) || {}).name) };
+    }
+    return best;
+  }
+  function talkTo(G, p, t) {
+    if (t.color) {
+      if (!t.mate && isMe(p)) {
+        recruitNear(G, p);
+        return;
+      }
+      if (!t.mate && t.color === "white" && !whiteUnlocked()) {
+        recruitNear(G, p);
+        return;
+      }
+      talkPage(G, colorWho(t.color));
+      return;
+    }
+    const sv = t.sv;
+    if (sv.jos && !sv.told) {
+      josieTalk(G, sv);
+      return;
+    }
+    const W = whoIs(G, sv);
+    sv.face = Math.atan2(p.y - sv.y, p.x - sv.x);
+    talkPage(G, W, sv.spy ? spoken(aloud(spyTalk(G, sv)).replace(/^"|"$/g, "")) : null);
+  }
+  var trunkRoom = (K) => {
+    const V0 = VEHICLES[K.vehicle] || {};
+    return V0.trunk || { car: 8, apc: 14, amb: 8, bike: 2, gyro: 3, vette: 4, chopper: 3 }[K.vehicle] || 8;
+  };
+  function lootPage(G, pr) {
+    const K = pr.trk, close = (g) => {
+      pr.looted = !K.items.length;
+      g.boxUp = null;
+      return { go: "play" };
+    };
+    G.boxUp = pr;
+    mePage(G, { chat: 1, title: "SOMEBODY'S TRUNK", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X: { name: "THE TRUNK", short: "TRUNK", list: K.items, cap: 12, none: "That's all of it", pic: "rn_trunk_open", sub: () => K.items.length ? K.items.length + (K.items.length > 1 ? " things" : " thing") : "Empty", no: (it, to) => to === "x" ? "Keep it on you. This trunk won't be here next week" : "", did: () => {
+      pr.looted = !K.items.length;
+    } } }), opts: [["Leave it", "", close]] });
+  }
+  function ownTrunk(G, list, cap) {
+    mePage(G, { chat: 1, title: "YOUR TRUNK", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X: { name: "TRUNK", short: "TRUNK", list, cap, none: "Nothing in the trunk", pic: "rn_trunk_open", put: 1, sub: () => list.length + "/" + cap + " slots", no: () => "", did: () => {
+    } } }), opts: [["Shut the lid", "", (g) => {
+      g.boxUp = null;
+      return { go: "play" };
+    }]] });
+    backSet(G);
+    G.boxUp = 1;
+  }
+  function trunkLootPage(G) {
+    const K = G.left;
+    if (!K) return "world";
+    K.trunk = K.trunk || [];
+    ownTrunk(G, K.trunk, Math.max(trunkRoom(K), K.trunk.length));
+    G.wantWev = false;
+    return "wevent";
   }
   function drawPal4(ctx, G) {
     const L = G.L, q = G.sos;
@@ -83741,7 +84667,7 @@ You say it's {N}.
       if (!bag(pick(POOL.meds), 1)) msg = "BAG FULL";
       col = "#ff8fa3";
     } else if (what === "scrap") {
-      let id = pick(POOL.scrap);
+      let id = !bagHas(G, "crowbar") && Math.random() < 0.1 ? "crowbar" : pick(POOL.scrap);
       if (id === "siphon" && bagHas(G, "siphon")) id = "emptycan";
       if (!bag(id, id === "scrap" ? 3 + rnd(5) : 1)) msg = "BAG FULL";
       col = "#c8b48c";
@@ -86306,7 +87232,8 @@ You say it's {N}.
         ctx.fill();
       }
       ctx.drawImage(img, -ax * dw, -ay * dh, dw, dh);
-      if (pr.lid) {
+      if (pr.pry != null && G.time - pr.pry < 0.75) drawPry(ctx, dw, G.time - pr.pry);
+      if (pr.lid && !(pr.pry != null && G.time >= pr.pry && G.time - pr.pry < 0.55)) {
         pr.lidA = (pr.lidA || 0) + (1 - (pr.lidA || 0)) * 0.16;
         drawLid(ctx, img, dw, dh, pr.name, pr.lidA);
       }
@@ -86820,6 +87747,19 @@ You say it's {N}.
       ctx.fillRect(p.x - tw / 2, p.y - 58, tw, 16);
       ctx.fillStyle = "#7dffb0";
       ctx.fillText(t, p.x, p.y - 46);
+    }
+    {
+      const p = G.players[0], t9 = p.talk, car9 = G.car && Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50;
+      if (t9 && !p.act && !p.inCar && !car9 && !G.talk && (p.walkAmt || 0) < 0.35) {
+        const t = "TALK: " + t9.nm.toUpperCase();
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        const tw = ctx.measureText(t).width + 12;
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(t9.x - tw / 2, t9.y - 66, tw, 16);
+        ctx.fillStyle = "#ffd9a0";
+        ctx.fillText(t, t9.x, t9.y - 54);
+      }
     }
     for (const p of G.players) if (p.act && p.human && !p.climb && !p.inCar && !p.door && !p.loot && !p.stab) {
       const t = HOOK_SAY[p.act.kind] || (p.act.kind === "climb" ? "CLIMB" : p.act.kind === "down" ? "LADDER DOWN" : "JUMP DOWN");
@@ -87454,7 +88394,7 @@ You say it's {N}.
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {
@@ -87507,6 +88447,7 @@ You say it's {N}.
     { id: "b_grapple", name: "Grapple hook", desc: "Climb any building, swing between roofs. Never wears out", price: 95, icon: "ic_grapple" },
     { id: "siphon", name: "Siphon kit", desc: "Drain gas out of parked cars and wrecks", price: 45, icon: "ic_siphon" },
     { id: "b_lockpick", name: "Lockpicks (4)", desc: "For cars, doors and safes", price: 30, icon: "ic_lockpick" },
+    { id: "b_crowbar", name: "Crowbar", desc: "Pops the trunk on a locked car. Loud. Never wears out", price: 25, icon: "ic_crowbar" },
     { id: "b_dinnerbell", name: "Dinner Bell", desc: "Throw it. Zombies nearby go to it for 20 seconds", price: 28, icon: "ic_dinnerbell" },
     { id: "b_deadcoat", name: "Dead Man's Coat", desc: "Zombies leave you alone while you wear it", price: 180, icon: "ic_deadcoat" },
     { id: "b_cloakcell", name: "Cloak Cell", desc: "Charges the Ghost Cloak right away", price: 45, icon: "ic_cloakcell" },
@@ -87697,8 +88638,10 @@ You say it's {N}.
     (0, import_react.useEffect)(() => {
       const g = G.current;
       if (!g || !g.car) return;
-      if (ui !== "inv") g.car.trunkOpen = false;
-      else if (g.area !== "base" && INV.nearTrunk(g, g.players[0])) sfx("door");
+      if (ui !== "inv") {
+        g.car.trunkOpen = ui === "wevent" && g.boxUp === 1;
+        if (ui === "play") g.boxUp = null;
+      } else if (g.area !== "base" && INV.nearTrunk(g, g.players[0])) sfx("door");
     }, [ui]);
     const [rosterTab, setRosterTab] = (0, import_react.useState)("people");
     const [invP, setInvP] = (0, import_react.useState)(0), [invSel, setInvSel] = (0, import_react.useState)(null), [, setInvTick] = (0, import_react.useState)(0), [lootSel, setLootSel] = (0, import_react.useState)(-1), [lootMsg, setLootMsg] = (0, import_react.useState)("");
@@ -90329,7 +91272,11 @@ You say it's {N}.
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#b8c4d8" }, children: car ? g.carMsg || (k.open ? k.keys || keyFor(g, o) ? "Open, and the keys are here" : "It's open. No keys" : "Locked") : "Nobody's been in since the Blowdown" })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 7 }, children: [...opts, ["none", "Leave it", ""]].map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !!q[3], onClick: () => q[0] === "none" ? setUi("play") : go(q[0]), style: { background: "#1e232c", color: q[3] ? "#7a808c" : "#f2ece2", border: "1px solid #3e4a60", borderRadius: 8, padding: "7px 10px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 7 }, children: [...opts, ["none", "Leave it", ""]].map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !!q[3], onClick: () => q[0] === "none" ? setUi("play") : go(q[0]), style: { background: "#1e232c", color: q[3] ? "#7a808c" : "#f2ece2", border: "1px solid #3e4a60", borderRadius: 8, padding: "7px 10px", textAlign: "left", minHeight: 44, fontFamily: "inherit", display: "flex", alignItems: "center" }, children: [
+            (() => {
+              const im = ART[{ pick: "ic_lockpick", trunk: car && !k.open ? "ic_crowbar" : "rn_trunk", gas: "ic_siphon", go: "ic_carkey", key: "ic_housekey" }[q[0]]];
+              return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: 30, height: 28, objectFit: "contain", marginRight: 9, flex: "none", opacity: q[3] ? 0.45 : 1 } }) : null;
+            })(),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 800, fontSize: 14 }, children: q[1] }),
             q[2] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12, opacity: 0.8, marginLeft: 8 }, children: q[2] })
           ] }, q[0])) })
@@ -90749,7 +91696,14 @@ You say it's {N}.
                   "/",
                   tcap,
                   ")",
-                  g.area === "base" ? " \xB7 parked in the motor pool" : ""
+                  g.area === "base" ? " \xB7 parked in the motor pool" : "",
+                  " ",
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...mini, marginLeft: 6, borderColor: "#7fb2ff", color: "#7fb2ff" }, onClick: () => {
+                    ownTrunk(g, trunk, tcap);
+                    g.wantWev = false;
+                    setUi("wevent");
+                    sfx("open");
+                  }, children: "Open it up" })
                 ] }),
                 trunk.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...slot, color: "#8a8aa0", fontSize: 13 }, children: "Empty. Stash guns, gas cans and camping gear here: they ride along wherever the car goes." }),
                 trunk.map((it, i) => it.id && ITEM[it.id] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...slot, marginTop: 6, borderColor: "rgba(127,178,255,0.35)" }, children: [
@@ -90797,7 +91751,7 @@ You say it's {N}.
                 sq.length,
                 ") \xB7 tap someone, then Give"
               ] }),
-              sq.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...slot, color: "#8a8aa0", fontSize: 13 }, children: "Nobody's following you. Rescue survivors, or recruit people living at the Firehouse (walk up, press USE)." }),
+              sq.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...slot, color: "#8a8aa0", fontSize: 13 }, children: "Nobody's following you. Rescue survivors, or go and talk to people at the Firehouse (walk up, press USE)." }),
               sq.map((q, k) => {
                 const pk = survPortrait(q), pim = typeof pk === "string" ? ART[pk] : pk.img;
                 return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-pad": true, onClick: () => setInvSel(q), style: { ...slot, marginTop: 6, cursor: "pointer", borderColor: q === sel ? "#7dffb0" : "rgba(255,255,255,0.12)", background: q === sel ? "rgba(125,255,176,0.1)" : slot.background }, children: [
