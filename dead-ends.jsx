@@ -1013,7 +1013,7 @@ function saveGame(G, hid) { // the whole run, minus whatever's happening in the 
   try {
     const W = G.wstate, Wd = G.worldMap;
     const d = {
-      v: 1, at: Date.now(), slot: G.slot || 1, mode: G.mode,
+      v: 1, at: Date.now(), slot: G.slot || 1, mode: G.mode, rid: G.rid || null, me0: G.me0 || null,
       ps: G.players.map((p) => ({ agent: p.agent || null, away: !!p.away, side: p.side, prim: p.prim, ammo: p.ammo, hot: p.hot || 0, hotW: p.hotW || null, aimP: p.aimP ?? null, pack: p.pack || [], att: p.att || {}, bombs: p.bombs })),
       cash: G.cash, score: G.score, cleared: G.cleared, saved: G.saved, lost: G.lost, kills: G.kills, babies: G.babies || 0, followSeq: G.followSeq || 0,
       residents: G.residents, trunk: G.trunk || [], garrison: (G.garrison || []).map((t) => ({ bk: t.bk, sk: t.sk, xp: t.xp, duty: t.duty, scoutFor: t.scoutFor, wounded: t.wounded || 0 })),
@@ -1026,7 +1026,7 @@ function saveGame(G, hid) { // the whole run, minus whatever's happening in the 
       hero: G.players[0].agent,
     };
     if (hid) { try { localStorage.setItem(midKey(d.slot), JSON.stringify(d)); } catch (e) {} return true; } // hidden: never a manual slot, never the account
-    LAST_SAVE[d.slot] = d; let ok = false;
+    keepOld(d); LAST_SAVE[d.slot] = d; let ok = false;
     try { localStorage.setItem(slotKey(d.slot), JSON.stringify(d)); ok = true; } catch (e) {}
     LAST_CLOUD = cloudPut(d); // and to your Claude account, so it survives the app clearing its storage
     LOCAL_OK = ok; return ok || !!CLOUD_OK;
@@ -1080,9 +1080,21 @@ const loadSave = () => [1, 2, 3].map(loadSlot).reduce(newer, null);
 async function bestSave() { return (await Promise.all([1, 2, 3].map(slotBest))).reduce(newer, null); }
 async function slotClear(k) { delete LAST_SAVE[k]; try { localStorage.removeItem(slotKey(k)); } catch (e) {} return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6000))]); }
 const saveWho = (s) => (s.hero === "orange" && s.me ? s.me.name : String(s.hero || "red").toUpperCase()) + (s.mode === "local" ? " · 2 PLAYERS" : ""), saveLine = (s) => "Day " + ((s.day || 0) + 1) + " · " + (s.residents || []).filter((r) => !r.dead).length + (s.indie ? " at your place · $" : " at the Firehouse · $") + s.cash + (s.at ? " · saved " + ago(s.at) : "");
+/* ----- one game can't wipe out another: every run has a number, and whatever it saves over gets kept ----- */
+const bakKey = (k) => "deadends_bak_" + k, runMe = (d) => (d.hero || "red") + "|" + ((d.me && d.me.name) || "") + "|" + (d.indie ? 1 : 0), sameRun9 = (a, b) => (a.rid || b.rid ? a.rid === b.rid : runMe(a) === runMe(b)), runT = (d) => (d && d.world && d.world.time) || 0;
+function loadBak(k) { try { const d = JSON.parse(localStorage.getItem(bakKey(k)) || "null"); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
+function keepOld(d) { // somebody else's game is in that slot. Put it to one side first
+  try { const k = slotKey(d.slot), raw = localStorage.getItem(k); if (!raw) return; const o = JSON.parse(raw); if (o && o.v === 1 && !sameRun9(o, d) && runT(o) > 8 * 60) localStorage.setItem(bakKey(d.slot), raw); } catch (e) { /* no room */ } }
+function lostSave(k) { // a game that used to be in this slot: the one we put aside, or the hidden copy from before its last job
+  const s = loadSlot(k); return [loadBak(k), loadMid(k)].filter((d) => d && !(s && sameRun9(s, d))).reduce((a, b) => (!a || runT(b) > runT(a) ? b : a), null); }
+function bringBack(k) { // swap them over
+  const d = lostSave(k), s = loadSlot(k); if (!d) return null; try { if (s) localStorage.setItem(bakKey(k), JSON.stringify(s)); else localStorage.removeItem(bakKey(k)); } catch (e) { return null; } d.slot = k; d.at = Date.now(); try { localStorage.setItem(slotKey(k), JSON.stringify(d)); } catch (e) { /* it's still in memory */ } LAST_SAVE[k] = d; cloudPut(d); return d; }
+const runOf = (G) => ({ rid: G.rid || null, hero: G.players[0].agent, me: G.me, indie: G.indie });
+function lastRun9(G) { // where "Run it back" goes: your last save, and right before the job if that's later
+  const k = G.slot || 1, me = runOf(G), s = loadSlot(k), m = loadMid(k), sv = s && sameRun9(s, me) ? s : null, md = m && sameRun9(m, me) && (!sv || (m.at || 0) > (sv.at || 0)) ? m : null; return { sv, md }; }
 function restoreGame(d) {
   if (d.me) ME_NEXT = { les: {}, n: {}, ...d.me };
-  const G = newGame(d.mode, (d.ps[0] && d.ps[0].agent) || "red");
+  const G = newGame(d.mode, (d.ps[0] && d.ps[0].agent) || "red"); G.rid = d.rid || null; G.me0 = d.me0 || null;
   d.ps.forEach((s0, i) => {
     const p = G.players[i]; if (!p || !s0) return;
     if (s0.agent && !(i === 1 && d.mode === "ai" && s0.away)) applyAgent(p, s0.agent);
@@ -1115,7 +1127,7 @@ function newGame(mode, hero) {
     survivors: [], townSurv: null, saved: 0, lost: 0, residents: [], base: null, townCar: null, agents: [], troops: [], garrison: null,
     food: 20, gas: 60, scrap: 0, meds: 0, builds: {}, caches: [], haul: [],
   };
-  hero = hero || "red"; if (hero === "orange") { ME = G.me = ME_NEXT || meNew(); ME_NEXT = null; delete ART_ALL.portrait_orange; } else ME = null;
+  hero = hero || "red"; G.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (hero === "orange") { if (ME_NEXT) try { G.me0 = JSON.parse(JSON.stringify(ME_NEXT)); } catch (e) { /* fine */ } ME = G.me = ME_NEXT || meNew(); ME_NEXT = null; delete ART_ALL.portrait_orange; } else ME = null;
   applyAgent(G.players[0], hero);
   if (mode === "local") applyAgent(G.players[1], hero === "blue" ? "red" : "blue");
   else if (mode === "ai") { G.players[1].away = true; G.players[1].down = true; G.players[1].agent = null; } // solo until you recruit someone
@@ -19920,6 +19932,11 @@ export default function DeadEnds() {
     setUi("play");
   };
 
+  const runBack = async (d) => { // you, where you were. Never a stranger at the Firehouse
+    const g = G.current, k = g.slot || 1; if (d) { start(d.mode || g.mode, d); return; }
+    const b = await Promise.race([slotBest(k), new Promise((r) => setTimeout(() => r(null), 2500))]); if (b && sameRun9(b, runOf(g))) { start(b.mode || g.mode, b); return; }
+    slotPick.current = k; const a = g.players[0].agent || "red"; if (a === "orange") ME_NEXT = g.me0 ? JSON.parse(JSON.stringify(g.me0)) : { ...meNew(), ...(g.me || {}), les: {}, n: {}, ...(g.indie ? { indie: 1, rank: "solo", mentor: "blue", ab: "bomb" } : {}) }; start(g.mode, null, a); };
+
   useEffect(() => {
     loadArt(() => setArtTick((t) => t + 1));
     G.current = newGame("ai"); // title backdrop
@@ -20373,11 +20390,12 @@ export default function DeadEnds() {
       {ui === "slots" && (() => { // three saves
         const M = slotMode, cur = M === "pause" && G.current ? G.current.slot || 1 : 0, back = () => { setSlotArm(""); setUi(M === "pause" ? "pause" : "title"); }, L = slotList || [undefined, undefined, undefined];
         const go = async (k, act) => { const s = L[k - 1], key = act + k;
-          if ((act === "del" || (s && (act === "new" || (act === "save" && k !== cur))) || (act === "load" && M === "pause")) && slotArm !== key) { setSlotArm(key); return; } setSlotArm("");
+          if (act === "back" && slotArm === key) { setSlotArm(""); const d = bringBack(k); if (d) start(d.mode || "ai", d); return; }
+          if ((act === "del" || act === "back" || (s && (act === "new" || (act === "save" && k !== cur))) || (act === "load" && M === "pause")) && slotArm !== key) { setSlotArm(key); return; } setSlotArm("");
           if (act === "load") start(s.mode || "ai", s); else if (act === "new") { slotPick.current = k; goHero(slotNext.current); }
           else if (act === "save") { G.current.slot = k; saveGame(G.current); setSlotList(L.map((x, i) => (i === k - 1 ? loadSlot(k) : x))); }
           else { await slotClear(k); setSlotList(L.map((x, i) => (i === k - 1 ? null : x))); setResume(await bestSave()); } };
-        const b = (k, act, text, main) => <button key={act} onClick={() => go(k, act)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }}>{slotArm === act + k ? { del: "Tap again to erase", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load" }[act] : text}</button>;
+        const b = (k, act, text, main) => <button key={act} onClick={() => go(k, act)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }}>{slotArm === act + k ? { del: "Tap again to erase", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load", back: "Tap again to bring it back" }[act] : text}</button>;
         return (
           <div style={{ ...overlay, background: "rgba(8,7,12,0.93)" }}>
             <div style={{ ...card, width: "min(640px, 100%)" }}>
@@ -20388,6 +20406,7 @@ export default function DeadEnds() {
                   <div style={{ width: 52, height: 52, borderRadius: 7, background: "#15151d", flex: "none", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", color: "#7a7a90", fontWeight: 800, fontSize: 20 }}>{im ? <img src={artSrc(im)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : k}</div>
                   <div style={{ flex: "1 1 190px", textAlign: "left", fontSize: 14, lineHeight: 1.4 }}><b>Slot {k}{s ? " · " + saveWho(s) : ""}</b><br /><span style={{ color: "#b8b8cc", fontSize: 13 }}>{s === undefined ? "Looking…" : s ? saveLine(s) : "Empty"}</span></div>
                   <div style={{ display: "flex", gap: 7, flexWrap: "wrap" }}>{M === "new" ? b(k, "new", "Replace", true) : <>{M === "pause" && b(k, "save", "Save here", k === cur)}{s && b(k, "load", "Load", M !== "pause")}{s && k !== cur && b(k, "del", "Erase")}</>}</div>
+                  {(() => { const o = M !== "new" && k !== cur && s !== undefined && lostSave(k); return o ? <div style={{ flex: "1 1 100%", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderTop: "1px solid #3a3a4c", paddingTop: 8 }}><span style={{ flex: "1 1 190px", textAlign: "left", fontSize: 13, color: "#ffe29a" }}><b>Used to be here:</b> {saveWho(o)} · {saveLine(o)}</span>{b(k, "back", "Bring it back", true)}</div> : null; })()}
                 </div>); })}
               <button style={btnDim} onClick={back}>Back</button>
             </div>
@@ -20418,7 +20437,7 @@ export default function DeadEnds() {
           </div>
         </div>
       )}
-      {ui === "title" && <TitleScreen tall={tall} resume={resume} note={titleNote || (padOn ? "Controller connected. A picks" : "")} items={[resume ? { t: "Continue", s: resume.v === 1 ? saveWho(resume) + " · " + saveLine(resume) : "$" + resume.cash, fn: () => start(resume.mode || "ai", resume) } : null, { t: "New game", s: "Make somebody and see how it goes", fn: () => { unlockAudio(); startMusic(); setHeroMode("ai"); ME_NEXT = meNew(); newRun("maker"); } }, { t: "Play as a Color", s: "Skip the coat. Start as one of the six", fn: () => { unlockAudio(); startMusic(); setHeroMode("ai"); newRun("hero"); } }, resume ? null : { t: "Load a saved game", fn: async () => { setTitleNote("Looking for a save on this phone and your account…"); const b = await bestSave(); if (b) { setResume(b); setTitleNote(""); } else setTitleNote(CLOUD_ERR ? "No save on this phone, and your account save isn't reachable here (" + CLOUD_ERR + ")." : "No saved game yet. The game saves itself when you get home."); } }].filter(Boolean)}
+      {ui === "title" && <TitleScreen tall={tall} resume={resume} note={titleNote || (padOn ? "Controller connected. A picks" : "")} items={[resume ? { t: "Continue", s: resume.v === 1 ? saveWho(resume) + " · " + saveLine(resume) : "$" + resume.cash, fn: () => start(resume.mode || "ai", resume) } : null, (() => { const k = resume && resume.v === 1 && resume.slot, o = k && lostSave(k); return o && runT(o) > runT(resume) + 720 ? { t: "Bring back " + saveWho(o), s: saveLine(o) + ". It was in the same slot", fn: () => { const d = bringBack(k); if (d) start(d.mode || "ai", d); } } : null; })(), { t: "New game", s: "Make somebody and see how it goes", fn: () => { unlockAudio(); startMusic(); setHeroMode("ai"); ME_NEXT = meNew(); newRun("maker"); } }, { t: "Play as a Color", s: "Skip the coat. Start as one of the six", fn: () => { unlockAudio(); startMusic(); setHeroMode("ai"); newRun("hero"); } }, resume ? null : { t: "Load a saved game", fn: async () => { setTitleNote("Looking for a save on this phone and your account…"); const b = await bestSave(); if (b) { setResume(b); setTitleNote(""); } else setTitleNote(CLOUD_ERR ? "No save on this phone, and your account save isn't reachable here (" + CLOUD_ERR + ")." : "No saved game yet. The game saves itself when you get home."); } }].filter(Boolean)}
         more={[resume ? { t: "Saved games", s: "All three slots", fn: () => openSlots("load") } : null, { t: "Two players, one screen", fn: () => { unlockAudio(); startMusic(); setHeroMode("local"); newRun("hero"); } }, { t: "Watch the Blowdown", s: "How it started", fn: () => { introNext.current = "title"; setIntroK(-1); setTvPhase(0); setUi("intro"); } }, { t: "Art slots", fn: () => setUi("art") }].filter(Boolean)}
         foot={<>
             <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer" }}>
@@ -21147,10 +21166,12 @@ export default function DeadEnds() {
       {ui === "over" && result && (
         <div style={overlay}>
           <div style={card}>
-            <h2 style={{ ...titleStyle, fontSize: 42 }}>BOTH DOWN</h2>
-            <p style={{ fontSize: 17, margin: "8px 0 4px" }}>{result.cleared}/3 sewers cleared · {result.score.toLocaleString()} points</p>
+            <h2 style={{ ...titleStyle, fontSize: 42 }}>{G.current.players[1] && G.current.players[1].agent && !G.current.players[1].away ? "BOTH DOWN" : "YOU'RE DOWN"}</h2>
+            <p style={{ fontSize: 17, margin: "8px 0 4px" }}>{G.current.indie ? "Day " + (dayNo(G.current) + 1) : result.cleared + "/3 sewers cleared"} · {result.score.toLocaleString()} points</p>
             <p style={{ color: "#b0b0c8", margin: "0 0 14px" }}>{result.kills} enemies · {result.secrets} secrets found · best {best.toLocaleString()}</p>
-            <button style={btn} onClick={() => start(G.current.mode)}>Run it back</button>
+            {(() => { const { sv, md } = lastRun9(G.current), two = { ...btn, lineHeight: 1.25, height: "auto", minHeight: 58, paddingTop: 9, paddingBottom: 9 }, sm = { display: "block", fontSize: 12.5, fontWeight: 600, opacity: 0.8 }; return <>
+              <button style={two} onClick={() => runBack(sv)}>Run it back<span style={sm}>{sv ? saveWho(sv) + " · " + saveLine(sv) : "From the start. You hadn't got as far as a save"}</span></button>
+              {md && <button style={{ ...two, ...btnAlt, height: "auto", lineHeight: 1.25 }} onClick={() => runBack(md)}>Right before the job<span style={sm}>saved {ago(md.at)}</span></button>}</>; })()}
             <button style={btnDim} onClick={() => setUi("title")}>Title screen</button>
           </div>
         </div>

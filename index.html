@@ -14694,6 +14694,8 @@
         at: Date.now(),
         slot: G.slot || 1,
         mode: G.mode,
+        rid: G.rid || null,
+        me0: G.me0 || null,
         ps: G.players.map((p) => ({ agent: p.agent || null, away: !!p.away, side: p.side, prim: p.prim, ammo: p.ammo, hot: p.hot || 0, hotW: p.hotW || null, aimP: p.aimP ?? null, pack: p.pack || [], att: p.att || {}, bombs: p.bombs })),
         cash: G.cash,
         score: G.score,
@@ -14833,6 +14835,7 @@
         }
         return true;
       }
+      keepOld(d);
       LAST_SAVE[d.slot] = d;
       let ok = false;
       try {
@@ -14975,9 +14978,60 @@
   }
   var saveWho = (s) => (s.hero === "orange" && s.me ? s.me.name : String(s.hero || "red").toUpperCase()) + (s.mode === "local" ? " \xB7 2 PLAYERS" : "");
   var saveLine = (s) => "Day " + ((s.day || 0) + 1) + " \xB7 " + (s.residents || []).filter((r) => !r.dead).length + (s.indie ? " at your place \xB7 $" : " at the Firehouse \xB7 $") + s.cash + (s.at ? " \xB7 saved " + ago(s.at) : "");
+  var bakKey = (k) => "deadends_bak_" + k;
+  var runMe = (d) => (d.hero || "red") + "|" + (d.me && d.me.name || "") + "|" + (d.indie ? 1 : 0);
+  var sameRun9 = (a, b) => a.rid || b.rid ? a.rid === b.rid : runMe(a) === runMe(b);
+  var runT = (d) => d && d.world && d.world.time || 0;
+  function loadBak(k) {
+    try {
+      const d = JSON.parse(localStorage.getItem(bakKey(k)) || "null");
+      return d && d.v === 1 ? d : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function keepOld(d) {
+    try {
+      const k = slotKey(d.slot), raw = localStorage.getItem(k);
+      if (!raw) return;
+      const o = JSON.parse(raw);
+      if (o && o.v === 1 && !sameRun9(o, d) && runT(o) > 8 * 60) localStorage.setItem(bakKey(d.slot), raw);
+    } catch (e) {
+    }
+  }
+  function lostSave(k) {
+    const s = loadSlot(k);
+    return [loadBak(k), loadMid(k)].filter((d) => d && !(s && sameRun9(s, d))).reduce((a, b) => !a || runT(b) > runT(a) ? b : a, null);
+  }
+  function bringBack(k) {
+    const d = lostSave(k), s = loadSlot(k);
+    if (!d) return null;
+    try {
+      if (s) localStorage.setItem(bakKey(k), JSON.stringify(s));
+      else localStorage.removeItem(bakKey(k));
+    } catch (e) {
+      return null;
+    }
+    d.slot = k;
+    d.at = Date.now();
+    try {
+      localStorage.setItem(slotKey(k), JSON.stringify(d));
+    } catch (e) {
+    }
+    LAST_SAVE[k] = d;
+    cloudPut(d);
+    return d;
+  }
+  var runOf = (G) => ({ rid: G.rid || null, hero: G.players[0].agent, me: G.me, indie: G.indie });
+  function lastRun9(G) {
+    const k = G.slot || 1, me = runOf(G), s = loadSlot(k), m = loadMid(k), sv = s && sameRun9(s, me) ? s : null, md = m && sameRun9(m, me) && (!sv || (m.at || 0) > (sv.at || 0)) ? m : null;
+    return { sv, md };
+  }
   function restoreGame(d) {
     if (d.me) ME_NEXT = { les: {}, n: {}, ...d.me };
     const G = newGame(d.mode, d.ps[0] && d.ps[0].agent || "red");
+    G.rid = d.rid || null;
+    G.me0 = d.me0 || null;
     d.ps.forEach((s0, i) => {
       const p = G.players[i];
       if (!p || !s0) return;
@@ -15094,7 +15148,12 @@
       haul: []
     };
     hero = hero || "red";
+    G.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     if (hero === "orange") {
+      if (ME_NEXT) try {
+        G.me0 = JSON.parse(JSON.stringify(ME_NEXT));
+      } catch (e) {
+      }
       ME = G.me = ME_NEXT || meNew();
       ME_NEXT = null;
       delete ART_ALL.portrait_orange;
@@ -99809,6 +99868,22 @@ You say it's {N}.
       setResume(null);
       setUi("play");
     };
+    const runBack = async (d) => {
+      const g = G.current, k = g.slot || 1;
+      if (d) {
+        start(d.mode || g.mode, d);
+        return;
+      }
+      const b = await Promise.race([slotBest(k), new Promise((r) => setTimeout(() => r(null), 2500))]);
+      if (b && sameRun9(b, runOf(g))) {
+        start(b.mode || g.mode, b);
+        return;
+      }
+      slotPick.current = k;
+      const a = g.players[0].agent || "red";
+      if (a === "orange") ME_NEXT = g.me0 ? JSON.parse(JSON.stringify(g.me0)) : { ...meNew(), ...g.me || {}, les: {}, n: {}, ...g.indie ? { indie: 1, rank: "solo", mentor: "blue", ab: "bomb" } : {} };
+      start(g.mode, null, a);
+    };
     (0, import_react.useEffect)(() => {
       loadArt(() => setArtTick((t) => t + 1));
       G.current = newGame("ai");
@@ -101560,7 +101635,13 @@ You say it's {N}.
         }, L = slotList || [void 0, void 0, void 0];
         const go = async (k, act) => {
           const s = L[k - 1], key = act + k;
-          if ((act === "del" || s && (act === "new" || act === "save" && k !== cur) || act === "load" && M === "pause") && slotArm !== key) {
+          if (act === "back" && slotArm === key) {
+            setSlotArm("");
+            const d = bringBack(k);
+            if (d) start(d.mode || "ai", d);
+            return;
+          }
+          if ((act === "del" || act === "back" || s && (act === "new" || act === "save" && k !== cur) || act === "load" && M === "pause") && slotArm !== key) {
             setSlotArm(key);
             return;
           }
@@ -101579,7 +101660,7 @@ You say it's {N}.
             setResume(await bestSave());
           }
         };
-        const b = (k, act, text, main) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(k, act), style: { minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }, children: slotArm === act + k ? { del: "Tap again to erase", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load" }[act] : text }, act);
+        const b = (k, act, text, main) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(k, act), style: { minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }, children: slotArm === act + k ? { del: "Tap again to erase", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load", back: "Tap again to bring it back" }[act] : text }, act);
         return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...overlay, background: "rgba(8,7,12,0.93)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...card, width: "min(640px, 100%)" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "400 28px 'Bungee', system-ui, sans-serif", margin: "0 0 4px" }, children: M === "new" ? "Which one goes?" : "Saved games" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px", color: "#c0c0d8", fontSize: 14 }, children: M === "new" ? "All three slots are full. Pick one to replace. It's kept until your new game saves for the first time." : M === "pause" ? "You're playing in slot " + cur + "." : "Three slots. A new game takes the first empty one." }),
@@ -101600,7 +101681,20 @@ You say it's {N}.
                 M === "pause" && b(k, "save", "Save here", k === cur),
                 s && b(k, "load", "Load", M !== "pause"),
                 s && k !== cur && b(k, "del", "Erase")
-              ] }) })
+              ] }) }),
+              (() => {
+                const o = M !== "new" && k !== cur && s !== void 0 && lostSave(k);
+                return o ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 100%", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", borderTop: "1px solid #3a3a4c", paddingTop: 8 }, children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: "1 1 190px", textAlign: "left", fontSize: 13, color: "#ffe29a" }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "Used to be here:" }),
+                    " ",
+                    saveWho(o),
+                    " \xB7 ",
+                    saveLine(o)
+                  ] }),
+                  b(k, "back", "Bring it back", true)
+                ] }) : null;
+              })()
             ] }, k);
           }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnDim, onClick: back, children: "Back" })
@@ -101652,7 +101746,13 @@ You say it's {N}.
           tall,
           resume,
           note: titleNote || (padOn ? "Controller connected. A picks" : ""),
-          items: [resume ? { t: "Continue", s: resume.v === 1 ? saveWho(resume) + " \xB7 " + saveLine(resume) : "$" + resume.cash, fn: () => start(resume.mode || "ai", resume) } : null, { t: "New game", s: "Make somebody and see how it goes", fn: () => {
+          items: [resume ? { t: "Continue", s: resume.v === 1 ? saveWho(resume) + " \xB7 " + saveLine(resume) : "$" + resume.cash, fn: () => start(resume.mode || "ai", resume) } : null, (() => {
+            const k = resume && resume.v === 1 && resume.slot, o = k && lostSave(k);
+            return o && runT(o) > runT(resume) + 720 ? { t: "Bring back " + saveWho(o), s: saveLine(o) + ". It was in the same slot", fn: () => {
+              const d = bringBack(k);
+              if (d) start(d.mode || "ai", d);
+            } } : null;
+          })(), { t: "New game", s: "Make somebody and see how it goes", fn: () => {
             unlockAudio();
             startMusic();
             setHeroMode("ai");
@@ -103209,10 +103309,10 @@ You say it's {N}.
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnDim, onClick: () => setUi("title"), children: "Quit to title" })
       ] }) }),
       ui === "over" && result && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: overlay, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: card, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { ...titleStyle, fontSize: 42 }, children: "BOTH DOWN" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { ...titleStyle, fontSize: 42 }, children: G.current.players[1] && G.current.players[1].agent && !G.current.players[1].away ? "BOTH DOWN" : "YOU'RE DOWN" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 17, margin: "8px 0 4px" }, children: [
-          result.cleared,
-          "/3 sewers cleared \xB7 ",
+          G.current.indie ? "Day " + (dayNo(G.current) + 1) : result.cleared + "/3 sewers cleared",
+          " \xB7 ",
           result.score.toLocaleString(),
           " points"
         ] }),
@@ -103223,7 +103323,22 @@ You say it's {N}.
           " secrets found \xB7 best ",
           best.toLocaleString()
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn, onClick: () => start(G.current.mode), children: "Run it back" }),
+        (() => {
+          const { sv, md } = lastRun9(G.current), two = { ...btn, lineHeight: 1.25, height: "auto", minHeight: 58, paddingTop: 9, paddingBottom: 9 }, sm = { display: "block", fontSize: 12.5, fontWeight: 600, opacity: 0.8 };
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: two, onClick: () => runBack(sv), children: [
+              "Run it back",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: sm, children: sv ? saveWho(sv) + " \xB7 " + saveLine(sv) : "From the start. You hadn't got as far as a save" })
+            ] }),
+            md && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...two, ...btnAlt, height: "auto", lineHeight: 1.25 }, onClick: () => runBack(md), children: [
+              "Right before the job",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: sm, children: [
+                "saved ",
+                ago(md.at)
+              ] })
+            ] })
+          ] });
+        })(),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnDim, onClick: () => setUi("title"), children: "Title screen" })
       ] }) })
     ] });
