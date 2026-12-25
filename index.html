@@ -44775,6 +44775,10 @@ You say it's {N}.
   var karmaAdd = (G, n) => {
     G.karma = Math.max(-20, Math.min(20, (G.karma || 0) + n));
   };
+  var kWord = (G) => {
+    const k = G.karma || 0;
+    return k >= 8 ? "People name dogs after you" : k >= 3 ? "Folks say you're decent" : k > -3 ? "Nobody's decided about you" : k > -8 ? "Folks lock the door when you park" : "Mothers use your name to get kids inside";
+  };
   var SENDER = {
     // who's losing money because of you: [name, whose, price, what it's about]
     saints: ["CHROME TOMMY", "saints", 260, "the Rust Saints' fuel"],
@@ -45617,11 +45621,69 @@ You say it's {N}.
     owl: (G) => placeFac(G) === "owls" && !G.L.inside && rep1(G, "owls") >= 5 && G.compT > 5,
     neighbor: (G) => G.area === "town" && !G.L.city && !G.L.inside && !G.L.tunnels && !!(G.web && G.web.met) && G.compT > 12 && !G.enemies.some((e) => e.awake && Math.hypot(e.x - G.players[0].x, e.y - G.players[0].y) < 8 * T)
   };
+  var MEET_BY = {
+    dee: { by: [], n: 1, at: "Somebody's moved into what's left of your old house" },
+    basil: { by: ["tu1"], n: 7, at: "There's a man up a turbine at Turbine Ridge. He's got a wrench in his teeth" },
+    raider: { by: ["caleb", "hl1", "hl2", "hl3"], n: 6, at: "Some of the raiders have heard of you. Clear out a camp, and see who doesn't run" },
+    deserter: { by: ["mq1", "teddy", "or3", "ml13", "ol6"], n: 7, at: "There's a man sitting on a guardrail, out on the road. He's early" },
+    mechanic: { by: ["sh1", "sh2", "gg1", "in16", "hu3"], n: 8, at: "There's a pair of boots sticking out from under a school bus, out on the road" },
+    digger: { by: ["insulin"], n: 9, at: "Somebody very big is filling the graves back in, out by the road" },
+    pilot: { by: ["rk1", "rk2", "rk3", "fe1", "rv4"], n: 9, at: "An old captain's been standing at the water in one of the River Kings' towns" },
+    surgeon: { by: ["nb2", "mc3", "my8"], n: 10, at: "There's a doctor in one of the small towns, and he's losing to a goat" },
+    sergeant: { by: ["ip1", "hp3", "hp5"], n: 10, at: "There's a sergeant washing a car in one of the Patrol's towns. He'd sooner be driving it" },
+    clerk: { by: ["marcus", "gg2"], n: 11, at: "There's a tape in with your things, from somebody at the Company. Play it" },
+    neighbor: { by: ["nb1"], n: 12, at: "There's a man on a bench in Burlington, and he'd like to go for a drive" },
+    owl: { by: ["ashchild", "mq4", "ml9", "nw3"], n: 12, at: "There's a kid at the Night Owls' tower who keeps asking when you're coming" },
+    choir: { by: ["mq2"], n: 14, at: "The dead are walking funny, out on the road. There's a girl at the back" },
+    wade: { by: ["mq3", "gr3", "gg3"], n: 15, at: "Something's flattening bean fields. You can hear it from the road" },
+    dealer: { by: [], n: 99, ok: (G) => !!G.ns && (G.ns.won || []).length >= 2, need: "Win two fights at the Night Shift", at: "There's a man leaning on cars, out on the road, shuffling with one hand" },
+    champ: { by: [], n: 99, ok: (G) => !!G.ns && (G.ns.won || []).includes(4) && !!G.ns.belt, need: "Beat the champion of the Night Shift", at: "The old champion's been asking which way you went" }
+  };
+  var didN = (G) => Object.keys(G.quests || {}).filter((k) => G.quests[k] === "done" && QUESTS[k] && !CQE[k] && !/^(rmx|hyx|vlx|mhc|mh\d)$/.test(k)).length + (CAR0(G).tried || CAR0(G).done ? 1 : 0);
+  var meetOk = (G, id) => {
+    const M = MEET_BY[id];
+    return !M || (M.ok ? M.ok(G) : M.by.some((q) => qState(G, q) === "done") || didN(G) >= M.n);
+  };
+  function meetNews(G) {
+    if ((G.mnT = (G.mnT || 0) + 1) % 40) return;
+    const K = comps(G), first = !K.heard;
+    K.heard = K.heard || {};
+    for (const id in MEET_BY) {
+      if (K.heard[id] || K.met[id] || K.gone[id] || !meetOk(G, id)) continue;
+      K.heard[id] = 1;
+      if (id === "clerk" && !(G.tapes || {}).payroll) (G.tapes = G.tapes || {}).payroll = 1;
+      if (!first) (G.news = G.news || []).push({ text: "WORD GETS AROUND", sub: MEET_BY[id].at, snd: "open" });
+    }
+  }
+  function meetNeed(G, id) {
+    const M = MEET_BY[id];
+    if (M.need) return M.need;
+    const Q = M.by.filter((q) => QUESTS[q] && QUESTS[q].who && QUESTS[q].who !== "ln" && !(FRIEND[QUESTS[q].giver] && cutOff(G, QUESTS[q].giver))).slice(0, 2).map((q) => '"' + QUESTS[q].title + '" for ' + niceName(QUESTS[q].who)), k = Math.max(1, M.n - didN(G));
+    return (Q.length ? "Finish " + Q.join(", or ") + ". Or do " : "Finish ") + k + (Q.length ? " more" : "") + (k > 1 ? " missions" : Q.length ? " mission" : " mission for anybody") + (Q.length ? " of any kind" : "");
+  }
+  function Strangers({ G }) {
+    const K = comps(G), ids = Object.keys(MEET_BY).filter((id) => COMP[id] && !K.met[id] && !K.gone[id]).sort((a, b) => meetOk(G, b) - meetOk(G, a));
+    if (!ids.length) return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 14 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { font: "700 12px system-ui, sans-serif", color: "#ffd58a", margin: "0 0 5px" }, children: [
+        "STILL OUT THERE \xB7 ",
+        ids.length
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 5 }, children: ids.map((id) => {
+        const on = meetOk(G, id), im = ART["co_" + id];
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: 0, display: "flex", alignItems: "center", gap: 10, borderColor: on ? "#ffb84a" : "rgba(255,220,160,0.14)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 34, height: 42, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 34, maxHeight: 42, filter: "brightness(0) invert(" + (on ? 0.72 : 0.36) + ")" } }) : null }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { minWidth: 0, fontSize: 12.5, color: on ? "#ffd9a0" : "#a89c8a" }, children: on ? MEET_BY[id].at + "." : meetNeed(G, id) + "." })
+        ] }, id);
+      }) })
+    ] });
+  }
   function compMeet(G) {
+    meetNews(G);
     if (G.wev || G.enc || G.banner || G.talk || G.siege || G.pit || G.poker || G.tape) return;
     const K = comps(G);
     if (meetWait(G)) return;
-    for (const id in MEET) if (!K.met[id] && MEET[id](G)) {
+    for (const id in MEET) if (!K.met[id] && !K.gone[id] && meetOk(G, id) && MEET[id](G)) {
       K.next = wNow(G) + MEET_GAP;
       if (G.area === "world") {
         G.wstate.path = null;
@@ -48400,9 +48462,21 @@ You say it's {N}.
     }) });
   }
   var MTABS = ["YOU", "BAG", "PEOPLE", "MISSIONS", "NOTES", "FACTIONS", "MAP", "BASE", "SETTINGS"];
+  function Known({ G }) {
+    const k = clamp(G.karma || 0, -20, 20), w = Math.abs(k) / 20 * 50, why = k >= 3 ? "Whoever you've cost money might send somebody" : k <= -3 ? "The Patrol might come for you" : "";
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 100%", display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, color: "#cfc6b6", whiteSpace: "nowrap", overflow: "hidden" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: k >= 3 ? "#9dffb0" : k <= -3 ? "#ff9a7a" : "#ffd58a" }, children: kWord(G) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { "aria-label": "Good or bad", style: { position: "relative", width: 110, height: 8, borderRadius: 4, background: "#34302b", flex: "none", overflow: "hidden" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", top: 0, height: 8, left: (k < 0 ? 50 - w : 50) + "%", width: w + "%", background: k < 0 ? "#e0703a" : "#5fd38a" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", left: "50%", top: 0, width: 1, height: 8, background: "#cfc6b6" } })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#9a9184", overflow: "hidden", textOverflow: "ellipsis" }, children: why })
+    ] });
+  }
   function MenuYou({ G, redo }) {
     const ks = Object.keys(SK), [k, setK] = (0, import_react.useState)(() => ks.find((q) => perkPicks(G, q) > 0) || "shoot"), D = SK[k], left = perkPicks(G, k), p = G.players[0], lv2 = skillLv(G, k), need = PICK_AT[SK[k][3].filter((q) => ownPerk(G, q[0])).length] || 99;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, flexWrap: "wrap" }, children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, rowGap: 5, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Known, { G }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 220px", minWidth: 0 }, children: ks.map((q) => {
         const l = skillLv(G, q), open = perkPicks(G, q) > 0, on = q === k;
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
@@ -49543,7 +49617,10 @@ You say it's {N}.
   }
   function MenuPeople({ G, redo, go }) {
     const K = comps(G), dog = dexIn(G), ids = [.../* @__PURE__ */ new Set([...K.with, ...Object.keys(K.home)])].filter((id2) => COMP[id2] && !K.gone[id2]), all = dog ? [...ids.slice(0, K.with.length), "dex", ...ids.slice(K.with.length)] : ids, [at, setAt] = (0, import_react.useState)(all[0]), [tab, setTab] = (0, import_react.useState)("stats"), id = all.includes(at) ? at : all[0], thin = MENU_THIN(), low2 = MENU_LOW();
-    if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody's with you. People turn up on the road, and there's somebody at your old house. You can bring two." });
+    if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody's with you yet. They come and find you once they've heard what you've done. You can bring two." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Strangers, { G })
+    ] });
     const isD = id === "dex", C = COMP[id], S = isD ? null : palOf(G, id), w = !isD && K.with.includes(id), hurt = !isD && compHurt(G, id), sv = !isD && (G.survivors || []).find((s) => s.comp === id), mx = isD ? 100 : palMax(G, id), hp = isD ? 100 : hurt ? 0 : sv ? Math.max(0, Math.min(mx, sv.chp)) : mx, pic = ART[isD ? "pq_dex" : "pq_co_" + id], gun = C && C.gun && WEAPONS[C.gun], found = K.dexN || 0;
     const bar = (t, l, part, note) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, minHeight: low2 ? 16.5 : 25, lineHeight: 1.2, font: "700 11.5px system-ui, sans-serif", color: "#e4dccd" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 96 }, children: t }),
@@ -49685,7 +49762,8 @@ You say it's {N}.
             ] })
           ] })
         ] })
-      ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Strangers, { G })
     ] });
   }
   var PAL_SAYS = { steady: "Hits what they're aiming at more often", quick: "Fires a bit faster", last: "Every tenth shot hits three times as hard", swing: "Reaches a quarter farther", batter: "What they hit goes flying", quiet: "Swings faster", thick: "Everything hurts them a tenth less", wind: "Once a day in each place, they don't go down", walk: "Heals twice as fast", slide: "Slides into cover when somebody's shooting, or into their shins", legs: "Keeps up better", light: "3 more slots in your bag", through: "Their bullets go through the first one" };
