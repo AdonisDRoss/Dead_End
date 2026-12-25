@@ -4,6 +4,9 @@ Game by Donny (AdonisDRoss).
 
 ## Music
 
+**"Last Call on the Interstate"** (*Asphalt Solitude*), **"The Final Mechanical Mile"** (*Obsidian Overdrive*) and **"Midnight Perimeter"** (*Terminal Horizon*)
+By Donny (AdonisDRoss). On the car radio, the jukebox, and tapes you can find.
+
 **"Oblivion" by Numbthefeelings**
 Music from Free To Use: https://freetouse.com/music
 
@@ -22,3 +25,31 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | Heist | reg1n0ld |
 | Music box | muyo5438 |
 | Banjo | claywh |
+
+## Sounds
+
+These are all from [Freesound](https://freesound.org). Each one has been cut down, cleaned up and leveled for the game. The held-down car horns are rebuilt from the notes in the recordings.
+
+| In the game | Sound | By | License |
+| --- | --- | --- | --- |
+| Car horn | [Car horn, three honks](https://freesound.org/people/jpbillingsleyjr/sounds/468527/) | jpbillingsleyjr | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| House doors, trunk lids, the big gate | [CREAKING DOOR 05](https://freesound.org/people/skyernaklea/sounds/436539/) | SkyernAklea | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Money | [Coins.wav](https://freesound.org/people/sparkle1/sounds/564908/) | sparkle1 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Dogs whining | [Dog whining sound](https://freesound.org/people/piink_aces/sounds/257824/) | Piink_Aces | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Town dogs, Dex | [dog tripple bark](https://freesound.org/people/crazymonke9/sounds/418108/) | crazymonke9 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Sick dogs, coyotes, hounds | [Dog Bark 9](https://freesound.org/people/alexzavesa/sounds/853723/) | AleXZavesa | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Steps on gravel, dirt and snow | [Footsteps on Gravel](https://freesound.org/people/curious_world_on_youtube/sounds/835121/) | curious_world_on_youtube | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Car alarm (`art/snd/alm.mp3`) | [car alarm](https://freesound.org/people/bella_rose/sounds/755516/) | bella_rose | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Clapping | [Medium Crowd Clapping 6](https://freesound.org/people/jentlemen/sounds/432333/) | jentlemen | CC0 |
+| Cats | [Cat Hissing](https://freesound.org/people/aunrea/sounds/485952/) | aunrea | CC0 |
+| Thuds | [Mat Hitting Floor/Thud Sound Effect](https://freesound.org/people/rowantfilms/sounds/496000/) | RowanT.Films | CC0 |
+| Howls | [Animal Dog Hound Howl 01.wav](https://freesound.org/people/abhisheky948/sounds/625499/) | abhisheky948 | CC0 |
+| Steps on roads and grass, digging | [footsteps sneakers gravel dirt walk gritty bright.flac](https://freesound.org/people/kyles/sounds/637557/) | kyles | CC0 |
+| Floorboards creaking | [Creaking Wooden Floor 9](https://freesound.org/people/sounddesignforyou/sounds/646695/) | SoundDesignForYou | CC0 |
+| Small car and bike horn | [car_horn-2x.mp3](https://freesound.org/people/zerolagtime/sounds/66586/) | zerolagtime | CC0 |
+| Musical horn | [La cucaracha car Horn.wav](https://freesound.org/people/csnmedia/sounds/388276/) | csnmedia | CC0 |
+| Steps on wood | [02-WoodFloorSound.wav](https://freesound.org/people/cazadordoblekatana/sounds/429142/) | cazadordoblekatana | CC0 |
+| Pianos, all 37 notes | [Piano Chromatic Scale.mp3](https://freesound.org/people/tesabob2001/sounds/203494/) | Tesabob2001 | CC0 |
+| Car key | [Jeep Wrangler Key Fob Door Lock Horn](https://freesound.org/people/filmscore/sounds/830110/) | Filmscore | CC0 |
+
+> **The car alarm is non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`. The game goes back to its own made-up alarm.

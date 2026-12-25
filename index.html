@@ -13793,6 +13793,167 @@
     delete songBytesP[id];
     return null;
   }));
+  var MINE9 = [
+    // id, name, album, seconds, does it come on by itself now and then, what it says about the tape
+    ["lastcall", "LAST CALL ON THE INTERSTATE", "Asphalt Solitude", 171.9, 1, ["It was in the glovebox. It's the only thing in there that isn't a napkin.", "There's a phone number on the back. You've thought about it."]],
+    ["mile", "THE FINAL MECHANICAL MILE", "Obsidian Overdrive", 158.2, 0, ["Somebody's written PLAY LOUD on it. They've crossed it out. They've written it again."]],
+    ["perim", "MIDNIGHT PERIMETER", "Terminal Horizon", 157.1, 1, ["It's got a guard's name on it, and a little drawing of a wall.", "He was good at walls."]]
+  ];
+  for (const [id, nm, al, len] of MINE9) SONGS[id] = { url: "art/song_" + id + ".mp3", len, vol: 0.9, mine: 1, nm, al };
+  var REST9 = { radio: ["TOWER NINE", "Night Owl's got the good records"], banjo: ["SOMEBODY'S BANJO", "He's good, actually"], neon: ["AFTER MIDNIGHT", "For when everybody's asleep"] };
+  var songNm9 = (id) => SONGS[id] && SONGS[id].mine ? [SONGS[id].nm, SONGS[id].al] : REST9[id] || ["", ""];
+  var CARL9 = [...MINE9.map((q) => q[0]), "radio"];
+  var BGL9 = MINE9.filter((q) => q[4]).map((q) => q[0]);
+  var RAD9 = (() => {
+    let id = CARL9[0];
+    try {
+      id = localStorage.getItem("deadends_radio") || id;
+    } catch (e) {
+    }
+    return { id: id === "off" || CARL9.includes(id) ? id : CARL9[0], say: null, t: 0 };
+  })();
+  var SPOS9 = {};
+  var songAt9 = (id) => MUSIC.src ? MUSIC.playing === id && MAC ? MAC.currentTime - (MUSIC.t0 || 0) : 0 : MUSIC.mode === "el" && MUSIC.el && MUSIC.id === id ? MUSIC.el.currentTime : 0;
+  var songOver9 = (id) => {
+    const L = (SONGS[id] || {}).len;
+    return !!L && songAt9(id) > L - 0.5;
+  };
+  function songSay9(id) {
+    const [a, b] = songNm9(id);
+    if (!a) return;
+    if (SONGS[id].mine) void ART["cv_" + id];
+    RAD9.say = id;
+    RAD9.t = performance.now();
+    void b;
+  }
+  function radSet9(id, quiet) {
+    if (RAD9.id !== id) {
+      RAD9.id = id;
+      try {
+        localStorage.setItem("deadends_radio", id);
+      } catch (e) {
+      }
+    }
+    if (id !== "off" && !quiet) songSay9(id);
+  }
+  function radStep9(d) {
+    const L = [...CARL9, "off"], k = L.indexOf(RAD9.id);
+    const id = L[(k + d + L.length) % L.length];
+    sfx("tapein");
+    radSet9(id);
+    if (id === "off") {
+      RAD9.say = "off";
+      RAD9.t = performance.now();
+    }
+    return id;
+  }
+  function nextIn9(L, id) {
+    delete SPOS9[id];
+    const n = L[(L.indexOf(id) + 1) % L.length];
+    return n;
+  }
+  function radSong9() {
+    let id = RAD9.id;
+    if (id === "off") return null;
+    if (songOver9(id)) {
+      id = nextIn9(CARL9, id);
+      radSet9(id);
+    } else if (songAt9(id) > (SONGS[id].len || 1e9) - 25) songBytes(nextIn9(CARL9.slice(), id));
+    if (RAD9.on !== id) {
+      RAD9.on = id;
+      songSay9(id);
+    }
+    return id;
+  }
+  var mTapes9 = (G) => MINE9.map((q) => q[0]).filter((id) => (G.tapes || {})["m_" + id]);
+  function wmSong9(G) {
+    if (!G.wm9 || !hasDeck(G)) return null;
+    const L = mTapes9(G);
+    if (!L.length) return null;
+    let id = G.wm9 === "all" ? L.includes(G.wmI) ? G.wmI : L[0] : G.wm9;
+    if (!SONGS[id]) {
+      G.wm9 = 0;
+      return null;
+    }
+    if (G.wm9 === "all") {
+      if (songOver9(id)) id = nextIn9(L, id);
+      if (G.wmI !== id) {
+        G.wmI = id;
+        songSay9(id);
+      }
+    }
+    return id;
+  }
+  function bgSong9(id) {
+    const t = performance.now() / 1e3, B = MUSIC.bg9 || (MUSIC.bg9 = { on: null, nx: t + 70 + Math.random() * 110, n: rnd(BGL9.length || 1) });
+    if (!BGL9.length) return id;
+    if (B.on) {
+      if (!songOver9(B.on)) return B.on;
+      delete SPOS9[B.on];
+      B.on = null;
+      B.nx = t + 260 + Math.random() * 280;
+      return id;
+    }
+    if (t < B.nx) return id;
+    B.on = BGL9[B.n++ % BGL9.length];
+    songSay9(B.on);
+    return B.on;
+  }
+  function songFor(G, ui) {
+    const id = songFor0(G, ui);
+    if (!G || !G.L || /^(title|intro|maker|hero|mentor|slots|art|rescue)$/.test(ui || "")) return id;
+    const p = G.players[0] || {}, car = G.area === "world" ? !G.onFoot : !!(p.inCar && G.car && G.car.alive);
+    if (car && (G.area === "world" || id !== "drive")) {
+      const r = radSong9();
+      if (r) return r;
+    } else RAD9.on = null;
+    if (p.ac9 && p.ac9.pr && p.ac9.pr.name === "axe_radio") return radSong9() || CARL9[0];
+    const w = wmSong9(G);
+    if (w) return w;
+    if (G.area === "world" && car) return bgSong9(id === "radio" ? "dust" : id);
+    if (G.juke9 && G.juke9.L === G.L) {
+      const J = G.juke9, L = [...MINE9.map((q) => q[0]), "radio", "banjo", "neon"];
+      if (songOver9(J.id)) {
+        J.id = nextIn9(L, J.id);
+        songSay9(J.id);
+      }
+      return J.id;
+    }
+    return !G.sos && !G.pit && ui !== "shop" && /^(dust|dread|neon|home|camp|banjo)$/.test(id) ? bgSong9(id) : id;
+  }
+  function radTag9(ctx, w, h, world) {
+    if (!RAD9.say) return;
+    const t = (performance.now() - RAD9.t) / 1e3;
+    if (t > 5.2) {
+      RAD9.say = null;
+      return;
+    }
+    const id = RAD9.say, off = id === "off", [a, b] = off ? ["RADIO OFF", "It's quiet. You can hear the car"] : songNm9(id), im = off || !SONGS[id].mine ? ART.li_radio : ART["cv_" + id], u = Math.min(1, t * 3.5, (5.2 - t) * 2.5), e = u * u * (3 - 2 * u);
+    if (!a) return;
+    ctx.save();
+    ctx.font = "bold 12px system-ui, sans-serif";
+    const bw = Math.min(w - 20, Math.max(ctx.measureText("\u266A " + a).width, 120) + 74), bh = 48, x = world ? w > 740 ? Math.max(360, w / 2 - bw / 2) : (w - bw) / 2 : 10 - (1 - e) * 60, y = world ? (w > 740 ? 12 : 132) - (1 - e) * 26 : 86;
+    ctx.globalAlpha = e;
+    ctx.fillStyle = "rgba(12,12,20,0.9)";
+    rr(ctx, x, y, bw, bh, 10);
+    ctx.fill();
+    ctx.strokeStyle = "#7f9fe0";
+    ctx.lineWidth = 1.5;
+    rr(ctx, x, y, bw, bh, 10);
+    ctx.stroke();
+    if (im && im.width) {
+      const s = 38, k = Math.min(s / im.width, s / im.height), W = im.width * k, H = im.height * k;
+      ctx.drawImage(im, x + 5 + (s - W) / 2, y + 5 + (s - H) / 2, W, H);
+    }
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#ffe9b0";
+    ctx.fillText((off ? "" : "\u266A ") + a, x + 52, y + 21, bw - 62);
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.fillStyle = "#a9b2d0";
+    ctx.fillText(b, x + 52, y + 37, bw - 62);
+    ctx.restore();
+  }
   function setSong(id) {
     if (!SONGS[id] || MUSIC.id === id) return;
     MUSIC.id = id;
@@ -13804,12 +13965,12 @@
       });
     }
   }
-  function songFor(G, ui) {
+  function songFor0(G, ui) {
     if (!G || !G.L || ["title", "intro", "maker", "hero", "mentor", "slots", "art"].includes(ui)) return ui === "slots" && MUSIC.id ? MUSIC.id : "home";
     if (ui === "rescue") return "box";
     if (ui === "shop") return "dream";
     const L = G.L, p = G.players[0], h = (G.wstate ? G.wstate.time : G.preTime ?? 720) / 60 % 24, night = h >= 20.5 || h < 5.5;
-    if (G.area === "world") return "radio";
+    if (G.area === "world") return G.onFoot ? night ? "dread" : "dust" : "radio";
     if (G.sos && G.sos.kind === "home" && !G.enemies.some((e) => e.awake)) return "box";
     const near2 = G.enemies.filter((e) => e.awake && !e.sleep && Math.hypot(e.x - p.x, e.y - p.y) < 13 * T);
     if (G.siege || near2.length >= 4 || near2.some((e) => ENEMY[e.type].boss || ENEMY[e.type].raider && near2.length > 1)) {
@@ -13890,7 +14051,7 @@
         });
       }).then((b) => {
         songBufs.set(id, b);
-        while (songBufs.size > 3) {
+        while (songBufs.size > (S.mine ? 2 : 3)) {
           const old = [...songBufs.keys()].find((k) => k !== id && k !== MUSIC.playing);
           if (!old) break;
           songBufs.delete(old);
@@ -13912,7 +14073,8 @@
       });
     }
     if (MUSIC.src) {
-      const o = MUSIC.src, og = MUSIC.gain, t = AC2.currentTime;
+      const o = MUSIC.src, og = MUSIC.gain, t = AC2.currentTime, wa = MUSIC.playing;
+      if (SONGS[wa] && SONGS[wa].mine) SPOS9[wa] = [t - (MUSIC.t0 || 0), performance.now()];
       try {
         og.gain.cancelScheduledValues(t);
         og.gain.setTargetAtTime(0, t, 0.7);
@@ -13940,11 +14102,14 @@
     g.connect(out);
     const src = AC2.createBufferSource();
     src.buffer = songBufs.get(id);
+    const sp = S.mine && SPOS9[id] && performance.now() - SPOS9[id][1] < 9e5 && SPOS9[id][0] < S.len - 8 ? Math.max(0, SPOS9[id][0] - 1) : 0, o0 = S.mine ? sp : S.len ? 0.5 : 0;
+    delete SPOS9[id];
+    MUSIC.t0 = AC2.currentTime - (S.mine ? sp : 0);
     src.loop = true;
-    src.loopStart = S.len ? 0.5 : 0;
-    src.loopEnd = S.len ? 0.5 + S.len : src.buffer.duration;
+    src.loopStart = S.len && !S.mine ? 0.5 : 0;
+    src.loopEnd = S.mine ? Math.min(S.len, src.buffer.duration) : S.len ? 0.5 + S.len : src.buffer.duration;
     src.connect(g);
-    src.start(0, S.len ? 0.5 : 0);
+    src.start(0, o0);
     MUSIC.playing = id;
     MUSIC.src = src;
     MUSIC.gain = g;
@@ -14184,6 +14349,69 @@
     }
   }
   var FEMALE_AGENTS = /* @__PURE__ */ new Set(["white"]);
+  Object.assign(SND_CUT, { "ns#grv0": [0.1, 0.35], "ns#grv1": [0.54, 0.35], "ns#grv2": [0.98, 0.35], "ns#grv3": [1.42, 0.35], "ns#grv4": [1.86, 0.35], "ns#grv5": [2.3, 0.35], "ns#grv6": [2.74, 0.35], "ns#grv7": [3.18, 0.35], "ns#grv8": [3.62, 0.35], "ns#grv9": [4.06, 0.35], "ns#crn0": [4.5, 0.4], "ns#crn1": [4.99, 0.35], "ns#crn2": [5.43, 0.33], "ns#crn3": [5.85, 0.38], "ns#crn4": [6.32, 0.36], "ns#wds0": [6.77, 0.32], "ns#wds1": [7.18, 0.31], "ns#wds2": [7.58, 0.3], "ns#wds3": [7.97, 0.33], "ns#crk0": [8.39, 0.63], "ns#crk1": [9.11, 0.52], "ns#door": [9.72, 1.04], "ns#thd0": [10.85, 0.46], "ns#thd1": [11.4, 0.49], "ns#thd2": [11.98, 0.51], "ns#thd3": [12.58, 0.5], "ns#thd4": [13.17, 0.5], "ns#thd5": [13.76, 0.55], "ns#coin": [14.4, 0.45], "ns#clap": [14.94, 5.4], "ns#cat": [20.43, 0.675], "ns#howl": [21.195, 3.573], "ns#brk0": [24.858, 0.42], "ns#brk1": [25.368, 0.415], "ns#brk2": [25.873, 0.505], "ns#big0": [26.468, 0.37], "ns#big1": [26.928, 0.9], "ns#whn0": [27.918, 0.42], "ns#whn1": [28.428, 0.62], "ns#whn2": [29.138, 0.44], "ns#whn3": [29.668, 0.73], "ns#hrn0": [30.488, 0.73], "ns#hrn1": [31.308, 0.8], "ns#bep0": [32.198, 0.4], "ns#bep1": [32.688, 0.88], "ns#cuca": [33.658, 2.78], "ns#fob0": [36.528, 0.32], "ns#fob1": [36.938, 0.34], "ns#hl0": [37.368, 2], "ns#hl1": [39.458, 1.53], "alm#0": [0.1, 0.93], "alm#1": [1.12, 0.93], "alm#2": [2.14, 0.93], "alm#3": [3.16, 0.93] });
+  {
+    const N9 = (k, n) => Array.from({ length: n }, (_, i) => "ns#" + k + i);
+    Object.assign(SND_POOLS, { step: N9("grv", 10), crunch: N9("crn", 5), plank: N9("wds", 4), fcreak: N9("crk", 2), hdoor: ["ns#door"], thud: N9("thd", 6), hit: N9("thd", 6), coin: ["ns#coin"], clap: ["ns#clap"], hiss: ["ns#cat"], howl: ["ns#howl"], dog: N9("brk", 3), bigdog: N9("big", 2), whine: N9("whn", 4), horn: N9("hrn", 2), beep: N9("bep", 2), cuca: ["ns#cuca"], fob: N9("fob", 2), almh: ["alm#0", "alm#1", "alm#2", "alm#3"] });
+  }
+  var HOLD9 = { car: ["ns#hl0", 0.4, 1.5], small: ["ns#hl1", 0.23, 1.2] };
+  Object.assign(SFX_REAL, { buy: ["coin", 0.55, 1], step: ["step", 0.45, 0.9], thump9: ["thud", 0.4, 1], cheer: ["clap", 0.6, 1, null, 4] });
+  var lid9 = (rate = 0.85, vol = 0.55) => {
+    if (SND_BUF.ns) snd("hdoor", { key: "lid", gap: 0.3, rate, vol });
+    else {
+      loadSnds();
+      sfx("open");
+    }
+  };
+  Object.assign(SND_CUT, { "pno#48": [0.1, 0.73], "pno#49": [0.91, 0.49], "pno#50": [1.48, 0.51], "pno#51": [2.07, 0.9], "pno#52": [3.05, 0.54], "pno#53": [3.67, 0.72], "pno#54": [4.47, 0.67], "pno#55": [5.22, 0.67], "pno#56": [5.97, 0.59], "pno#57": [6.64, 0.51], "pno#58": [7.23, 0.51], "pno#59": [7.82, 0.69], "pno#60": [8.59, 0.56], "pno#61": [9.23, 0.76], "pno#62": [10.07, 0.69], "pno#63": [10.84, 0.7], "pno#64": [11.62, 0.64], "pno#65": [12.34, 0.6], "pno#66": [13.02, 0.72], "pno#67": [13.82, 0.72], "pno#68": [14.62, 0.7], "pno#69": [15.4, 0.88], "pno#70": [16.36, 0.76], "pno#71": [17.2, 0.8], "pno#72": [18.08, 0.9], "pno#73": [19.06, 0.81], "pno#74": [19.95, 0.73], "pno#75": [20.76, 0.37], "pno#76": [21.21, 0.67], "pno#77": [21.96, 0.71], "pno#78": [22.75, 0.42], "pno#79": [23.25, 0.74], "pno#80": [24.07, 0.7], "pno#81": [24.85, 0.629], "pno#82": [25.559, 0.821], "pno#83": [26.46, 0.5], "pno#84": [27.04, 0.901] });
+  SND_POOLS.pno = Array.from({ length: 37 }, (_, i) => "pno#" + (48 + i));
+  var PCT9 = [-2, 0, -2, 4, 2, 8, 4, 6, 4, 4, 6, 2, 4, 4, 8, 2, 12, 6, 8, 6, 8, 8, 12, -4, 4, 4, 2, 2, 6, 0, 8, 6, 4, 20, 12, 12, 8];
+  function key9(m, vol = 0.5, when = 0) {
+    if (!AC || sfx.q || AC.state !== "running") return null;
+    if (!SND_BUF.pno) {
+      loadSnds();
+      if (!when) note7(m, 0.7, vol * 0.3);
+      return null;
+    }
+    while (m < 41) m += 12;
+    const k = clamp(Math.round(m), 48, 84), c = SND_CUT["pno#" + k];
+    try {
+      const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + when;
+      s.buffer = SND_BUF.pno;
+      s.playbackRate.value = Math.pow(2, (m - k) / 12 - PCT9[k - 48] / 1200);
+      g.gain.value = vol;
+      s.connect(g);
+      g.connect(fxBus());
+      s.start(t, c[0], c[1]);
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+  var pkey9 = (m, dur, vol, type) => SND_BUF.pno ? key9(m, Math.min(0.8, vol * 3.4)) : note7(m, dur, vol, type);
+  var n9 = (s) => s.trim().split(/\s+/).map((q) => {
+    const [a, b] = q.split(":"), m = /^([A-G])(#?)(\d)$/.exec(a);
+    return [m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) : 0, +(b || 1)];
+  });
+  var bar9 = (s, len, off = 0, pat = [0]) => s.trim().split(/\s+/).flatMap((q, k) => q.split("+").flatMap((a, j) => pat[j] == null ? [] : [[off + k * len + pat[j], n9(a)[0][0]]]));
+  var PSNG9 = {
+    ode: ["ODE TO JOY", "Beethoven", 0.42, n9("E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2"), bar9("C3+G3 G3+D3 C3+G3 G3+D3 C3+G3 G3+D3 C3+G3 G3+C3", 4, 0, [0, 2])],
+    grace: ["AMAZING GRACE", "Older than anybody", 0.62, n9("D4 G4:2 B4:.5 G4:.5 B4:2 A4 G4:2 E4 D4:2 D4 G4:2 B4:.5 G4:.5 B4:2 A4 D5:5 B4 D5:2 B4:.5 G4:.5 B4:2 A4 G4:2 E4 D4:2 D4 G4:2 B4:.5 G4:.5 B4:2 A4 G4:5"), bar9("G3+D3 G3+D3 C3+G3 G3+D3 G3+D3 E3+G3 D3+F#3 D3+A3 G3+D3 G3+D3 C3+G3 G3+D3 G3+D3 D3+F#3 G3+D3 G3", 3, 1, [0, 1])],
+    elise: ["F\xDCR ELISE", "The bit people know", 0.38, n9("E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 C5:.5 B4:.5 A4:3"), [[4, 45], [4.5, 52], [5, 57], [7, 52], [7.5, 56], [10, 45], [10.5, 52], [11, 57], [17, 45], [17.5, 52], [18, 57], [20, 52], [20.5, 56], [23, 45], [23.5, 52], [24, 57]]],
+    minuet: ["MINUET IN G", "Not Bach, it turns out", 0.44, n9("D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 F#4 G4:.5 A4:.5 B4:.5 G4:.5 A4:3 D5 G4:.5 A4:.5 B4:.5 C5:.5 D5 G4 G4 E5 C5:.5 D5:.5 E5:.5 F#5:.5 G5 G4 G4 C5 D5:.5 C5:.5 B4:.5 A4:.5 B4 C5:.5 B4:.5 A4:.5 G4:.5 A4 B4:.5 A4:.5 G4:.5 F#4:.5 G4:3"), bar9("G3+B3 B3+G3 C4+G3 B3+G3 A3+E3 G3+D3 D3+A3 D3+F#3 G3+B3 B3+G3 C4+G3 B3+G3 A3+E3 G3+D3 D3+A3 G3+D3", 3, 0, [0, 2])],
+    silent: ["SILENT NIGHT", "Any time of year, now", 0.6, n9("G4:1.5 A4:.5 G4 E4:3 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 B4:3 C5:2 C5 G4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 A4:2 A4 C5:1.5 B4:.5 A4 G4:1.5 A4:.5 G4 E4:3 D5:2 D5 F5:1.5 D5:.5 B4 C5:3 E5:3 C5 G4 E4 G4:1.5 F4:.5 D4 C4:3"), bar9("C3+G3 C3+G3 C3+G3 C3+G3 G3+D3 G3+D3 C3+G3 C3+G3 F3+C3 F3+C3 C3+G3 C3+G3 F3+C3 F3+C3 C3+G3 C3+G3 G3+D3 G3+D3 C3+G3 C3+G3 C3+G3 G3+D3 C3+G3", 3, 0, [0, 1.5])],
+    jingle: ["JINGLE BELLS", "It was about Thanksgiving", 0.3, n9("E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 G4 G4 F4 D4 C4:4"), bar9("C3+G3 C3+G3 C3+G3 C3+G3 F3+C3 C3+G3 G3+D3 G3+D3 C3+G3 C3+G3 C3+G3 C3+G3 F3+C3 C3+G3 G3+D3 C3+G3", 4, 0, [0, 2])]
+  };
+  var songEv9 = (k) => {
+    const [, , bt, R, L] = PSNG9[k];
+    let t = 0;
+    const out = R.map(([m, d]) => {
+      const q = [t, m, 1];
+      t += d;
+      return q;
+    }).concat(L.map(([b, m]) => [b, m, 0])).filter((q) => q[1]).sort((a, b) => a[0] - b[0] || b[2] - a[2]);
+    return { ev: out, end: t, bt };
+  };
   function loadSnds() {
     if (sndLoading || !AC) return;
     sndLoading = true;
@@ -14218,7 +14446,7 @@
     try {
       const src = AC.createBufferSource(), g = AC.createGain();
       src.buffer = buf;
-      src.playbackRate.value = (opt.rate || 1) * (0.94 + Math.random() * 0.12);
+      src.playbackRate.value = (opt.rate || 1) * (opt.flat ? 1 : 0.94 + Math.random() * 0.12);
       g.gain.value = opt.vol ?? 0.75;
       src.connect(g);
       g.connect(fxBus());
@@ -14238,8 +14466,8 @@
     {
       const R = SFX_REAL[name];
       if (R) {
-        if (SND_BUF[R[0] === "cardoor" ? "car_door" : "gs"]) {
-          snd(R[0], { key: "s" + name, gap: 0.08, vol: R[1], rate: R[2] });
+        if (SND_BUF[(SND_POOLS[R[0]] || [""])[0].split("#")[0]]) {
+          snd(R[0], { key: "s" + name, gap: R[4] || 0.08, vol: R[1], rate: R[2] });
           return;
         }
         loadSnds();
@@ -14610,7 +14838,7 @@
       ] })
     ] }) });
   }
-  var NAV_UI = /* @__PURE__ */ new Set(["title", "pause", "shop", "motor", "missions", "inv", "over", "roster", "encounter", "wevent", "intro", "build", "gun", "sleep", "campout", "cars", "door", "lock", "brief", "slots"]);
+  var NAV_UI = /* @__PURE__ */ new Set(["title", "pause", "shop", "motor", "missions", "inv", "over", "roster", "encounter", "wevent", "intro", "build", "gun", "sleep", "campout", "cars", "door", "lock", "brief", "slots", "piano", "radio"]);
   for (const k of ["tv_set", "tv_lower", "tv_badge"]) DEFAULT_ART[k] = "art/" + k + ".png";
   var TV_SCREEN = { l: 10.45, t: 30.54, w: 62.18, h: 54.08, aspect: 1.1506 };
   var INTRO = [
@@ -14767,6 +14995,7 @@
         locker: G.locker || null,
         weak: G.weak || 0,
         tapes: G.tapes || {},
+        wm9: G.wm9 || 0,
         gaveDeck: G.gaveDeck || 0,
         comp: G.comp || null,
         rc7: G.rc7 || null,
@@ -15145,7 +15374,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -21180,6 +21409,9 @@
             const next = worldEnter(G, L0);
             if (next) return next;
           }
+        } else if (b.id === "radio") {
+          G.radM9 = "car";
+          return "radio";
         } else if (b.id === "wade") return radioPage(G);
         else if (b.id === "facs") return "factions";
         else if (b.id === "menu") {
@@ -22026,6 +22258,16 @@
     btn2("zin", w - 58, h - 120, 46, 46, "+", "#c8c8d8");
     btn2("zout", w - 58, h - 66, 46, 46, "\u2013", "#c8c8d8");
     btn2("car", w - 112, h - 66, 46, 46, "\u25CE", "#c8c8d8");
+    if (!G.onFoot) {
+      const im = ART.li_radio, k = im && im.width ? Math.min(30 / im.width, 32 / im.height) : 0;
+      btn2("radio", w - 58, h - 174, 46, 46, k ? "" : "\u266A", RAD9.id === "off" ? "#8a8a9a" : "#9db8f0");
+      if (k) {
+        ctx.save();
+        if (RAD9.id === "off") ctx.globalAlpha = 0.4;
+        ctx.drawImage(im, w - 35 - im.width * k / 2, h - 151 - im.height * k / 2, im.width * k, im.height * k);
+        ctx.restore();
+      }
+    }
     btn2("wait", w - 112, h - 120, 46, 46, ws.waiting ? "GO" : "WAIT", ws.waiting ? "#ffd23f" : "#c8c8d8");
     {
       const at = (G.onFoot || G.borrow) && rideAt(G, ws.x, ws.y);
@@ -22165,6 +22407,7 @@
     ctx.strokeRect(mx0 + (ws.cam.x - w / 2 / cell) / Wd.W * mw, my0 + (ws.cam.y - h / 2 / cell) / Wd.H * mh, w / cell / Wd.W * mw, h / cell / Wd.H * mh);
     ctx.fillStyle = "#fff";
     ctx.fillRect(mx0 + ws.x / Wd.W * mw - 2, my0 + ws.y / Wd.H * mh - 2, 4, 4);
+    radTag9(ctx, w, h, 1);
   }
   var TOWN = { NBX: 4, NBY: 3, BW: 12, BH: 10, BAND: 5, SEWERS: 3, FLOORS: 3 };
   var BUILDINGS = { "house_a": [9, 10, "front"], "apartment_a": [14, 15, "front"], "grocery": [14, 15, "front"], "gas_station": [11, 14, "front"], "burned_house": [8, 10, "front"], "shop": [12, 14, "front"], "police": [18, 18, "front"], "subway": [4, 5, "front"], "roof_00": [11, 14, "roof"], "roof_01": [9, 16, "roof"], "roof_02": [6, 12, "roof"], "roof_03": [18, 14, "roof"], "roof_04": [18, 16, "roof"], "roof_05": [12, 9, "roof"], "roof_06": [9, 13, "roof"], "roof_07": [7, 12, "roof"], "roof_08": [18, 14, "roof"], "roof_09": [9, 13, "roof"], "roof_10": [22, 11, "roof"], "roof_11": [8, 9, "roof"], "roof_12": [9, 9, "roof"], "roof_13": [9, 9, "roof"], "roof_14": [9, 13, "roof"], "roof_15": [9, 13, "roof"], "roof_16": [9, 13, "roof"], "roof_17": [10, 10, "roof"], "roof_18": [10, 10, "roof"], "roof_19": [8, 10, "roof"], "roof_20": [9, 9, "roof"], "roof_21": [8, 8, "roof"], "roof_22": [8, 9, "roof"], "roof_23": [11, 9, "roof"], "roof_24": [11, 11, "roof"], "roof_25": [10, 10, "roof"], "roof_26": [9, 11, "roof"], "old_union_terminal": [38, 27, "roof"], "old_asylum": [33, 23, "roof"], "old_gomez": [31, 22, "roof"], "old_church": [27, 17, "roof"], "old_tavern": [15, 14, "roof"], "old_works": [33, 19, "roof"], "store_0": [17, 19, "front"], "store_1": [21, 19, "front"], "store_2": [17, 19, "front"], "store_3": [29, 16, "front"], "store_4": [27, 16, "front"], "store_5": [15, 17, "front"], "store_6": [15, 17, "front"] };
@@ -33291,6 +33534,7 @@
           threat = q;
         }
       }
+      if (!P) crit9s(G, c, threat, dt);
       if (threat && c.kind === "crow") {
         c.fly = true;
         c.img = "an_crowfly";
@@ -33393,6 +33637,8 @@
     if (HORN9.n && performance.now() - (HORN9.at || 0) > 200) hornSnd9(false);
     goldTick(G, dt);
     bellTick9(G);
+    wildSnd9(G, dt);
+    musTick9(G, dt);
     stashSync9(G);
     lvTick(G, dt);
     cookTick(G, dt);
@@ -33452,11 +33698,11 @@
       A.t -= dt;
       A.n -= dt;
       if (A.n <= 0) {
-        A.n = 0.95;
+        A.n = almGap9();
         A.k = (A.k || 0) + 1;
         almSnd9(A.k, clamp(1.05 - Math.hypot(A.x - G.cam.x, A.y - G.cam.y) / T / 24, 0.12, 1));
         wakeNoise(G, A.x, A.y, 15 * T);
-        addText(G, A.x + (Math.random() - 0.5) * 40, A.y - 30, "WEE-OO", "#ff4d4d");
+        addText(G, A.x + (Math.random() - 0.5) * 40, A.y - 30, SND_BUF.alm ? "HONK" : "WEE-OO", "#ff4d4d");
       }
       if (A.t <= 0) G.carAlarm = null;
     }
@@ -33741,6 +33987,7 @@
       } else if (c.bomb && !turretAction(G, p) && p.bombs > 0) useBomb(G, p);
       const moved = Math.hypot(p.x - ox, p.y - oy);
       p.walk += moved * 0.085;
+      if (p.human) stepS9(G, p, moved, dt);
       p.walkAmt += ((moved / dt > 25 ? 1 : 0) - p.walkAmt) * Math.min(1, dt * 10);
       if (p.slide) {
         p.walk = 0.785;
@@ -34363,7 +34610,7 @@
     }
     if (touch) {
       if (mode === "local") b.push({ id: "bomb0", x: 46, y: h * 0.45, r: 28 }, { id: "bomb1", x: w - 46, y: h * 0.45, r: 28 }, { id: "crouch0", x: 46, y: h * 0.45 - 64, r: 24 }, { id: "crouch1", x: w - 46, y: h * 0.45 - 64, r: 24 });
-      else b.push({ id: "bomb0", x: w - 52, y: h * 0.45, r: 30 }, { id: "crouch0", x: w - 52, y: h * 0.45 + 70, r: 26 });
+      else b.push({ id: "bomb0", x: w - 52, y: h * 0.45, r: 30 }, { id: HUD_G && HUD_G.players && HUD_G.players[0].inCar === "driver" && !VEH.heli ? "rad0" : "crouch0", x: w - 52, y: h * 0.45 + 70, r: 26 });
       if (HUD_G && HUD_G.players) (mode === "local" ? [0, 1] : [0]).forEach((k) => {
         if (swapTo(HUD_G.players[k])) b.push(mode === "local" ? { id: "swap" + k, x: k ? w - 46 : 46, y: h * 0.45 + (town ? 124 : 66), r: 24 } : { id: "swap0", x: w - 52, y: h * 0.45 + 130, r: 25 });
       });
@@ -34483,7 +34730,10 @@
         if (rs[i]) inp[i].run = true;
       }
       S.padCrPrev = S.padCrPrev || [];
-      if (crNow && !S.padCrPrev[i]) inp[i].crouch = true;
+      if (crNow && !S.padCrPrev[i]) {
+        if (drvN) radStep9(1);
+        else inp[i].crouch = true;
+      }
       S.padCrPrev[i] = crNow;
       S.padU2 = S.padU2 || [];
       if (btn2(2) && !S.padU2[i] || btn2(0) && !S.padUsePrev[i] && !drvN) inp[i].use = true;
@@ -36694,6 +36944,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     coyle: () => ({ t: `"It's quite interesting, from the inside," says Dr. Coyle. He's gray to the jaw. The suit's still very clean. "There's a tone. I'd noted it as a delusion. A hundred and four patients, and I wrote DELUSION every time." He holds on to the wall for a moment. "Do you hear it? No. You wouldn't."` })
   };
   function webTalk(G, id, k) {
+    if (id.startsWith("mu9:")) return musTalk9(G, id);
     if (id.startsWith("rc:")) return raceTalk(G, id.slice(3));
     if (id.startsWith("hy:")) return lotTalk8(G, id.slice(3));
     if (id.startsWith("mh:")) return huntTalk(G, id.slice(3));
@@ -37914,7 +38165,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var DEAD_RATE = { brute: 0.78, bloater: 0.8, abom: 0.7, runner: 1.14, crawler: 1.08, screamer: 1.2 };
   function deadSnd(G, e, pool, o) {
-    if (foeSort(e) !== "dead") return;
+    const q = foeSort(e);
+    if (q === "beast") return beastSnd9(G, e, pool, o || {});
+    if (q !== "dead") return;
     sndAt(G, pool, e.x, e.y, { ...o, rate: DEAD_RATE[e.type] || (e.voice = e.voice || 0.92 + Math.random() * 0.16) });
   }
   function deadTick(G, dt) {
@@ -45858,6 +46111,14 @@ You say it's {N}.
     house: ["Leroy. Night Shift, business side.", "Ray says a guest can win. Ray's a romantic. This guest keeps winning.", "Make it look like stairs."]
   };
   for (const s in HIT_SAY) TAPES["hit_" + s] = ["ON THE BODY", "JOB", [...HIT_SAY[s], "If you're not him, and you're hearing this, well. You know where the mailbox is."], null, s];
+  for (const [id, nm, al, , , ln] of MINE9) {
+    TAPES["m_" + id] = [al, nm, ln, null, null, id];
+    DEFAULT_ART["cv_" + id] = "art/cv_" + id + ".jpg";
+  }
+  var tapeMus9 = (G) => {
+    const L = MINE9.map((q) => "m_" + q[0]).filter((k) => !(G.tapes || {})[k]);
+    return L.length ? L[rnd(L.length)] : null;
+  };
   var FOUND = Object.keys(TAPES).filter((k) => !TAPES[k][4]);
   var hasTape = (G, id) => !!(G.tapes || {})[id];
   if (ITEM.walkman) ITEM.walkman.what = "plays your tapes. Don't sell your last one";
@@ -45871,12 +46132,22 @@ You say it's {N}.
   function tapePlay(G, id, loud) {
     const X = TAPES[id];
     if (!X) return;
-    if (!loud && !hasDeck(G)) {
+    if (X[5] && hasDeck(G)) {
+      if (G.tape) tapeStop(G, 1);
+      (G.tapes = G.tapes || {})[id] = 2;
+      G.wm9 = X[5];
+      sfx("tapein");
+      void ART["cv_" + X[5]];
+      G.banner = { text: X[1], sub: "It's in your Walkman. It'll go round till you take it out", t: 3.4 };
+      return;
+    }
+    if ((!loud || X[5]) && !hasDeck(G)) {
       G.banner = { text: "NOTHING TO PLAY IT ON", sub: "You sold your Walkman. Somebody's got another one", t: 3 };
       sfx("nope");
       return;
     }
     if (G.tape) tapeStop(G, 1);
+    G.tapes = G.tapes || {};
     G.tape = { id, k: 0, t: 0, in: 0, loud: loud || null };
     sfx("tapein");
     hiss(1);
@@ -46016,6 +46287,8 @@ You say it's {N}.
     ctx.restore();
   }
   var tapeNext = (G) => {
+    const mu = tapeMus9(G);
+    if (mu && Math.random() < 0.5) return mu;
     const L = FOUND.filter((k) => !hasTape(G, k));
     return L.length ? L[rnd(L.length)] : null;
   };
@@ -46108,31 +46381,47 @@ You say it's {N}.
     }
     return false;
   }
+  for (const id of ["li_radio"]) DEFAULT_ART[id] = DEFAULT_ART[id] || "art/" + id + ".png";
   function TapeDeck({ G, redo }) {
-    const have = Object.keys(TAPES).filter((k) => hasTape(G, k)), now = G.tape && G.tape.id, n = FOUND.filter((k) => hasTape(G, k)).length;
+    const have = Object.keys(TAPES).filter((k) => hasTape(G, k)).sort((a, c) => (TAPES[c][5] ? 1 : 0) - (TAPES[a][5] ? 1 : 0)), now = G.tape && G.tape.id, mus = have.filter((k) => TAPES[k][5]), wm = G.wm9 && hasDeck(G) ? G.wm9 : null, isOn = (k) => TAPES[k][5] ? wm === TAPES[k][5] || wm === "all" && G.wmI === TAPES[k][5] : now === k, n = FOUND.filter((k) => hasTape(G, k)).length;
     const [rd, setRd] = (0, import_react.useState)(null);
     const b = { flex: "none", width: 118, padding: "6px 6px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.14)", color: "#e8e8f4", font: "11px system-ui, sans-serif", textAlign: "left", lineHeight: 1.25, minHeight: 56 };
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "8px 0 2px" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12, color: "#a0a0b8", margin: "0 0 4px" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#9db8f0" }, children: "Tapes" }),
         " \xB7 ",
-        have.length ? n + " of " + FOUND.length + " found. Tap one to play it while you walk" : "None yet. Look inside houses, desks and drawers",
+        have.length ? n + " of " + FOUND.length + " found. Tap one to play it while you walk." + (mus.length ? " The ones with pictures are music. They play over everything until you tap them again" : "") : "None yet. Look inside houses, desks and drawers",
         !hasDeck(G) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ff8c8c" }, children: " \xB7 You haven't got a Walkman" })
       ] }),
       have.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4, alignItems: "stretch" }, children: [
         ART.tp_walk && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART.tp_walk), alt: "", style: { width: 84, objectFit: "contain", flex: "none" } }),
-        have.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...b, borderColor: now === k ? "#9db8f0" : "rgba(255,255,255,0.14)" }, onClick: () => {
-          if (now === k) tapeStop(G);
+        mus.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...b, width: 86, borderColor: wm === "all" ? "#ffd23f" : "rgba(255,255,255,0.14)" }, "aria-pressed": wm === "all", onClick: () => {
+          sfx(wm === "all" ? "tapeout" : "tapein");
+          G.wm9 = wm === "all" ? 0 : "all";
+          redo();
+        }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: wm === "all" ? "\u25A0 ALL OF THEM" : "\u25B6 ALL OF THEM" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { opacity: 0.75 }, children: "One after another" })
+        ] }),
+        have.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": isOn(k), style: { ...b, ...TAPES[k][5] ? { width: 196, display: "flex", gap: 7, alignItems: "center" } : {}, borderColor: isOn(k) ? TAPES[k][5] ? "#ffd23f" : "#9db8f0" : "rgba(255,255,255,0.14)" }, onClick: () => {
+          if (TAPES[k][5] && isOn(k)) {
+            G.wm9 = 0;
+            sfx("tapeout");
+          } else if (now === k) tapeStop(G);
           else tapePlay(G, k);
           setRd(k);
           redo();
         }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: G.tapes[k] === 2 ? "#c8c8e0" : "#ffd23f" }, children: [
-            now === k ? "\u25A0 " : "\u25B6 ",
-            TAPES[k][1]
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { opacity: 0.75 }, children: TAPES[k][0] })
+          TAPES[k][5] && ART["cv_" + TAPES[k][5]] && ART["cv_" + TAPES[k][5]].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART["cv_" + TAPES[k][5]]), alt: "", style: { width: 46, height: 46, borderRadius: 5, flex: "none" } }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: G.tapes[k] === 2 ? "#c8c8e0" : "#ffd23f" }, children: [
+              isOn(k) ? "\u25A0 " : "\u25B6 ",
+              TAPES[k][1]
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { opacity: 0.75 }, children: TAPES[k][0] })
+          ] })
         ] }, k))
       ] }),
       rd && G.tapes && G.tapes[rd] === 2 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, lineHeight: 1.4, color: "#d8d8e8", background: "rgba(127,159,224,0.1)", borderRadius: 8, padding: "8px 10px", marginTop: 4 }, children: TAPES[rd][2].map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: t }, i)) })
@@ -46501,8 +46790,8 @@ You say it's {N}.
       compDrop(G, id);
       K.gone[id] = 1;
       delete K.home[id];
-      const w = G.area === "world", n9 = packBack(G, id);
-      mePage(G, { pic: "pq_co_" + id, title: COMP[id].name + " IS LEAVING", text: '"' + COMP[id].bye + '"' + (n9 ? " Your things are in a neat pile on the seat." : ""), opts: [["Let them go", "They won't be back", () => ({ go: w ? "world" : "play" })]] });
+      const w = G.area === "world", n92 = packBack(G, id);
+      mePage(G, { pic: "pq_co_" + id, title: COMP[id].name + " IS LEAVING", text: '"' + COMP[id].bye + '"' + (n92 ? " Your things are in a neat pile on the seat." : ""), opts: [["Let them go", "They won't be back", () => ({ go: w ? "world" : "play" })]] });
       if (w) {
         G.wantWev = false;
         G.wev = null;
@@ -47271,7 +47560,7 @@ You say it's {N}.
     return "";
   }
   function boltSum(G, id) {
-    const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0, alarm: 0 };
+    const b = boltsOf(G, id), o = { ram: 0, give: 0, hurt: 0, spd: 0, acc: 0, hp: 0, kg: 0, off: 0, grip: 0, gas: 0, trunk: 0, light: 0, loud: 0, nos: 0, back: 0, slick: 0, alarm: 0, tune: 0 };
     if (b) for (const s in b) {
       const e = b[s] && BOLT[b[s]] && BOLT[b[s]][5];
       if (e) for (const k in e) o[k] += e[k];
@@ -47376,7 +47665,79 @@ You say it's {N}.
     const t = engType(id);
     return t === "diesel" ? "truck" : isBike(id) ? "bike" : "car";
   };
-  function hornSnd9(on, kind) {
+  var STP9 = { plank: ["plank", 0.36, 1], soft: ["plank", 0.13, 0.8], crunch: ["crunch", 0.4, 1], grass: ["step", 0.13, 0.78], hard: ["step", 0.21, 1.12] };
+  function surf9(G, x, y) {
+    const L = G.L, v = L && L.vis && L.vis[Math.floor(y / T) * L.W + Math.floor(x / T)] || "";
+    return /wood|plank|deck|dock/.test(v) ? "plank" : /carpet|felt|rug/.test(v) ? "soft" : /gravel|dirt|farmyard|sand|junk|rubble|fallow|tracks|_ash|burnt/.test(v) ? "crunch" : /grass|prairie|forest|corn|marsh|field|overgrown|weed/.test(v) ? "grass" : "hard";
+  }
+  function stepS9(G, p, moved, dt) {
+    if (p.inCar || p.down || p.slide || p.climb || p.sit9 || moved / Math.max(dt, 1e-3) > 900) return;
+    p.stp9 = (p.stp9 || 0) + moved;
+    if (p.stp9 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
+    p.stp9 = 0;
+    const s = p.roof ? "hard" : surf9(G, p.x, p.y), S = SNO.on && !G.L.inside && !p.roof ? ["crunch", 0.32, 0.82] : STP9[s], q = p.crouch ? 0.34 : p.run ? 1.35 : 1;
+    snd(S[0], { key: "stp" + p.id, gap: 0.14, vol: S[1] * q, rate: S[2] * (p.crouch ? 0.9 : 1) });
+    if (s === "plank" && G.L.inside && Math.random() < 0.06) snd("fcreak", { key: "fcr", gap: 9, vol: 0.3 * (p.crouch ? 0.6 : 1) });
+  }
+  function crit9s(G, c, th, dt) {
+    if (c.kind !== "dog" && c.kind !== "cat") return;
+    c.vt9 = (c.vt9 ?? 4 + Math.random() * 26) - dt;
+    const on = th && !c.th9;
+    c.th9 = th ? 1 : 0;
+    if (c.kind === "cat") {
+      if (on && !(c.hs9 > G.time)) {
+        c.hs9 = G.time + 9;
+        sndAt(G, "hiss", c.x, c.y, { key: "cat", gap: 1.5, vol: 0.4 });
+      }
+      return;
+    }
+    if (on && !(c.hs9 > G.time)) {
+      c.hs9 = G.time + 12;
+      c.vt9 = Math.max(c.vt9, 12);
+      sndAt(G, Math.random() < 0.55 ? "whine" : "dog", c.x, c.y, { key: "dgt", gap: 2, vol: 0.4 });
+      return;
+    }
+    if (c.vt9 <= 0) {
+      c.vt9 = 22 + Math.random() * 45;
+      sndAt(G, "dog", c.x, c.y, { key: "dgt", gap: 4, vol: 0.32, rate: c.rt9 = c.rt9 || 0.85 + Math.random() * 0.35 });
+    }
+  }
+  function beastSnd9(G, e, pool, o) {
+    if (!/dog|hound|coy/.test(e.type)) return;
+    const coy = /coy/.test(e.type), q = pool === "zidle" ? coy && Math.random() < 0.5 ? "howl" : "bigdog" : pool === "zbite" ? "bigdog" : "whine";
+    sndAt(G, q, e.x, e.y, { key: "bst" + q, gap: q === "howl" ? 5 : pool === "zidle" ? 0.9 : 0.35, vol: (o.vol ?? 0.6) * (q === "whine" ? 0.9 : 0.75), rate: q === "whine" ? 1.15 : coy ? 1.2 : /hound/.test(e.type) ? 0.76 : 0.92 });
+  }
+  function wildSnd9(G, dt) {
+    const L = G.L;
+    if (!L || G.area === "world") return;
+    G.bst9 = (G.bst9 ?? 2) - dt;
+    if (G.bst9 <= 0) {
+      const B = G.enemies.filter((e) => e.hp > 0 && e.awake && /dog|hound|coy/.test(e.type) && foeSort(e) === "beast" && Math.hypot(e.x - G.cam.x, e.y - G.cam.y) < 13 * T);
+      G.bst9 = B.length ? 0.8 + Math.random() * 2.4 : 1.5;
+      if (B.length) beastSnd9(G, B[rnd(B.length)], "zidle", { vol: 0.6 });
+    }
+    G.hwl9 = (G.hwl9 ?? 25 + Math.random() * 40) - dt;
+    if (G.hwl9 <= 0) {
+      G.hwl9 = 55 + Math.random() * 90;
+      if (!L.inside && G.wstate && isNight(G.wstate) && !G.pit && !G.sos) snd("howl", { key: "hwl", gap: 20, vol: 0.13, rate: 0.9 });
+    }
+  }
+  Object.assign(BOLT, { cuca: ["horn", "MUSICAL HORN", "It plays La Cucaracha. All of it. They come from farther off for this one", 90, 6, { tune: 1, kg: 2 }] });
+  BOLT_SLOT.horn = "HORN";
+  DEFAULT_ART.bo_cuca = "art/bz_horn.png";
+  DEFAULT_ART.bo_alarm = "art/ic_carkey.png";
+  var hornClip9 = (id) => {
+    const t = engType(id);
+    return t === "diesel" ? null : isBike(id) || t === "sport" ? HOLD9.small : HOLD9.car;
+  };
+  var hornPitch9 = (id) => {
+    let h = 7;
+    for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997;
+    return 0.88 + h / 997 * 0.24;
+  };
+  var tu9 = (C, G) => C.tuT > G.time && C.tuT < G.time + 3;
+  var cuca9 = () => !!(BO.tune && SND_BUF.ns);
+  function hornSnd9(on, kind, id) {
     if (!!HORN9.n === !!on) return;
     if (!on) {
       const N = HORN9.n;
@@ -47391,6 +47752,26 @@ You say it's {N}.
       return;
     }
     if (!AC || AC.state !== "running") return;
+    const H = id && SND_BUF.ns && hornClip9(id);
+    if (H) {
+      try {
+        const c = SND_CUT[H[0]], t = AC.currentTime, q = AC.createBufferSource(), g = AC.createGain();
+        q.buffer = SND_BUF.ns;
+        q.loop = true;
+        q.loopStart = c[0] + H[1];
+        q.loopEnd = c[0] + H[1] + H[2];
+        q.playbackRate.value = hornPitch9(id);
+        g.gain.setValueAtTime(0.6, t);
+        q.connect(g);
+        g.connect(fxBus());
+        q.start(t, c[0]);
+        HORN9.n = { g, o: [q], rec: H[0] };
+      } catch (e) {
+        HORN9.n = null;
+      }
+      return;
+    }
+    loadSnds();
     try {
       const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter(), pk = AC.createBiquadFilter(), F = kind === "truck" ? [147, 185, 220] : kind === "bike" ? [440, 554] : [349, 440, 443];
       lp.type = "lowpass";
@@ -47419,9 +47800,17 @@ You say it's {N}.
     }
   }
   function hornTick9(G, C, drv, on, dt) {
-    on = !!(on && drv && C && C.alive && !VEH.heli);
+    const go = drv && C && C.alive && !VEH.heli, tn = cuca9();
+    on = !!(on && go);
+    if (tn && go) {
+      if (on && !tu9(C, G)) {
+        C.tuT = G.time + 2.95;
+        snd("cuca", { key: "cuca", gap: 2.5, vol: 0.7, flat: 1 });
+      }
+      on = tu9(C, G);
+    }
     if (on) HORN9.at = performance.now();
-    hornSnd9(on, hornKind9(G.vehicle || "car"));
+    hornSnd9(on && !tn, hornKind9(G.vehicle || "car"), G.vehicle || "car");
     if (!on) {
       C && (C.hnT = 0);
       return;
@@ -47429,7 +47818,7 @@ You say it's {N}.
     const was = C.hnT || 0;
     C.hnT = was + dt;
     if (was && Math.floor(was / 0.55) === Math.floor(C.hnT / 0.55)) return;
-    const R = (hornKind9(G.vehicle || "car") === "truck" ? 28 : 22) * T;
+    const R = (hornKind9(G.vehicle || "car") === "truck" ? 28 : tn ? 27 : 22) * T;
     wakeNoise(G, C.x, C.y, R);
     heard9(G, C.x, C.y, R);
     (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R, t: G.time });
@@ -47439,7 +47828,7 @@ You say it's {N}.
       V.loud = Math.min(6, (V.loud || 0) + 0.05);
     }
     if (!was) {
-      addText(G, C.x, C.y - 70, "HONK", "#ffe29a");
+      addText(G, C.x, C.y - 70, tn ? "\u266A \u266B \u266A \u266B" : "HONK", "#ffe29a");
       let n = 0;
       for (const e of G.enemies) if (e.hp > 0 && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < R) n++;
       if (!G.hornSaid && n > 2) {
@@ -47451,7 +47840,13 @@ You say it's {N}.
   var ALM9 = 24;
   var almOn9 = (G) => !!(G.alarm9 && G.alarm9.L === G.L);
   var almCan9 = (G) => !!(BO.alarm && G.car && G.car.alive && !VEH.heli && !G.onFoot && G.L && !G.L.inside);
+  var almGap9 = () => SND_BUF.alm ? 1.48 : 0.95;
   function almSnd9(k, vol) {
+    if (SND_BUF.alm) {
+      snd("almh", { key: "alm9", gap: 0.5, vol: 0.85 * vol, flat: 1 });
+      return;
+    }
+    loadSnds();
     if (!AC || AC.state !== "running" || vol <= 0.01) return;
     try {
       const t = AC.currentTime + 0.01, o = AC.createOscillator(), g = AC.createGain(), lp = AC.createBiquadFilter(), P = k % 5;
@@ -47486,6 +47881,10 @@ You say it's {N}.
   }
   function chirp9(n) {
     if (!AC || AC.state !== "running") return;
+    if (SND_BUF.ns) {
+      for (let i = 0; i < n; i++) setTimeout(() => snd("fob", { key: "fob" + i, gap: 0.05, vol: 0.5, flat: 1 }), i * 270);
+      return;
+    }
     try {
       for (let i = 0; i < n; i++) {
         const t = AC.currentTime + i * 0.13, o = AC.createOscillator(), g = AC.createGain();
@@ -47552,13 +47951,13 @@ You say it's {N}.
     A.x = C.x;
     A.y = C.y;
     if (A.n <= 0) {
-      A.n = 0.95;
+      A.n = almGap9();
       const d = Math.hypot(C.x - G.cam.x, C.y - G.cam.y) / T;
       almSnd9(A.k, clamp(1.05 - d / 34, 0.12, 1));
       A.k++;
       wakeNoise(G, C.x, C.y, 24 * T);
       (G.rng9 = G.rng9 || []).push({ x: C.x, y: C.y, R: 9 * T, t: G.time });
-      if (A.k % 2) addText(G, C.x + (Math.random() - 0.5) * 60, C.y - 50, A.k % 4 === 1 ? "WEE-OO" : "WOOP WOOP", "#ffb04a");
+      if (A.k % 2 || SND_BUF.alm) addText(G, C.x + (Math.random() - 0.5) * 60, C.y - 50, SND_BUF.alm ? pick(["HONK", "HONK", "HOOOONK", "BEEEP"]) : A.k % 4 === 1 ? "WEE-OO" : "WOOP WOOP", "#ffb04a");
     }
     let n = 0;
     for (const e of G.enemies) if (e.hp > 0 && !e.roof && foeSort(e) === "dead" && Math.hypot(e.x - C.x, e.y - C.y) < CAR.len / 2 + 46) n++;
@@ -47605,7 +48004,7 @@ You say it's {N}.
     if (S.drvN > 4) return;
     const t = (performance.now() - S.drvT) / 1e3;
     if (t > 9) return;
-    const b = carBtn(G, p), L = [["RT", "Gas"], ["LT", "Brake, reverse"], ["B", "Handbrake"], ["A", "Horn"], ["X", "Get out"], ["Y", "Map"], ...b || copWheel(G, p) ? [["RB", copWheel(G, p) ? "Siren" : b.split(" ")[0].charAt(0) + b.split(" ")[0].slice(1).toLowerCase()]] : []];
+    const b = carBtn(G, p), L = [["RT", "Gas"], ["LT", "Brake, reverse"], ["B", "Handbrake"], ["A", "Horn"], ["X", "Get out"], ["Y", "Map"], ["LB", "Radio"], ...b || copWheel(G, p) ? [["RB", copWheel(G, p) ? "Siren" : b.split(" ")[0].charAt(0) + b.split(" ")[0].slice(1).toLowerCase()]] : []];
     ctx.save();
     ctx.globalAlpha = Math.min(1, t * 3, (9 - t) * 1.5);
     ctx.font = "bold 12.5px system-ui, sans-serif";
@@ -48273,6 +48672,7 @@ You say it's {N}.
         D.bt = 3;
         D.hx = null;
         D.job = null;
+        sndAt(G, "dog", D.x, D.y, { key: "dex", gap: 0.8, vol: 0.55 });
       } else if (catChase(G, D, dt, hush || D.sulk || G.siege || G.raid || near2 && near2.awake && nd < 9 * T)) {
       } else if (D.job && !(near2 && near2.awake && nd < 7 * T)) {
         const J = D.job, d = Math.hypot(J.x - D.x, J.y - D.y);
@@ -48287,6 +48687,7 @@ You say it's {N}.
           else {
             D.shake = 1;
             addText(G, D.x, D.y - 26, J.way ? "HE'S SCRATCHING AT THE WALL" : J.loot ? "HE SMELLS SOMETHING" : "HE FOUND SOMETHING", "#ffe27a");
+            sndAt(G, "whine", D.x, D.y, { key: "dxw", gap: 2, vol: 0.45 });
             L.dexed[J.k] = 1;
             L.dexM = L.dexM || [];
             L.dexM.push({ x: J.way ? (J.way[0] + 0.5) * T : J.x, y: J.way ? (J.way[1] + 0.5) * T : J.y, t: 25, J });
@@ -49032,6 +49433,7 @@ You say it's {N}.
     }
     S.raid = dayNo(G);
     sfx("alarm");
+    if (E.k === "wild" && E.w !== "hog") for (const k of [0, 1]) setTimeout(() => snd("howl", { key: "hwa" + k, vol: 0.5 - k * 0.2, rate: 0.95 + k * 0.17 }), 500 + k * 900);
     if (bad) guardSync9(G);
     thMuster(G);
     G.banner = bad ? { text: "THE GATE'S OPEN", sub: bad.t, t: 6 } : { text: E.k === "wild" ? WILD9[E.w][1] + ", AT THE FENCE" : "THEY'RE COMING UP THE ROAD", sub: (E.k === "wild" ? "They can smell the pantry" : thNm(G, E).charAt(0) + thNm(G, E).slice(1).toLowerCase() + ", " + (tot > 20 ? "a lot of them" : "about " + (tot > 9 ? Math.round(tot / 5) * 5 : tot))) + ". Get to the gate", t: 4 };
@@ -49201,7 +49603,7 @@ You say it's {N}.
     }
     if (R.bad && R.bad.n) sub += ". The guards are back. They're very sorry";
     G.banner = { text: "YOU HELD IT", sub, t: 4.4 };
-    sfx("open");
+    sfx("cheer");
     TLOG(G, cap9(thLow(G, E)) + " came to the gate, " + n + " of them. We held it." + (R.gate && R.gate.hp <= 0 ? " We'll want a new gate." : ""));
     if (R.bad) {
       G.L.gd9 = 0;
@@ -50008,7 +50410,7 @@ You say it's {N}.
       S.held = (S.held || 0) + 1;
       if (R.ln) setTimeout(() => lnHeld(G), 0);
       G.banner = { text: "YOU HELD IT", sub: "They left " + n + " scrap lying around, and most of themselves", t: 4 };
-      sfx("open");
+      sfx("cheer");
     }
   }
   function landShoot(G, g, x, y, range, rate, dmg, turn, dt, r, roof) {
@@ -50830,6 +51232,7 @@ You say it's {N}.
     }
     wsShove9(G);
     sfx(D.big || D.set ? "build" : "pick");
+    snd("thud", { key: "wsp", gap: 0.08, vol: D.big || D.set ? 0.6 : 0.36, rate: D.big || D.set ? 0.8 : 1.15 });
     W.pop = { t: G.time, x: x + D.w / 2, y: y + D.h / 2, r: Math.max(D.w, D.h) };
     wsV9(W);
   }
@@ -55748,7 +56151,7 @@ You say it's {N}.
       o.open += dt;
       if (o.open > 0.55 && !o.snd) {
         o.snd = 1;
-        sfx("open");
+        lid9(0.72, 0.75);
       }
       if (o.open > 1.15 && !o.pay && !G.wev && !G.wantWev) {
         o.pay = 1;
@@ -56755,7 +57158,10 @@ You say it's {N}.
     o.k = clamp(was + (w ? 4.6 : -2.1) * dt, 0, 1);
     if (loud && was === 0 && o.k > 0 && (o.s ?? -9) < G.time - 0.6) {
       o.s = G.time;
-      snd("cardoor", { key: "dr9", gap: 0.25, rate: 1.55, vol: 0.16 });
+      if (loud === "w" && SND_BUF.ns && !(G.drc9 > G.time && G.drc9 < G.time + 3)) {
+        G.drc9 = G.time + 2.2;
+        snd("hdoor", { key: "dr9", gap: 0.25, vol: 0.34, rate: 0.95 + Math.random() * 0.2 });
+      } else snd("cardoor", { key: "dr9", gap: 0.25, rate: 1.55, vol: 0.16 });
     }
     if (loud && was > 0 && o.k === 0) snd("cardoor", { key: "dr9", gap: 0.25, rate: 1.9, vol: 0.12 });
     return o.k;
@@ -56765,7 +57171,7 @@ You say it's {N}.
     return max * (u + 0.07 * Math.sin(u * 3.1416) * u);
   };
   function front9(ctx, G, o, wx, wy, ox, oy, cx, cy, w, h, kind, shut, warm) {
-    const near2 = !shut && (G.players.some((p) => !p.away && !p.inCar && !p.roof && Math.hypot(p.x - wx - ox * T * 0.6, p.y - wy - oy * T * 0.6) < 1.35 * T) || (G.survivors || []).some((p) => !p.riding && Math.hypot(p.x - wx - ox * T * 0.6, p.y - wy - oy * T * 0.6) < 0.95 * T)), k = doorEase9(G, o, near2, near2);
+    const near2 = !shut && (G.players.some((p) => !p.away && !p.inCar && !p.roof && Math.hypot(p.x - wx - ox * T * 0.6, p.y - wy - oy * T * 0.6) < 1.35 * T) || (G.survivors || []).some((p) => !p.riding && Math.hypot(p.x - wx - ox * T * 0.6, p.y - wy - oy * T * 0.6) < 0.95 * T)), k = doorEase9(G, o, near2, near2 && (/^(red|green|blue|brown|panel|plank|oak|barn|school|half|saloon)$/.test(kind) ? "w" : 1));
     if ((cx - wx) * ox + (cy - wy) * oy < 2) return;
     const tx = oy, ty = -ox, dbl = w > 1.2 || kind === "saloon" || kind === "vault", HW = w * T / 2, z1 = h * T, up = (x, y, z) => {
       const q = LEAN.Z / (LEAN.Z - z);
@@ -60594,8 +61000,8 @@ You say it's {N}.
       lnTell(g, "DAD'S CAR IS YOURS", "It runs. He always said it would");
       return "It doesn't cough. It just starts, as if it had been waiting for you to stop being so careful. The radio comes on. The door panel on your side rattles, and it comes off in your hand, and there's paper behind it. It's a map. It's every vent in the plant, and there's an arrow, and it says US, THEN THE LAKE." + p;
     }], ["Not yet", "", lnStay]] });
-    const n9 = dadLeft(G);
-    return mePage(G, { ...P, title: "DAD'S CAR \xB7 ONE PART SHORT", text: "It's all there and none of it's going. There's a line torn off the bottom of his list. The last part isn't on this street. It'll turn up in the mail" + (n9 > 0 ? ", after " + n9 + " more " + (n9 === 1 ? "job" : "jobs") : "") + ". " + dadNext(G) + ".", opts: [["Close the hood", "", lnStay]] });
+    const n92 = dadLeft(G);
+    return mePage(G, { ...P, title: "DAD'S CAR \xB7 ONE PART SHORT", text: "It's all there and none of it's going. There's a line torn off the bottom of his list. The last part isn't on this street. It'll turn up in the mail" + (n92 > 0 ? ", after " + n92 + " more " + (n92 === 1 ? "job" : "jobs") : "") + ". " + dadNext(G) + ".", opts: [["Close the hood", "", lnStay]] });
   }
   function strangerPage(G) {
     const fin = (pick2, f) => (g) => {
@@ -62531,6 +62937,7 @@ You say it's {N}.
       D.catG = 0;
       D.job = null;
       addText(G, D.x, D.y - 26, "WOOF! WOOF!", "#ffe27a");
+      sndAt(G, "dog", D.x, D.y, { key: "dex", gap: 0.8, vol: 0.5 });
       const K = comps(G);
       K.cats = (K.cats || 0) + 1;
       if (K.cats % 4 === 1 && !G.talk) {
@@ -62559,7 +62966,10 @@ You say it's {N}.
       }
       goTo(G, D, c.x, c.y, 300, dt);
       D.a = D.ang ?? D.a;
-      if (Math.random() < dt * 0.8) addText(G, D.x, D.y - 26, "WOOF!", "#ffe27a");
+      if (Math.random() < dt * 0.8) {
+        addText(G, D.x, D.y - 26, "WOOF!", "#ffe27a");
+        sndAt(G, "dog", D.x, D.y, { key: "dex", gap: 0.5, vol: 0.5 });
+      }
       return true;
     }
     addText(G, c.x, c.y - 22, "HSSSS!", "#ff9a7a");
@@ -71499,8 +71909,8 @@ You say it's {N}.
       K.bk -= dt;
       if (K.bk <= 0) {
         K.bk = 1.05;
-        snd("dog", { key: "bark", vol: 0.4 });
-        sfx("hit");
+        snd("dog", { key: "bark", vol: 0.55 });
+        if (!SND_BUF.ns) sfx("hit");
         addText(G, p.x, p.y - 34, pick(["WOOF", "WOOF", "ARF", "RUFF"]), "#fff");
         K.rg.push({ x: p.x, y: p.y, t: 0 });
         for (const e of z) if (Math.hypot(e.x - p.x, e.y - p.y) < 9 * T) {
@@ -76116,7 +76526,7 @@ You say it's {N}.
       [() => {
         sfx("boom");
         G.shake = 0.5;
-      }, () => sfx("step"), () => sfx("door"), () => snd("dinner", { key: "pno", vol: 0.25, rate: 1.6 }), () => sfx("splat"), () => sfx("bell")][c]();
+      }, () => sfx("step"), () => sfx("door"), () => [60, 63, 67, 66, 72, 71].forEach((m, k) => setTimeout(() => key9(m + rnd(2), 0.5), k * 95)), () => sfx("splat"), () => sfx("bell")][c]();
       addText(G, x * T, y * T - 60, FOLN[c], "#ffd23f");
       burst(G, x * T, y * T, "#ffd23f", 18, 180);
       nx();
@@ -77213,7 +77623,7 @@ You say it's {N}.
         K.v[k] += dt * 0.46;
         if (K.nt <= 0) {
           K.nt = 0.17;
-          note7(PEGN[k] - 5 + 5 * K.v[k] / 0.79, 0.3, 0.09);
+          pkey9(PEGN[k] - 5 + 5 * K.v[k] / 0.79, 0.3, 0.09);
         }
         if (K.v[k] >= 1) {
           K.v[k] = 0;
@@ -77231,8 +77641,8 @@ You say it's {N}.
           K.ok[k] = 1;
           K.n++;
           sfx("exit");
-          note7(PEGN[k], 1.8, 0.2);
-          note7(PEGN[k] - 12, 1.8, 0.12);
+          pkey9(PEGN[k], 1.8, 0.2);
+          pkey9(PEGN[k] - 12, 1.8, 0.12);
           addText(G, x * T, y * T - 50, pick(["THERE", "THAT'S IT", "LOVELY"]), "#7dff8f");
           burst(G, x * T, y * T, "#7dff8f", 18, 160);
         } else if (K.v[k] > 0.12) {
@@ -77272,8 +77682,8 @@ You say it's {N}.
       if (K.nt <= 0) {
         const slow = K.t < 0.7 ? 1.9 : 1;
         K.nt = 0.24 * slow;
-        note7(MINU[K.i++ % MINU.length], 0.5, 0.11);
-        if (K.i % 3 === 0) note7(43 + [0, 4, 7][K.i % 3], 0.6, 0.06);
+        pkey9(MINU[K.i++ % MINU.length], 0.5, 0.11);
+        if (K.i % 3 === 0) pkey9(43 + [0, 4, 7][K.i % 3], 0.6, 0.06);
       }
     } else K.gr -= dt;
     const v = Math.hypot(p.x - (K.px ?? p.x), p.y - (K.py ?? p.y)) / Math.max(dt, 4e-3);
@@ -77393,11 +77803,11 @@ You say it's {N}.
       if (good) {
         K.hit++;
         o.ok = 1;
-        note7(ODEM[o.l] + 12, 0.9, 0.2);
+        pkey9(ODEM[o.l] + 12, 0.9, 0.2);
         burst(G, LANE7[o.l] * T, 22 * T, "#ffe9a8", 9, 150);
       } else {
         K.miss++;
-        note7(ODEM[o.l] + 11, 0.4, 0.13, "square");
+        pkey9(ODEM[o.l] + 11, 0.4, 0.13, "square");
         addText(G, LANE7[o.l] * T, 21 * T, pick(["plonk", "oh", "nearly"]), "#ff8c42");
       }
     }
@@ -87784,7 +88194,7 @@ You say it's {N}.
     L.gt9 = L.gt9 || 0;
     const o = L.gt9;
     L.gt9 = clamp(o + Math.sign(want - o) * Math.min(Math.abs(want - o), 0.011), 0, 1);
-    if (!o && L.gt9 > 0) sfx("open");
+    if (!o && L.gt9 > 0) lid9(0.6, 0.6);
     if (o < 1 && L.gt9 >= 1) sfx("door");
     const sh = L.gt9 < 0.55, gy = Math.floor(y);
     if (L.gs9 !== sh) {
@@ -91852,8 +92262,15 @@ You say it's {N}.
       K.open = 1;
       trunkGot(G, K.of);
       scavHit(G, p, pr);
-      sfx("open");
+      lid9(1.1, 0.5);
       burst(G, x, y, "#c8b48c", 10, 120);
+      {
+        const m = tapeMus9(G);
+        if (m && Math.random() < 0.16) {
+          G.pickups.push({ kind: "tape", id: m, x, y: y + 34, bob: 0 });
+          addText(G, x, y - 64, "A CASSETTE", "#9db8f0");
+        }
+      }
       if (K.cash) {
         G.cash += K.cash;
         G.texts.push({ x, y: y - 98, text: "+$" + K.cash, color: "#ffd23f", life: 2.4 });
@@ -96060,7 +96477,7 @@ You say it's {N}.
   }
   function actOn9(G, pr, i, s, o = {}) {
     const A = ACT9[pr.name], S = pr.ac9 = pr.ac9 || { k: [] }, [x, y, f, z] = A.at(pr, i), c = o.pl ? null : citS9(s, citizens(G)), q = { s, i, x, y, z, f, a: 0, in: 0, fx: s.x / T, fy: s.y / T, t: A.tm[0] + Math.random() * (A.tm[1] - A.tm[0]), sk: o.pl ? skillLv(G, (A.k || ["shoot"])[0]) : c && A.k ? skl9(G, c, A.k[0]) : 2, ...o };
-    if (o.pl) q.t = Math.min(q.t, pr.name === "axc_clock" ? 90 : 9);
+    if (o.pl) q.t = pr.name === "axe_radio" ? 240 : Math.min(q.t, pr.name === "axc_clock" ? 90 : 9);
     S.k.push(q);
     s.ac9 = q;
     q.pr = pr;
@@ -96226,6 +96643,272 @@ You say it's {N}.
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+  }
+  var PNOS9 = /^(fr|rm|hh|ht)_piano$/;
+  function musTick9(G, dt) {
+    const L = G.L;
+    if (!L || !L.props || G.area === "world") return;
+    const p = G.players[0];
+    if (p && p.inCar === "driver" && G.saveOn && !G.borrow && !hasTape(G, "m_lastcall") && !VEH.heli) {
+      G.glv9 = (G.glv9 || 0) + dt;
+      if (G.glv9 > 3 && !G.banner && !G.talk && !G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T)) {
+        (G.tapes = G.tapes || {}).m_lastcall = 2;
+        G.banner = { text: "THERE'S A TAPE IN THE GLOVEBOX", sub: "It says LAST CALL ON THE INTERSTATE. It fits your Walkman, too", t: 4 };
+        sfx("pick");
+      }
+    } else G.glv9 = 0;
+    L.mu9 = (L.mu9 ?? 0.3) - dt;
+    if (L.mu9 > 0) return;
+    L.mu9 = 0.9;
+    const own = L.home || L.homeIn, Q = G.sos || G.pit || L.sos ? [] : L.props.filter((q) => PROPS[q.name] && (PNOS9.test(q.name) || own && q.name === "bar_jukebox")), sg = Q.map((q) => q.name + q.x + "," + q.y).join("|");
+    if (L.muS9 !== sg || sg && !(L.talks || []).some((t) => t.mu9)) {
+      L.muS9 = sg;
+      L.talks = (L.talks || []).filter((t) => !t.mu9);
+      for (const q of Q) {
+        const P = PROPS[q.name], w = q.fw ?? P[0], h = q.fh ?? P[1], cx = q.x + w / 2, cy = q.y + h / 2, S = [[cx, q.y + h + 0.7], [q.x + w + 0.7, cy], [q.x - 0.7, cy], [cx, q.y - 0.7]], a = S.find(([x, y]) => !hitsWall(L, x * T, y * T, 13));
+        if (a) L.talks.push({ id: "mu9:" + (PNOS9.test(q.name) ? "p" : "j"), x: a[0] * T, y: a[1] * T, r: 0.62, label: PNOS9.test(q.name) ? "PLAY THE PIANO" : "JUKEBOX", ac: 1, mu9: 1, pr: q });
+      }
+    }
+    const near2 = !!(L.home && L.props.some((q) => q.name === "fr_piano" && q.ac9 && q.ac9.k.length && Math.hypot(q.x * T - G.cam.x, q.y * T - G.cam.y) < 9 * T));
+    if (near2 !== !!G.pnD9) {
+      G.pnD9 = near2;
+      musicLevel(near2 ? 0.22 : 1);
+    }
+  }
+  function musTalk9(G, id) {
+    const p = G.players[0], t = (G.L.talks || []).find((q) => q.mu9 && q.id === id && Math.hypot(q.x - p.x, q.y - p.y) < 1.6 * T);
+    if (!t) return;
+    if (G.raid || G.siege || G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T)) {
+      addText(G, p.x, p.y - 44, "NOT NOW", "#ffb08a");
+      return;
+    }
+    if (id === "mu9:j") {
+      G.wantRad = "juke";
+      return;
+    }
+    if (t.pr.ac9 && t.pr.ac9.k.length) {
+      addText(G, p.x, p.y - 44, "LET THEM FINISH", "#ffe29a");
+      return;
+    }
+    G.wantPno = t.pr.name;
+  }
+  ACT9.fr_piano = {
+    g: "eve",
+    n: 1,
+    at: (p) => [p.x + PROPS.fr_piano[0] / 2 + 0.03, p.y + PROPS.fr_piano[1] / 2 + 0.72, -Math.PI / 2, 0.24],
+    wk: (p) => [p.x + 1, p.y + PROPS.fr_piano[1] + 1.1],
+    tm: [30, 60],
+    say: ["MY MOTHER MADE ME LEARN THIS", "THE G STICKS", "ANY REQUESTS? NOT THAT ONE", "I ONLY KNOW THE FIRST BIT"],
+    step(G, p, q, dt) {
+      if (!q.sg) {
+        let k = pick(Object.keys(PSNG9));
+        if (k === p.lsg9) k = pick(Object.keys(PSNG9));
+        p.lsg9 = k;
+        q.sg = songEv9(k);
+        q.k = 0;
+        q.bt = -2;
+      }
+      const S = q.sg, d = Math.hypot(q.x * T - G.cam.x, q.y * T - G.cam.y) / T;
+      q.bt += dt / S.bt;
+      q.t = Math.max(q.t, 1);
+      while (q.k < S.ev.length && S.ev[q.k][0] <= q.bt) {
+        const [, m, r] = S.ev[q.k++], oops2 = r && Math.random() < 0.025;
+        q[r ? "hr" : "hl"] = clamp((m - (r ? 68 : 53)) * 0.7, -8, 8);
+        q[r ? "tr" : "tl"] = G.time;
+        if (d < 13) key9(m + (oops2 ? 1 : 0), (r ? 0.36 : 0.2) * Math.max(0.08, 1 - d / 13));
+        if (oops2) addText(G, q.x * T, q.y * T - 42, "WHOOPS", "#c8c8d8");
+      }
+      if (q.bt > S.end + 2.5) {
+        if (G.survivors.filter((s) => s !== q.s && s.hp > 0 && Math.hypot(s.x / T - q.x, s.y / T - q.y) < 5.5).length > 1) near9s(G, q.x, q.y, "cheer");
+        return 1;
+      }
+      return 0;
+    },
+    draw(c, G, p, q) {
+      const u = (t) => Math.max(0, 1 - (G.time - (t || -9)) * 7) * 2.6;
+      man9(c, G, q.s, q.x, q.y, q.z, q.f + Math.sin(G.time * 1.6) * 0.03, hnd9([-10 + (q.hl || 0) * 0.5, 21 + u(q.tl)], [9 + (q.hr || 0) * 0.6, 21 + u(q.tr)]));
+    }
+  };
+  for (const k of ["shy", "cheerful", "kind", "lazy"]) LIKE9[k] = (LIKE9[k] || "") + " fr_piano";
+  for (const k of ["choir", "clerk", "neighbor", "surgeon", "owl"]) CLIKE9[k] = (CLIKE9[k] || "") + " fr_piano";
+  var PWH9 = Array.from({ length: 37 }, (_, i) => 48 + i).filter((m) => ![1, 3, 6, 8, 10].includes(m % 12));
+  var PKEY9 = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72, o: 73, l: 74, p: 75 };
+  var PEND9 = [["Somebody claps. Then somebody else does, so it won't be awkward.", "Nobody says anything. Somebody blows their nose.", "They want it again. They want it faster.", "There's a bit of a hush. Then somebody asks if you do weddings."], ["It's very quiet. It was good, though.", "You take a bow. The chair seemed to like it.", "Nobody heard that. You'll have to do it again."]];
+  function PianoPage({ G, onDone }) {
+    const [sg, setSg] = (0, import_react.useState)(null), [ix, setIx] = (0, import_react.useState)(0), [hear, setHear] = (0, import_react.useState)(0), [dn, setDn] = (0, import_react.useState)({}), [at, setAt] = (0, import_react.useState)(null), [msg, setMsg] = (0, import_react.useState)("It's nearly in tune."), [W, setW] = (0, import_react.useState)(typeof window === "undefined" ? 800 : window.innerWidth), R = (0, import_react.useRef)({ tm: [], src: [], pt: {} });
+    const S = sg ? songEv9(sg) : null, mel = sg ? PSNG9[sg][3] : null, nW = Math.min(22, Math.max(8, Math.floor((W - 20) / 35))), i0 = nW >= 22 ? 0 : clamp(at ?? 7, 0, 22 - nW), wh = PWH9.slice(i0, i0 + nW), next = mel && !hear && ix < mel.length ? mel[ix][0] : null;
+    const quiet = () => {
+      R.current.tm.forEach(clearTimeout);
+      R.current.tm = [];
+      R.current.src.forEach((s) => {
+        try {
+          s && s.stop();
+        } catch (e) {
+        }
+      });
+      R.current.src = [];
+    }, show = (m) => {
+      const wi = PWH9.findIndex((q) => q >= m - 1);
+      if (nW < 22 && (wi < i0 || wi > i0 + nW - 2)) setAt(clamp(wi - Math.floor(nW / 2), 0, 22 - nW));
+    }, lit = (m, ms = 170) => {
+      setDn((d) => ({ ...d, [m]: 1 }));
+      R.current.tm.push(setTimeout(() => setDn((d) => ({ ...d, [m]: 0 })), ms));
+    };
+    (0, import_react.useEffect)(() => {
+      const f = () => setW(window.innerWidth);
+      window.addEventListener("resize", f);
+      return () => {
+        window.removeEventListener("resize", f);
+        quiet();
+      };
+    }, []);
+    (0, import_react.useEffect)(() => {
+      if (next) show(next);
+    }, [next]);
+    const fin = () => {
+      const n = (G.survivors || []).filter((s) => s.hp > 0 && Math.hypot(s.x - G.players[0].x, s.y - G.players[0].y) < 14 * T).length;
+      if (n) setTimeout(() => sfx("cheer"), 500);
+      setMsg(pick(PEND9[n ? 0 : 1]));
+    }, hit = (m) => {
+      key9(m, 0.6);
+      lit(m);
+      if (next === m) {
+        const n = ix + 1;
+        if (n >= mel.length) {
+          setIx(0);
+          fin();
+        } else setIx(n);
+      }
+    }, step = () => {
+      if (next == null) return;
+      const b = mel.slice(0, ix).reduce((a, q) => a + q[1], 0), e = b + mel[ix][1];
+      for (const [t, m] of PSNG9[sg][4]) if (t >= b - 0.01 && t < e - 0.01) R.current.tm.push(setTimeout(() => key9(m, 0.3), (t - b) * S.bt * 1e3));
+      hit(next);
+    };
+    const play = () => {
+      quiet();
+      setDn({});
+      if (hear) {
+        setHear(0);
+        return;
+      }
+      if (!sg) return;
+      setHear(1);
+      setIx(0);
+      for (const [t, m, r] of S.ev) {
+        const w = 0.15 + t * S.bt;
+        R.current.src.push(key9(m, r ? 0.55 : 0.3, w));
+        R.current.tm.push(setTimeout(() => {
+          if (r) show(m);
+          lit(m, r ? 200 : 140);
+        }, w * 1e3));
+      }
+      R.current.tm.push(setTimeout(() => {
+        setHear(0);
+        fin();
+      }, (S.end * S.bt + 0.9) * 1e3));
+    }, choose = (k) => {
+      quiet();
+      setDn({});
+      setHear(0);
+      setSg(k);
+      setIx(0);
+      setMsg("Tap the gold key. It'll wait for you.");
+    };
+    (0, import_react.useEffect)(() => {
+      const kd = (e) => {
+        const m = PKEY9[(e.key || "").toLowerCase()];
+        if (m && !e.repeat && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          hit(m);
+        }
+      };
+      window.addEventListener("keydown", kd);
+      return () => window.removeEventListener("keydown", kd);
+    });
+    const mAt = (e) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.closest && el.closest("[data-m]");
+      return k ? +k.dataset.m : 0;
+    }, pd = (e) => {
+      const m = mAt(e);
+      if (!m) return;
+      e.preventDefault();
+      R.current.pt[e.pointerId] = m;
+      hit(m);
+    }, pm = (e) => {
+      if (!R.current.pt[e.pointerId]) return;
+      const m = mAt(e);
+      if (m && m !== R.current.pt[e.pointerId]) {
+        R.current.pt[e.pointerId] = m;
+        hit(m);
+      }
+    }, pu = (e) => {
+      delete R.current.pt[e.pointerId];
+    };
+    const kw = 100 / nW, chip2 = (on) => ({ minHeight: 38, padding: "0 11px", borderRadius: 9, border: on ? "2px solid #ffd23f" : "1px solid #5a4a34", background: on ? "#3a2c12" : "rgba(30,22,14,0.95)", color: on ? "#ffd23f" : "#f0e6d4", font: "700 12.5px system-ui, sans-serif", flex: "none" });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, zIndex: 30, background: "radial-gradient(ellipse at 50% 20%, #4a3320, #170f09 75%)", color: "#f0e6d4", font: "13px system-ui, sans-serif", display: "flex", flexDirection: "column", padding: "max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom))", boxSizing: "border-box", userSelect: "none", WebkitUserSelect: "none" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd9a0", fontSize: 16, letterSpacing: 1 }, children: "THE PIANO" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, opacity: 0.85, lineHeight: 1.25 }, children: msg }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-back": "", onClick: () => {
+          quiet();
+          onDone();
+        }, style: { ...chip2(false), minWidth: 74 }, children: "Get up" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0" }, children: Object.keys(PSNG9).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => choose(k), "aria-pressed": sg === k, style: chip2(sg === k), children: PSNG9[k][0] }, k)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, minHeight: 44 }, children: [
+        sg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: step, disabled: !!hear, style: { ...chip2(true), minHeight: 44, minWidth: 130, opacity: hear ? 0.4 : 1 }, children: "NEXT NOTE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: play, style: { ...chip2(false), minHeight: 44 }, children: hear ? "STOP" : "HEAR IT" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { opacity: 0.75, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: !hear && ix > 0 ? ix + " of " + mel.length : nW < 22 ? "" : PSNG9[sg][1] })
+        ] }),
+        nW < 22 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { marginLeft: "auto", display: "flex", gap: 6 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Lower", onClick: () => setAt(clamp(i0 - 4, 0, 22 - nW)), style: { ...chip2(false), minHeight: 44, minWidth: 44 }, children: "\xAB" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Higher", onClick: () => setAt(clamp(i0 + 4, 0, 22 - nW)), style: { ...chip2(false), minHeight: 44, minWidth: 44 }, children: "\xBB" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onPointerDown: pd, onPointerMove: pm, onPointerUp: pu, onPointerCancel: pu, style: { position: "relative", flex: 1, minHeight: 130, maxHeight: 300, marginTop: "auto", touchAction: "none", borderTop: "7px solid #7a1f1a", background: "#0c0806", borderRadius: "0 0 8px 8px" }, children: [
+        wh.map((m, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-m": m, style: { position: "absolute", left: i * kw + "%", width: kw + "%", top: 0, bottom: 0, boxSizing: "border-box", border: "1px solid #3a2c20", borderTop: "none", borderRadius: "0 0 6px 6px", background: dn[m] ? "#ffcf5a" : next === m ? "linear-gradient(#fff3cf 45%, #ffc93a)" : "linear-gradient(#e6dcc6, #fbf5e6 30%, #f3ead6)", boxShadow: dn[m] ? "inset 0 6px 10px rgba(0,0,0,0.35)" : "inset 0 -7px 0 rgba(120,96,60,0.28)", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 9, font: "600 10px system-ui, sans-serif", color: "#8a7450" }, children: m % 12 === 0 ? "C" + (m / 12 - 1) : "" }, m)),
+        wh.slice(0, -1).map((m, i) => wh[i + 1] - m === 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "data-m": m + 1, style: { position: "absolute", left: (i + 1) * kw - kw * 0.3 + "%", width: kw * 0.6 + "%", top: 0, height: "61%", borderRadius: "0 0 5px 5px", background: dn[m + 1] ? "#c98a1e" : next === m + 1 ? "linear-gradient(#2a2118 35%, #ffc93a)" : "linear-gradient(#3a322c, #14100d 70%, #2a2420)", boxShadow: dn[m + 1] ? "none" : "2px 4px 5px rgba(0,0,0,0.55), inset 0 -6px 0 rgba(255,255,255,0.09)" } }, m + 0.5) : null)
+      ] })
+    ] });
+  }
+  function RadioPage({ G, mode, onDone }) {
+    const [, up] = (0, import_react.useState)(0), juke = mode === "juke", L = [...MINE9.map((q) => q[0]), "radio", ...juke ? ["banjo", "neon"] : []], J = G.juke9 && G.juke9.L === G.L ? G.juke9.id : null, now = juke ? J : RAD9.id, go = (id) => {
+      sfx("tapein");
+      if (juke) {
+        G.juke9 = id === "off" ? null : { L: G.L, id };
+        delete SPOS9[id];
+      } else radSet9(id, 1);
+      RAD9.on = id;
+      up((n) => n + 1);
+    };
+    (0, import_react.useEffect)(() => {
+      const t = setInterval(() => up((n) => n + 1), 700);
+      return () => clearInterval(t);
+    }, []);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.6)", zIndex: 30 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: "min(640px, 95vw)", maxHeight: "94vh", overflowY: "auto", background: "#12131c", border: "2px solid #7f9fe0", borderRadius: 12, padding: "10px 12px", color: "#e8e8f4", font: "13px system-ui, sans-serif", boxSizing: "border-box" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }, children: [
+        ART.li_radio && !juke && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART.li_radio), alt: "", style: { height: 34 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { flex: 1, color: "#ffe9b0", fontSize: 16, letterSpacing: 1 }, children: juke ? "THE JUKEBOX" : "CAR RADIO" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-back": "", onClick: onDone, style: { minHeight: 40, minWidth: 74, borderRadius: 9, border: "1px solid #4a4a60", background: "#20202c", color: "#e8e8f4", font: "700 13px system-ui, sans-serif" }, children: "Done" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 8 }, children: [...L, "off"].map((id) => {
+        const on = (now || "off") === id, [a, b] = id === "off" ? ["OFF", juke ? "Whatever the room sounds like" : "You, and the road"] : songNm9(id), im = id !== "off" && (SONGS[id].mine ? ART["cv_" + id] : ART.li_radio);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": on, onClick: () => go(id), style: { display: "flex", alignItems: "center", gap: 10, textAlign: "left", minHeight: 64, padding: 6, borderRadius: 10, border: on ? "2px solid #ffd23f" : "1px solid #3a3d52", background: on ? "#2c2814" : "#1a1c28", color: "#e8e8f4", font: "13px system-ui, sans-serif" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 52, height: 52, flex: "none", borderRadius: 6, overflow: "hidden", background: "#0b0c12", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(im), alt: "", style: { width: SONGS[id].mine ? 52 : 38, height: SONGS[id].mine ? 52 : 42, objectFit: SONGS[id].mine ? "cover" : "contain" } }) : null }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: on ? "#ffd23f" : "#fff", lineHeight: 1.2, display: "block" }, children: a }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { opacity: 0.75, fontSize: 12 }, children: [
+              b,
+              on && id !== "off" && SONGS[id].len && MUSIC.playing === id ? " \xB7 " + Math.floor(songAt9(id) % SONGS[id].len / 60) + ":" + String(Math.floor(songAt9(id) % SONGS[id].len % 60)).padStart(2, "0") : ""
+            ] })
+          ] })
+        ] }, id);
+      }) }),
+      !juke && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#9aa0ba", marginTop: 8 }, children: "With a controller, LB is the next one. On the map, RB goes back." }),
+      !MUSIC.on && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ff8c8c", marginTop: 6 }, children: "Your music's off. It's in the menu, under Sound." })
+    ] }) });
   }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
@@ -97073,7 +97756,7 @@ You say it's {N}.
       run(hall, ["bar_arcade", "bar_arcade"], "we");
       atWall(hall, "bar_display", "we");
       if (free(hall[0] + 9, hall[1], 3, 2)) put("rm_darts", hall[0] + 9, hall[1]);
-      for (const [x, y, n9] of [[hall[0] + 2, hall[3] - 1], [hall[0] + 5, hall[3] - 2, 1], [hall[2] - 4, hall[3] - 1]]) if (free(x, y, 1, 1) && put(n9 ? "rm_spool" : "bar_table", x, y)) {
+      for (const [x, y, n92] of [[hall[0] + 2, hall[3] - 1], [hall[0] + 5, hall[3] - 2, 1], [hall[2] - 4, hall[3] - 1]]) if (free(x, y, 1, 1) && put(n92 ? "rm_spool" : "bar_table", x, y)) {
         for (const [a, b] of [[-1, 0], [1, 0]]) if (!g[I(x + a, y + b)] && !wallAt[I(x + a, y + b)]) props.push({ x: x + a, y, name: "bar_stool_b", solid: 0, rot: 0 });
       }
     } else if (kind === "bank") {
@@ -100551,7 +101234,16 @@ You say it's {N}.
           ctx.fillText("!", b.x + 14, b.y - 13.5);
         }
       } else if (b.id.startsWith("map")) ctx.fillText("MAP", b.x, b.y);
-      else if (b.id === "horn") {
+      else if (b.id === "rad0") {
+        const im = ART.li_radio;
+        if (im && im.width) {
+          const k = Math.min(28 / im.width, 30 / im.height);
+          ctx.save();
+          if (RAD9.id === "off") ctx.globalAlpha *= 0.4;
+          ctx.drawImage(im, b.x - im.width * k / 2, b.y - im.height * k / 2, im.width * k, im.height * k);
+          ctx.restore();
+        } else ctx.fillText("\u266A", b.x, b.y);
+      } else if (b.id === "horn") {
         ctx.fillStyle = S.hornTap > performance.now() ? "#ffd23f" : "#ffe29a";
         ctx.fillText("HORN", b.x, b.y);
       } else if (b.id.startsWith("crouch")) {
@@ -100608,6 +101300,7 @@ You say it's {N}.
     }
     padWrench9(ctx, G, S);
     padHelp9(ctx, G, w, h, S);
+    radTag9(ctx, w, h);
     hud9(ctx, G, w, h, S);
     fade9(ctx, G, w, h);
     if (S.sticks.L) drawStick(ctx, S.sticks.L, p1.color);
@@ -100672,7 +101365,7 @@ You say it's {N}.
   ammoShop();
   var cashSound = () => {
     sfx("buy");
-    setTimeout(() => sfx("buy2"), 85);
+    setTimeout(() => SND_BUF.ns ? snd("coin", { key: "c2", gap: 0.05, vol: 0.4, rate: 1.12 }) : sfx("buy2"), SND_BUF.ns ? 130 : 85);
   };
   function sellSlot(G, list, sl, all) {
     const I0 = ITEM[sl.id];
@@ -100841,7 +101534,8 @@ You say it's {N}.
     }, [sharp]);
     const facBack = (0, import_react.useRef)("world");
     (0, import_react.useEffect)(() => {
-      musicLevel(ui === "pause" || ui === "shop" || ui === "inv" || ui === "roster" ? 0.45 : 1);
+      musicLevel(ui === "piano" ? 1e-3 : ui === "pause" || ui === "shop" || ui === "inv" || ui === "roster" ? 0.45 : 1);
+      if (G.current) G.current.pnD9 = false;
     }, [ui]);
     (0, import_react.useEffect)(() => {
       const g = G.current;
@@ -101120,7 +101814,13 @@ You say it's {N}.
             }
           } else if (b.id === "inv") st.wantInv = true;
           else if (b.id === "zoom") zoomNext();
-          else if (b.id === "horn") {
+          else if (b.id === "rad0") {
+            if (G.current) {
+              G.current.radM9 = "car";
+              st.sticks = { L: null, R: null };
+              api.current.setUi("radio");
+            }
+          } else if (b.id === "horn") {
             st.hornTap = performance.now() + 1e6;
             st.hornId = e.pointerId;
           } else if (b.id === "make") {
@@ -101384,7 +102084,8 @@ You say it's {N}.
                 g2.wstate.waiting = false;
                 api.current.setUi("campout");
               }
-            } else if (ui2 === "world" && edge(2) && G.current && G.current.wstate) {
+            } else if (ui2 === "world" && (edge(4) || edge(5)) && G.current && !G.current.onFoot) radStep9(pad.buttons[5] && pad.buttons[5].pressed ? -1 : 1);
+            else if (ui2 === "world" && edge(2) && G.current && G.current.wstate) {
               const ws2 = G.current.wstate;
               ws2.waiting = !ws2.waiting;
             }
@@ -102532,6 +103233,17 @@ You say it's {N}.
             S.current.sticks = { L: null, R: null };
             setUi("maker");
           }
+          if (g.wantPno) {
+            g.wantPno = null;
+            S.current.sticks = { L: null, R: null };
+            setUi("piano");
+          }
+          if (g.wantRad) {
+            g.radM9 = g.wantRad;
+            g.wantRad = null;
+            S.current.sticks = { L: null, R: null };
+            setUi("radio");
+          }
           if (g.wantNote) {
             g.wantNote = false;
             S.current.sticks = { L: null, R: null };
@@ -102571,7 +103283,7 @@ You say it's {N}.
         } else if (g && uiRef.current === "title") {
           g.time += dt;
         }
-        if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
+        if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || uiRef.current === "radio" && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
         else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current));
         oopsBar(ctx, w, h, dpr);
       };
@@ -103010,7 +103722,7 @@ You say it's {N}.
               MUSIC_TRACK.artist,
               " \xB7 Music from Free To Use, ",
               MUSIC_TRACK.source,
-              ". Also from Freesound: tommasomotteran, itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh"
+              '. Also from Freesound: tommasomotteran, itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh. "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube and AleXZavesa (CC BY), bella_rose (CC BY-NC), jentlemen, aunrea, RowanT.Films, abhisheky948, kyles, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001 (CC0). All trimmed and cleaned up'
             ] })
           ] })
         }
@@ -103673,6 +104385,16 @@ You say it's {N}.
           ] })
         ] }) });
       })(),
+      ui === "piano" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PianoPage, { G: G.current, onDone: () => {
+        S.current.sticks = { L: null, R: null };
+        setUi("play");
+      } }),
+      ui === "radio" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RadioPage, { G: G.current, mode: G.current.radM9, onDone: () => {
+        const g = G.current;
+        g.radM9 = null;
+        S.current.sticks = { L: null, R: null };
+        setUi(g.area === "world" ? "world" : "play");
+      } }),
       ui === "lock" && G.current && G.current.lock && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LockGame, { g: G.current, onDone: (ok) => {
         S.current.sticks = { L: null, R: null };
         const g = G.current, nx = lockDone(g, ok);
