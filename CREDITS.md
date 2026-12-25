@@ -43,6 +43,12 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Steps on gravel, dirt and snow | [Footsteps on Gravel](https://freesound.org/people/curious_world_on_youtube/sounds/835121/) | curious_world_on_youtube | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Car alarm (`art/snd/alm.mp3`) | [car alarm](https://freesound.org/people/bella_rose/sounds/755516/) | bella_rose | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Bosses dying (`art/snd/bosd.mp3`) | [05152 twisted spell explosion.wav](https://freesound.org/people/robinhood76/sounds/246150/) | Robinhood76 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Worms, being stepped on | Retreating Earthworms (Freesound 82390) | Benboncan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| The Hive King's roar (`art/snd/kng.mp3`) | zombie_roar4 (Freesound 509427) | seanmorrissey96 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Snarls (`art/snd/zat.mp3`) | zombie-attack (Freesound 213509) | soykevin | Not checked: its page wouldn't load. Treated as non-commercial until it is |
+| Brutes roaring | Zombie Roar 5 (Freesound 144005) | ArriGD | CC0 |
+| The dead, moaning | SZ_Zombies_05 (Freesound 196723) | PaulMorek | CC0 |
+| Worms crawling | Gusanos caminando (Freesound 409352) | danielp27 | CC0 |
 | Clapping | [Medium Crowd Clapping 6](https://freesound.org/people/jentlemen/sounds/432333/) | jentlemen | CC0 |
 | Cats | [Cat Hissing](https://freesound.org/people/aunrea/sounds/485952/) | aunrea | CC0 |
 | Thuds | [Mat Hitting Floor/Thud Sound Effect](https://freesound.org/people/rowantfilms/sounds/496000/) | RowanT.Films | CC0 |
@@ -55,4 +61,4 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Pianos, all 37 notes | [Piano Chromatic Scale.mp3](https://freesound.org/people/tesabob2001/sounds/203494/) | Tesabob2001 | CC0 |
 | Car key | [Jeep Wrangler Key Fob Door Lock Horn](https://freesound.org/people/filmscore/sounds/830110/) | Filmscore | CC0 |
 
-> **The car alarm and the boss explosion are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3` and `art/snd/bosd.mp3`. The alarm goes back to the made-up one, and bosses just die quieter.
+> **The car alarm, the boss explosion, the Hive King's roar and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
