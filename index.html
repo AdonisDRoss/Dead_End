@@ -36581,6 +36581,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function drawTalks(ctx, G) {
     drawRugs(ctx, G);
+    if (G.ws9) return;
     const p = G.players[0];
     for (const v of G.survivors) ;
     for (const t of G.L.talks || []) if (Math.hypot(t.x - p.x, t.y - p.y) < (t.ac ? G.L.talkOn === t ? 9 : 1.9 : 14) * T && !(t.ac && (p.ac9 || p.kart9))) groundRing(ctx, G, t.x, t.y, t.r * T, t.id === "up" || t.id === "cellar" || t.id.endsWith("!") ? "#ffb861" : "#a8c47a", G.L.talkOn === t && !t.used ? (G.L.talkT || 0) / 0.45 : 0, t.label);
@@ -47864,8 +47865,9 @@ You say it's {N}.
   var FENCE = [null, ["WOOD FENCE", 15, 4, "Posts and rails. It tells people where to stop, and some of them will."], ["CHAIN-LINK", 40, 8, "You can see what's coming. So can it."], ["SHEET METAL WALL", 90, 14, "Eight feet of somebody's old barn, with wire on top."]];
   var HGUN = [{ x: 24.5, y: 40.5 }, { x: 38, y: 40.5 }];
   var ST = (G) => {
-    const K = HM(G);
-    return K.land = K.land || { fence: 0, lots: {}, clear: {}, guns: [0, 0], food: 0, gas: 0, folk: [], day: dayNo(G), raid: dayNo(G) };
+    const K = HM(G), S = K.land = K.land || { fence: 0, lots: {}, clear: {}, guns: [0, 0], food: 0, gas: 0, folk: [], day: dayNo(G), raid: dayNo(G) };
+    if (LOTS.s9 !== S.lx || LOTS.n9 !== (S.lx || []).length) lotSync9(S);
+    return S;
   };
   var lotDone = (G, s) => s && wNow(G) >= s.due;
   var landHas = (G, id) => Object.values(ST(G).lots).filter((s) => s.k === id && lotDone(G, s)).length;
@@ -47988,6 +47990,7 @@ You say it's {N}.
     L.noFence = 1;
     L.lotIds = {};
     G.hl9 = null;
+    cutNat9(G, L);
     if (st >= 1 || myPeople(G).length) {
       L.bay9 = bays9(L);
       for (let y = 41; y < 45; y++) for (let x = 34; x <= L.bay9[L.bay9.length - 1] + 2; x++) L.vis[I(x, y)] = x < 40 ? "bs_gravel" : "bs_concrete";
@@ -48013,12 +48016,7 @@ You say it's {N}.
         for (let y = P.y - 1; y < P.y + P.h + 1; y++) for (let x = P.x; x < P.x + P.w; x++) if (y > 0) L.g[I(x, y)] = FLOOR;
       }
       const s = S.lots[P.id], B = s && BUILDABLE[s.k], cx = (P.x + P.w / 2) * T, by0 = P.y + P.h, talk = (label, r = 1.1) => L.talks.push({ id: "hm:lot:" + P.id, x: cx, y: (by0 + 0.4) * T, r, label });
-      if (!B && homeOnLot(G, P)) continue;
-      if (!B) {
-        for (let y = P.y + 1; y < P.y + P.h - 1; y++) for (let x = P.x + 1; x < P.x + P.w - 1; x++) L.vis[I(x, y)] = "gt_farmyard";
-        L.talks.push({ id: "hm:lot:" + P.id, x: cx, y: (P.y + P.h / 2) * T, r: 1.2, label: "BUILD HERE" });
-        continue;
-      }
+      if (!B) continue;
       if (B.field) {
         const p8 = { ...P };
         for (const [x, y] of fieldPatches(p8)) (L.crops = L.crops || []).push({ x, y, key: lotDone(G, s) ? "cr_corn_" + (1 + (dayNo(G) + P.x) % 4) : "cr_corn_0" });
@@ -48416,7 +48414,7 @@ You say it's {N}.
       g.fTab = "TOWN";
       furnishPage2(g);
       g.wantWev = false;
-      return { again: true };
+      return { go: "play" };
     }]);
     if (!hasTill(G) && (S.till || 0) >= 1) opts.push(["Empty the coffee can \xB7 $" + Math.floor(S.till), "Build a treasury to set the taxes", (g) => {
       const n = Math.floor(ST(g).till);
@@ -48428,7 +48426,7 @@ You say it's {N}.
     opts.push(["Put down a little home", noHome(G).length ? "Nowhere to live: " + noHome(G).map((id) => niceName(COMP[id].name)).join(", ") : roughN(G) ? roughN(G) + " sleeping on the ground" : "Tents, campers, a boat, a bus. As many as you've got scrap for", (g) => {
       furnishPage2(g);
       g.wantWev = false;
-      return { again: true };
+      return { go: "play" };
     }], ["Who lives where", homeList(G).filter((h) => h.at === OLD).length + " homes, " + Math.max(0, freeBeds(G) - S.folk.length) + " beds free", (g) => {
       housesPage(g);
       return agP(g);
@@ -48483,7 +48481,7 @@ You say it's {N}.
     opts.push(["Make furniture and put it down", "Beds, lamps, sandbags, a jukebox. Anywhere in the yard or the house", (g) => {
       furnishPage2(g);
       g.wantWev = false;
-      return { again: true };
+      return { go: "play" };
     }]);
     opts.push(["Go on", "", stay]);
     mePage(G, { pic: "ic_padlock", title: (townNm(G) || "YOUR LAND") + (S.tw ? " \xB7 " + TOWN9[S.tw].nm : ""), text: (townNext(G) && S.fence ? townNext(G) + ". " : "") + (S.folk.length ? S.folk.length + (S.folk.length === 1 ? " person lives" : " people live") + " here, and " + beds + " beds. " : beds ? beds + " beds, nobody in them yet. " + (S.fence ? "They'll come." : "Nobody stays anywhere without a fence. ") : "No beds yet. ") + (made.length ? "Every day: " + made.join(", ") + ". They eat " + landEats(G) + ". " : "") + "Pantry " + Math.floor(S.food) + ". Defense " + landGuard(G) + (S.held ? ". You've held it " + (S.held === 1 ? "once" : S.held + " times") : "") + ".", opts });
@@ -48545,6 +48543,8 @@ You say it's {N}.
   };
   function putSync(G, L, inn) {
     if (!L) return;
+    for (const it of putList(G)) if (!PUT[it.k] && /^n_/.test(it.k)) nat9(it.k.slice(2));
+    if (inn > 0) cutIn9(G, L, inn);
     if (inn === 0) refit9(G, L);
     for (const q of L.props) if (q.put && q.solid) {
       const P = PROPS[q.name];
@@ -48596,7 +48596,9 @@ You say it's {N}.
     if (L.home && inn === 0) yardSync(G, L);
   }
   function putAt(G) {
-    const Q = G.put, p = G.players[0], L = G.L, P = PROPS[PUT[Q.k][0]], a = p.ang || 0, dx = Math.cos(a), dy = Math.sin(a), cx = p.x + dx * (P[0] / 2 + 0.75) * T, cy = p.y + dy * (P[1] / 2 + 0.75) * T, x = Math.round(cx / T - P[0] / 2), y = Math.round(cy / T - P[1] / 2);
+    const Q = G.put, p = G.players[0], L = G.L, P = PROPS[PUT[Q.k][0]];
+    if (Q.fix) return { x: Q.fix[0], y: Q.fix[1], ok: true, P };
+    const a = p.ang || 0, dx = Math.cos(a), dy = Math.sin(a), cx = p.x + dx * (P[0] / 2 + 0.75) * T, cy = p.y + dy * (P[1] / 2 + 0.75) * T, x = Math.round(cx / T - P[0] / 2), y = Math.round(cy / T - P[1] / 2);
     let ok = putHere(G) >= 0 && x > 0 && y > 0 && x + P[0] < L.W && y + P[1] < (L.yardH || L.H);
     if (ok) {
       for (let yy = y; yy < y + P[1] && ok; yy++) for (let xx = x; xx < x + P[0]; xx++) if (L.g[yy * L.W + xx] !== FLOOR) {
@@ -48630,16 +48632,6 @@ You say it's {N}.
     if (ok && bigE(PUT[Q.k][4])) ok = putHere(G) === 0 && homeFits(G, L, x, y, P);
     else if (ok && L.home && P[2]) ok = !overlap9(x, y, P[0], P[1], [29, 19, 5, 40]) && !(L.bay9 && y + P[1] > 41 && x + P[0] > 40);
     return { x, y, ok, P };
-  }
-  function putTake(G, k, free) {
-    if (!PUT[k] || putHere(G) < 0 || G.put) return false;
-    if (!free) {
-      if ((G.scrap || 0) < PUT[k][2] || G.cash < PUT[k][3]) return false;
-      G.scrap -= PUT[k][2];
-      G.cash -= PUT[k][3];
-    }
-    G.put = { k, L: G.L };
-    return true;
   }
   function putDown(G) {
     const w = putAt(G);
@@ -48700,20 +48692,6 @@ You say it's {N}.
       sfx("pick");
     }
   }
-  function putReach(G) {
-    const h = putHere(G), p = G.players[0];
-    let b = -1, bd = 2.4 * T;
-    if (h < 0) return b;
-    putList(G).forEach((it, i) => {
-      if (it.in !== h || !PUT[it.k]) return;
-      const P = PROPS[PUT[it.k][0]], d = Math.hypot((it.x + P[0] / 2) * T - p.x, (it.y + P[1] / 2) * T - p.y) - Math.max(P[0], P[1]) * T * 0.4;
-      if (d < bd) {
-        bd = d;
-        b = i;
-      }
-    });
-    return b;
-  }
   function putLift(G, i, sell) {
     const it = putList(G)[i];
     if (!it) return;
@@ -48765,83 +48743,856 @@ You say it's {N}.
     ctx.fillText(t, cx, ty);
     ctx.restore();
   }
-  function Furnish({ G, redo, close }) {
-    const [tab, setTab] = (0, import_react.useState)(() => {
-      const t = G.fTab;
-      G.fTab = null;
-      return putHere(G) ? "SLEEP" : t || "HOMES";
-    }), near2 = putReach(G), it = near2 >= 0 ? putList(G)[near2] : null, tabs = [...putHere(G) ? [] : ["HOMES", "TOWN", "SQUARE", ...YTAB9], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", ...YTAB9].includes(q)))], out = (f) => () => {
-      f();
-      sfx("buy");
-      close();
+  var SET9 = {
+    // the whole thing at once, laid out so it works
+    range: ["THE WHOLE RANGE", 17, 13, [["r_hay", 0, 0], ["r_hay", 4, 0], ["r_hay", 8, 0], ["r_hay", 12, 0], ["r_zed", 1, 3], ["r_paper", 4, 3], ["r_rail", 7, 3], ["r_rack", 11, 3], ["r_spin", 15, 3], ["r_shade", 2, 9], ["r_bench", 3, 9], ["r_bags", 10, 9]], "Targets, somewhere to shoot from, and hay behind it"],
+    fight: ["THE WHOLE FIGHT YARD", 17, 9, [["f_ring", 0, 0], ["f_bell", 7, 0], ["f_bag", 7, 3], ["f_dummy", 10, 3], ["f_pull", 13, 3], ["f_tire", 7, 6], ["f_bench", 10, 6], ["f_dumb", 14, 7], ["f_barrel", 16, 7]], "A ring with ropes, and everything you hit before you get in it"],
+    course: ["THE WHOLE COURSE", 13, 10, [["c_leaves", 1, 0], ["c_net", 5, 0], ["c_wall", 9, 3], ["c_trip", 0, 4], ["c_hurdle", 10, 5], ["c_fin", 0, 5], ["c_tires", 1, 7], ["c_log", 6, 7], ["c_clock", 0, 8]], "In the right order, with a finish line"],
+    yard: ["THE WHOLE SCRAP YARD", 13, 8, [["p_junk", 0, 0], ["p_sort", 4, 0], ["p_engine", 8, 0], ["e_cart", 11, 0], ["p_locks", 0, 5], ["p_safe", 4, 5], ["p_door", 7, 5]], "Junk, somewhere to sort it, and locks to practice on"],
+    track: ["THE KART TRACK", 15, 10, [["p_kart", 0, 4], ["p_cone", 6, 2], ["p_cone", 9, 1], ["p_cone", 12, 2], ["p_cone", 12, 6], ["p_cone", 9, 7], ["p_cone", 6, 6]], "A kart and six cones. That's all a race is"],
+    eve: ["THE EVENING CORNER", 17, 10, [["e_table", 0, 0], ["e_stew", 5, 0], ["e_radio", 10, 0], ["e_pit", 15, 0], ["e_lamp", 4, 4], ["e_lamp", 9, 4], ["e_darts", 0, 5], ["e_check", 5, 6], ["e_duty", 10, 6]], "Supper, cards, darts and a radio"]
+  };
+  var lotSync9 = (S) => {
+    for (let i = LOTS.length - 1; i >= 0; i--) if (LOTS[i].dyn) LOTS.splice(i, 1);
+    for (const q of S.lx || []) LOTS.push({ ...q, big: 1, dyn: 1 });
+    LOTS.s9 = S.lx;
+    LOTS.n9 = (S.lx || []).length;
+  };
+  function wsDef9(G, k) {
+    if (k.startsWith("s:")) {
+      const Q = SET9[k.slice(2)];
+      let s2 = 0, c2 = 0;
+      for (const [q] of Q[3]) {
+        s2 += PUT[q][2];
+        c2 += PUT[q][3];
+      }
+      return { k, set: Q[3], nm: Q[0], w: Q[1], h: Q[2], s: s2, c: c2, say: Q[4], im: PUT[Q[3][{ range: 10, course: 2, yard: 2, track: 0, eve: 1 }[k.slice(2)] || 0][0]][0] };
+    }
+    if (k.startsWith("b:")) {
+      const id = k.slice(2), B = BUILDABLE[id], [w, h] = B.field ? [8, 8] : B.size;
+      return { k, lot: id, nm: B.name, w, h, s: sc(G, B.scrap), c: B.cash, big: 1, solid: 1, say: SAYS[id] + " Takes " + (B.days > 1 ? B.days + " days" : "a day"), im: "bld_" + B.art };
+    }
+    const [n, nm, s, c, e] = PUT[k], P = PROPS[n];
+    return { k, n, nm, w: P[0], h: P[1], s, c, big: bigE(e), solid: P[2], post: POST9[n], e, say: worth9(e, k), im: n };
+  }
+  var FULL9 = { axf_mat: 1, axc_net: 1, axp_wall: 1 };
+  var rmc9 = (n, x, y, w, h) => {
+    const o = [];
+    if (POST9[n] && !FULL9[n]) for (const [a, b] of cells9(n)) o.push([x + a, y + b]);
+    else for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) o.push([x + a, y + b]);
+    return o;
+  };
+  function chk9(G, k, x, y) {
+    const L = G.L, D = wsDef9(G, k), H = L.yardH || L.H, W = L.W, bad = {};
+    let why = "";
+    const no = (t, a, b) => {
+      why = why || t;
+      if (a != null) bad[a + "," + b] = 1;
     };
+    if (D.set) {
+      for (const [q, dx, dy] of D.set) {
+        const r = chk9(G, q, x + dx, y + dy);
+        if (!r.ok) {
+          why = why || r.why;
+          Object.assign(bad, r.bad);
+        }
+      }
+      if (L.home) {
+        const yb = {};
+        for (const q of L.props) {
+          if (q.yd && q.yr) for (let b = q.yr[1]; b < q.yr[1] + q.yr[3]; b++) for (let a = q.yr[0]; a < q.yr[0] + q.yr[2]; a++) yb[a + "," + b] = 1;
+          if (q.put) {
+            const P = PROPS[q.name];
+            if (P && q.x < x + D.w && q.x + P[0] > x && q.y < y + D.h && q.y + P[1] > y) for (let b = Math.max(y, q.y); b < Math.min(y + D.h, q.y + P[1]); b++) for (let a = Math.max(x, q.x); a < Math.min(x + D.w, q.x + P[0]); a++) no("It needs that whole patch to itself", a, b);
+          }
+        }
+        for (let b = y; b < y + D.h; b++) for (let a = x; a < x + D.w; a++) if (a > 0 && b > 0 && a < W - 1 && b < H - 1 && L.g[b * W + a] !== FLOOR && !yb[a + "," + b]) no("It needs that whole patch to itself", a, b);
+      }
+      return { ok: !why, why, bad };
+    }
+    const { n, w, h, big: big2, solid: solid2, post } = D, home = !!L.home, C = rmc9(n, x, y, w, h), hard = solid2 || post, hit = (a, b, R) => a >= R[0] && a < R[0] + R[2] && b >= R[1] && b < R[1] + R[3];
+    if (x < 1 || y < 1 || x + w > W - 1 || y + h > H - 1) {
+      for (const [a, b] of C) if (a < 1 || b < 1 || a >= W - 1 || b >= H - 1) bad[a + "," + b] = 1;
+      no(home ? "That's past the edge of your land" : "That's inside the wall");
+      return { ok: false, why, bad };
+    }
+    const yd = {};
+    if (home) {
+      for (const q of L.props) if (q.yd && q.yr) for (let b = q.yr[1]; b < q.yr[1] + q.yr[3]; b++) for (let a = q.yr[0]; a < q.yr[0] + q.yr[2]; a++) yd[a + "," + b] = q.cv ? 2 : 1;
+    }
+    for (const [a, b] of C) {
+      const g = L.g[b * W + a], v = yd[a + "," + b];
+      if (v === 2) no("There's a car parked there", a, b);
+      else if (g !== FLOOR && !v) no("Something's already there", a, b);
+    }
+    for (const q of L.props) {
+      if (!q.put) continue;
+      const P = PROPS[q.name];
+      if (!P || (q.x >= x + w || q.x + P[0] <= x || q.y >= y + h || q.y + P[1] <= y)) continue;
+      const qh = P[2] || POST9[q.name];
+      if (qh || !hard) {
+        const Q = rmc9(q.name, q.x, q.y, P[0], P[1]);
+        for (const [a, b] of big2 ? C : C) if (Q.some((r) => r[0] === a && r[1] === b)) no("Something's already there", a, b);
+        if (big2 && qh && POST9[q.name]) no("Something's already there", q.x, q.y);
+      }
+    }
+    if (home) {
+      if (hard) for (const [a, b] of C) {
+        if ((big2 ? KEEP9 : KEEP9.slice(0, 1)).some((R) => hit(a, b, R))) no(hit(a, b, KEEP9[0]) ? "Keep the drive clear, or nobody gets in" : "That's too close to your front step", a, b);
+        if (L.bay9 && b > 40 && a > 39) no("That's where the cars go", a, b);
+        if (big2 && b > 39) no("Leave some room at the bottom for the cars", a, b);
+        if (big2 && L.wide && hit(a, b, [62, 29, W - 62, 2])) no("That's the lane out to the back field", a, b);
+      }
+      for (const P of LOTS) {
+        const s = ST(G).lots[P.id];
+        if (s ? true : P.wreck && !ST(G).clear[P.id]) {
+          for (const [a, b] of C) if (hit(a, b, [P.x, P.y, P.w, P.h]) && (P.dyn || !s || (BUILDABLE[s.k] || {}).field || L.g[b * W + a] !== FLOOR)) no(s ? "Something's already there" : "That's the neighbors' old place. Haul it away first", a, b);
+        }
+      }
+      if (hard && L.gate) {
+        for (const [a, b] of C) if (a >= L.gate.x - 1 && a < L.gate.x + L.gate.w + 1 && b > H - 6) no("Keep the gate clear", a, b);
+      }
+      if (G.car && hard) {
+        for (const [a, b] of C) if (Math.abs((a + 0.5) * T - G.car.x) < 1.6 * T && Math.abs((b + 0.5) * T - G.car.y) < 2.7 * T) no("Your car's there", a, b);
+      }
+    }
+    if (hard) {
+      for (const t of L.talks || []) {
+        if (/^hm:lot:/.test(t.id) && !ST(G).lots[t.id.slice(7)] && !LOTS.some((P) => P.id === t.id.slice(7) && P.wreck && !ST(G).clear[P.id])) continue;
+        const a = Math.floor(t.x / T), b = Math.floor(t.y / T);
+        if (C.some((c) => c[0] === a && c[1] === b)) no(t.ac ? "People stand there to use the thing next to it" : "That's in front of a door", a, b);
+      }
+      for (const d of L.doors || []) {
+        const w9 = d.w || 1;
+        for (const [a, b] of C) if (a >= d.x && a < d.x + w9 && b >= d.y - 2 && b < d.y + 3) no("That's in front of a door", a, b);
+      }
+    }
+    if (big2 && !(D.lot && BUILDABLE[D.lot].field)) for (let a = x; a < x + w; a++) for (let b = y + h; b < y + h + 2; b++) {
+      const v = yd[a + "," + b];
+      if (L.g[b * W + a] !== FLOOR && !v || v === 2) no("The door needs open ground in front of it", a, b);
+    }
+    return { ok: !why, why, bad };
+  }
+  var wsV9 = (W) => {
+    W.v = (W.v || 0) + 1;
+  };
+  function wsOpen9(G, o = {}) {
+    const p = G.players[0], L = G.L;
+    if (putHere(G) < 0 || G.ws9 || G.enc || G.put || HM(G).st < 1) return false;
+    if (G.raid || G.siege) {
+      addText(G, p.x, p.y - 40, "NOT NOW", "#ffb08a");
+      return false;
+    }
+    if (p.inCar || p.kart9 || p.down) {
+      addText(G, p.x, p.y - 40, "GET OUT FIRST", "#ffb08a");
+      return false;
+    }
+    if (p.ac9) actOff9(G, p.ac9.pr, p.ac9);
+    const t = G.fTab;
+    G.fTab = null;
+    G.ws9 = { x: p.x, y: p.y, cx: p.x, cy: p.y, z: L.home ? 0.78 : 1.05, zc: 1.25, u: 0, tab: o.tab || t || (L.home ? "SETS" : "SLEEP"), h: null, sel: null, ptr: {}, own: o.own || null, here: putHere(G) };
+    if (o.k) wsTake9(G, o.k, 1);
+    G.wantWork = 1;
+    return true;
+  }
+  function wsShove9(G) {
+    const L = G.L;
+    for (const s of [...G.players, ...G.survivors || []]) if (!s.away && !s.inCar && !s.ac9 && s.asleep !== "in" && !(s.on9 && s.on9.name) && hitsWall(L, s.x, s.y, 12)) [s.x, s.y] = putNear(L, s.x, s.y, 14);
+  }
+  function wsSpot9(G, D) {
+    const W = G.ws9, L = G.L, x0 = Math.round(W.cx / T - D.w / 2), y0 = Math.round(W.cy / T - D.h / 2), go = (x, y) => {
+      if (x < 1 || y < 1 || x + D.w > L.W - 1 || y + D.h > (L.yardH || L.H) - 1) return false;
+      if (D.set) {
+        for (let b = y; b < y + D.h; b += 2) for (let a = x; a < x + D.w; a += 2) if (L.g[b * L.W + a] !== FLOOR) return false;
+      }
+      return chk9(G, D.k, x, y).ok;
+    };
+    for (let r = 0; r < 9; r++) for (let q = 0, n = Math.max(1, r * 8); q < n; q++) {
+      const a = q / n * 6.283, x = Math.round(x0 + Math.cos(a) * r), y = Math.round(y0 + Math.sin(a) * r * 0.8);
+      if (go(x, y)) return [x, y];
+    }
+    const all = [];
+    for (let y = 1; y < (L.yardH || L.H) - D.h; y += 2) for (let x = 1; x < L.W - D.w; x += 2) all.push([x, y, Math.hypot(x - x0, (y - y0) * 1.3)]);
+    all.sort((a, b) => a[2] - b[2]);
+    for (const [x, y] of all) if (go(x, y)) return [x, y];
+    return [x0, y0];
+  }
+  var wsHad9 = (G, k) => {
+    if (k.startsWith("b:")) {
+      const id = k.slice(2);
+      return !BUILDABLE[id].multi && Object.values(ST(G).lots).some((s) => s.k === id);
+    }
+    return !k.startsWith("s:") && !!TN_ONE[k.slice(2)] && PUT[k][4].town && putList(G).some((it) => it.k === k);
+  };
+  function wsTake9(G, k, free, at) {
+    const W = G.ws9, D = wsDef9(G, k);
+    if (W.h) wsDrop9(G);
+    if (!free && ((G.scrap || 0) < D.s || G.cash < D.c || wsHad9(G, k))) return false;
+    if (!free) {
+      G.scrap -= D.s;
+      G.cash -= D.c;
+    }
+    W.h = { k, D, paid: free ? null : [D.s, D.c] };
+    W.sel = null;
+    const [x, y] = at || wsSpot9(G, D);
+    W.gx = x;
+    W.gy = y;
+    W.ck = null;
+    if (!at && (Math.abs((x + D.w / 2) * T - W.cx) > G.view.w / G.view.s * 0.42 || Math.abs((y + D.h / 2) * T - W.cy) > G.view.h / G.view.s * 0.36)) {
+      W.x = (x + D.w / 2) * T;
+      W.y = (y + D.h / 2) * T;
+    }
+    wsV9(W);
+    return true;
+  }
+  function wsDrop9(G) {
+    const W = G.ws9, H = W.h, S = ST(G);
+    if (!H) return;
+    W.h = null;
+    W.ck = null;
+    if (H.from) {
+      putList(G).push(H.from);
+      putSync(G, G.L, W.here);
+      W.dirty = 1;
+    } else if (H.lot) {
+      if (H.lot.P.dyn) {
+        S.lx = [...S.lx || [], H.lot.raw];
+      }
+      S.lots[H.lot.P.id] = H.lot.s;
+      lotSync9(S);
+      homeRedraw(G);
+    } else if (H.paid) {
+      G.scrap = (G.scrap || 0) + H.paid[0];
+      G.cash += H.paid[1];
+    }
+    sfx("pick");
+    wsShove9(G);
+    wsV9(W);
+  }
+  function wsPlace9(G) {
+    const W = G.ws9, H = W.h, S = ST(G);
+    if (!H) return;
+    const c = wsChk9(G);
+    if (!c.ok) {
+      sfx("nope");
+      return;
+    }
+    const D = H.D, x = W.gx, y = W.gy, k = H.k;
+    if (W.own) {
+      G.put = { k, L: G.L, own: W.own, fix: [x, y] };
+      W.h = null;
+      G.wsEnd = 1;
+      return;
+    }
+    W.h = null;
+    W.ck = null;
+    W.dirty = 1;
+    let it = null;
+    if (D.lot) {
+      const id = "x" + (S.lxn = (S.lxn || 0) + 1), old = H.lot && H.lot.P.id;
+      S.lx = [...S.lx || [], { id, x, y, w: D.w, h: D.h }];
+      S.lots[id] = H.lot ? H.lot.s : { k: D.lot, due: wNow(G) + BUILDABLE[D.lot].days * 1440 };
+      if (old) {
+        const a = "l:" + old, b = "l:" + id;
+        for (const o of [S.jb || {}, hsOf(G)]) for (const u in o) if (o[u] === a) o[u] = b;
+      } else learn(G, "mech", 8);
+      lotSync9(S);
+      homeRedraw(G);
+      W.sel = { t: "lot", id };
+    } else {
+      for (const [q, dx, dy] of D.set || [[k, 0, 0]]) {
+        it = { ...H.from || {}, k: q, x: x + dx, y: y + dy, in: W.here };
+        if (bigE(PUT[q][4]) && !it.id) it.id = S.hid = (S.hid || 0) + 1;
+        putList(G).push(it);
+      }
+      if (k === "t_treasury") S.tax = S.tax ?? 2;
+      if (D.e && D.e.town) jobsFill(G);
+      putSync(G, G.L, W.here);
+      if (D.set) W.sel = null;
+      else if (H.from || D.big || D.c > 15 || D.s > 8) W.sel = { t: "put", it };
+      else if (wsTake9(G, k, 0, [x + D.w, y])) {
+        if (!wsChk9(G).ok) {
+          const [a, b] = wsNext9(G, D, x, y);
+          W.gx = a;
+          W.gy = b;
+          W.ck = null;
+        }
+      } else W.sel = { t: "put", it };
+    }
+    wsShove9(G);
+    sfx(D.big || D.set ? "build" : "pick");
+    W.pop = { t: G.time, x: x + D.w / 2, y: y + D.h / 2, r: Math.max(D.w, D.h) };
+    wsV9(W);
+  }
+  var wsNext9 = (G, D, x, y) => {
+    for (const [a, b] of [[x + D.w, y], [x - D.w, y], [x, y + D.h], [x, y - D.h], [x + D.w + 1, y], [x, y + D.h + 1], [x, y + D.h + 2]]) if (chk9(G, D.k, a, b).ok) return [a, b];
+    return [x + D.w, y];
+  };
+  var wsChk9 = (G) => {
+    const W = G.ws9, key = W.gx + "," + W.gy + "," + W.h.k;
+    if (!W.ck || W.ck.key !== key || W.ck.L !== G.L) W.ck = { key, L: G.L, ...chk9(G, W.h.k, W.gx, W.gy) };
+    return W.ck;
+  };
+  var FURN9 = /^(fu_|rm_|ht_|st_|bar_|fr_|po_|fm_|kp_|bk_|as_|ox_|rb_|ro_|gr_|hh_)/;
+  var nat9 = (n) => {
+    const k = "n_" + n;
+    if (!PUT[k] && PROPS[n]) PUT[k] = [n, LOOT[n] && LOOT[n][1] || n.replace(/^[a-z]+_/, "").replace(/[0-9]/g, "").toUpperCase(), 1, 0, { say: "It came with the house" }, "NATIVE"];
+    return k;
+  };
+  function cutIn9(G, L, inn) {
+    const C = (ST(G).cutI || {})[inn];
+    if (!C || !C.length) return;
+    L.props = L.props.filter((q) => {
+      if (q.put || !C.some(([n, x, y]) => n === q.name && x === q.x && y === q.y)) return true;
+      const P = PROPS[q.name], w = q.fw ?? P[0], h = q.fh ?? P[1];
+      if (q.solid) for (let y = q.y; y < q.y + h; y++) for (let x = q.x; x < q.x + w; x++) L.g[y * L.W + x] = FLOOR;
+      return false;
+    });
+  }
+  var NATCUT9 = /tree|bush|rock|stump|log|scrub|junk|debris|rubble|pile|barrel|crate|tire|hay|car_|wreck/;
+  function wsPick9(G, x, y) {
+    const W = G.ws9, S = ST(G), L = G.L;
+    let b = null, bv = 1e9;
+    for (const m of [0, 0.7]) {
+      for (const it of putList(G)) {
+        if (it.in !== W.here || !PUT[it.k]) continue;
+        const P = PROPS[PUT[it.k][0]], a = P[0] * P[1];
+        if (x >= it.x - m && x < it.x + P[0] + m && y >= it.y - m && y < it.y + P[1] + m && a < bv) {
+          bv = a;
+          b = { t: "put", it };
+        }
+      }
+      if (b) return b;
+      if (L.home) for (const P of LOTS) {
+        const s = S.lots[P.id];
+        if (s && x >= P.x - m && x < P.x + P.w + m && y >= P.y - m && y < P.y + P.h + m) return { t: "lot", id: P.id };
+      }
+      if (!m) {
+        if (L.home) for (const q of L.props) {
+          if (q.put || q.yd || !q.solid || !NATCUT9.test(q.name)) continue;
+          const P = PROPS[q.name];
+          if (P && x >= q.x && x < q.x + P[0] && y >= q.y && y < q.y + P[1]) return { t: "nat", q };
+        }
+      }
+      if (!m && !L.home) {
+        let f = null;
+        for (const q of L.props) {
+          if (q.put || q.hang || !FURN9.test(q.name) || !PROPS[q.name]) continue;
+          const P = PROPS[q.name], w = q.fw ?? P[0], h = q.fh ?? P[1];
+          if (x >= q.x && x < q.x + w && y >= q.y && y < q.y + h && (!f || w * h < f[1])) f = [q, w * h];
+        }
+        if (f) return { t: "fur", q: f[0] };
+      }
+    }
+    if (L.home) {
+      for (const P of LOTS) if (P.wreck && !S.clear[P.id] && x >= P.x && x < P.x + P.w && y >= P.y && y < P.y + P.h) return { t: "wreck", id: P.id };
+    }
+    return null;
+  }
+  function wsSelBox9(G, s) {
+    if (s.t === "put") {
+      const P2 = PROPS[PUT[s.it.k][0]];
+      return [s.it.x, s.it.y, P2[0], P2[1]];
+    }
+    if (s.t === "nat" || s.t === "fur") {
+      const P2 = PROPS[s.q.name];
+      return [s.q.x, s.q.y, s.q.fw ?? P2[0], s.q.fh ?? P2[1]];
+    }
+    const P = LOTS.find((q) => q.id === s.id);
+    if (!P) return null;
+    const d = ST(G).lots[P.id], B = d && BUILDABLE[d.k];
+    if (!B || B.field) return [P.x, P.y, P.w, P.h];
+    const [w, h] = B.size;
+    return [P.x + Math.floor((P.w - w) / 2), P.y + P.h - h, w, h];
+  }
+  var furOut9 = (G, q) => {
+    const S = ST(G), W = G.ws9, C = S.cutI = S.cutI || {};
+    (C[W.here] = C[W.here] || []).push([q.name, q.x, q.y]);
+    cutIn9(G, G.L, W.here);
+    G.L.low = null;
+    G.L.nav = {};
+  };
+  function wsMove9(G) {
+    const W = G.ws9, S = ST(G);
+    let s = W.sel;
+    if (!s) return;
+    if (s.t === "fur") {
+      const it = { k: nat9(s.q.name), x: s.q.x, y: s.q.y, in: W.here };
+      furOut9(G, s.q);
+      putList(G).push(it);
+      s = { t: "put", it };
+    }
+    if (s.t === "put") {
+      const L = putList(G), i = L.indexOf(s.it);
+      if (i < 0) return;
+      L.splice(i, 1);
+      putSync(G, G.L, W.here);
+      W.h = { k: s.it.k, D: wsDef9(G, s.it.k), from: s.it };
+      W.gx = s.it.x;
+      W.gy = s.it.y;
+    } else if (s.t === "lot") {
+      const P = LOTS.find((q) => q.id === s.id), d = S.lots[P.id], [x, y] = wsSelBox9(G, s), k = "b:" + d.k, raw = (S.lx || []).find((q) => q.id === P.id);
+      delete S.lots[P.id];
+      if (P.dyn) S.lx = S.lx.filter((q) => q !== raw);
+      lotSync9(S);
+      homeRedraw(G);
+      W.h = { k, D: wsDef9(G, k), lot: { P, s: d, raw } };
+      W.gx = x;
+      W.gy = y;
+    }
+    W.dirty = 1;
+    W.ck = null;
+    W.sel = null;
+    wsV9(W);
+    sfx("pick");
+  }
+  function wsScrap9(G) {
+    const W = G.ws9, s = W.sel, S = ST(G);
+    if (!s) return;
+    if (s.t === "fur") {
+      furOut9(G, s.q);
+      G.scrap = (G.scrap || 0) + 1;
+      W.sel = null;
+      W.dirty = 1;
+      wsV9(W);
+      sfx("kick");
+      return;
+    }
+    if (s.t === "put") {
+      const L = putList(G), i = L.indexOf(s.it);
+      if (i < 0) return;
+      L.splice(i, 1);
+      G.scrap = (G.scrap || 0) + Math.floor(PUT[s.it.k][2] / 2);
+      if (isBig(s.it)) for (const id of whoIn(G, "h" + s.it.id)) delete hsOf(G)[id];
+      putSync(G, G.L, W.here);
+    } else if (s.t === "lot") {
+      const P = LOTS.find((q) => q.id === s.id), B = BUILDABLE[S.lots[s.id].k];
+      for (const id of whoIn(G, "l:" + s.id)) delete hsOf(G)[id];
+      G.scrap = (G.scrap || 0) + Math.floor(B.scrap / 2);
+      delete S.lots[s.id];
+      if (P && P.dyn) S.lx = S.lx.filter((q) => q.id !== s.id);
+      lotSync9(S);
+      homeRedraw(G);
+    } else if (s.t === "nat") {
+      (S.cut = S.cut || []).push([s.q.name, s.q.x, s.q.y]);
+      G.scrap = (G.scrap || 0) + 1;
+      cutNat9(G, G.L);
+      G.L.low = null;
+      G.L.nav = {};
+    }
+    W.sel = null;
+    W.dirty = 1;
+    W.ck = null;
+    wsV9(W);
+    sfx("kick");
+  }
+  function cutNat9(G, L) {
+    const C = ST(G).cut;
+    if (!C || !C.length) return;
+    L.props = L.props.filter((q) => {
+      if (q.put || q.yd || !C.some(([n, x, y]) => n === q.name && x === q.x && y === q.y)) return true;
+      const P = PROPS[q.name];
+      if (q.solid && P) {
+        for (let y = q.y; y < q.y + P[1]; y++) for (let x = q.x; x < q.x + P[0]; x++) if (L.g[y * L.W + x] === WALL) L.g[y * L.W + x] = FLOOR;
+      }
+      return false;
+    });
+  }
+  function wsWho9(G) {
+    const s = G.ws9.sel;
+    if (!s) return;
+    G.wsEnd = () => {
+      if (s.t === "lot") lotPage(G, s.id);
+      else if (s.t === "wreck") lotPage(G, s.id);
+      else if (PUT[s.it.k][4].home) homePage(G, "h" + s.it.id);
+      else if (PUT[s.it.k][4].town) tbPage(G, "t" + s.it.id);
+    };
+  }
+  function wsShut9(G) {
+    const W = G.ws9;
+    if (!W) return;
+    if (W.h) wsDrop9(G);
+    if (W.dirty && G.L && G.L.home) {
+      jobsFill(G);
+      putSync(G, G.L, 0);
+      folkPut(G);
+    }
+    wsShove9(G);
+    G.ws9 = null;
+    CAM.s = 1.25;
+    G.cam.x = G.players[0].x;
+    G.cam.y = G.players[0].y;
+    const f = G.wsEnd;
+    G.wsEnd = null;
+    if (G.put && G.put.fix) putDown(G);
+    if (typeof f === "function") f();
+    if (G.indie && G.saveOn) try {
+      saveGame(G);
+    } catch (e) {
+    }
+  }
+  function wsTick9(G, dt) {
+    const W = G.ws9, L = G.L;
+    if (!W) return;
+    W.u = Math.min(1, (W.u || 0) + dt * 2.4);
+    const k = 1 - Math.pow(1e-3, dt * 1.6);
+    if (W.drag && W.sx != null) {
+      const V = G.view, m = 54, ex = W.sx < m ? -1 : W.sx > V.w - m ? 1 : 0, ey = W.sy < m ? -1 : W.sy > V.h - m - (W.tray || 0) ? 1 : 0;
+      if (ex || ey) {
+        W.x += ex * 420 * dt / V.s;
+        W.y += ey * 420 * dt / V.s;
+        wsGhostTo9(G, W.sx, W.sy);
+      }
+    }
+    W.x = clamp(W.x, 0, L.W * T);
+    W.y = clamp(W.y, 0, (L.yardH || L.H) * T);
+    W.cx += (W.x - W.cx) * k;
+    W.cy += (W.y - W.cy) * k;
+    W.zc += (W.z - W.zc) * k;
+  }
+  var wsWorld9 = (G, x, y) => {
+    const V = G.view;
+    return [(x - V.w / 2) / V.s + G.cam.x, (y - V.h / 2) / V.s + G.cam.y];
+  };
+  function wsGhostTo9(G, x, y) {
+    const W = G.ws9, [wx, wy] = wsWorld9(G, x, y), gx = Math.round(wx / T + W.drag[0]), gy = Math.round(wy / T + W.drag[1]);
+    if (gx !== W.gx || gy !== W.gy) {
+      W.gx = gx;
+      W.gy = gy;
+      W.ck = null;
+      wsV9(W);
+    }
+  }
+  function wsPtr9(G, t, e) {
+    const W = G && G.ws9;
+    if (!W || !G.view) return;
+    const x = e.clientX, y = e.clientY, P = W.ptr, id = e.pointerId;
+    if (t === "d") {
+      P[id] = { x, y };
+      const ks = Object.keys(P);
+      W.mv = 0;
+      if (ks.length === 1) {
+        W.drag = null;
+        if (W.h) {
+          const [wx2, wy2] = wsWorld9(G, x, y), D = W.h.D, a = wx2 / T, b = wy2 / T, m = 0.8;
+          if (a > W.gx - m && a < W.gx + D.w + m && b > W.gy - m && b < W.gy + D.h + m) {
+            W.drag = [W.gx - a, W.gy - b];
+            W.sx = x;
+            W.sy = y;
+          }
+        }
+      } else {
+        W.drag = null;
+        const [a, b] = ks.map((k) => P[k]);
+        W.pin = [Math.hypot(a.x - b.x, a.y - b.y), W.z];
+        W.mv = 99;
+      }
+      return;
+    }
+    const p = P[id];
+    if (t === "m") {
+      if (!p) return;
+      const dx = x - p.x, dy = y - p.y, ks = Object.keys(P);
+      p.x = x;
+      p.y = y;
+      W.mv += Math.abs(dx) + Math.abs(dy);
+      if (ks.length > 1 && W.pin) {
+        const [a, b] = ks.map((k) => P[k]);
+        W.z = clamp(W.pin[1] * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(20, W.pin[0]), 0.3, 1.8);
+        W.zc = W.z;
+        W.x -= dx / 2 / G.view.s;
+        W.y -= dy / 2 / G.view.s;
+        W.cx = W.x;
+        W.cy = W.y;
+      } else if (W.drag) {
+        W.sx = x;
+        W.sy = y;
+        wsGhostTo9(G, x, y);
+      } else if (W.mv > 6) {
+        W.x -= dx / G.view.s;
+        W.y -= dy / G.view.s;
+        W.cx = W.x;
+        W.cy = W.y;
+      }
+      return;
+    }
+    delete P[id];
+    const tap = p && W.mv < 9, was = W.drag;
+    W.drag = null;
+    W.sx = null;
+    if (Object.keys(P).length) {
+      W.pin = null;
+      return;
+    }
+    W.pin = null;
+    if (!tap || t === "c") return;
+    const [wx, wy] = wsWorld9(G, x, y);
+    if (W.h) {
+      if (was) return;
+      const D = W.h.D;
+      W.gx = Math.round(wx / T - D.w / 2);
+      W.gy = Math.round(wy / T - D.h / 2);
+      W.ck = null;
+      sfx("tick9");
+    } else {
+      W.sel = wsPick9(G, wx / T, wy / T);
+      if (W.sel) sfx("tick9");
+    }
+    wsV9(W);
+  }
+  var wsZoomBy9 = (G, k) => {
+    const W = G.ws9;
+    if (W) W.z = clamp(W.z * k, 0.3, 1.8);
+  };
+  function wsDraw9(ctx, G, s, ox, oy, w, h) {
+    const W = G.ws9, L = G.L, H = L.yardH || L.H, u = W.u, cx = G.cam.x, cy = G.cam.y;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(s, s);
+    const X0 = Math.max(1, Math.floor((cx - w / 2 / s) / T)), X1 = Math.min(L.W - 1, Math.ceil((cx + w / 2 / s) / T)), Y0 = Math.max(1, Math.floor((cy - h / 2 / s) / T)), Y1 = Math.min(H - 1, Math.ceil((cy + h / 2 / s) / T)), px = 1 / s;
+    for (const big2 of [0, 1]) {
+      if (!big2 && s * T < 13) continue;
+      ctx.strokeStyle = big2 ? "rgba(200,232,255," + 0.42 * u + ")" : "rgba(200,232,255," + 0.2 * u + ")";
+      ctx.lineWidth = (big2 ? 1.6 : 1) * px;
+      ctx.beginPath();
+      for (let x = X0; x <= X1; x++) if (x % 5 === 0 === !!big2) {
+        ctx.moveTo(x * T, Y0 * T);
+        ctx.lineTo(x * T, Y1 * T);
+      }
+      for (let y = Y0; y <= Y1; y++) if (y % 5 === 0 === !!big2) {
+        ctx.moveTo(X0 * T, y * T);
+        ctx.lineTo(X1 * T, y * T);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(255,210,63," + 0.6 * u + ")";
+    ctx.lineWidth = 2.4 * px;
+    ctx.strokeRect(T, T, (L.W - 2) * T, (H - 2) * T);
+    if (W.sel) {
+      const b = wsSelBox9(G, W.sel);
+      if (b) {
+        const p = 2 + Math.sin(performance.now() / 160) * 1.6;
+        ctx.strokeStyle = "#ffd23f";
+        ctx.lineWidth = 3.5 * px;
+        ctx.setLineDash([12 * px, 7 * px]);
+        ctx.lineDashOffset = -performance.now() / 40 * px;
+        ctx.strokeRect(b[0] * T - p, b[1] * T - p, b[2] * T + p * 2, b[3] * T + p * 2);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(255,210,63,0.12)";
+        ctx.fillRect(b[0] * T, b[1] * T, b[2] * T, b[3] * T);
+      }
+    }
+    if (W.pop) {
+      const t = G.time - W.pop.t;
+      if (t < 0.5) {
+        ctx.strokeStyle = "rgba(125,255,143," + (1 - t * 2) + ")";
+        ctx.lineWidth = 5 * px;
+        ctx.beginPath();
+        ctx.arc(W.pop.x * T, W.pop.y * T, W.pop.r * T * (0.4 + t), 0, 6.283);
+        ctx.stroke();
+      } else W.pop = null;
+    }
+    const Q = W.h;
+    if (Q) {
+      const D = Q.D, c = wsChk9(G), list = D.set || [[Q.k, 0, 0]], cells = [];
+      for (const [k, dx, dy] of list) {
+        const d = D.set ? wsDef9(G, k) : D;
+        for (const q of rmc9(d.n, W.gx + dx, W.gy + dy, d.w, d.h)) cells.push(q);
+      }
+      for (const [x, y] of cells) {
+        const b = c.bad[x + "," + y];
+        ctx.fillStyle = b ? "rgba(255,70,50,0.5)" : c.ok ? "rgba(110,255,130,0.3)" : "rgba(255,190,90,0.22)";
+        ctx.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
+      }
+      for (const k in c.bad) {
+        const [x, y] = k.split(",").map(Number);
+        if (!cells.some((q) => q[0] === x && q[1] === y)) {
+          ctx.fillStyle = "rgba(255,70,50,0.5)";
+          ctx.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
+        }
+      }
+      ctx.save();
+      ctx.globalAlpha = c.ok ? 0.86 : 0.55;
+      for (const [k, dx, dy] of list) {
+        const d = D.set ? wsDef9(G, k) : D, im = ART[d.im];
+        if (d.n) {
+          const pr = (W.gp = W.gp || {})[k + dx + "," + dy] = W.gp[k + dx + "," + dy] || { name: d.n, rot: 0, solid: d.solid };
+          pr.x = W.gx + dx;
+          pr.y = W.gy + dy;
+          const P = PROPS[d.n];
+          if (ST9[d.n]) {
+            foot9(ctx, G, pr, im);
+            up9d(ctx, G, pr, cx, cy);
+          } else if (LOW9[d.n]) {
+            KH7[d.n] = LOW9[d.n];
+            camSet7(G);
+            img5(ctx, d.n, pr.x + P[0] / 2, pr.y + P[1] / 2, P[3], 0, 0.28, P[4]);
+          } else if (im && im.width) {
+            const W0 = (P[3] || P[0]) * T, H0 = P[4] ? P[4] * T : W0 * im.height / im.width;
+            ctx.drawImage(im, (pr.x + P[0] / 2) * T - W0 * (P[5] ?? 0.5), (pr.y + P[1] / 2) * T - H0 * (P[6] ?? 0.5), W0, H0);
+          }
+        } else if (im && im.width) {
+          const W0 = d.w * T, H0 = W0 * im.height / im.width;
+          ctx.drawImage(im, W.gx * T, (W.gy + d.h) * T - H0, W0, H0);
+        }
+      }
+      ctx.restore();
+      ctx.strokeStyle = c.ok ? "#7dff8f" : "#ff5a46";
+      ctx.lineWidth = 3 * px;
+      ctx.strokeRect(W.gx * T, W.gy * T, D.w * T, D.h * T);
+      if (D.big && !(D.lot && BUILDABLE[D.lot].field)) {
+        ctx.fillStyle = c.ok ? "rgba(125,255,143,0.9)" : "rgba(255,150,120,0.9)";
+        const mx = (W.gx + D.w / 2) * T, my = (W.gy + D.h + 0.8 + Math.sin(performance.now() / 260) * 0.15) * T, r = 9 * px + 6;
+        ctx.beginPath();
+        ctx.moveTo(mx, my + r);
+        ctx.lineTo(mx - r, my - r * 0.6);
+        ctx.lineTo(mx + r, my - r * 0.6);
+        ctx.fill();
+      }
+      for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc((W.gx + sx * D.w) * T, (W.gy + sy * D.h) * T, 4.5 * px, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  var worth9 = (e, k) => (e.town ? ((B) => [B[8] ? "Takes $" + Math.round(B[8] * 0.35) + " to $" + Math.round(B[8] * 0.9) + " a day" : "", B[9].vault ? "Set taxes. Collect the money" : "", B[9].fun ? "fun" : "", B[9].draw ? "brings visitors" : "", B[9].food ? "+" + B[9].food + " food" : "", B[9].water ? "water for " + B[9].water : "", B[9].safe ? "defense " + B[9].safe : "", B[9].law ? "stops fights" : "", B[9].inn ? "visitors stay over" : "", B[9].school ? "for the kids" : "", B[9].power && B[9].light ? "power and light" : "", B[9].eat ? "food goes further" : ""].filter(Boolean).join(" \xB7 ") + ". Needs " + B[6][1])(TNB[k.slice(2)]) : "") || [e.say, e.pretty && !e.say && "It looks nice", e.bed && (e.home ? "" : "+") + e.bed + (e.bed > 1 ? " beds" : " bed"), e.cozy && "comfort " + e.cozy, e.cook && "food goes further", e.food && !e.say && "+" + e.food + " food a day", e.def && "defense " + e.def, e.light && "light"].filter(Boolean).join(" \xB7 ") || "It's nice to have";
+  var WTAB9 = { SETS: "HANDY SETS", BIG: "BIG STUFF", TOWN: "SHOPS" };
+  function wsList9(G, tab) {
+    const S = ST(G);
+    if (tab === "SETS") return Object.keys(SET9).map((k) => "s:" + k);
+    if (tab === "BIG") return Object.keys(SAYS).filter((k) => BUILDABLE[k]).map((k) => "b:" + k);
+    void S;
+    return Object.entries(PUT).filter(([, q]) => q[5] === tab).map(([k]) => k);
+  }
+  function Workshop({ G, close }) {
+    const [, tick] = (0, import_react.useState)(0), v = (0, import_react.useRef)(-1), W = G.ws9;
     (0, import_react.useEffect)(() => {
-      const t = setInterval(redo, 900);
+      const t = setInterval(() => {
+        const w = G.ws9;
+        if (!w || G.wsEnd) {
+          close();
+          return;
+        }
+        const key = w.v + "|" + Math.floor(G.scrap || 0) + "|" + Math.floor(G.cash);
+        if (key !== v.current) {
+          v.current = key;
+          tick((n) => n + 1);
+        }
+      }, 90);
       return () => clearInterval(t);
     }, []);
-    const worth = (e, k) => (e.town ? ((B) => [B[8] ? "Takes $" + Math.round(B[8] * 0.35) + " to $" + Math.round(B[8] * 0.9) + " a day" : "", B[9].vault ? "Set taxes. Collect the money" : "", B[9].fun ? "fun" : "", B[9].draw ? "brings visitors" : "", B[9].food ? "+" + B[9].food + " food" : "", B[9].water ? "water for " + B[9].water : "", B[9].safe ? "defense " + B[9].safe : "", B[9].law ? "stops fights" : "", B[9].inn ? "visitors stay over" : "", B[9].school ? "for the kids" : "", B[9].power && B[9].light ? "power and light" : "", B[9].eat ? "food goes further" : ""].filter(Boolean).join(" \xB7 ") + ". Needs " + B[6][1])(TNB[k.slice(2)]) : "") || [e.say, e.pretty && !e.say && "It looks nice", e.bed && (e.home ? "" : "+") + e.bed + (e.bed > 1 ? " beds" : " bed"), e.cozy && "comfort " + e.cozy, e.cook && "food goes further", e.food && "+" + e.food + " food a day", e.def && "defense " + e.def, e.light && "light"].filter(Boolean).join(" \xB7 ") || "It's nice to have";
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { margin: "0 0 7px", fontSize: 13, color: "#c8bfae" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#c8b48c" }, children: [
-          "Scrap ",
-          Math.floor(G.scrap || 0)
+    if (!W) return null;
+    const home = !!(G.L && G.L.home), tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", ...YTAB9] : [], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "NATIVE", ...YTAB9].includes(q)))], up = () => tick((n) => n + 1), btn2 = (bg, on = 1) => ({ minHeight: 46, padding: "0 16px", borderRadius: 11, border: "2px solid " + bg, background: on ? bg : "rgba(20,20,28,0.92)", color: on ? "#10130f" : "#fff", font: "800 14px system-ui, sans-serif", flex: "none", letterSpacing: 0.3 }), bar = { background: "rgba(14,13,18,0.93)", borderTop: "1px solid rgba(255,255,255,0.16)", pointerEvents: "auto", padding: "7px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))" }, H = W.h, s = W.sel, pic = (n, z) => {
+      const im = ART[n];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: z, height: z, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), draggable: false, style: { maxWidth: z, maxHeight: z } }) : null });
+    };
+    let foot = null;
+    if (H) {
+      const c = wsChk9(G), D = H.D;
+      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: 10 }, children: [
+        pic(D.im, 44),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: D.nm }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: c.ok ? "#9dffb0" : "#ff9a86", lineHeight: 1.3 }, children: c.ok ? "It fits. Drag it, or tap where you want it" : c.why })
         ] }),
-        " \xB7 ",
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#7dff8f" }, children: [
-          "$",
-          Math.floor(G.cash)
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2("#ff8a70", 0), onClick: () => {
+          const own = W.own;
+          wsDrop9(G);
+          if (own) G.wsEnd = 1;
+          up();
+        }, children: H.from || H.lot ? "PUT IT BACK" : "CANCEL" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...btn2("#7dff8f"), opacity: c.ok ? 1 : 0.4 }, onClick: () => {
+          wsPlace9(G);
+          up();
+        }, children: "PLACE" })
+      ] });
+    } else if (s) {
+      const nat = s.t === "nat" || s.t === "fur", D = s.t === "put" ? wsDef9(G, s.it.k) : s.t === "lot" && ST(G).lots[s.id] ? wsDef9(G, "b:" + ST(G).lots[s.id].k) : { nm: s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING", im: nat ? s.q.name : "ic_wrench", s: 0 }, e = s.t === "put" ? PUT[s.it.k][4] : {}, C = citizens(G), job = e.town || s.t === "lot" ? workList(G).find((w) => s.t === "lot" ? w.lot === s.id : w.it === s.it) : null, hm = e.home || s.t === "lot" ? homeList(G).find((q) => q.id === (s.t === "lot" ? "l:" + s.id : "h" + s.it.id)) : null, left = s.t === "lot" && ST(G).lots[s.id] ? ST(G).lots[s.id].due - wNow(G) : 0, plan = hm ? folkPlan(G) : null, names = job ? crewAt(G, job, C).map((q) => q.nm) : hm ? [...whoIn(G, hm.id).map((id) => niceName(COMP[id].name)), ...ST(G).folk.filter((f, i) => plan[i] === hm).map((f) => niceName(f.n))] : null;
+      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: 9 }, children: [
+        pic(D.im, 44),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: D.nm }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: "#c8bfae", lineHeight: 1.3 }, children: s.t === "wreck" ? "It burned the same night yours did. Haul it away, and you've got the room" : s.t === "fur" ? "It came with the house" : nat ? "It was here before you were" : left > 0 ? "Being built. About " + (left > 1440 ? Math.ceil(left / 1440) + " days" : Math.ceil(left / 60) + " hours") + " to go" : names ? names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? " and " + (names.length - 4) + " more" : "") + (job ? names.length > 1 ? " work here" : " works here" : names.length > 1 ? " live here" : " lives here") : job ? "Nobody works here" : "Nobody lives here" : D.say })
         ] }),
-        " \xB7 Comfort ",
-        putTot(G, "cozy"),
-        " \xB7 Pick one, walk to the spot, press USE"
-      ] }),
-      it && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, marginBottom: 8 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...chip(true), minHeight: 42 }, onClick: out(() => putLift(G, near2)), children: [
-          "MOVE THE ",
-          PUT[it.k][1]
+        s.t === "wreck" || (job || hm || s.t === "lot") && s.t !== "nat" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2("#8ab4ff", 0), onClick: () => {
+          wsWho9(G);
+        }, children: s.t === "wreck" ? "HAUL IT AWAY" : job ? "WHO WORKS HERE" : hm ? "WHO LIVES HERE" : "GO AND LOOK" }) : null,
+        s.t === "wreck" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: btn2("#ff8a70", 0), onClick: () => {
+          wsScrap9(G);
+          up();
+        }, children: [
+          "SCRAP +",
+          nat ? 1 : Math.floor((s.t === "lot" ? BUILDABLE[ST(G).lots[s.id].k].scrap : D.s) / 2)
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), minHeight: 42 }, onClick: () => {
-          putLift(G, near2, 1);
-          sfx("pick");
-          redo();
-        }, children: "SCRAP IT" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(t === tab), onClick: () => setTab(t), children: t }, t)) }),
-      tab === "HOMES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 7px", fontSize: 13, color: "#c8bfae" }, children: (() => {
-        const n = noHome(G), b = freeBeds(G) - ST(G).folk.length;
-        return (n.length ? "Nowhere to live: " + n.map((id) => niceName(COMP[id].name)).join(", ") + ". " : "") + (b > 0 ? b + (b > 1 ? " beds" : " bed") + " going spare." : b < 0 ? -b + " sleeping on the ground." : "Every bed's taken.");
-      })() }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }, children: Object.entries(PUT).filter(([, q]) => q[5] === tab).map(([k, [n, nm, s, c, e]]) => {
-        const im = ART[n], had = TN_ONE[k.slice(2)] && e.town && putList(G).some((it2) => it2.k === k), ok = (G.scrap || 0) >= s && G.cash >= c && !had;
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok, onClick: out(() => putTake(G, k)), style: { display: "flex", gap: 8, alignItems: "center", minHeight: 60, padding: "6px 8px", borderRadius: 10, border: "1px solid #4a4a60", background: "rgba(20,20,28,0.94)", color: "#fff", textAlign: "left", font: "13px system-ui, sans-serif", opacity: ok ? 1 : 0.5 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 44, height: 44, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 44, maxHeight: 44 } }) : null }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12 }, children: nm }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#b8b8cc" }, children: worth(e, k) }),
-            e.home ? myPeople(G).filter((id) => "h_" + HOME_FAV[id] === k && !favHome(G, id, homeOf(G, id))).slice(0, 2).map((id) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#7dff8f" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              "\u2605 ",
-              niceName(COMP[id].name),
-              " would love it"
-            ] }, id)) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 11, color: "#ffd23f" }, children: [
-              s ? s + " scrap" : "",
-              s && c ? " \xB7 " : "",
-              c ? "$" + c : "",
-              !s && !c ? "Free" : "",
-              had ? " \xB7 You've got one" : ""
-            ] })
+        s.t === "put" || s.t === "lot" || s.t === "fur" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2("#ffd23f"), onClick: () => {
+          wsMove9(G);
+          up();
+        }, children: "MOVE" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Close", style: { ...btn2("#6a6a80", 0), padding: "0 13px" }, onClick: () => {
+          W.sel = null;
+          up();
+        }, children: "\u2715" })
+      ] });
+    } else {
+      const L = wsList9(G, W.tab);
+      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: bar, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6, touchAction: "pan-x" }, children: tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(t === W.tab), minHeight: 34, flex: "none" }, onClick: () => {
+          W.tab = t;
+          sfx("tick9");
+          up();
+        }, children: WTAB9[t] || t }, t)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, overflowX: "auto", touchAction: "pan-x" }, children: L.map((k) => {
+          const D = wsDef9(G, k), had = wsHad9(G, k), ok = !had && (G.scrap || 0) >= D.s && G.cash >= D.c, fav = D.e && D.e.home && myPeople(G).find((id) => "h_" + HOME_FAV[id] === k && !favHome(G, id, homeOf(G, id)));
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok, title: D.say, onClick: () => {
+            if (wsTake9(G, k)) sfx("buy");
+            up();
+          }, style: { width: 104, flex: "none", padding: "5px 5px 6px", borderRadius: 10, border: fav ? "1.5px solid #7dff8f" : "1px solid #4a4a60", background: "rgba(26,25,34,0.96)", color: "#fff", textAlign: "center", font: "11px system-ui, sans-serif", opacity: ok ? 1 : 0.45, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }, children: [
+            pic(D.im, 42),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 10.5, lineHeight: 1.15, minHeight: 24, display: "flex", alignItems: "center" }, children: D.nm }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: had ? "#9dffb0" : "#ffd23f", fontSize: 10.5 }, children: had ? "You've got one" : (D.s ? D.s + " scrap" : "") + (D.s && D.c ? " \xB7 " : "") + (D.c ? "$" + D.c : "") + (!D.s && !D.c ? "Free" : "") })
+          ] }, k);
+        }) }, W.tab)
+      ] });
+    }
+    W.tray = H || s ? 66 : 150;
+    const beds = home && W.tab === "HOMES" && !H && !s ? noHome(G) : [];
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", pointerEvents: "none", color: "#fff", font: "13px system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { background: "rgba(14,13,18,0.86)", borderRadius: 11, padding: "7px 13px", border: "1px solid rgba(255,255,255,0.14)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { font: "400 17px 'Bungee', system-ui, sans-serif", color: "#ffd23f" }, children: W.own ? "SHOW " + niceName(OWN9[W.own][0]).toUpperCase() + " WHERE" : "WORKSHOP" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, marginTop: 1 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#c8b48c" }, children: [
+              Math.floor(G.scrap || 0),
+              " scrap"
+            ] }),
+            " \xB7 ",
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#7dff8f" }, children: [
+              "$",
+              Math.floor(G.cash)
+            ] }),
+            beds.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#ffb08a" }, children: [
+              " \xB7 Nowhere to live: ",
+              beds.slice(0, 3).map((id) => niceName(COMP[id].name)).join(", ")
+            ] }) : null
           ] })
-        ] }, k);
-      }) })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, pointerEvents: "auto" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Zoom out", style: { ...btn2("#6a6a80", 0), padding: "0 15px" }, onClick: () => wsZoomBy9(G, 0.78), children: "\u2212" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Zoom in", style: { ...btn2("#6a6a80", 0), padding: "0 15px" }, onClick: () => wsZoomBy9(G, 1.28), children: "+" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btn2("#ffd23f"), onClick: () => {
+            G.wsEnd = G.wsEnd || 1;
+            close();
+          }, children: "DONE" })
+        ] })
+      ] }),
+      foot
     ] });
   }
   function furnishPage(G) {
-    if (putHere(G) < 0 || G.wev || G.enc || G.put || HM(G).st < 1) return false;
-    mePage(G, { title: "MAKE SOMETHING", text: "", low: 1, node: (g, redo, close) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Furnish, { G: g, redo, close }), opts: [["Never mind", "", () => ({ go: "play" })]] });
-    return true;
+    return wsOpen9(G);
   }
   var HOMES = {
     // picture, name, the room it takes, how big it's drawn, beds, scrap, cash, is there an inside, what it is
@@ -49167,12 +49918,7 @@ You say it's {N}.
     L.buildings = L.buildings.filter((b) => !b.ghost);
     L.lamps = (L.lamps || []).filter((q) => !q.yd);
     for (let i = L.talks.length - 1; i >= 0; i--) if (/^hm:(hs:|tb:|stall|nb|pop|wish)/.test(L.talks[i].id)) L.talks.splice(i, 1);
-    if (HM(G).st >= 1) for (const P of LOTS) {
-      if (S.lots[P.id] || P.wreck && !S.clear[P.id]) continue;
-      const i = L.talks.findIndex((t) => t.id === "hm:lot:" + P.id), on = homeOnLot(G, P);
-      if (on && i >= 0) L.talks.splice(i, 1);
-      else if (!on && i < 0) L.talks.push({ id: "hm:lot:" + P.id, x: (P.x + P.w / 2) * T, y: (P.y + P.h / 2) * T, r: 1.2, label: "BUILD HERE" });
-    }
+    for (let i = L.talks.length - 1; i >= 0; i--) if (L.talks[i].label === "BUILD HERE") L.talks.splice(i, 1);
     jobsFill(G);
     const plan = folkPlan(G);
     L.smoke9 = [];
@@ -52152,8 +52898,7 @@ You say it's {N}.
       const L = workList(G).filter((w) => w.k === t), B = TNB[t];
       if (!L.length) opts.push(["Set up a" + (/^[AEIOU]/.test(B[1]) ? "n " : " ") + B[1].toLowerCase(), "Free. You pick the spot. " + (B[9].vault ? "You'll be able to set taxes" : B[8] ? "Takes $" + Math.round(B[8] * 0.35) + " to $" + Math.round(B[8] * 0.9) + " a day" : "Stops fights, and guards the place"), (g) => {
         if (g.put || putHere(g) !== 0) return "You'd have to be standing on your own land for that.";
-        g.put = { k: "t_" + t, L: g.L, own: k };
-        g.banner = { text: "SHOW " + K[0] + " WHERE", sub: "Walk to the spot and press USE. It's free", t: 3.4 };
+        wsOpen9(g, { k: "t_" + t, own: k });
         return stay();
       }]);
       else {
@@ -95565,6 +96310,8 @@ You say it's {N}.
     ctx.fillStyle = "#05050a";
     ctx.fillRect(0, 0, w, h);
     if (!G) return;
+    if (!LEAN.Z0) LEAN.Z0 = LEAN.Z;
+    LEAN.Z = LEAN.Z0 * (G.ws9 ? 1 + 1.4 * (G.ws9.u || 0) : 1);
     if (G.rc) {
       renderRace(ctx, G, w, h, S);
       return;
@@ -95592,7 +96339,7 @@ You say it's {N}.
     if (p1Perch(G)) s *= 1 - 0.32 * p1Perch(G);
     if (G.devZoom) s *= G.devZoom;
     if (L.yard8) s *= G.cr7 ? 0.7 : 0.86;
-    if (G.mode !== "local") s *= camFit(G);
+    if (G.mode !== "local") s *= G.ws9 ? G.ws9.zc : camFit(G);
     G.view = { s, w, h };
     const p1 = G.players[0], p2 = G.players[1];
     let fx = p1.x, fy = p1.y;
@@ -95643,6 +96390,10 @@ You say it's {N}.
     }
     G.cam.x += (fx - G.cam.x) * 0.15;
     G.cam.y += (fy - G.cam.y) * 0.15;
+    if (G.ws9) {
+      G.cam.x = G.ws9.cx;
+      G.cam.y = G.ws9.cy;
+    }
     const sh = G.shake > 0 ? G.shake * 14 : 0;
     const camX = G.cam.x + (Math.random() - 0.5) * sh, camY = G.cam.y + (Math.random() - 0.5) * sh;
     const snap = (v) => Math.round(v * dpr) / dpr;
@@ -96450,6 +97201,10 @@ You say it's {N}.
       ctx.restore();
     }
     ctx.restore();
+    if (G.ws9) {
+      wsDraw9(ctx, G, s, ox, oy, w, h);
+      return;
+    }
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.globalCompositeOperation = "source-over";
     lctx.clearRect(0, 0, light.width, light.height);
@@ -97469,6 +98224,15 @@ You say it's {N}.
           }
           return;
         }
+        if (uiRef.current === "work") {
+          e.preventDefault();
+          wsPtr9(G.current, "d", e);
+          try {
+            c.setPointerCapture(e.pointerId);
+          } catch (err) {
+          }
+          return;
+        }
         if (uiRef.current !== "play") return;
         e.preventDefault();
         const x = e.clientX, y = e.clientY;
@@ -97515,6 +98279,10 @@ You say it's {N}.
         }
       };
       const pm = (e) => {
+        if (uiRef.current === "work") {
+          wsPtr9(G.current, "m", e);
+          return;
+        }
         if (st.wdrag && st.wdrag.id === e.pointerId) {
           const d = st.wdrag, dx = e.clientX - d.x, dy = e.clientY - d.y;
           d.moved += Math.abs(dx) + Math.abs(dy);
@@ -97541,6 +98309,10 @@ You say it's {N}.
         }
       };
       const pu = (e) => {
+        if (uiRef.current === "work") {
+          wsPtr9(G.current, e.type === "pointercancel" ? "c" : "u", e);
+          return;
+        }
         if (st.wdrag && st.wdrag.id === e.pointerId) {
           if (st.wdrag.moved <= 10) st.worldTap = { x: e.clientX, y: e.clientY };
           st.wdrag = null;
@@ -97554,6 +98326,10 @@ You say it's {N}.
       c.addEventListener("pointerup", pu);
       c.addEventListener("pointercancel", pu);
       const wheel = (e) => {
+        if (uiRef.current === "work" && G.current) {
+          e.preventDefault();
+          return wsZoomBy9(G.current, e.deltaY < 0 ? 1.1 : 1 / 1.1);
+        }
         if (uiRef.current === "play" && G.current && !G.current.pit) {
           e.preventDefault();
           return zoomBy(e.deltaY < 0 ? 1.08 : 1 / 1.08);
@@ -97705,6 +98481,13 @@ You say it's {N}.
             MENU_BACK.v = uiRef.current;
             api.current.setUi("pause");
           } else if (uiRef.current === "pause") api.current.setUi(MENU_BACK.v);
+          else if (uiRef.current === "work" && g && g.ws9) {
+            if (g.ws9.h) wsDrop9(g);
+            else if (g.ws9.sel) {
+              g.ws9.sel = null;
+              wsV9(g.ws9);
+            } else g.wsEnd = g.wsEnd || 1;
+          }
         }
         artTick(now, g);
         const held = g && (uiRef.current === "play" || uiRef.current === "world") ? artGate(uiRef.current === "world" ? "world" : g.L, now) : false;
@@ -98779,6 +99562,14 @@ You say it's {N}.
             S.current.sticks = { L: null, R: null };
             setUi("world");
           }
+          if (g.wantWork) {
+            g.wantWork = 0;
+            if (g.ws9) {
+              if (!g.wev) g.wantWev = false;
+              S.current.sticks = { L: null, R: null };
+              setUi("work");
+            }
+          }
           if (g.wantMotor) {
             g.wantMotor = false;
             S.current.sticks = { L: null, R: null };
@@ -98854,6 +99645,9 @@ You say it's {N}.
             st.sticks = { L: null, R: null };
             setUi(next);
           }
+        } else if (g && uiRef.current === "work") {
+          g.time += dt;
+          wsTick9(g, dt);
         } else if (g && uiRef.current === "title") {
           g.time += dt;
         }
@@ -99592,6 +100386,10 @@ You say it's {N}.
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnDim, onClick: () => setUi("play"), children: "Back to base" })
         ] }) });
       })(),
+      ui === "work" && G.current && G.current.ws9 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Workshop, { G: G.current, close: () => {
+        wsShut9(G.current);
+        setUi("play");
+      } }),
       ui === "motor" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: overlay, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...card, width: "min(600px, 100%)" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "400 30px 'Bungee', system-ui, sans-serif", margin: "0 0 2px", color: "#ffd23f" }, children: "Motor pool" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px", color: "#c0c0d8" }, children: G.current.L && G.current.L.home ? "Your garage. The radio only gets one station, and it's polka." : 'Yellow: "Everything runs. Mostly in the direction you point it."' }),
