@@ -50692,20 +50692,21 @@ You say it's {N}.
     ctx.arc(tx - 1, ty - 1, 5 * k, 0, 6.283);
     ctx.fill();
   }
-  PROPS.hm_box = [2, 1, 1, 2, 1.2];
+  PROPS.hm_box = [1, 1, 1, 1.2, 0.8];
   ST9.hm_box = { p: 1 };
-  var BOXH9 = 0.5;
+  var BOXW9 = MAN_W * 1.2;
+  var BOXH9 = MAN_H * 0.3 / T;
   function stash9(ctx, G, pr, cx, cy) {
-    const shut = ART.rn_trunk, wide = ART.rn_trunk_open, X = (pr.x + 1) * T, Y = (pr.y + 0.5) * T, w = 2.15 * T, k = w / 150, p = G.players[0];
+    const shut = ART.rn_trunk, wide = ART.rn_trunk_open, X = (pr.x + 0.5) * T, Y = (pr.y + 0.5) * T, w = BOXW9, k = w / 150, p = G.players[0];
     if (!shut || !shut.width) return;
-    const near2 = !p.away && Math.hypot(p.x - X, p.y - Y) < 1.75 * T || G.boxUp === "st";
+    const near2 = !p.away && Math.hypot(p.x - X, p.y - Y) < 1.6 * T || G.boxUp === "st";
     pr.op = (pr.op || 0) + ((near2 ? 1 : 0) - (pr.op || 0)) * 0.13;
     if (near2 !== !!pr.nr) {
       pr.nr = near2;
       if (near2) sfx("open");
     }
     ctx.fillStyle = "rgba(0,0,0,0.36)";
-    ctx.fillRect(X - w * 0.46 + 9, Y - 40 * k + 12, w * 0.95, 86 * k);
+    ctx.fillRect(X - w * 0.46 + 5, Y - 40 * k + 7, w * 0.95, 86 * k);
     stack9(ctx, "rn_trunk", shut, [0.03, 0.05, 0.97, 0.98], X - w * 0.47, Y - 43 * k, w * 0.94, 87 * k, 0, BOXH9, cx, cy, 0.5);
     const [hx, hy, z] = u9(cx, cy, X / T, Y / T, BOXH9), a = pr.op, q = k * z, W = w * z;
     ctx.save();
@@ -50726,7 +50727,7 @@ You say it's {N}.
   }
   function stashSync9(G) {
     const L = G.L;
-    if (!L || L.stash9 || L.inside || !(L.home ? HM(G).st >= 1 : G.area === "base")) return;
+    if (!L || L.stash9 || L.inside || !(L.home || G.area === "base")) return;
     L.stash9 = 1;
     {
       const c = G.car, m = L.home && c && Math.abs(c.spd || 0) < 1 && L.props.find((q) => q.name === "prop_mailbox"), b = m && bumper9(c);
@@ -50735,21 +50736,22 @@ You say it's {N}.
     void ART.rn_trunk;
     void ART.rn_trunk_open;
     L.talks = L.talks || [];
-    const old = L.talks.find((t2) => t2.id === "hm:stash"), x0 = L.home ? 23 : Math.floor(L.start.x / T) + 3, y0 = L.home ? 21 : Math.floor(L.start.y / T) - 3, I = (x2, y2) => y2 * L.W + x2;
+    const old = L.talks.find((t2) => t2.id === "hm:stash"), x0 = Math.floor(L.start.x / T) + (L.home ? -4 : 3), y0 = Math.floor(L.start.y / T) - (L.home ? 3 : 2), I = (x2, y2) => y2 * L.W + x2;
     const ok = (x2, y2) => {
-      if (x2 < 2 || y2 < 2 || x2 + 4 > L.W || y2 + 5 > (L.yardH || L.H)) return false;
-      for (let b = y2 - (L.home ? 0 : 1); b < y2 + 3; b++) for (let a = x2 - 1; a < x2 + 3; a++) if (L.g[I(a, b)] !== FLOOR) return false;
-      if (L.home && KEEP9.some((R) => overlap9(x2, y2, 2, 3, R))) return false;
-      if (L.buildings.some((b) => overlap9(x2 - 1, y2 - 1, 4, 4, [b.x, b.y, b.w, b.h]))) return false;
-      if (!L.home && Math.abs(x2 + 1 - L.start.x / T) < 4.5) return false;
+      if (x2 < 2 || y2 < 2 || x2 + 3 > L.W || y2 + 5 > (L.yardH || L.H)) return false;
+      for (let b = y2 - (L.home ? 0 : 1); b < y2 + 3; b++) for (let a = x2 - 1; a < x2 + 2; a++) if (L.g[I(a, b)] !== FLOOR) return false;
+      if (L.home && KEEP9.some((R) => overlap9(x2, y2, 1, 3, R))) return false;
+      if (L.home && L.gate && Math.hypot(x2 + 0.5 - L.gate.x + 2.6, y2 + 1 - (L.yardH || L.H) + 7) < 3) return false;
+      if (L.buildings.some((b) => overlap9(x2 - 1, y2 - 1, 3, 4, [b.x, b.y, b.w, b.h]))) return false;
+      if (!L.home && Math.abs(x2 + 0.5 - L.start.x / T) < 2.4) return false;
       if (L.props.some((q) => {
         const P = PROPS[q.name] || [1, 1];
-        return overlap9(x2, y2, 2, 1, [q.x, q.y, P[0], P[1]]);
+        return overlap9(x2, y2, 1, 1, [q.x, q.y, P[0], P[1]]);
       })) return false;
-      for (const t2 of L.talks) if (t2 !== old && Math.hypot(t2.x / T - x2 - 1, t2.y / T - y2 - 1.2) < t2.r + 1.5) return false;
-      for (const d of L.doors || []) if (overlap9(x2 - 1, y2 - 1, 4, 4, [d.x - 1, d.y - 1, (d.w || 1) + 2, 4])) return false;
-      for (const p of G.players) if (Math.hypot(p.x / T - x2 - 1, p.y / T - y2 - 0.5) < 1.6) return false;
-      return !(G.car && Math.hypot(G.car.x / T - x2 - 1, G.car.y / T - y2 - 1) < 3.4);
+      for (const t2 of L.talks) if (t2 !== old && Math.hypot(t2.x / T - x2 - 0.5, t2.y / T - y2 - 1.2) < t2.r + 1.2) return false;
+      for (const d of L.doors || []) if (overlap9(x2 - 1, y2 - 1, 3, 4, [d.x - 1, d.y - 1, (d.w || 1) + 2, 4])) return false;
+      for (const p of G.players) if (Math.hypot(p.x / T - x2 - 0.5, p.y / T - y2 - 0.5) < 1.3) return false;
+      return !(G.car && Math.hypot(G.car.x / T - x2 - 0.5, G.car.y / T - y2 - 1) < 3.2);
     };
     let at = null;
     for (let d = 0; d < 18 && !at; d++) for (let k = 0; k < Math.max(1, d * 8) && !at; k++) {
@@ -50759,15 +50761,16 @@ You say it's {N}.
     if (!at) return;
     const [x, y] = at;
     L.props.push({ x, y, name: "hm_box", solid: 1, rot: 0, looted: true });
-    L.g[I(x, y)] = L.g[I(x + 1, y)] = WALL;
+    L.g[I(x, y)] = WALL;
     L.low = null;
     L.nav = {};
     G.flowT = 0;
     const t = old || { id: "hm:stash", r: 1.1, label: "STASH" };
-    t.x = (x + 1) * T;
-    t.y = (y + 1.85) * T;
-    t.r = 1;
+    t.x = (x + 0.5) * T;
+    t.y = (y + 1.55) * T;
+    t.r = 0.75;
     t.label = "YOUR STASH";
+    L.box9 = [(x + 0.5) * T, (y + 0.5) * T];
     if (!old) L.talks.push(t);
   }
   var SW9 = { H: 1.75, L: 1.32, z: 0.42 };
@@ -91778,6 +91781,10 @@ You say it's {N}.
       if (G.car && G.car.alive && !G.players.some((p) => p.inCar)) {
         const [sx, sy] = toScreen(G.car.x, G.car.y);
         drawArrow(ctx, w, h, sx, sy, "#7fb2ff", "CAR");
+      }
+      if (L.box9 && !G.raid && !G.siege) {
+        const [sx, sy] = toScreen(L.box9[0], L.box9[1]);
+        drawArrow(ctx, w, h, sx, sy, "#9fd08a", "STASH");
       }
     } else if (L.exitOpen) {
       const [sx, sy] = toScreen((L.exit.tx + 0.5) * T, (L.exit.ty + 0.5) * T);
