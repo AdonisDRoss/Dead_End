@@ -24639,6 +24639,15 @@
       const b = G.L.buildings.find((q) => q.hotel), d = b && bDoor(b);
       if (d && !(G.hotels || {})[b.hotel.name]) out.push([d.x, d.y, "HOTEL", "#9dc8ff"]);
     }
+    if (revNeed(G)) {
+      if (G.L.inside) {
+        const v = (G.survivors || []).find((s) => s.rv9 && s.state === "wait");
+        if (v) out.push([v.x, v.y, "A PREACHER", "#ffd8e2"]);
+      } else if (G.area === "town" && !(G.survivors || []).some((s) => s.type === 3 && s.state === "follow") && !(G.convoy || []).some((q) => q.type === 3)) {
+        const b = G.L.buildings.find((q) => interiorKind(q) === "church" && bDoor(q)), d = b && bDoor(b);
+        if (d) out.push([d.x, d.y, "CHURCH", "#ffd8e2"]);
+      }
+    }
     if (!L) return out;
     const inside = !!G.L.inside;
     if (G.L.city && (G.onFoot || VEH.fly)) out.push([L.start.x, L.start.y, "WAY OUT", "#7dffb0"]);
@@ -25111,11 +25120,7 @@
     G.orderGreeted = true;
     const left = sosLeft(G, j), trap = j.out === "trap", late = !trap && left < 12;
     let ppl = trap ? [] : [...S.ppl].map((c) => sosPerson(c === "k"));
-    let dead = 0;
-    if (late && ppl.filter((q) => !q.kid).length > 1) {
-      ppl.splice(ppl.findIndex((q) => !q.kid), 1);
-      dead = 1;
-    }
+    if (ppl[0] && S.who === "Church cellar" && !rev9(G)) Object.assign(ppl[0], { type: 3, tint: 3, kid: false, nameSet: pickOf(SURV_NAMES[3]) });
     G.sos = { j, kind: j.sk, s: 0, t: 0, wt: 6, objs: [], ppl, aboard: [], trap, sprung: false, dead, help: !trap && frFriends(G, "patrol") ? 12 + Math.random() * 10 : 0, age: 0, need: ppl.length };
     G.players.forEach((q, i) => {
       q.x = L.start.x + (i ? 24 : -24);
@@ -27192,15 +27197,15 @@
   function opLeave(G, q) {
     soloBack(G);
     const j = q.j, D = SOS[q.kind], Q = QUESTS[j.q];
-    let dead = 0;
+    let dead2 = 0;
     if (D.gas) {
       G.survivors = G.survivors.filter((v) => !v.sos && !v.guest);
       G.gsN = 0;
       if (j.gs != null) gsSt(G, j.gs).near = 1;
       return;
     }
-    if (D.soft) dead = D.guard.length - G.enemies.filter((e) => e.sq === 3 && e.hp > 0).length;
-    if (dead > 0) frepAdd(G, D.soft, -8 * dead);
+    if (D.soft) dead2 = D.guard.length - G.enemies.filter((e) => e.sq === 3 && e.hp > 0).length;
+    if (dead2 > 0) frepAdd(G, D.soft, -8 * dead2);
     G.survivors = G.survivors.filter((v) => !v.sos && !v.guest);
     if (q.failed && LOST[j.q]) lostEv(G, j.q);
     if (!q.done || D.end && !qPicked(G, j.q)) {
@@ -28100,9 +28105,9 @@
     } else G.banner = { text: clockAt(n), sub: hrs >= 5 ? "Slept like the dead. Everybody's patched up and rested" : "A nap's better than nothing", t: 3 };
   }
   function raidCamp(G) {
-    const L = G.L, p = G.players[0], lv2 = 2 + (G.cleared || 0), dead = L.inside || G.area === "town" || G.dungeon || Math.random() < 0.55, n = L.inside ? 2 + rnd(3) : dead ? 4 + rnd(4) : 3 + rnd(3);
+    const L = G.L, p = G.players[0], lv2 = 2 + (G.cleared || 0), dead2 = L.inside || G.area === "town" || G.dungeon || Math.random() < 0.55, n = L.inside ? 2 + rnd(3) : dead2 ? 4 + rnd(4) : 3 + rnd(3);
     for (let k = 0; k < n; k++) {
-      const type = dead ? zType(lv2) : ["r_gunner", "r_shotgun", "r_bruiser", "r_firebug"][rnd(4)], r = ENEMY[type].r;
+      const type = dead2 ? zType(lv2) : ["r_gunner", "r_shotgun", "r_bruiser", "r_firebug"][rnd(4)], r = ENEMY[type].r;
       let x = L.start.x + (k - n / 2) * 26, y = L.start.y;
       if (!L.inside) for (let t = 0; t < 80; t++) {
         const a = Math.random() * 6.283, d = (10 + Math.random() * 4) * T;
@@ -32080,7 +32085,7 @@
       if (sv.state === "home" && sv.line) {
         sv.talkT = Math.max(0, (sv.talkT || 0) - dt);
         const p0 = G.players[0];
-        if (!sv.talkT && Math.hypot(p0.x - sv.x, p0.y - sv.y) < 2 * T) {
+        if (!sv.talkT && !L.wd9 && Math.hypot(p0.x - sv.x, p0.y - sv.y) < 2 * T) {
           if (sv.jos) {
             sv.talkT = 9;
             if (!sv.told) {
@@ -32157,6 +32162,10 @@
             continue;
           }
         }
+      }
+      if (sv.seat9 && sv.state === "home" && !sv.on9) {
+        seatStep(G, L, sv, dt);
+        continue;
       }
       if (sv.state === "home" && sv.still) {
         sv.workT = (sv.workT || 0) + dt;
@@ -32920,6 +32929,7 @@
     swingTick(G, dt);
     bellTick9(G);
     stashSync9(G);
+    lvTick(G, dt);
     cookTick(G, dt);
     deadTick(G, dt);
     fireSnd(G, dt);
@@ -33596,9 +33606,9 @@
       const bdt = b.from === "e" ? edt : dt;
       b.life -= bdt;
       const steps = 3;
-      let dead = b.life <= 0;
-      if (dead && b.boom) explode(G, b.x, b.y, b.boom * T, b.boomDmg * (b.dmgK || 1));
-      for (let s2 = 0; s2 < steps && !dead; s2++) {
+      let dead2 = b.life <= 0;
+      if (dead2 && b.boom) explode(G, b.x, b.y, b.boom * T, b.boomDmg * (b.dmgK || 1));
+      for (let s2 = 0; s2 < steps && !dead2; s2++) {
         b.x += b.vx * bdt / steps;
         b.y += b.vy * bdt / steps;
         b.trav = (b.trav || 0) + Math.hypot(b.vx, b.vy) * bdt / steps;
@@ -33616,7 +33626,7 @@
           G.fx.push({ kind: "spark", x: b.x - b.vx * 4e-3, y: b.y - b.vy * 4e-3, t: 0, rot: Math.atan2(b.vy, b.vx), size: 18 });
         }
         if (b.roof ? tx < 0 || ty < 0 || tx >= L.W || ty >= L.H : solid(L, tx, ty) && !(L.camp && L.roof[ty * L.W + tx])) {
-          dead = true;
+          dead2 = true;
           if (b.boom) {
             explode(G, b.x - b.vx * 0.01, b.y - b.vy * 0.01, b.boom * T, b.boomDmg * (b.dmgK || 1));
             break;
@@ -33643,7 +33653,7 @@
             if (e.roof && !b.roof && !e.tower) continue;
             if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r && !slideMiss(b, e)) {
               if (b.boom) {
-                dead = true;
+                dead2 = true;
                 explode(G, b.x, b.y, b.boom * T, (b.boomDmg + b.dmg) * (b.dmgK || 1));
                 break;
               }
@@ -33686,7 +33696,7 @@
               if (b.pierce > 0) {
                 b.pierce--;
                 (b.hitIds = b.hitIds || []).push(e);
-              } else dead = true;
+              } else dead2 = true;
               sfx("hit");
               if (b.src) gainXP(G, personOf(G, b.src), b.skill, e.hp <= 0 ? 6 : 0.6, b.src, b.src.name);
               if (e.hp <= 0) killEnemy(G, e, j);
@@ -33700,11 +33710,11 @@
             if (Math.hypot(sv.x - b.x, sv.y - b.y) < sv.r + b.r && !slideMiss(b, sv)) {
               sv.hp -= b.dmg;
               sv.hurt = 0.3;
-              dead = true;
+              dead2 = true;
               break;
             }
           }
-          if (dead) break;
+          if (dead2) break;
           for (const p of G.players) {
             if (p.climb || p.roof && !b.lob && !b.roof || !p.roof && b.roof && !b.lob) continue;
             if (!p.down && Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r && !slideMiss(b, p)) {
@@ -33712,13 +33722,13 @@
               G.byShot = 1;
               damagePlayer(G, p, b.dmg);
               G.byShot = 0;
-              dead = true;
+              dead2 = true;
               break;
             }
           }
         }
       }
-      if (dead) {
+      if (dead2) {
         const at = G.bullets[i] === b ? i : G.bullets.indexOf(b);
         if (at >= 0) G.bullets.splice(at, 1);
       }
@@ -37581,13 +37591,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     p.cool = Math.max(p.cool || 0, 0.25);
     p.inv = Math.max(p.inv, 0.1);
     R.t -= dt;
-    const dead = !G.enemies.includes(e);
-    if (!dead) {
+    const dead2 = !G.enemies.includes(e);
+    if (!dead2) {
       const a = Math.atan2(e.y - p.y, e.x - p.x);
       p.face = p.ang = a;
     }
     if (R.t > 0) return dt * 0.1;
-    if (dead || !R.q.length || !id) {
+    if (dead2 || !R.q.length || !id) {
       p.aimP = Math.min(aimMax(G, p), p.aimP + Math.floor(R.q.length / R.n));
       G.aimRun = null;
       return dt;
@@ -47610,18 +47620,22 @@ You say it's {N}.
       if (S.food < -0.5) {
         S.food = 0;
         if (one && S.folk.length && Math.random() < 0.4) {
-          one = 0;
-          out9++;
-          const f = S.folk.pop();
-          log.push(f.n + " left. There wasn't enough to eat, and nobody wanted to say it.");
+          const nm = leave9(G);
+          if (nm) {
+            one = 0;
+            out9++;
+            log.push(nm + " left. There wasn't enough to eat, and nobody wanted to say it.");
+          }
         }
       }
       const free = freeBeds(G);
       if (one && S.folk.length > free && Math.random() < 0.3) {
-        one = 0;
-        out9++;
-        const f = S.folk.pop();
-        log.push(f.n + " moved on. It was the ground, mostly.");
+        const nm = leave9(G, 1);
+        if (nm) {
+          one = 0;
+          out9++;
+          log.push(nm + " moved on. It was the ground, mostly.");
+        }
       }
       if (S.fence && HM(G).st >= 1 && S.folk.length < Math.min(44, free) && S.food >= 0 && Math.random() < (0.45 + hapOf(G) / 100) * (0.25 + 0.08 * (S.tw || 0) + (S.vis || 0) * 0.012 + Math.min(0.35, putTot(G, "cozy") * 0.012) + (landHas(G, "mast") ? 0.2 : 0))) {
         S.folk.push(newFolk(G));
@@ -47658,7 +47672,7 @@ You say it's {N}.
     return { n, t, l: Math.floor(Math.random() * FOLK_LINES.length), i: q && q.tint != null ? q.tint : t };
   }
   var FEM9 = /* @__PURE__ */ new Set([0, 5, 7, 10, 16, 19, 20, 22, 25, 27, 29, 31, 35, 37, 39, 40, 43, 47, 50, 54, 55, 59]);
-  var YOUNG9 = /* @__PURE__ */ new Set([2, 28, 40, 49]);
+  var YOUNG9 = /* @__PURE__ */ new Set([2, 25, 26, 28, 40, 49]);
   var NAMES_F = "DENISE PATTY JOLENE TINA BEV LUZ SHEILA RUTH FAYE MAVIS NADINE IRMA PEGGY DOLLY JUNE RAMONA TRUDY ESTHER GLORIA ROSA INEZ NORMA CORA MABEL PEARL VERA".split(" ");
   var NAMES_M = "WALT CARL MARCUS HAROLD OSCAR RAY GLEN DARNELL OTIS CLYDE ROSCOE LEROY HANK VERN ALVIN CECIL MILO DUANE WENDELL LESTER BUCK ELI TRAVIS HECTOR LOU SIMON".split(" ");
   function landMap(G, L) {
@@ -47722,14 +47736,16 @@ You say it's {N}.
     return L;
   }
   function folkPut(G) {
-    const L = G.L, S = ST(G), plan = folkPlan(G), gate = (S.tw || 0) >= 3;
-    G.survivors = (G.survivors || []).filter((s) => s.folk == null);
+    const L = G.L, S = ST(G), plan = folkPlan(G), gate = (S.tw || 0) >= 3, gd9 = { n: 0 };
+    G.survivors = (G.survivors || []).filter((s) => s.folk == null && !s.wdR);
     S.folk.forEach((f, k) => {
       const h = plan[k];
       let x = 0, y = 0;
-      if (gate && k < 2) {
+      if (gate && !isKid9(f) && !f.pa && !isRev(f) && gd9.n < 2) {
+        k = gd9.n++;
+        const k0 = S.folk.indexOf(f);
         const [gx, gy] = putNear(L, (L.gate.x + (k ? L.gate.w + 0.9 : -0.9)) * T, ((L.yardH || L.H) - 2.4) * T, 14);
-        G.survivors.push(folkMk(f, k, gx, gy, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, gun: { w: "shotgun", ammo: 9999 }, gate9: 1, line: k ? "Who goes there? Oh. It's you. It's always you." : "He says it to everybody. I've asked him to stop." }));
+        G.survivors.push(folkMk(f, k0, gx, gy, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, gun: { w: "shotgun", ammo: 9999 }, gate9: 1, line: k ? "Who goes there? Oh. It's you. It's always you." : "He says it to everybody. I've asked him to stop." }));
         return;
       }
       for (let j = 0; j < 40; j++) {
@@ -47785,7 +47801,16 @@ You say it's {N}.
         continue;
       }
       S.folk.push(newFolk(G, q));
+      S.lvN = (S.lvN || 0) + 1;
       bumpSaved(G, 1);
+      if (q.type === 3) {
+        S.ev9 = S.ev9 || [];
+        for (const c of cps9(G)) if (c.s === 4 && !S.ev9.some((e) => e[0] === "wed" && e[1] === c.a)) {
+          S.ev9.unshift(["wed", c.a, c.b]);
+          S.evD = null;
+        }
+        G.news = [...G.news || [], { text: "YOU'VE GOT A PREACHER", sub: niceName(nm(q)) + " can marry people. He's already asked if anybody needs it", snd: "open" }];
+      }
       G.convoy = G.convoy.filter((o) => o !== q);
       put.push(S.folk.length <= free ? nm(q) + " is staying. There was a bed, and nobody had to ask twice." : nm(q) + " is staying, on the ground, by the fire. That'll do for a night or two. It won't do for a week.");
     }
@@ -48622,12 +48647,74 @@ You say it's {N}.
     const h = homeOf(G, id);
     return v * (!h ? 0.4 : favHome(G, id, h) ? 1.25 : 1);
   };
-  var folkPlan = (G) => {
-    const out = [];
-    for (const h of homeList(G)) if (h.at === OLD) for (let k = h.beds - whoIn(G, h.id).length; k > 0; k--) out.push(h);
+  function folkPlan(G) {
+    const S = ST(G), HL = homeList(G), A = hsOf(G), F = S.folk, sig = F.length + "|" + (S.lvN || 0) + "|" + Object.keys(A).map((k) => k + A[k] + (comps(G).home[k] ? 1 : 0)).join(), M = G.pl9;
+    if (M && M.HL === HL && M.F === F && M.sig === sig) return M.out;
+    const at = {}, out = [], cap = /* @__PURE__ */ new Map(), fam = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set(), done = /* @__PURE__ */ new Set(), sets = [], put = (i, h) => {
+      out[i] = h;
+      done.add(i);
+      cap.set(h, cap.get(h) - 1);
+    }, homes = HL.filter((h) => h.at === OLD), by = (id) => id ? homes.find((h) => h.id === id) : null;
+    F.forEach((f, i) => {
+      if (f.u != null) at["f" + f.u] = i;
+    });
+    for (const h of homes) cap.set(h, Math.max(0, h.beds - whoIn(G, h.id).length));
+    const kids = (m, us) => F.forEach((f, i) => {
+      if (f.pa && !seen.has(i) && !m.includes(i) && f.pa.some((u) => us.includes(u))) m.push(i);
+    }), add = (m) => {
+      m.forEach((i) => seen.add(i));
+      if (m.length > 1) sets.push(m);
+    };
+    for (const q of S.cp || []) if (q.s >= 3 && at[q.a] != null && at[q.b] != null) {
+      const m = [at[q.a], at[q.b]];
+      kids(m, [q.a, q.b]);
+      add(m);
+    }
+    F.forEach((f, i) => {
+      if (seen.has(i) || !f.pa) return;
+      const p = f.pa.map((u) => at[u]).find((j) => j != null && !seen.has(j));
+      if (p == null) return;
+      const m = [p];
+      kids(m, ["f" + F[p].u]);
+      add(m);
+    });
+    const late = [], cost = (h, n) => (h.folk ? 60 : 0) + (h.k === "house" ? 25 : 0) + (fam.has(h) ? 14 : 0) + whoIn(G, h.id).length * 6 + h.beds - n;
+    sets.sort((a, b) => b.length - a.length);
+    for (const m of sets) {
+      const h = by(F[m[0]].hm);
+      if (h && cap.get(h) >= m.length && m.every((i) => F[i].hm === h.id)) {
+        fam.set(h, 1);
+        m.forEach((i) => put(i, h));
+      } else late.push(m);
+    }
+    for (const m of late) {
+      const h = homes.filter((o) => cap.get(o) >= m.length).sort((a, b) => cost(a, m.length) - cost(b, m.length))[0];
+      if (h) {
+        fam.set(h, 1);
+        m.forEach((i) => put(i, h));
+      }
+    }
+    F.forEach((f, i) => {
+      const h = !done.has(i) && f.own && by("ov" + f.u);
+      if (h && cap.get(h) > 0) put(i, h);
+    });
+    F.forEach((f, i) => {
+      const h = !done.has(i) && by(f.hm);
+      if (h && cap.get(h) > 0) put(i, h);
+    });
+    const rest = homes.map((h, k) => [h, (fam.has(h) ? 100 : 0) + (/^ov/.test(h.id) ? 200 : 0) + k]).sort((a, b) => a[1] - b[1]);
+    F.forEach((f, i) => {
+      if (done.has(i)) return;
+      const r = rest.find(([h]) => cap.get(h) > 0);
+      if (r) put(i, r[0]);
+    });
+    F.forEach((f, i) => {
+      if (out[i]) f.hm = out[i].id;
+    });
+    G.pl9 = { HL, F, sig, out };
     return out;
-  };
-  var freeBeds = (G) => folkPlan(G).length;
+  }
+  var freeBeds = (G) => homeList(G).reduce((a, h) => a + (h.at === OLD ? Math.max(0, h.beds - whoIn(G, h.id).length) : 0), 0);
   var roughN = (G) => Math.max(0, ST(G).folk.length - freeBeds(G));
   var homeSay = (G, id) => {
     const h = homeOf(G, id);
@@ -48716,6 +48803,10 @@ You say it's {N}.
   }
   var homeTag = (G, h, plan) => {
     const ids = whoIn(G, h.id), F = ST(G).folk.filter((f, k) => plan[k] === h), nm = (s) => s.replace(/^(CAPT|SGT|DR)\. /, "");
+    {
+      const us = F.map((f) => "f" + f.u), q = !ids.length && (ST(G).cp || []).find((o) => o.s >= 3 && us.includes(o.a) && us.includes(o.b));
+      if (q) return F[us.indexOf(q.a)].n + " AND " + F[us.indexOf(q.b)].n + (F.length > 2 && F.every((f) => f.pa || "f" + f.u === q.a || "f" + f.u === q.b) ? "'S FAMILY" : F.length > 2 ? " AND " + (F.length - 2) + " MORE" : "");
+    }
     return ids.length > 2 ? nm(COMP[ids[0]].name) + " AND " + (ids.length - 1 + F.length) + " MORE" : ids.length === 2 ? nm(COMP[ids[0]].name) + " AND " + nm(COMP[ids[1]].name) : ids.length ? nm(COMP[ids[0]].name) + (F.length ? " AND " + (F.length > 1 ? F.length + " MORE" : F[0].n) : "'S PLACE") : F.length ? F[0].n + (F.length > 2 ? " AND " + (F.length - 1) + " MORE" : F.length > 1 ? " AND " + F[1].n : "'S PLACE") : "EMPTY \xB7 " + h.beds + (h.beds > 1 ? " BEDS" : " BED");
   };
   function refit9(G, L) {
@@ -48937,6 +49028,10 @@ You say it's {N}.
       const [x, y] = at(n++);
       out.push(folkMk(f, k, x, y, { still: 1, face: Math.PI / 2, ang: Math.PI / 2 }));
     });
+    L.crib9 = (S.bb || []).filter((b) => b.pa.some((u) => {
+      const i = S.folk.findIndex((f) => "f" + f.u === u);
+      return i >= 0 && plan[i] === h;
+    })).slice(0, 3).map((b, i) => [...putNear(L, L.start.x + (i === 1 ? 3.4 : i ? 0.4 : -3.2) * T, L.start.y - (i === 2 ? 5 : 4.6) * T, 22), b]);
     return out;
   }
   function workIn(G, hid, L) {
@@ -48978,7 +49073,7 @@ You say it's {N}.
   }
   function folkMk(f, k, x, y, more) {
     const s = mkSurvivor(0, 0, false);
-    Object.assign(s, { x, y, nameSet: f.n, state: "home", home: 1, folk: k, story: true, tough: 3, kid: isKid9(f), line: FOLK_LINES[f.l % FOLK_LINES.length], vip: true, ...more });
+    Object.assign(s, { x, y, nameSet: f.n, state: "home", home: 1, folk: k, story: true, tough: 3, kid: isKid9(f), small: f.sm || void 0, line: isRev(f) ? pick(REV_SAY9) : FOLK_LINES[f.l % FOLK_LINES.length], vip: true, ...more });
     if (f.t != null) s.type = f.t;
     if (f.i != null) s.tint = f.i;
     if (f.s) {
@@ -49334,7 +49429,7 @@ You say it's {N}.
         if (S.rel[k] >= 4) p++;
         else if (S.rel[k] <= -4) r++;
       }
-      if (p || r) add("Each other", Math.max(-10, Math.min(10, (p - r * 1.6) * 1.4)), p + (p === 1 ? " friendship" : " friendships") + ", " + r + (r === 1 ? " rivalry" : " rivalries"));
+      if (p || r) add("Each other", Math.max(-10, Math.min(10, (p - r * 1.6) * 1.4 + cps9(G).length * 1.2)), p + (p === 1 ? " friendship" : " friendships") + ", " + r + (r === 1 ? " rivalry" : " rivalries") + (cps9(G).length ? ", " + cps9(G).length + (cps9(G).length === 1 ? " couple" : " couples") : ""));
     }
     if (W.some((w) => w.fx.school) || C.some((c) => c.kid)) add("School", W.some((w) => w.fx.school && workRate(G, w) > 0) ? 4 : -4, W.some((w) => w.fx.school) ? W.some((w) => w.fx.school && workRate(G, w) > 0) ? "The kids can spell it now" : "There's a school, and no teacher" : "There are kids here, and they're learning things from each other");
     if (S.party) add("Lately", S.party, S.party > 0 ? "Something nice happened" : "Something happened, and people are still talking about it");
@@ -49389,8 +49484,7 @@ You say it's {N}.
         } else ev.push(["feud", a.u, b.u]);
       }
       if (v0 < 8.5 && v >= 8.5) {
-        if (a.f && b.f && ![a, b].some((c) => c.kid || YOUNG9.has(c.f.i ?? c.f.t)) && !a.f.wd && !b.f.wd && Math.random() < 0.6) ev.push(["wed", a.u, b.u]);
-        else say1(BEST_SAY, a, b);
+        if (!cpOf(G, a.u) || mate9(cpOf(G, a.u), a.u) !== b.u) say1(BEST_SAY, a, b);
       }
     }
   }
@@ -49423,13 +49517,16 @@ You say it's {N}.
     const g = hapGoal(G);
     S.hap = clamp(hapOf(G) + clamp(g - hapOf(G), -7, 6), 0, 100);
     relDay(G, C.filter((c) => !c.kid));
+    lvDay(G);
     if (taxOf(G) >= 4 && Math.random() < 0.25 && C.length > 4) (S.ev9 = S.ev9 || []).push(["tax"]);
     else if (C.length > 5 && Math.random() < 0.05) (S.ev9 = S.ev9 || []).push(["band"]);
-    if ((S.ev9 || []).length > 3) S.ev9.length = 3;
+    S.ev9 = (S.ev9 || []).filter((e, i) => i < 3 || /^(wed|born)$/.test(e[0])).slice(0, 8);
     if (S.hap < 36 && C.length > 5 && S.folk.length && may && Math.random() < (S.hap < 24 ? 0.4 : 0.2)) {
-      const go9 = S.folk.filter((q) => !q.own), f = S.folk.splice(S.folk.indexOf(pick(go9.length ? go9 : S.folk)), 1)[0], w = hapParts(G).sort((a, b) => a[1] - b[1])[0], why = { Food: "You can't eat a view.", Water: "It was the water.", Homes: "It was the ground.", Lights: "It was the dark.", Safety: "It was the noises.", Fun: "There was nothing to do.", Taxes: "It was the taxes, and there was a drawing." }[w && w[0]] || "It was one thing, and then it was another.";
-      TLOG(G, niceName(f.n) + " left. " + why);
-      (S.log = S.log || []).push(niceName(f.n) + " packed up and left. " + why);
+      const nm92 = leave9(G);
+      if (!nm92) return 0;
+      const w = hapParts(G).sort((a, b) => a[1] - b[1])[0], why = { Food: "You can't eat a view.", Water: "It was the water.", Homes: "It was the ground.", Lights: "It was the dark.", Safety: "It was the noises.", Fun: "There was nothing to do.", Taxes: "It was the taxes, and there was a drawing." }[w && w[0]] || "It was one thing, and then it was another.";
+      TLOG(G, nm92 + " left. " + why);
+      (S.log = S.log || []).push(nm92 + " packed up and left. " + why);
       return 1;
     }
     return 0;
@@ -49440,6 +49537,10 @@ You say it's {N}.
   };
   function spot9(G, L, c, part, W) {
     const w = W.find((q) => q.id === c.j), h = citHome(G, c), pub = W.find((q) => (q.k === "pub" || q.k === "movie") && crewAt(G, q).length), at = (x, y, k) => [(x + (k * 37 % 9 - 4) * 0.72) * T, (y + 1.5 + k * 53 % 4 * 0.62) * T], n = c.i ?? strHash(c.u) % 9;
+    if (part !== "work" && c.kid && c.f && c.f.pa) {
+      const pa = citizens(G).find((q) => q.f && !q.kid && c.f.pa.includes(q.u)), p = pa && spot9(G, L, pa, part, W);
+      if (p) return [p[0] + (n % 2 ? 1 : -0.6) * T, p[1] + (0.9 + n % 3 * 0.3) * T];
+    }
     if (part === "work" && c.kid) {
       const sc2 = W.find((q) => q.k === "school" && crewAt(G, q).length);
       if (sc2) return [(sc2.x + (n % 4 - 1.5) * 0.9) * T, (sc2.y + 1.9 + n % 3 * 0.6) * T];
@@ -49475,11 +49576,11 @@ You say it's {N}.
     const L = G.L;
     if (!L || !L.home || G.raid || G.siege) return;
     const part = dayPart(G);
-    if (L.shift9 === part) return;
-    const first = L.shift9 == null;
+    if (L.shift9 === part || L.wd9 && ST(G).wdg) return;
+    const first = L.shift9 == null, was9 = L.shift9;
     L.shift9 = part;
     const C = citizens(G), W = workList(G);
-    if (part === "work" && !first && W.some((q) => q.k === "school" && crewAt(G, q).length)) ringBell9(G);
+    if (part === "work" && !first && was9 !== "x" && W.some((q) => q.k === "school" && crewAt(G, q).length)) ringBell9(G);
     for (const s of G.survivors) {
       const c = s.mate ? C.find((q) => q.id === s.mate) : s.folk != null ? C.find((q) => q.i === s.folk && q.f) : null;
       if (!c || s.gate9) continue;
@@ -49495,7 +49596,16 @@ You say it's {N}.
         s.ang = s.face = Math.random() * 6.283;
       }
     }
+    lvPairs(G, part);
+    if (first) {
+      for (const s of G.survivors) if (s.seat9) {
+        s.x = s.seat9.x;
+        s.y = s.seat9.y;
+        s.face = s.ang = s.seat9.f;
+      }
+    }
     visitPut(G);
+    lvSync(G);
   }
   var uName = (G, u) => (citOf(G, u) || {}).nm || (u && u[0] === "c" && COMP[u.slice(1)] ? niceName(COMP[u.slice(1)].name) : "Somebody");
   var partyUp = (G, n) => {
@@ -49507,6 +49617,15 @@ You say it's {N}.
   function eventNow(G) {
     const S = ST(G), E = (S.ev9 || []).shift();
     if (!E) return false;
+    if (/^(wed|rev|born|ask|tiff)$/.test(E[0])) {
+      if (E[0] === "wed" && dayPart(G) === "night") {
+        S.ev9.push(E);
+        return false;
+      }
+      const on = lvEvent(G, E, { low: 0 });
+      if (on) S.evD = dayNo(G);
+      return on;
+    }
     const [k, a, b] = E, A = uName(G, a), B = uName(G, b), P = { low: 0 }, stay = () => ({ go: "play" }), key = a && b ? relKey(a, b) : "";
     S.evD = dayNo(G);
     if (k === "feud") {
@@ -49541,30 +49660,6 @@ You say it's {N}.
       }], ["Let them get on with it", "", (g) => {
         partyUp(g, -5);
         return "Somebody loses a tooth. Somebody else finds it. You find you've got strong opinions about soup.";
-      }]] });
-      return true;
-    }
-    if (k === "wed") {
-      const ca = citOf(G, a), cb = citOf(G, b);
-      if (!ca || !cb || !ca.f || !cb.f) return false;
-      ca.f.wd = b;
-      cb.f.wd = a;
-      mePage(G, { ...P, title: A.toUpperCase() + " AND " + B.toUpperCase(), text: "They come up to the porch together, holding hands, and then they both start talking, and then they both stop. They'd like to get married. They'd like to do it here. They'd like to know if you've got a tie.", opts: [["Throw them a party \xB7 $60", G.cash >= 60 ? "Everybody's coming. Everybody's already heard" : "You've only got $" + Math.floor(G.cash), (g) => {
-        if (g.cash < 60) {
-          partyUp(g, 5);
-          return "You've got the tie, and you haven't got the sixty dollars. They get married anyway. There's one cake. It's a small cake.";
-        }
-        g.cash -= 60;
-        partyUp(g, 12);
-        karmaAdd(g, 0.5);
-        return "There's a band. It's two people and a bucket. " + A + " cries, and " + B + " cries, and the man with the bucket cries, and keeps time.";
-      }], ["Say a few words", "Free, and you'll be nervous", (g) => {
-        partyUp(g, 6);
-        learn(g, "talk", 12);
-        return "You say four sentences. Three of them are all right. Somebody writes the third one down.";
-      }], ['"Congratulations"', "Keep it short", (g) => {
-        partyUp(g, 2);
-        return "They seem happy with that. They'd have been happy with anything. It's nice to be near.";
       }]] });
       return true;
     }
@@ -49630,6 +49725,956 @@ You say it's {N}.
   var PRAISE = { Food: ["I had seconds. I didn't ask anybody. There were just seconds."], Water: ["I had a whole bath. I sat in it till I went soft."], Fun: ["I laughed so hard on Tuesday that I had to go home."], Lights: ["You can see the whole street lit up from the road. I walked out there just to look."], Safety: ["I slept straight through. I'd forgotten there was a middle."], Taxes: ["You're not taking much. We've noticed. Don't stop."], Homes: ["I've got a hook for my coat. It's my hook."], "Each other": ["I've got people to sit with. I'd stopped thinking I would."], Work: ["I'm tired in the good way."], School: ["They learned a song. They won't stop singing it. It's about a bridge."], Lately: ["That was a nice time. I'd do that again."] };
   var REL_UP = ["{N}'s all right. {N}'s better than all right, but don't tell {N}.", "I saved {N} a seat. I always save {N} a seat.", "Have you met {N}? You should meet {N}. Don't meet {N} too much."];
   var REL_DOWN = ["I'm not going in if {N}'s in there.", "Did {N} say something? What did {N} say?", "{N} breathes on purpose."];
+  var TEEN9 = /* @__PURE__ */ new Set([2, 25, 26, 28, 40, 49]);
+  var ELD9 = /* @__PURE__ */ new Set([1, 8, 10, 14, 21, 31, 35, 41]);
+  var DARK9 = /* @__PURE__ */ new Set([3, 5, 13, 17, 22, 28, 35, 42, 46]);
+  var ty9 = (c) => c.f.i ?? c.f.t;
+  var grown9 = (c) => !!(c && c.f) && !c.kid && !c.f.pa && (c.f.own ? c.f.own !== "music" : !TEEN9.has(ty9(c)) && ty9(c) !== 3);
+  var fem9 = (c) => c.f.own ? /^(shop|sher|pedd|music)$/.test(c.f.own) : FEM9.has(ty9(c));
+  var elder9 = (c) => c.f.own ? /^(shop|pedd)$/.test(c.f.own) : ELD9.has(ty9(c));
+  var taste9 = (c) => {
+    const r = strHash("t" + c.u + c.nm) % 100;
+    return r < 70 ? "o" : r < 82 ? "s" : r < 94 ? "b" : "";
+  };
+  var drawn9 = (a, b) => {
+    const t = taste9(a), same = fem9(a) === fem9(b);
+    return elder9(a) === elder9(b) && (t === "b" || (t === "s" ? same : t === "o" && !same));
+  };
+  var spark9 = (a, b) => compat(a, b) + strHash("sp" + relKey(a.u, b.u)) % 100 / 100 * 4 - 1;
+  var cps9 = (G) => {
+    const S = ST(G);
+    return S.cp = S.cp || [];
+  };
+  var cpOf = (G, u) => cps9(G).find((q) => q.a === u || q.b === u) || null;
+  var mate9 = (q, u) => q.a === u ? q.b : q.a;
+  var LV_NM9 = ["", "Seeing each other", "In love", "Living together", "Engaged", "Married"];
+  var isRev = (f) => !f.s && (f.i ?? f.t) === 3;
+  var rev9 = (G) => {
+    const f = ST(G).folk.find(isRev);
+    if (f) return { nm: niceName(f.n), f };
+    const r = (G.residents || []).find((q) => q && !q.dead && q.type === 3);
+    return r ? { nm: niceName(r.name) } : null;
+  };
+  var revNeed = (G) => !rev9(G) && (cps9(G).some((q) => q.s === 4) || !!(G.rm && LK9.some((k) => G.rm.st[k] === 2)));
+  var REV_AT = "Look inside a church. There's one in Burlington, Keokuk, Iowa City, Cedar Rapids and Fort Dodge";
+  var KNF9 = "HOPE DAISY ROSIE WREN ADA CLOVER PENNY MILLIE HAZEL SUNNY GEORGIE BIRDIE OLIVE TILLY EDITH MARGIE DOT POPPY".split(" ");
+  var KNM9 = "JUNIOR SAMMY OTTO THEO ARLO AMOS JASPER BENJI RUFUS TOBIAS HENRY CHARLIE EMMETT LEVI FRANKLIN ELMER DEWEY IKE".split(" ");
+  var babyIm = (b, face) => (face ? "portrait_baby_" : "baby_") + ((b.st ? 2 : 0) + (b.sk ? 4 : 0));
+  var kidsOf = (C, u) => C.filter((c) => c.f && c.f.pa && c.f.pa.includes(u));
+  var babesOf = (G, u) => (ST(G).bb || []).filter((b) => b.pa.includes(u));
+  var orph9 = (C, c) => c.kid && !(c.f.pa || []).some((u) => C.some((q) => q.u === u));
+  var LOVE_T = {
+    crush: ["{A} asked what {B} likes to eat, and then asked how you'd make it.", "{A}'s walked past {B} four times today. It isn't on the way to anything.", "{A} got a haircut. Nobody's said why. Everybody's looked at {B}.", "{A} laughed at something {B} said, and it wasn't a joke. {B} was asking about a bucket."],
+    no: ["{A} asked {B} to supper. {B} said that was very kind. {A}'s chopping a lot of wood.", `{A} told {B}. "Oh," said {B}. It wasn't the good kind of oh.`, "{A} asked {B} to go for a walk. {B} thought {A} meant for exercise."],
+    date: ["{A} asked {B} to supper, and {B} said yes before {A} got to the word supper.", "{A} and {B} went for a walk around the fence. It's a short fence. They were gone for two hours.", "{A} and {B} are seeing each other. They think nobody's noticed. There's a song about it."],
+    love: ["{A} and {B} are in love. It's mostly in how they pass the salt.", "{A} said it first. {B} said it second, and louder.", "{B} fixed {A}'s boots without being asked. {A} had to go and stand outside for a minute."],
+    wait: ["{A} and {B} would like to live together. There isn't anywhere with two beds going."],
+    move: ["{A}'s moved in with {B}. It took one trip. There was a lamp.", "{A} and {B} are sharing a roof. There's already been a talk about the blanket.", "{A} and {B} have moved in together. They've got three spoons, and they're very proud of them."],
+    ring: ["{A} asked {B}, with a ring made out of a hex nut. {B} said yes. It fits.", "{A} got down on one knee in the road, and {B} thought it was the knee. It wasn't the knee.", "{A} had a speech. {B} said yes in the middle of the second word."],
+    tiff: ["{A} and {B} had words about the stove. They were quiet words. That's worse.", "{A}'s sleeping with their back to {B}. You can tell from how they walk.", "{A} and {B} aren't speaking. They're not speaking very loudly."],
+    split: ["{A} and {B} have called it off. They've divided up the forks.", "{A} and {B} aren't together any more. Nobody threw anything. Somebody put something down quite hard."],
+    left: ["{A}'s gone, and {B}'s still here. {B} says it's fine. It's how {B} says it."],
+    due: ["{A} and {B} are having a baby. {B}'s boiled all the water. It isn't needed yet.", "{A} and {B} are having a baby. Everybody's got a name for it. They're all the same name, and it's their own."],
+    born: ["{A} and {B} had a baby. {K}'s loud. Everybody came out in their socks to listen."],
+    walk: ["{K} can walk now. Nothing in town's safe below the knee."],
+    big: ["{K}'s big enough to run about, so that's what's happening."],
+    take: ["{K}'s living with {A} and {B} now. Nobody decided it. There was an extra plate, and then it was {K}'s plate."],
+    came: [`A kid came up the road with a suitcase and no shoes. {A} and {B} didn't even look at each other. "{K}'s with us," said {A}.`]
+  };
+  var VOWS9 = ["I haven't got much. You've seen it. It's in the one drawer.", "I'd known you a week, and I'd already told you about the goose.", "I'll do the dishes. I'm saying it in front of people, so it counts.", "You're the first good thing that came up that road.", "I practiced this on a fence post. It went better with the post.", "If it all ends again, I'd like to be standing next to you. I'd like to be holding your coat.", "I was fine on my own. I was so tired of being fine.", "You hum when you're happy. I'd like to be around for the humming."];
+  var LV_SAY9 = { crush: ["Is {N} working today? I'm only asking. I'm asking about the schedule.", "Do I look all right? No reason. {N}'s over there, that's all. That isn't the reason."], 1: ["{N} said yes. To SUPPER. I had to lean on something.", "I'm not telling anybody about me and {N}. I've told eleven people."], 2: ["I told {N}. I said it out loud. I'd do it again.", "{N}'s got this laugh. I've been saying stupid things all week, just to hear it."], 3: ["{N} steals the blanket. I'd like it written down somewhere. I don't want anything done about it.", "I came home and there was a light on. {N} left a light on. I stood in the road for a bit."], 4: ["We're getting married! Me and {N}! I've said it to a chicken.", "I've got a ring. It's off a tractor. {N} says it's the best part of the tractor."], 5: ["I'm married. To {N}. I keep checking.", "{N}'s my other half. The half that knows where things are."], due: ["We're having a baby. I've read the only book. It's about dogs.", "{N} won't let me lift anything. I lifted a cup. There was a talk."], baby: ["I haven't slept. It's the best thing that's ever happened to me. I'm going to lie down in the road.", "{K} smiled at me. They say it's gas. It wasn't gas."], hb: ["I'm fine. I've cleaned the stove. I've cleaned everybody's stove.", "Me and {N} aren't... It's fine. It's a small town, though. It's a very small town."], kid: ["{N}'s mine. I mean, we found each other. Mostly {N} found the bread.", "I've got {N} at home now. I've got someone who needs me to know things."] };
+  var lvFill = (t, a, b, k) => t.replace(/\{A\}/g, a || "").replace(/\{B\}/g, b || "").replace(/\{[KN]\}/g, k || "");
+  var lvLog = (G, key, a, b, k, loud) => {
+    const S = ST(G), t = lvFill(pick(LOVE_T[key]), a, b, k);
+    TLOG(G, t);
+    (S.llog = S.llog || []).unshift([dayNo(G), t]);
+    if (S.llog.length > 12) S.llog.length = 12;
+    if (loud) (S.log = S.log || []).push(t);
+    return t;
+  };
+  var cpLog = (G, q, t) => {
+    (q.lg = q.lg || []).push([dayNo(G), t]);
+    if (q.lg.length > 12) q.lg.shift();
+  };
+  function lvFix(G) {
+    const S = ST(G);
+    S.hb = S.hb || {};
+    S.cr = S.cr || {};
+    S.rel = S.rel || {};
+    S.bb = S.bb || [];
+    S.cp = S.cp || [];
+    S.ld = S.ld || 0;
+    if (S.cpV) return;
+    S.cpV = 1;
+    const C = citizens(G);
+    for (const c of C) if (c.f && c.f.wd) {
+      const o = C.find((q) => q.u === c.f.wd);
+      if (!o || !grown9(c) || !grown9(o)) {
+        delete c.f.wd;
+        continue;
+      }
+      if (!cpOf(G, c.u) && !cpOf(G, o.u)) cps9(G).push({ a: c.u, b: o.u, s: 5, d: S.ld, t0: S.ld, v: 78, lg: [[dayNo(G), "Married, from before anybody was keeping count"]] });
+    }
+    S.ev9 = (S.ev9 || []).filter((e) => e[0] !== "wed");
+    S.lvN = (S.lvN || 0) + 1;
+  }
+  function lvStep(G, q, s, t) {
+    const S = ST(G);
+    q.s = s;
+    q.d = S.ld;
+    S.lvN = (S.lvN || 0) + 1;
+    if (t) cpLog(G, q, t);
+  }
+  function lvEnd(G, q, A, B) {
+    const S = ST(G);
+    S.cp = cps9(G).filter((o) => o !== q);
+    S.lvN = (S.lvN || 0) + 1;
+    S.hb = S.hb || {};
+    for (const [c, o] of [[A, B], [B, A]]) if (c && c.f) {
+      delete c.f.wd;
+      S.hb[c.u] = [S.ld, o ? o.nm : ""];
+    }
+    if (A && B) S.rel[relKey(q.a, q.b)] = -2 - Math.random() * 3;
+  }
+  function lvRoom(G, q) {
+    const S = ST(G), un = () => {
+      const P2 = folkPlan(G);
+      return S.folk.filter((f, i) => !P2[i]).length;
+    }, n0 = un(), was = q.s;
+    q.s = 3;
+    S.lvN = (S.lvN || 0) + 1;
+    const P = folkPlan(G), at = (u) => S.folk.findIndex((f) => "f" + f.u === u), h = P[at(q.a)];
+    if (h && h === P[at(q.b)] && un() <= n0) return true;
+    q.s = was;
+    S.lvN++;
+    return false;
+  }
+  var kidFace = (G, g, sk) => {
+    const L = g ? sk ? [55, 59] : [50, 54] : sk ? [56, 58] : [51, 53], used = ST(G).folk.map((f) => f.i ?? f.t);
+    return pick(L.filter((t) => !used.includes(t)).length ? L.filter((t) => !used.includes(t)) : L);
+  };
+  var kidName = (G, g) => {
+    const S = ST(G), used = [...S.folk.map((f) => f.n), ...(S.bb || []).map((b) => b.n)], P = g ? KNF9 : KNM9, L = P.filter((n) => !used.includes(n));
+    return pick(L.length ? L : P);
+  };
+  function lvDay(G) {
+    lvFix(G);
+    const S = ST(G), R = S.rel = S.rel || {}, ev = S.ev9 = S.ev9 || [], CR = S.cr = S.cr || {}, HB = S.hb = S.hb || {}, C = citizens(G), who = (u) => C.find((c) => c.u === u), d = S.ld = (S.ld || 0) + 1, hap = hapOf(G), bump = (a, b, n, lo = -10) => {
+      const k = relKey(a.u, b.u);
+      R[k] = clamp(Math.max(lo, (R[k] || 0) + n), -10, 10);
+    };
+    for (const q of cps9(G).slice()) {
+      const A = who(q.a), B = who(q.b);
+      if (A && B) continue;
+      if (A || B) {
+        const o = uName(G, A ? q.b : q.a);
+        if (q.s > 1 && o !== "Somebody") lvLog(G, "left", o, (A || B).nm);
+        lvEnd(G, q, A, B);
+      } else {
+        S.cp = S.cp.filter((o) => o !== q);
+        S.lvN = (S.lvN || 0) + 1;
+      }
+    }
+    for (const u in HB) if (!who(u) || d - HB[u][0] > 10) delete HB[u];
+    for (const u in CR) if (!who(u) || !who(CR[u][0]) || cpOf(G, u) || cpOf(G, CR[u][0]) || d - CR[u][1] > 14) delete CR[u];
+    const free = C.filter((c) => grown9(c) && !cpOf(G, c.u) && !HB[c.u]);
+    for (const a of free) {
+      if (cpOf(G, a.u)) continue;
+      if (!CR[a.u]) {
+        if (Math.random() > 0.14) continue;
+        const L = free.filter((b2) => b2 !== a && !cpOf(G, b2.u) && drawn9(a, b2) && relOf(G, a.u, b2.u) > -1 && spark9(a, b2) > 0.4 && !((S.no9 || {})[relKey(a.u, b2.u)] > d)).sort((x, y) => spark9(a, y) + relOf(G, a.u, y.u) * 0.5 + Math.random() * 2 - spark9(a, x) - relOf(G, a.u, x.u) * 0.5 - Math.random() * 2);
+        if (!L.length) continue;
+        CR[a.u] = [L[0].u, d];
+        if (Math.random() < 0.6) lvLog(G, "crush", a.nm, L[0].nm);
+        continue;
+      }
+      const b = who(CR[a.u][0]);
+      if (!b) continue;
+      bump(a, b, 0.45 + Math.max(0, spark9(a, b)) * 0.12);
+      if (d - CR[a.u][1] < 2 || relOf(G, a.u, b.u) < 2.6 || Math.random() > (a.tr.includes("shy") ? 0.18 : a.tr.includes("brave") || a.tr.includes("hot") ? 0.5 : 0.32)) continue;
+      if (!ev.length && Math.random() < 0.3) {
+        ev.push(["ask", a.u, b.u]);
+        continue;
+      }
+      lvAsk(G, a, b, 0);
+    }
+    for (const q of cps9(G).slice()) {
+      const A = who(q.a), B = who(q.b);
+      if (!A || !B || q.d === d) continue;
+      const sp = spark9(A, B), days = d - q.d, clash = TR_CLASH.some((t) => A.tr.includes(t[0]) && B.tr.includes(t[1]) || A.tr.includes(t[1]) && B.tr.includes(t[0])), hot = A.tr.includes("hot") || B.tr.includes("hot"), kids = kidsOf(C, q.a).length + babesOf(G, q.a).length;
+      {
+        const to = clamp(38 + sp * 7.5 + (hap - 55) * 0.45 + (A.j && A.j === B.j ? 5 : 0) + (q.s === 5 ? 8 : 0), 5, 100);
+        q.v = clamp((q.v || 10) + (to - (q.v || 10)) * 0.07 + 0.3 + (Math.random() - 0.5) * 5, 0, 100);
+      }
+      if (days > 1 && Math.random() < 0.045 + (clash ? 0.04 : 0) + (hot ? 0.03 : 0) + (hap < 40 ? 0.04 : 0)) {
+        q.v = Math.max(0, q.v - 6 - Math.random() * 14);
+        bump(A, B, -1);
+        cpLog(G, q, pick(["Had words about the stove", "Had words about a spoon", "Didn't talk for a day", 'One of them said "fine"']));
+        if (q.s >= 3 && !ev.length && Math.random() < 0.5) ev.push(["tiff", q.a, q.b]);
+        else lvLog(G, "tiff", A.nm, B.nm);
+      }
+      if ((q.v < 14 || q.s === 1 && days > 16) && q.s < 5 && days >= 3 && Math.random() < 0.25 && !kids) {
+        lvLog(G, "split", A.nm, B.nm, "", q.s > 2);
+        lvEnd(G, q, A, B);
+        continue;
+      }
+      if (q.s === 5 && q.v < 12 && !kids && Math.random() < 0.1) {
+        lvLog(G, "split", A.nm, B.nm, "", 1);
+        lvEnd(G, q, A, B);
+        continue;
+      }
+      if (q.s === 1 && q.v >= 32 && days >= 5) {
+        lvStep(G, q, 2, "Said it out loud");
+        lvLog(G, "love", A.nm, B.nm);
+      } else if (q.s === 2 && q.v >= 48 && days >= 5) {
+        if (lvRoom(G, q)) {
+          q.nr = 0;
+          lvStep(G, q, 3, "Moved in together");
+          lvLog(G, "move", A.nm, B.nm, "", 1);
+        } else if (!q.nr) {
+          q.nr = 1;
+          lvLog(G, "wait", A.nm, B.nm);
+        }
+      } else if (q.s === 3 && q.v >= 62 && days >= 7 && Math.random() < 0.35) {
+        lvStep(G, q, 4, "Got engaged");
+        lvLog(G, "ring", A.nm, B.nm, "", 1);
+        partyUp(G, 2);
+      }
+      if (q.s === 4 && !ev.some((e) => e[0] === "wed" && e[1] === q.a)) {
+        if (rev9(G)) ev.push(["wed", q.a, q.b]);
+        else if (d - (S.revD ?? -99) >= 8) {
+          S.revD = d;
+          ev.push(["rev", q.a, q.b]);
+        }
+      }
+      if (q.due) {
+        if (d >= q.due) {
+          q.due = 0;
+          q.nb = d;
+          const both = [A, B].map((c) => DARK9.has(ty9(c)) ? 1 : 0);
+          for (let n = Math.random() < 0.05 ? 2 : 1; n > 0; n--) {
+            const g = Math.random() < 0.5 ? 1 : 0, b = { id: S.bid = (S.bid || 0) + 1, n: kidName(G, g), g, sk: pick(both), pa: [q.a, q.b], d, st: 0 };
+            (S.bb = S.bb || []).push(b);
+            ev.push(["born", q.a, q.b, b.id]);
+            cpLog(G, q, niceName(b.n) + " was born");
+            lvLog(G, "born", A.nm, B.nm, niceName(b.n), 1);
+          }
+          partyUp(G, 4);
+          q.v = Math.min(100, q.v + 8);
+        }
+        continue;
+      }
+      if (q.s < 5 && !(q.s === 3 && days > 10) || days < 7 || kids >= [1, 2, 0, 3, 2, 1][strHash(q.a + q.b) % 6] || babesOf(G, q.a).some((b) => !b.st || d - b.d < 16) || S.food < 3 || hap < 42 || q.v < 45) continue;
+      const lone = C.find((c) => orph9(C, c));
+      if (lone && Math.random() < 0.2) {
+        lone.f.pa = [q.a, q.b];
+        S.lvN = (S.lvN || 0) + 1;
+        q.nb = d;
+        cpLog(G, q, "Took in " + lone.nm);
+        lvLog(G, "take", A.nm, B.nm, lone.nm, 1);
+        partyUp(G, 3);
+        continue;
+      }
+      if (q.s < 5 || d - (q.nb ?? -99) < 12) continue;
+      if (fem9(A) !== fem9(B) && !elder9(A)) {
+        if (Math.random() < 0.12) {
+          q.due = d + 9;
+          cpLog(G, q, "Found out there's a baby coming");
+          lvLog(G, "due", A.nm, B.nm, "", 1);
+        }
+      } else if (!lone && Math.random() < 0.07 && freeBeds(G) > S.folk.length && S.folk.length < 44) {
+        const g = Math.random() < 0.5 ? 1 : 0, t = kidFace(G, g, Math.random() < 0.5 ? 1 : 0), n = kidName(G, g);
+        S.folk.push({ n, t, i: t, l: 0, pa: [q.a, q.b] });
+        S.lvN = (S.lvN || 0) + 1;
+        q.nb = d;
+        cpLog(G, q, "Took in " + niceName(n));
+        lvLog(G, "came", A.nm, B.nm, niceName(n), 1);
+        partyUp(G, 3);
+      }
+    }
+    S.bb = (S.bb || []).filter((b) => b.pa.some(who));
+    for (const b of S.bb.slice()) {
+      if (!b.st && d - b.d >= 9) {
+        b.st = 1;
+        lvLog(G, "walk", "", "", niceName(b.n));
+      }
+      if (d - b.d >= 22 && freeBeds(G) > S.folk.length && S.folk.length < 44) {
+        const t = kidFace(G, b.g, b.sk);
+        S.folk.push({ n: b.n, t, i: t, l: 0, pa: b.pa, bd: b.d, sm: 2 });
+        S.bb = S.bb.filter((o) => o !== b);
+        S.lvN = (S.lvN || 0) + 1;
+        lvLog(G, "big", "", "", niceName(b.n));
+      }
+    }
+    for (const f of S.folk) if (f.sm && d - (f.bd || 0) > 45) f.sm = 0;
+  }
+  function lvAsk(G, a, b, plus) {
+    const S = ST(G), ok = drawn9(b, a) && spark9(a, b) > 0 && !cpOf(G, b.u) && Math.random() < 0.55 + relOf(G, a.u, b.u) * 0.04 + plus;
+    delete S.cr[a.u];
+    if (ok) {
+      delete S.cr[b.u];
+      const q = { a: a.u, b: b.u, s: 1, d: S.ld, t0: S.ld, v: 12 };
+      cps9(G).push(q);
+      cpLog(G, q, "Went to supper");
+      S.lvN = (S.lvN || 0) + 1;
+      lvLog(G, "date", a.nm, b.nm);
+    } else {
+      (S.no9 = S.no9 || {})[relKey(a.u, b.u)] = S.ld + 25;
+      S.hb[a.u] = [S.ld - 6, b.nm];
+      lvLog(G, "no", a.nm, b.nm);
+    }
+    return ok;
+  }
+  function leave9(G, rough) {
+    const S = ST(G), F = S.folk, P = folkPlan(G), tied = (f) => f.own || isKid9(f) || f.pa || isRev(f) || cpOf(G, "f" + f.u) || F.some((k) => k.pa && k.pa.includes("f" + f.u));
+    let L = F.filter((f, i) => !tied(f) && (!rough || !P[i]));
+    if (!L.length) L = F.filter((f) => !tied(f));
+    if (L.length) {
+      const f = rough ? L[L.length - 1] : pick(L);
+      F.splice(F.indexOf(f), 1);
+      S.lvN = (S.lvN || 0) + 1;
+      return niceName(f.n);
+    }
+    const q = cps9(G).find((o) => !F.some((f) => f.own && ["f" + f.u].some((u) => u === o.a || u === o.b)));
+    if (!q) return "";
+    const mine = (f) => "f" + f.u === q.a || "f" + f.u === q.b || f.pa && f.pa.some((u) => u === q.a || u === q.b), nm = [q.a, q.b].map((u) => uName(G, u)).join(" and "), n = F.filter(mine).length + babesOf(G, q.a).length;
+    for (let i = F.length - 1; i >= 0; i--) if (mine(F[i])) F.splice(i, 1);
+    S.cp = S.cp.filter((o) => o !== q);
+    S.bb = (S.bb || []).filter((b) => !b.pa.some((u) => u === q.a || u === q.b));
+    S.lvN = (S.lvN || 0) + 1;
+    return nm + (n > 2 ? ", with the " + (n > 3 ? "kids," : "kid,") : "");
+  }
+  function revMk(G, x, y) {
+    const s = mkSurvivor(x, y, false);
+    return Object.assign(s, { type: 3, tint: 3, kid: false, nameSet: pick(SURV_NAMES[3]), rv9: 1, qPic: "portrait_surv_3", qLine: "I've been doing Sundays. It's mostly been me and a pigeon. Do you need something done? A wedding? Oh, please let it be a wedding.", line: "I've got the book, and I've got the collar. I just need the people." });
+  }
+  function church9(G, C, kind) {
+    if (kind !== "church" || rev9(G) || C.survivors.some((s) => s.rv9) || (G.convoy || []).some((q) => q.type === 3) || (G.survivors || []).some((s) => s.type === 3 && s.state === "follow")) return;
+    const L = C.L, o = L.open.filter(([, y]) => y >= 7 && y <= 13).sort((a, b) => Math.abs(a[0] * T - L.start.x) + Math.abs(a[1] - 9) * 20 - Math.abs(b[0] * T - L.start.x) - Math.abs(b[1] - 9) * 20)[0] || L.open[0];
+    if (o) C.survivors.push(revMk(G, (o[0] + 0.5) * T, (o[1] + 0.5) * T));
+  }
+  PROPS.wd_arch = [3, 1, 0, 3.1, 3];
+  PROPS.wd_carpet = [2, 5, 0, 1.9, 4.4];
+  PROPS.wd_chairs = [4, 1, 0, 3.7, 1.23];
+  DEFAULT_ART.wd_arch = "art/rw_arch.png";
+  DEFAULT_ART.wd_carpet = "art/rw_carpet.png";
+  DEFAULT_ART.wd_chairs = "art/rw_chairs.png";
+  function wdArch(ctx, G, pr, cx, cy) {
+    const im = ART.wd_arch;
+    if (!im || !im.width) return;
+    const w = 3.1, x = pr.x + 1.5, y = pr.y + 0.9, H = 1.75, h = w * im.height / im.width, a = [(x - w / 2) * T, y * T], b = [(x + w / 2) * T, y * T], c = u9(cx, cy, x - w / 2, y, H), d = u9(cx, cy, x + w / 2, y, H);
+    c[1] -= h * 0.62 * T;
+    d[1] -= h * 0.62 * T;
+    ctx.fillStyle = "rgba(0,0,0,0.25)";
+    ctx.fillRect(a[0] + 6, a[1] - 4, w * T, 11);
+    standUp(ctx, im, 0, 0, im.width, im.height, a, b, c, d);
+  }
+  function wdSpot(G) {
+    const L = G.L, f = L.fire9 ? [L.fire9[0] / T, L.fire9[1] / T] : [40, 30];
+    for (const [w, h] of [[11, 8], [9, 7], [6, 6]]) for (let r = 0; r < 34; r++) for (let k = 0; k < Math.max(1, r * 5); k++) {
+      const a = k / Math.max(1, r * 5) * 6.283, x = Math.round(f[0] - w / 2 + Math.cos(a) * r), y = Math.round(f[1] + Math.sin(a) * r);
+      if (yardFree(G, L, x, y, w, h, 1)) return [x + w / 2, y + 1.6, w];
+    }
+    return [f[0], f[1] + 1.5, 0];
+  }
+  function wedOn(G, q, how) {
+    const S = ST(G), L = G.L, A = citOf(G, q.a), B = citOf(G, q.b), rv = rev9(G);
+    lvStep(G, q, 5, "Got married. You were there");
+    q.v = Math.min(100, q.v + 12);
+    if (A && A.f) A.f.wd = q.b;
+    if (B && B.f) B.f.wd = q.a;
+    lvN9(G, A, B);
+    if (!L || !L.home) return;
+    const [x, y, w] = wdSpot(G);
+    S.wdg = { a: q.a, b: q.b, x, y, w, how, ph: 0, t: 0, rv: rv ? rv.nm : "Father Dom" };
+    L.wd9 = 1;
+    const put = (n, px, py) => L.props.push({ x: px, y: py, name: n, solid: 0, rot: 0, looted: true, wd9: 1 });
+    if (w >= 6) put("wd_carpet", x - 1, y - 0.4);
+    if (w >= 11) for (const k of [2.5, 4.3]) {
+      put("wd_chairs", x - 5.3, y + k);
+      put("wd_chairs", x + 1.3, y + k);
+    }
+    put("wd_arch", x - 1.5, y - 0.9);
+    L.shift9 = "wd";
+    wdSeats(G);
+    indieSave(G);
+  }
+  function lvN9(G, A, B) {
+    const S = ST(G);
+    if (A && B) {
+      const t = A.nm + " and " + B.nm + " got married. You were there.";
+      TLOG(G, t);
+      (S.llog = S.llog || []).unshift([dayNo(G), t]);
+    }
+  }
+  function svOf(G, C, s) {
+    return s.mate ? C.find((q) => q.id === s.mate) : s.folk != null ? C.find((q) => q.f && q.i === s.folk) : null;
+  }
+  function wdSeats(G) {
+    const S = ST(G), W = S.wdg, L = G.L, C = citizens(G);
+    if (!W) return;
+    let n = 0, rv = null;
+    const seat = (s, x, y, f) => {
+      s.seat9 = { x: x * T, y: y * T, f, nx: W.x * T, ny: (W.y + 5.2) * T, v: 105, t: 0 };
+      s.still = 0;
+      s.on9 = null;
+    };
+    for (const s of G.survivors) {
+      const c = svOf(G, C, s);
+      if (!c || s.gate9) continue;
+      if (c.u === W.a) seat(s, W.x - 0.46, W.y + 0.75, Math.PI / 2 - 0.42);
+      else if (c.u === W.b) seat(s, W.x + 0.46, W.y + 0.75, Math.PI / 2 + 0.42);
+      else if (c.f && isRev(c.f)) {
+        rv = s;
+        seat(s, W.x, W.y - 0.35, Math.PI / 2);
+      } else {
+        const r = Math.floor(n / 8), k = n % 8, side = k % 2 ? 1 : -1;
+        n++;
+        const x = W.x + side * (1.75 + (k >> 1) * 0.92), y = W.y + 3.1 + r * 1.75 + (r > 1 ? 0.3 : 0), [px, py] = hitsWall(L, x * T, y * T, 13) ? putNear(L, x * T, y * T, 13) : [x * T, y * T];
+        seat(s, px / T, py / T, -Math.PI / 2);
+      }
+    }
+    if (!rv && !G.survivors.some((s) => s.wdR)) {
+      const [x, y] = putNear(L, (L.gate.x + L.gate.w / 2) * T, ((L.yardH || L.H) - 3) * T, 14), s = revMk(G, x, y);
+      Object.assign(s, { state: "home", home: 1, story: true, vip: true, tough: 3, wdR: 1, rv9: 0, nameSet: W.rv.toUpperCase() });
+      seat(s, W.x, W.y - 0.35, Math.PI / 2);
+      G.survivors.push(s);
+    }
+  }
+  function seatStep(G, L, s, dt) {
+    const Q = s.seat9, d = Math.hypot(Q.x - s.x, Q.y - s.y);
+    Q.t += dt;
+    if (d < 5 || Q.t > 40) {
+      s.x = Q.x;
+      s.y = Q.y;
+      s.walkAmt = 0;
+      let df2 = Q.f - s.face;
+      df2 = Math.atan2(Math.sin(df2), Math.cos(df2));
+      s.face += df2 * Math.min(1, dt * 7);
+      s.ang = s.face;
+      return;
+    }
+    let a = Math.atan2(Q.y - s.y, Q.x - s.x);
+    if (d > 4 * T) {
+      const st = flowStep(L, navTo(G, L, Q.nx ?? Q.x, Q.ny ?? Q.y), s, -1);
+      if (st) a = Math.atan2(st.y, st.x);
+    }
+    const v = Q.v || 70, ox = s.x, oy = s.y;
+    moveCircle(L, s, Math.cos(a) * Math.min(d, v * dt), Math.sin(a) * Math.min(d, v * dt));
+    const mv = Math.hypot(s.x - ox, s.y - oy);
+    s.walk += mv * 0.085;
+    s.walkAmt += ((mv / dt > 15 ? 1 : 0) - s.walkAmt) * Math.min(1, dt * 10);
+    Q.st = mv < 0.15 ? (Q.st || 0) + dt : 0;
+    if (Q.st > 2.5) {
+      s.x = Q.x;
+      s.y = Q.y;
+    }
+    let df = a - s.face;
+    df = Math.atan2(Math.sin(df), Math.cos(df));
+    s.face += df * Math.min(1, dt * 7);
+    s.ang = s.face;
+  }
+  function wdEnd(G) {
+    const S = ST(G), L = G.L;
+    S.wdg = null;
+    if (L && L.home) {
+      L.wd9 = 0;
+      L.props = L.props.filter((p) => !p.wd9);
+      G.survivors = (G.survivors || []).filter((s) => !s.wdR);
+      for (const s of G.survivors) s.seat9 = null;
+      L.shift9 = "x";
+    }
+  }
+  function lvTick(G, dt) {
+    const L = G.L;
+    if (!L || !L.home) return;
+    const S = ST(G), W = S.wdg;
+    if (W && (!L.wd9 || G.raid || G.siege)) {
+      wdEnd(G);
+      return;
+    }
+    if (W && !G.wev) {
+      W.t += dt;
+      const C = citizens(G), sv = (u) => (G.survivors || []).find((s) => {
+        const c = svOf(G, C, s);
+        return c && c.u === u;
+      }), a = sv(W.a), b = sv(W.b), rv = (G.survivors || []).find((s) => s.wdR) || (G.survivors || []).find((s) => s.type === 3 && s.folk != null);
+      if (!a || !b) {
+        wdEnd(G);
+        return;
+      }
+      if (!a.seat9) wdSeats(G);
+      const at = (s) => Math.hypot(s.x - s.seat9.x, s.y - s.seat9.y) < 0.4 * T, A = niceName(a.name), B = niceName(b.name), sayV = (s, t) => {
+        say(G, survPortrait(s), s.name, t, "#ffd8e2");
+        G.talk.t = 5;
+      }, k0 = strHash(W.a + W.b);
+      if (W.ph === 0 && (at(a) && at(b) && W.t > 5 || W.t > 24)) {
+        W.ph = 1;
+        W.t = 0;
+        W.n = 0;
+        G.banner = { text: A.toUpperCase() + " AND " + B.toUpperCase(), sub: "Everybody's standing up. Somebody's dog is standing up", t: 3 };
+      } else if (W.ph === 1) {
+        const L9 = [[3, () => rv && sayV(rv, pick(["We're here because these two asked, and because there's cake.", "I had a speech. The pigeon liked it. I'll keep it short.", "If anybody objects, there's a fence, and there's the other side of it."]))], [8.5, () => sayV(a, VOWS9[k0 % VOWS9.length])], [14, () => sayV(b, VOWS9[(k0 + 3) % VOWS9.length])], [19.5, () => rv && sayV(rv, "Then that's that. Go on. We'll all look at the sky for a second.")]];
+        if (W.n < L9.length && W.t > L9[W.n][0]) L9[W.n++][1]();
+        if (W.t > 23) {
+          W.ph = 2;
+          W.t = 0;
+          sfx("cheer");
+          G.talk = null;
+          G.banner = { text: "MARRIED", sub: A + " and " + B + ". Nobody's looking at the sky", t: 4 };
+        }
+      } else if (W.ph === 2) {
+        if (Math.random() < dt * 3) {
+          const s = pick(G.survivors);
+          addText(G, s.x + (Math.random() - 0.5) * 20, s.y - 40, pick(["\u2665", "\u2665", "YAY", "AW", "\u2665"]), pick(["#ff8aa4", "#ffd23f", "#ffffff"]));
+        }
+        if (W.t > 15) {
+          wdEnd(G);
+          return;
+        }
+      }
+    }
+    G.lvT = (G.lvT || 0) - dt;
+    if (G.lvT <= 0) {
+      G.lvT = 2;
+      lvSync(G);
+    }
+    const M = G.lv9;
+    if (!M || M.L !== L) return;
+    for (const p of M.pairs) if ((p[3] -= dt) <= 0) {
+      p[3] = 3.5 + Math.random() * 6;
+      const [s, o] = p;
+      if (!s.asleep && !o.asleep && Math.hypot(s.x - o.x, s.y - o.y) < 1.8 * T) addText(G, (s.x + o.x) / 2, Math.min(s.y, o.y) - 40, "\u2665", "#ff8aa4");
+    }
+  }
+  function lvSync(G) {
+    const L = G.L, S = ST(G), C = citizens(G), M = { L, pairs: [], babes: [] }, by = {};
+    for (const s of G.survivors || []) {
+      const c = svOf(G, C, s);
+      if (c) by[c.u] = s;
+    }
+    const old = G.lv9 && G.lv9.pairs || [];
+    for (const q of cps9(G)) {
+      const a = by[q.a], b = by[q.b];
+      if (a && b) {
+        const o = old.find((p) => p[0] === a && p[1] === b);
+        M.pairs.push([a, b, q, o ? o[3] : 1 + Math.random() * 5]);
+      }
+    }
+    if (dayPart(G) !== "night") for (const b of S.bb || []) {
+      const P = b.pa.map((u) => [by[u], C.find((c) => c.u === u)]).filter((p) => p[0]);
+      if (!P.length) continue;
+      const idle = P.find((p) => p[1] && !p[1].j), s = (idle || P[(dayNo(G) + b.id) % P.length])[0], n = M.babes.filter((m) => m[0] === s).length;
+      M.babes.push([s, b, n]);
+    }
+    G.lv9 = M;
+  }
+  function lvPairs(G, part) {
+    const L = G.L, C = citizens(G), by = {};
+    for (const s of G.survivors || []) {
+      const c = svOf(G, C, s);
+      s.seat9 = null;
+      if (c && !s.gate9) by[c.u] = s;
+    }
+    if (part !== "eve") return;
+    for (const q of cps9(G)) {
+      const a = by[q.a], b = by[q.b];
+      if (!a || !b || !a.post) continue;
+      const x = a.post.x, y = a.post.y;
+      for (const o of [0.78, -0.78]) if (!hitsWall(L, x + o * T, y, 13) && !hitsWall(L, x, y, 13)) {
+        a.seat9 = { x, y, f: Math.PI / 2 - Math.sign(o) * 0.35, t: 0, v: 62 };
+        b.seat9 = { x: x + o * T, y, nx: x, ny: y, f: Math.PI / 2 + Math.sign(o) * 0.35, t: 0, v: 62 };
+        b.post = { x: x + o * T, y };
+        break;
+      }
+    }
+  }
+  function lvDraw(ctx, G) {
+    const L = G.L;
+    if (!L) return;
+    const M = G.lv9;
+    if (L.home && M && M.L === L) for (const [s, b, n] of M.babes) {
+      const im = ART[babyIm(b)];
+      if (!im || !im.width || s.asleep || !(G.survivors || []).includes(s)) continue;
+      const hh = b.st ? 25 : 20, ww = hh * im.width / im.height, a = s.face, o = n ? 9 : 0;
+      ctx.save();
+      ctx.translate(s.x + Math.cos(a) * 10 - Math.sin(a) * o, s.y + Math.sin(a) * 10 + Math.cos(a) * o);
+      ctx.rotate(a - Math.PI / 2 + 0.35 + Math.sin(G.time * 1.6 + b.id) * 0.06);
+      ctx.drawImage(im, -ww / 2, -hh / 2, ww, hh);
+      ctx.restore();
+    }
+    for (const [x, y, b] of L.crib9 || []) {
+      const im = ART[babyIm(b)], cx = G.cam.x, cy = G.cam.y, X = x / T, Y = y / T, w = 0.36, h = 0.46;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect((X - w) * T + 5, (Y - h) * T + 7, w * 2 * T, h * 2 * T);
+      box9(ctx, cx, cy, X - w, Y - h, X + w, Y + h, 0, 0.42, "#7a5632", "#a57a4a");
+      const [px, py, k] = u9(cx, cy, X, Y, 0.42);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(k, k);
+      ctx.fillStyle = "#e9dcc0";
+      ctx.fillRect(-w * T + 4, -h * T + 4, w * 2 * T - 8, h * 2 * T - 8);
+      ctx.rotate(Math.sin(G.time * 1.3 + b.id) * 0.05);
+      if (im && im.width) {
+        const hh = b.st ? 30 : 26, ww = hh * im.width / im.height;
+        ctx.drawImage(im, -ww / 2, -hh / 2, ww, hh);
+      }
+      ctx.restore();
+    }
+    const W = L.home && ST(G).wdg;
+    if (W && W.ph === 2) for (let i = 0; i < 80; i++) {
+      const r = hash01("p" + i), t = (W.t * (0.4 + r * 0.4) + r * 5) % 4, x = (W.x - 5 + hash01("q" + i) * 10) * T + Math.sin(t * 3 + i) * 16, y = (W.y - 2.5 + t * 2.4) * T;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (4 - t) * 1.4) * Math.min(1, (15 - W.t) / 2);
+      ctx.translate(x, y);
+      ctx.rotate(t * 4 + i);
+      ctx.fillStyle = ["#ff9ab0", "#fff4f0", "#ffd98a", "#f7c6d4"][i % 4];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5, 3, 0, 0, 6.283);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  var Hrt9 = ({ v = 100, z = 22, c = "#ff6a8a" }) => {
+    const id = "hr9" + Math.round(v) + c.slice(1);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: z, height: z, viewBox: "0 0 24 24", "aria-hidden": "true", style: { flex: "none" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("linearGradient", { id, x1: "0", y1: "1", x2: "0", y2: "0", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", { offset: v / 100, stopColor: c }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("stop", { offset: v / 100, stopColor: "#3a2229" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.8A5 5 0 0 1 22 8c0 4-3 7.5-10 13z", fill: "url(#" + id + ")", stroke: c, strokeWidth: "1.6", strokeLinejoin: "round" })
+    ] });
+  };
+  var days9 = (n) => n <= 0 ? "since today" : n === 1 ? "one day" : n + " days";
+  var lvNote = (G, q) => {
+    const S = ST(G);
+    return q.s === 4 ? rev9(G) ? "They'll come and find you about the date" : "They need a preacher" : q.due ? "Having a baby" + (q.due - S.ld <= 1 ? ", any minute" : ", in about " + (q.due - S.ld) + " days") : q.s === 2 && q.nr ? "They'd move in together, if there was a home with two beds going" : q.v < 20 && q.s > 1 ? "It isn't going well" : "";
+  };
+  function RelTab({ G, C, sel, setSel, toPerson }) {
+    const S = ST(G), who = (u) => C.find((c) => c.u === u), small = { fontSize: 12, color: "#a89c8a" }, H = ({ t, im }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, margin: "12px 0 5px" }, children: [
+      im,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: t })
+    ] }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 }), fam = (q) => [...kidsOf(C, q.a), ...kidsOf(C, q.b).filter((k) => !kidsOf(C, q.a).includes(k))], CP = cps9(G).filter((q) => who(q.a) && who(q.b)).sort((a, b) => b.s - a.s || b.v - a.v);
+    const kidIm = (k) => hsImg(faceOf(G, k), 30), babIm = (b) => hsImg(ART[babyIm(b, 1)], 30), q0 = sel && CP.find((q) => q.a + q.b === sel);
+    if (q0) {
+      const A = who(q0.a), B = who(q0.b), h = q0.s >= 3 ? citHome(G, A) : null, K = fam(q0), BB = babesOf(G, q0.a);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }, children: [
+          hsImg(faceOf(G, A), 70),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hrt9, { v: q0.v, z: 34 }),
+          hsImg(faceOf(G, B), 70),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.45, color: "#d8cfbf" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 17, color: "#ffd58a" }, children: [
+              A.nm,
+              " and ",
+              B.nm
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            LV_NM9[q0.s],
+            ", ",
+            days9(S.ld - q0.d),
+            ". Together ",
+            days9(S.ld - q0.t0),
+            ".",
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            h ? "They live in " + (h.k === "house" ? "your house" : "the " + h.nm.toLowerCase()) + "." : "They live apart."
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 4, margin: "8px 0" }, children: [1, 2, 3, 4, 5].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, textAlign: "center", fontSize: 10.5, lineHeight: 1.2, color: q0.s >= k ? "#ffc4d0" : "#7d7468" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 7, borderRadius: 4, background: q0.s >= k ? "#ff6a8a" : "#34302b", marginBottom: 4 } }),
+          LV_NM9[k]
+        ] }, k)) }),
+        lvNote(G, q0) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#ffd9a0", marginBottom: 6 }, children: [
+          lvNote(G, q0),
+          "."
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => setSel(null), children: "\u25C2 Everybody" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: chip(false), onClick: () => toPerson(q0.a), children: [
+            "About ",
+            A.nm
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: chip(false), onClick: () => toPerson(q0.b), children: [
+            "About ",
+            B.nm
+          ] })
+        ] }),
+        K.length || BB.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "THEIR KIDS" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: grid(150), children: [
+            K.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => toPerson(k.u), style: hsBtn(false), children: [
+              kidIm(k),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12.5 }, children: k.nm })
+            ] }, k.u)),
+            BB.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: hsBtn(false), children: [
+              babIm(b),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12.5 }, children: niceName(b.n) }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#b8b8cc" }, children: b.st ? "Just started walking" : "A baby" })
+              ] })
+            ] }, b.id))
+          ] })
+        ] }) : null,
+        (q0.lg || []).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "THEIR STORY SO FAR" }),
+          q0.lg.slice().reverse().map(([d, t], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#d8cfbf", marginTop: 3 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8a8276" }, children: [
+              "Day ",
+              d + 1,
+              " \xB7 "
+            ] }),
+            t
+          ] }, i))
+        ] }) : null
+      ] });
+    }
+    const pairs = [], cr = Object.entries(S.cr || {}).filter(([u, [o]]) => who(u) && who(o));
+    for (const k in S.rel || {}) {
+      const [a, b] = k.split("|"), v = S.rel[k];
+      if (Math.abs(v) < 4 || !who(a) || !who(b) || CP.some((q) => q.a === a && q.b === b || q.a === b && q.b === a)) continue;
+      pairs.push([who(a), who(b), v]);
+    }
+    const fr = pairs.filter((p) => p[2] > 0).sort((a, b) => b[2] - a[2]), rv = pairs.filter((p) => p[2] < 0).sort((a, b) => a[2] - b[2]), alone = C.filter((c) => orph9(C, c)), solo = C.filter((c) => c.f && !cpOf(G, c.u) && (kidsOf(C, c.u).length || babesOf(G, c.u).length)), two = (L, im, col) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: grid(226), children: [
+      L.slice(0, 12).map(([a, b, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...hsBtn(false), gap: 5 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": a.nm, onClick: () => toPerson(a.u), style: { border: 0, background: "none", padding: 0 }, children: hsImg(faceOf(G, a), 36) }),
+        hsImg(ART[im], 20),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": b.nm, onClick: () => toPerson(b.u), style: { border: 0, background: "none", padding: 0 }, children: hsImg(faceOf(G, b), 36) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, fontSize: 12.5 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+            a.nm,
+            " and ",
+            b.nm
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: col }, children: cap9(relWord(v)) })
+        ] })
+      ] }, a.u + b.u)),
+      L.length > 12 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...small, alignSelf: "center" }, children: [
+        "And ",
+        L.length - 12,
+        " more like that."
+      ] }) : null
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      revNeed(G) && CP.some((q) => q.s === 4) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 9, ...menuRow, borderColor: "#ffb8c8" }, children: [
+        hsImg(ART.portrait_surv_3, 40),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a" }, children: "There's a wedding waiting on a preacher." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: small, children: [
+            REV_AT,
+            ", and there'll be an arrow. Bring them home."
+          ] })
+        ] })
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "COUPLES" + (CP.length ? " \xB7 " + CP.length : ""), im: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hrt9, { z: 16 }) }),
+      CP.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(290), children: CP.map((q) => {
+        const A = who(q.a), B = who(q.b), K = fam(q), BB = babesOf(G, q.a);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+          setSel(q.a + q.b);
+          sfx("pick");
+        }, style: hsBtn(false), children: [
+          hsImg(faceOf(G, A), 44),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hrt9, { v: q.v, z: 22 }),
+          hsImg(faceOf(G, B), 44),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, flex: 1 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 13 }, children: [
+              A.nm,
+              " and ",
+              B.nm
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: "#ffc4d0" }, children: [
+              LV_NM9[q.s],
+              " \xB7 ",
+              days9(S.ld - q.d)
+            ] }),
+            lvNote(G, q) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: "#ffd9a0" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              lvNote(G, q)
+            ] }) : null,
+            K.length || BB.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", gap: 3, marginTop: 3 }, children: [
+              K.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hsImg(faceOf(G, k), 24) }, k.u)),
+              BB.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hsImg(ART[babyIm(b, 1)], 24) }, b.id))
+            ] }) : null
+          ] })
+        ] }, q.a + q.b);
+      }) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: small, children: "Nobody's with anybody yet. It takes a week or two, and it helps if they're happy, and if they've met." }),
+      cr.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "SWEET ON SOMEBODY" }),
+        cr.map(([u, [o]]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#d8cfbf", marginTop: 3 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: who(u).nm }),
+          " is sweet on ",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: who(o).nm }),
+          ". ",
+          (S.cr[o] || [])[0] === u ? "It goes both ways, and neither of them knows." : who(o).nm + " hasn't noticed."
+        ] }, u))
+      ] }) : null,
+      solo.length || alone.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "KIDS" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: grid(226), children: [
+          solo.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => toPerson(p.u), style: hsBtn(false), children: [
+            hsImg(faceOf(G, p), 36),
+            kidsOf(C, p.u).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hsImg(faceOf(G, k), 28) }, k.u)),
+            babesOf(G, p.u).map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: hsImg(ART[babyIm(b, 1)], 28) }, b.id)),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12.5 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: p.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: "#b8b8cc" }, children: [
+                "On their own, with ",
+                [...kidsOf(C, p.u).map((k) => k.nm), ...babesOf(G, p.u).map((b) => niceName(b.n))].join(" and ")
+              ] })
+            ] })
+          ] }, p.u)),
+          alone.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => toPerson(k.u), style: hsBtn(false), children: [
+            hsImg(faceOf(G, k), 36),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12.5 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: k.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#b8b8cc" }, children: "No family yet. Somebody might take them in" })
+            ] })
+          ] }, k.u))
+        ] })
+      ] }) : null,
+      fr.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "FRIENDS \xB7 " + fr.length, im: hsImg(ART.tni_shake, 18) }),
+        two(fr, "tni_shake", "#7ddf8f")
+      ] }) : null,
+      rv.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "NOT FRIENDS \xB7 " + rv.length, im: hsImg(ART.tni_fists, 18) }),
+        two(rv, "tni_fists", "#ff9a7a")
+      ] }) : null,
+      (S.llog || []).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(H, { t: "WHAT PEOPLE ARE SAYING" }),
+        S.llog.slice(0, 6).map(([d, t], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#d8cfbf", marginTop: 4 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8a8276" }, children: [
+            "Day ",
+            d + 1,
+            " \xB7 "
+          ] }),
+          t
+        ] }, i))
+      ] }) : null
+    ] });
+  }
+  function lvEvent(G, E, P) {
+    lvFix(G);
+    const [k, a, b, id] = E, A = uName(G, a), B = uName(G, b), ca = citOf(G, a), cb = citOf(G, b), S = ST(G), q = cpOf(G, a), T9 = A.toUpperCase() + " AND " + B.toUpperCase(), rv = rev9(G);
+    if (!ca || !cb || !ca.f || !cb.f) return false;
+    if (k === "rev") {
+      if (!q || q.s !== 4 || rv) return false;
+      mePage(G, { ...P, pic: "ic_ring", title: T9, text: `"We'd like to get married," says ` + A + `. "We'd like to do it right," says ` + B + `. It turns out that right means a preacher, and you haven't got one. You've got a man who used to sell pools. "There's churches," says ` + A + '. "There must be somebody still in one."', opts: [[`"I'll find you one"`, REV_AT, () => "They look at you like you've already done it."], ['"It might be a while"', "", () => `"We've waited for worse," says ` + B + ". They go home, and they practice walking slowly."]] });
+      return true;
+    }
+    if (k === "wed") {
+      if (!q || q.s !== 4 || !rv || mate9(q, a) !== b) return false;
+      const go = (how, n, t) => (g) => {
+        partyUp(g, n);
+        wedOn(g, q, how);
+        return t;
+      };
+      mePage(G, { ...P, pic: "ic_ring", title: T9, text: "They come up to the porch together, holding hands, and then they both start talking, and then they both stop. They'd like to get married. They'd like to do it here, and they'd like to do it now. " + rv.nm + "'s behind them, with a book, looking very hopeful.", opts: [["Throw them a party \xB7 $60", G.cash >= 60 ? "Everybody's coming. Everybody's already heard" : "You've only got $" + Math.floor(G.cash), (g) => {
+        if (g.cash < 60) return go("small", 5, `You haven't got sixty dollars. Somebody's got a cake. It's a small cake. "It's plenty," says ` + A + ". Everybody's already out there.")(g);
+        g.cash -= 60;
+        karmaAdd(g, 0.5);
+        return go("big", 12, `There's a band. It's two people and a bucket. The bucket's already crying. "Now?" says ` + A + '. "Now," says ' + B + ".")(g);
+      }], ["Say a few words", "Free, and you'll be nervous", (g) => {
+        learn(g, "talk", 12);
+        return go("words", 6, "You say four sentences. Three of them are all right. Somebody writes the third one down. Then everybody goes and finds a chair.")(g);
+      }], ['"Go on, then"', "Keep it short", go("short", 3, "They're gone before you've finished saying it. There's an arch. You don't know who had an arch.")]] });
+      return true;
+    }
+    if (k === "born") {
+      const y = (S.bb || []).find((o) => o.id === id);
+      if (!y) return false;
+      const nm = (n) => niceName(n), used = [y.n], more = [];
+      while (more.length < 2) {
+        const n = kidName(G, y.g);
+        if (!used.includes(n)) {
+          used.push(n);
+          more.push(n);
+        } else if (used.length > 14) break;
+      }
+      const set = (n) => (g) => {
+        const was = nm(y.n);
+        y.n = n;
+        if (q && q.lg) {
+          for (const l of q.lg) if (l[1] === was + " was born") l[1] = nm(n) + " was born";
+        }
+        for (const L of [S.tlog, S.llog]) for (const l of L || []) if (/had a baby/.test(l[1])) l[1] = l[1].replace(was + "'s", nm(n) + "'s");
+        partyUp(g, 1);
+        return '"' + nm(n) + '," says ' + A + ", trying it out. " + nm(n) + " sneezes. That's that, then.";
+      };
+      mePage(G, { ...P, pic: babyIm(y, 1), title: y.g ? "IT'S A GIRL" : "IT'S A BOY", text: A + " and " + B + ` are on your porch, and there's a third one. It's got a hat on. It's a sock. "We can't agree," says ` + B + `. "We've been up all night, and we can't agree. You pick."`, opts: [[nm(y.n), "It's what " + A + " wants", set(y.n)], ...more.map((n, i) => [nm(n), i ? "Somebody yelled it from the road" : "It's what " + B + " wants", set(n)])] });
+      return true;
+    }
+    if (k === "ask") {
+      if (cpOf(G, a) || cpOf(G, b) || !(S.cr || {})[a] || S.cr[a][0] !== b) return false;
+      const did = (n, yes, no) => (g) => lvAsk(g, ca, cb, n) ? yes : no;
+      mePage(G, { ...P, title: A.toUpperCase() + "'S GOT A CLEAN SHIRT ON", text: "You didn't know " + A + ` had a clean shirt. "It's about ` + B + '," says ' + A + ', looking at your doorframe. "If you had a thing you wanted to say to somebody. How would you say it?"', opts: [['"Just say it"', "", did(0.12, A + " goes straight over there. You can see it from the porch. You can't hear it. You see " + B + " laugh, and it's the right kind of laugh.", A + " goes straight over there. It doesn't take long. " + B + "'s very nice about it. You've got a chair, and you've got some soup, and that's about all you can do.")], ['"Take a pie" \xB7 $5', G.cash >= 5 ? "Nobody's ever been sad about a pie" : "You haven't got five dollars", (g) => {
+        if (g.cash < 5) return "You haven't got a pie, and you haven't got five dollars. " + A + " says it's the thought. " + A + " goes home.";
+        g.cash -= 5;
+        return did(0.25, "It's apple. " + B + " eats it standing up, and then gets a second fork. You don't see either of them till it's dark.", B + " likes the pie. It turns out that " + B + " just really likes pie.")(g);
+      }], ['"Give it a while"', "", (g) => {
+        const K = relKey(a, b);
+        ST(g).rel[K] = clamp((ST(g).rel[K] || 0) + 1, -10, 10);
+        return `"That's good," says ` + A + `. "That's what I'll do. I'll give it a while." ` + A + " is so relieved.";
+      }]] });
+      return true;
+    }
+    if (k === "tiff") {
+      if (!q || q.s < 3) return false;
+      const up = (n, t) => (g) => {
+        q.v = clamp(q.v + n, 0, 100);
+        if (n > 6) cpLog(g, q, "Made up");
+        return t;
+      };
+      mePage(G, { ...P, title: A.toUpperCase() + "'S ON YOUR STEP", text: A + `'s sitting on your step with a pillow. "I'm not here about ` + B + '," says ' + A + '. You wait. "I said ONE thing about the soup."', opts: [["Give " + A + " the couch", "", up(5, "In the morning the couch is made, and there's a note on it, and the note says thank you, and it's in " + B + "'s writing.")], ["Go and talk to " + B, "Talking " + teamLv(G, "talk"), (g) => (Math.random() < 0.45 + teamLv(g, "talk") * 0.12 ? (learn(g, "talk", 15), up(14, B + `'s been standing behind the door with a coat on this whole time. "I was coming," says ` + B + '. "I was just thinking about how."')(g)) : up(-5, `You say the soup wasn't that bad. "So there WAS something wrong with the soup," says ` + B + ". You've made it worse. You've made it about you."))(g)], ["It'll blow over", "", (g) => Math.random() < 0.5 ? up(6, "It does. By supper they're holding hands under the table, and you're not supposed to have seen.")(g) : up(-6, "It doesn't blow over. It sits there. It's got its own chair.")(g)]] });
+      return true;
+    }
+    return false;
+  }
+  var lvLine = (G, c) => {
+    const S = ST(G), q = cpOf(G, c.u);
+    if (q) return " \xB7 " + ["", "seeing ", "in love with ", "living with ", "engaged to ", "married to "][q.s] + uName(G, mate9(q, c.u));
+    if (c.f && c.f.pa && c.kid) {
+      const P = c.f.pa.filter((u) => citOf(G, u)).map((u) => uName(G, u));
+      return P.length ? " \xB7 " + P.join(" and ") + "'s" : "";
+    }
+    const k = (S.cr || {})[c.u];
+    if (k && citOf(G, k[0])) return " \xB7 sweet on " + uName(G, k[0]);
+    const h = (S.hb || {})[c.u];
+    return h && h[1] ? " \xB7 getting over " + h[1] : "";
+  };
+  var tie9 = (G, c, o) => {
+    const q = cpOf(G, c.u);
+    if (q && mate9(q, c.u) === o.u) return LV_NM9[q.s];
+    if (!c.f || !o.f) return "";
+    if (c.f.pa && c.f.pa.includes(o.u)) return fem9(o) ? "Mother" : "Father";
+    if (o.f.pa && o.f.pa.includes(c.u)) return fem9(o) ? "Daughter" : "Son";
+    return c.f.pa && o.f.pa && c.f.pa.some((u) => o.f.pa.includes(u)) ? fem9(o) ? "Sister" : "Brother" : "";
+  };
+  var W9M = { k: 0, x: 0, y: 0 };
+  var REV_SAY9 = ["I buried forty people in March. I'd love to marry two.", "Do you think God minds a bucket band? I've decided he doesn't.", "I've got a sermon about soup. It runs long.", "I had a church. It had a pigeon in it. I think the pigeon's in charge now."];
+  function lvTalk(G, c, list) {
+    const S = ST(G), q = cpOf(G, c.u), add = (k2, n, w = 4.5) => (LV_SAY9[k2] || []).forEach((t, i) => list.push([w, "lv" + k2 + i, t.replace(/\{[NK]\}/g, n)])), C = citizens(G);
+    if (c.f && isRev(c.f)) REV_SAY9.forEach((t, i) => list.push([4, "rv" + i, t]));
+    if (c.kid) {
+      const P = (c.f.pa || []).map((u) => C.find((o) => o.u === u)).filter(Boolean);
+      if (P.length) list.push([3.5, "pa0", P.map((p) => p.nm).join(" and ") + (P.length > 1 ? " are my folks" : "'s my folks") + ". We've got a system. I get the crusts."], [3, "pa1", P[0].nm + " checks under the bed for me. There was a boot. We kept the boot."]);
+      return;
+    }
+    if (q) {
+      const m = uName(G, mate9(q, c.u)), b = babesOf(G, c.u).find((o) => !o.st);
+      if (q.due) add("due", m);
+      else if (b) add("baby", niceName(b.n));
+      add(q.s, m, 3.5);
+    } else if ((S.cr || {})[c.u]) add("crush", uName(G, S.cr[c.u][0]));
+    else if ((S.hb || {})[c.u] && S.hb[c.u][1]) add("hb", S.hb[c.u][1]);
+    const k = kidsOf(C, c.u)[0];
+    if (k) add("kid", k.nm, 3);
+  }
   var FACE8 = /* @__PURE__ */ new WeakMap();
   var faceOf = (G, c) => {
     if (c.id) return ART["pq_co_" + c.id];
@@ -49655,6 +50700,9 @@ You say it's {N}.
       const r = relOf(G, c.u, o.u);
       v += r >= 4 ? 2 : r <= -4 ? -4 : 0;
     }
+    const q9 = cpOf(G, c.u);
+    if (q9) v += q9.v < 20 ? -4 : 4 + q9.s;
+    if ((S.hb || {})[c.u]) v -= 10;
     return clamp(v, 0, 100);
   };
   for (const n of ["camp", "street", "night"]) DEFAULT_ART["town_" + n] = "art/town_" + n + ".webp";
@@ -49681,7 +50729,7 @@ You say it's {N}.
     const jobNm = (c) => {
       const w = c.j && W.find((q) => q.id === c.j);
       return c.kid ? "A kid" : w ? cap9(w.job.toLowerCase()) : (S.jl || {})[c.u] === "rest" ? "Resting" : "Nothing to do";
-    }, head = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginBottom: 8 }, children: ["TOWN", "PEOPLE", "WORK", "MONEY"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(t), "aria-pressed": tab === t, style: { ...chip(tab === t), flex: 1 }, children: t }, t)) }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 });
+    }, head = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }, children: ["TOWN", "PEOPLE", "RELATIONSHIPS", "WORK", "MONEY"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(t), "aria-pressed": tab === t, style: { ...chip(tab === t), flex: "1 1 auto", padding: "0 8px" }, children: t }, t)) }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 });
     if (tab === "TOWN") {
       const P = hapParts(G), g = hapGoal(G);
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -49702,6 +50750,7 @@ You say it's {N}.
               C.length,
               " ",
               C.length === 1 ? "citizen" : "citizens",
+              (S.bb || []).length ? ", and " + (S.bb.length === 1 ? "a baby" : S.bb.length + " babies") : "",
               " \xB7 ",
               S.vis || 0,
               " ",
@@ -49741,10 +50790,21 @@ You say it's {N}.
         ] }) : null
       ] });
     }
+    if (tab === "RELATIONSHIPS") {
+      lvFix(G);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        head,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RelTab, { G, C, sel, setSel, toPerson: (u) => {
+          setTab("PEOPLE");
+          setSel(u);
+          sfx("pick");
+        } })
+      ] });
+    }
     if (tab === "PEOPLE") {
       const c = sel && C.find((q) => q.u === sel);
       if (c) {
-        const R = C.filter((o) => o.u !== c.u).map((o) => [o, relOf(G, c.u, o.u)]).filter((q) => Math.abs(q[1]) >= 1.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 8), h = citHome(G, c), hp = citHap(G, c), im = faceOf(G, c), sv = G.L && G.L.home && (G.survivors || []).find((s) => c.id ? s.mate === c.id : s.folk === c.i);
+        const cp9 = cpOf(G, c.u), R = C.filter((o) => o.u !== c.u).map((o) => [o, relOf(G, c.u, o.u), tie9(G, c, o)]).filter((q) => q[2] || Math.abs(q[1]) >= 1.5).sort((a, b) => !!b[2] - !!a[2] || Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10), h = citHome(G, c), hp = citHap(G, c), im = faceOf(G, c), sv = G.L && G.L.home && (G.survivors || []).find((s) => c.id ? s.mate === c.id : s.folk === c.i);
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           head,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, alignItems: "flex-start" }, children: [
@@ -49758,7 +50818,7 @@ You say it's {N}.
               c.j ? " at the " + (W.find((w) => w.id === c.j) || { nm: "" }).nm.toLowerCase() : "",
               " \xB7 ",
               h ? "sleeps in " + (h.k === "house" ? "your house" : "the " + h.nm.toLowerCase()) : "sleeps on the ground",
-              c.f && c.f.wd ? " \xB7 married to " + uName(G, c.f.wd) : "",
+              lvLine(G, c),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 3 }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Face9, { v: hp, z: 22 }),
                 hapWord(hp)
@@ -49780,24 +50840,41 @@ You say it's {N}.
               go("WORK");
               setSel("u:" + c.u);
             }, children: c.j ? "Change job" : "Give them a job" }) : null,
+            cp9 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...chip(false), color: "#ffb8c8" }, onClick: () => {
+              go("RELATIONSHIPS");
+              setSel(cp9.a + cp9.b);
+            }, children: [
+              "\u2665 ",
+              c.nm,
+              " and ",
+              uName(G, mate9(cp9, c.u))
+            ] }) : null,
             !c.kid && c.j ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               setJob(G, c.u, null);
               sfx("pick");
               redo();
             }, children: "Let them rest" }) : null
           ] }),
-          R.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(210), children: R.map(([o, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSel(o.u), style: hsBtn(false), children: [
+          R.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(210), children: R.map(([o, v, t9]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSel(o.u), style: hsBtn(false), children: [
             hsImg(faceOf(G, o), 34),
-            Math.abs(v) >= 4 ? hsImg(ART[v > 0 ? c.f && c.f.wd === o.u ? "tni_heart" : "tni_shake" : "tni_fists"], 22) : null,
+            t9 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hrt9, { v: cp9 && mate9(cp9, c.u) === o.u ? cp9.v : 100, z: 20 }) : Math.abs(v) >= 4 ? hsImg(ART[v > 0 ? "tni_shake" : "tni_fists"], 22) : null,
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, fontSize: 12.5 }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: o.nm }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: v >= 4 ? "#7ddf8f" : v <= -4 ? "#ff9a7a" : "#b8b8cc" }, children: c.f && c.f.wd === o.u ? "Married" : cap9(relWord(v)) })
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: t9 ? "#ffc4d0" : v >= 4 ? "#7ddf8f" : v <= -4 ? "#ff9a7a" : "#b8b8cc" }, children: t9 || cap9(relWord(v)) })
             ] })
           ] }, o.u)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: small, children: [
             c.nm,
             " hasn't got to know anybody yet."
-          ] })
+          ] }),
+          babesOf(G, c.u).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...grid(150), marginTop: 6 }, children: babesOf(G, c.u).map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: hsBtn(false), children: [
+            hsImg(ART[babyIm(b, 1)], 34),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12.5 }, children: niceName(b.n) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#ffc4d0" }, children: b.st ? "Just started walking" : "A baby" })
+            ] })
+          ] }, b.id)) }) : null
         ] });
       }
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -49814,7 +50891,7 @@ You say it's {N}.
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: q.j || q.kid ? "#b8b8cc" : "#ffb08a" }, children: jobNm(q) }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#8a8276" }, children: trs(q) })
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: cpOf(G, q.u) ? "#ffb8c8" : "#8a8276" }, children: cpOf(G, q.u) ? "\u2665 " + uName(G, mate9(cpOf(G, q.u), q.u)) : trs(q) })
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Face9, { v: hp, z: 20 })
           ] }, q.u);
@@ -50254,7 +51331,7 @@ You say it's {N}.
   var X9 = { hs_pup: 0.62, hs_canvas: 0.8, hs_patch: 0.7, hs_army: 0.8, hs_sign: 1, hs_truck: 1, hs_camper: 0.9, hs_tree: 0.55, hs_tank: 0.85, hs_box: 1, hs_bin: 1.4, hs_boat: 0.6, hs_plane: 0.55, hs_bus: 0.95, yd_stall: 0.8, yd_mill: 0.5, yd_wash: 0.6 };
   var ST9 = { ...BL9 };
   for (const k in X9) ST9[k] = { x: X9[k] };
-  for (const k of ["tn_arch", "tn_string", "tn_lanterns", "tn_neon", "tn_lantern", "tn_head", "tn_flood", "tn_ltree", "tn_barrel", "tn_flag", "tn_swing", "yd_umb"]) ST9[k] = { p: 1 };
+  for (const k of ["wd_arch", "tn_arch", "tn_string", "tn_lanterns", "tn_neon", "tn_lantern", "tn_head", "tn_flood", "tn_ltree", "tn_barrel", "tn_flag", "tn_swing", "yd_umb"]) ST9[k] = { p: 1 };
   var POST9 = { tn_arch: 1, tn_string: 1, tn_lanterns: 1, tn_neon: 1, tn_swing: 1 };
   var u9 = (cx, cy, x, y, h) => {
     const k = LEAN.Z / (LEAN.Z - h * T);
@@ -50515,7 +51592,8 @@ You say it's {N}.
   function posts9(ctx, G, pr, cx, cy) {
     const n = pr.name, P = PROPS[n], t = G.time, x0 = pr.x + 0.5, x1 = pr.x + P[0] - 0.5, y = pr.y + 0.5, mx = pr.x + P[0] / 2, fl = 0.86 + 0.14 * Math.sin(t * 5 + pr.x * 3) * Math.sin(t * 2.3 + pr.y);
     ctx.save();
-    if (n === "tn_arch") {
+    if (n === "wd_arch") wdArch(ctx, G, pr, cx, cy);
+    else if (n === "tn_arch") {
       const H = 1.85, a = pole9(ctx, cx, cy, x0, y, H, 0.42), b = pole9(ctx, cx, cy, x1, y, H, 0.42), im = ART.tnx_arch, k = a[2];
       if (im && im.width) {
         const w = b[0] - a[0] + 1.25 * T * k, h = w * im.height / im.width * 0.86, X = (a[0] + b[0]) / 2, Y = a[1];
@@ -52460,7 +53538,7 @@ You say it's {N}.
     }, [tall]);
     (0, import_react.useEffect)(() => {
       const im = new Image(), sh = new Image(), st = {};
-      let dead = 0, raf = 0, last = -1, calm = false;
+      let dead2 = 0, raf = 0, last = -1, calm = false;
       try {
         calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       } catch (e) {
@@ -52468,7 +53546,7 @@ You say it's {N}.
       im.src = "art/tt_table.jpg";
       sh.src = "art/tt_pieces.webp";
       const go = (ms) => {
-        if (dead) return;
+        if (dead2) return;
         raf = requestAnimationFrame(go);
         if (ms - last < (calm ? 900 : 48) || !im.complete || !im.naturalWidth || !cv.current) return;
         last = ms;
@@ -52479,7 +53557,7 @@ You say it's {N}.
       };
       raf = requestAnimationFrame(go);
       return () => {
-        dead = 1;
+        dead2 = 1;
         cancelAnimationFrame(raf);
       };
     }, []);
@@ -53650,11 +54728,11 @@ You say it's {N}.
     }
     return HSHADE;
   };
-  function hueyBody(ctx, len, slide2, dead) {
+  function hueyBody(ctx, len, slide2, dead2) {
     const b = ART.hy_body, w = len * 191 / 600;
     if (!b || !b.width) return;
     let im = b;
-    if (dead) {
+    if (dead2) {
       if (!WRECK) {
         WRECK = document.createElement("canvas");
         WRECK.width = b.width;
@@ -53669,7 +54747,7 @@ You say it's {N}.
     }
     ctx.drawImage(im, -HY.hub * len, -w / 2, len, w);
     const d = ART.hy_door;
-    if (d && d.width && !dead) for (const [sd, sg] of [["l", 1], ["r", -1]]) {
+    if (d && d.width && !dead2) for (const [sd, sg] of [["l", 1], ["r", -1]]) {
       const t = slide2 ? slide2[sd] : 0, q = t * t * (3 - 2 * t), A = HY.door, B = HY.back, dl = len * 0.1596, dh = dl * d.height / d.width;
       ctx.save();
       ctx.scale(1, sg);
@@ -80274,7 +81352,7 @@ You say it's {N}.
     c.flatI = im;
     return q;
   }
-  function bend8(src, dz, seed, dead) {
+  function bend8(src, dz, seed, dead2) {
     const W = src.width, H = src.height, [F, B, Lf, Rt] = dz, q = document.createElement("canvas");
     q.width = W;
     q.height = H;
@@ -80346,7 +81424,7 @@ You say it's {N}.
       x.drawImage(src, W * 0.74, H * 0.22, W * 0.2, H * 0.56, -2, -H * 0.27, W * 0.1, H * 0.54);
       x.restore();
     }
-    if (dead) {
+    if (dead2) {
       x.fillStyle = "rgba(20,15,12,0.62)";
       x.fillRect(0, 0, W, H);
     }
@@ -84697,10 +85775,10 @@ You say it's {N}.
         sfx("cheer");
         return P.prop;
       }]] : st === 1 && h >= 65 && !R.ring ? [["You've been thinking about a ring", "Miles sells them, at the Valet's stand", goP]] : [],
-      ...st === 2 ? [["\u2605 Set the date", "Pick where. Everybody's coming", (g) => {
+      ...st === 2 ? [rev9(G) ? ["\u2605 Set the date", "Pick where. Everybody's coming, and " + rev9(G).nm + "'s got the book", (g) => {
         venue9(g, id);
         return agP(g);
-      }]] : [],
+      }] : ["You need a preacher first", REV_AT + ". Bring them home", () => `"There's got to be one somewhere," says ` + P.nm + `. "Somebody's still ringing the bells."`]] : [],
       ...st >= 1 && (R.room === id || st === 3) ? [["Go up to your room", "", (g) => {
         room9(g, id);
         return goP();
@@ -85222,15 +86300,17 @@ You say it's {N}.
     G.cam.y = 27 * T;
     const v0 = stand8(G, "sq_rm_" + P.art + "_w", P.nm, "pq_rm_" + P.art + "_w", 21.4, 9.6, "Hi. You came.");
     v0.bride = 1;
-    stand8(G, "sq_di_pruitt", "MR. PRUITT", "pq_di_pruitt", 20, 7.6, "I've got a license. It's for the projector, but it says LICENSE.");
+    R.wed.rv = (rev9(G) || { nm: "Father Dom" }).nm;
+    stand8(G, "surv_3", R.wed.rv.toUpperCase(), "portrait_surv_3", 20, 7.6, "I've got the book. I've got two books. One's about birds.");
     const seats = [];
     for (const y of [13.4, 17.4, 21.4]) for (const x of [16.2, 24, 15, 25.2, 13.9, 26.3, 12.8, 27.4]) seats.push([x, y]);
-    guests9(G, id).filter((q) => q[1] !== "MR. PRUITT").forEach((q, i) => {
+    guests9(G, id).forEach((q, i) => {
       const s = seats[i % seats.length], o = stand8(G, q[0], q[1], q[2], s[0], s[1] + (i >= seats.length ? 1.4 : 0) + 0.4, q[3]);
       o.face = -Math.PI / 2;
     });
     sfx("cheer");
   }
+  var RV9 = (W) => W && W.rv || "Father Dom";
   function wedTalk(G, id) {
     const R = rmOf(G), W = R.wed;
     if (id === "cake") return mePage(G, { pic: "rw_cake", title: "THE CAKE", text: W && W.ph < 2 ? `Tuck's standing in front of it. "After," he says. There's frosting on his chin.` : "It leans. It's three kinds of cake. There's a gear on top instead of two people, and it turns. It's the best thing you've ever eaten.", opts: [["Have some", "", goP]] });
@@ -85251,14 +86331,14 @@ You say it's {N}.
       r.wed.ph = 2;
       r.wed.t = 0;
       sfx("cheer");
-      mePage(g, { big: 1, pic, title: "MARRIED", text: t + ` "By the power vested in me by the projectionists' union," says Mr. Pruitt, "go on, then." You kiss. Everybody yells. Somebody lets off a flare. Hats go up, and one of them doesn't come down. ` + P.perk + ".", opts: [["Party", "Eat, dance, and talk to everybody. Leave when you're ready", goP]] });
+      mePage(g, { big: 1, pic, title: "MARRIED", text: t + ` "By the power vested in me by whoever's left," says ` + RV9(W) + `, "go on, then." You kiss. Everybody yells. Somebody lets off a flare. Hats go up, and one of them doesn't come down. ` + P.perk + ".", opts: [["Party", "Eat, dance, and talk to everybody. Leave when you're ready", goP]] });
       return agP(g);
     };
     const mine = (g) => {
-      mePage(g, { big: 1, pic, title: "YOUR TURN", text: "Everybody's looking at you. You had something written down. It's in your other pants.", opts: [[`"I'd do it all again to get here"`, "", fin('"All of it?" says ' + N + '. "Even the plant?" Even the plant.')], [`"I'm not good at this. I'm good at you"`, "", fin(`Somebody in the back says "aw," and then says they didn't.`)], [`"I've got you. That's the whole vow"`, "", fin(N + " nods. That's all " + (P.she ? "she" : "he") + " wanted.")], ["Forget every word, and just hold on", "", fin("Nobody minds. It goes on for a while. Mr. Pruitt checks his watch, and puts it away.")]] });
+      mePage(g, { big: 1, pic, title: "YOUR TURN", text: "Everybody's looking at you. You had something written down. It's in your other pants.", opts: [[`"I'd do it all again to get here"`, "", fin('"All of it?" says ' + N + '. "Even the plant?" Even the plant.')], [`"I'm not good at this. I'm good at you"`, "", fin(`Somebody in the back says "aw," and then says they didn't.`)], [`"I've got you. That's the whole vow"`, "", fin(N + " nods. That's all " + (P.she ? "she" : "he") + " wanted.")], ["Forget every word, and just hold on", "", fin("Nobody minds. It goes on for a while. " + RV9(W) + " checks his watch, and puts it away.")]] });
       return agP(g);
     };
-    mePage(G, { big: 1, pic, title: "THE WEDDING", text: VEN9[W.v][2] + " " + N + " is standing under the arch, and there's nobody else in the whole world, and also " + Math.max(1, (G.survivors || []).length - 1) + " people are watching. Mr. Pruitt clears his throat. " + P.vow, opts: [["Take " + (P.she ? "her" : "his") + " hands", "", mine]] });
+    mePage(G, { big: 1, pic, title: "THE WEDDING", text: VEN9[W.v][2] + " " + N + " is standing under the arch, and there's nobody else in the whole world, and also " + Math.max(1, (G.survivors || []).length - 1) + " people are watching. " + RV9(W) + " clears his throat. " + P.vow, opts: [["Take " + (P.she ? "her" : "his") + " hands", "", mine]] });
   }
   var ROOM9 = (m) => ({ id: "room9", name: "YOUR ROOM", W: 20, H: 18, gate: { x: 9, w: 3 }, ground: "gt_frwood", lamps: [[4, 4], [15, 4]], fill: ({ put, talk }) => {
     put("rb_rug", 8, 7);
@@ -87015,6 +88095,11 @@ You say it's {N}.
       if (b9 && b9[1] > 6 && hapOf(G) > 55) (PRAISE[b9[0]] || []).forEach((t, i) => list.push([2, "pr" + b9[0] + i, t]));
       const R = citizens(G).filter((c) => c.u !== cz.u).map((c) => [c, relOf(G, cz.u, c.u)]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
       if (R && Math.abs(R[1]) >= 4) list.push([3.5, "rel" + R[0].u, pick(R[1] > 0 ? REL_UP : REL_DOWN).replace(/\{N\}/g, R[0].nm)]);
+      lvTalk(G, cz, list);
+    }
+    if (W.k === "kid" && W.sv.folk != null) {
+      const kc = citizens(G).find((c) => c.f && c.i === W.sv.folk);
+      if (kc) lvTalk(G, kc, list);
     }
     const D = W.k === "kid" ? KID_TALK : FOLK_TALK, add = (w, k, nm) => (D[k] || []).forEach((t, i) => list.push([w, k + i, t.replace(/\{N\}/g, nm || "")]));
     for (const k of on) add(W8[k], k);
@@ -87039,7 +88124,7 @@ You say it's {N}.
     if (W.k === "town") return [W.sv.vst ? "Just visiting" : "Lives here", 0];
     if (W.sv && W.sv.folk != null) {
       const c = citizens(G).find((q) => q.f && q.i === W.sv.folk);
-      if (c) return [c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase()), 0];
+      if (c) return [c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase()) + lvLine(G, c), 0];
     }
     if (W.k === "color") return ["One of the six", 0];
     return [(H.fr || 0) >= 2 ? "Would do anything for you" : (H.fr || 0) >= 1 ? "Thinks a lot of you" : W.sv.recruit ? "Valley Militia" : "Glad you turned up", 0];
@@ -87125,7 +88210,11 @@ You say it's {N}.
       return stay();
     }]);
     if (sv && sv.folk != null) {
-      const c = citizens(G).find((q) => q.f && q.i === sv.folk), w = c && c.j && workList(G).find((q) => q.id === c.j);
+      const c = citizens(G).find((q) => q.f && q.i === sv.folk), w = c && c.j && workList(G).find((q) => q.id === c.j), q9 = c && cpOf(G, c.u);
+      if (q9) {
+        const m9 = uName(G, mate9(q9, c.u));
+        opts.push(["How's " + m9 + "?", LV_NM9[q9.s] + ", " + days9(ST(G).ld - q9.t0), say9(() => spoken(q9.v < 20 ? "I said ONE thing about the soup." : pick(LV_SAY9[q9.s]).replace(/\{N\}/g, m9)))]);
+      }
       if (c && !c.kid) opts.push(["How's work?", w ? cap9(w.job.toLowerCase()) + " at the " + w.nm.toLowerCase() : "Nothing to do all day", (g) => {
         mePage(g, { big: 1, title: c.nm.toUpperCase(), text: "", node: (h, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: h, redo, tab0: "PEOPLE", at: "here" }), opts: [["Done", "", stay]] });
         return agP(g);
@@ -88908,6 +89997,7 @@ You say it's {N}.
         hotelFill(G, C, H, first);
       }
     }
+    church9(G, C, d.kind);
     const L = C.L;
     if (b.hs) {
       const h = homeList(G).find((q) => q.id === b.hs), w9 = workList(G).find((q) => q.id === b.hs);
@@ -90712,6 +91802,18 @@ You say it's {N}.
       const [sx9, sy9, sw9] = L.screen9, dy9 = fy / T - sy9;
       if (Math.abs(fx / T - sx9) < sw9 * 0.8 && dy9 > 0 && dy9 < 10) fy -= Math.min(3, (10 - dy9) * 1.6) * T;
     }
+    {
+      const W = L.wd9 && ST(G).wdg, d = W ? Math.hypot(fx - W.x * T, fy - W.y * T) : 1e9;
+      W9M.k += ((W && W.ph >= 1 && d < 8 * T && G.wev == null ? 1 : 0) - W9M.k) * 0.04;
+      if (W) {
+        W9M.x = W.x * T;
+        W9M.y = (W.y + 0.2) * T;
+      }
+      if (W9M.k > 0.01) {
+        fx += (W9M.x - fx) * 0.6 * W9M.k;
+        fy += (W9M.y - fy) * 0.85 * W9M.k;
+      }
+    }
     G.cam.x += (fx - G.cam.x) * 0.15;
     G.cam.y += (fy - G.cam.y) * 0.15;
     const sh = G.shake > 0 ? G.shake * 14 : 0;
@@ -91185,6 +92287,7 @@ You say it's {N}.
       ctx.drawImage(im, -ww / 2, -hh / 2, ww, hh);
       ctx.restore();
     }
+    lvDraw(ctx, G);
     if (L.field) for (const pr of L.props) {
       if (!CANOPY.has(pr.name) || !inView(pr.x - 3, pr.y - 3, 7, 7)) continue;
       const P = PROPS[pr.name], cx = (pr.x + P[0] / 2) * T, cy = (pr.y + P[1] / 2) * T, rr2 = Math.min(P[3], P[4]) * T * 0.48;
@@ -91781,6 +92884,10 @@ You say it's {N}.
       if (G.car && G.car.alive && !G.players.some((p) => p.inCar)) {
         const [sx, sy] = toScreen(G.car.x, G.car.y);
         drawArrow(ctx, w, h, sx, sy, "#7fb2ff", "CAR");
+      }
+      if (L.wd9 && L.home && ST(G).wdg) {
+        const [sx, sy] = toScreen(ST(G).wdg.x * T, ST(G).wdg.y * T);
+        drawArrow(ctx, w, h, sx, sy, "#ffb8c8", "WEDDING");
       }
       if (L.box9 && !G.raid && !G.siege) {
         const [sx, sy] = toScreen(L.box9[0], L.box9[1]);
