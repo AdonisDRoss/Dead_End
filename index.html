@@ -50776,7 +50776,7 @@ You say it's {N}.
     if (inn > 0) cutIn9(G, L, inn);
     if (inn === 0) refit9(G, L);
     for (const q of L.props) if (q.put && q.solid) {
-      const P = PROPS[q.name];
+      const P = [q.fw ?? PROPS[q.name][0], q.fh ?? PROPS[q.name][1]];
       for (let y = q.y; y < q.y + P[1]; y++) for (let x = q.x; x < q.x + P[0]; x++) L.g[y * L.W + x] = FLOOR;
     }
     for (const i of L.pw9 || []) L.g[i] = FLOOR;
@@ -50787,10 +50787,10 @@ You say it's {N}.
     if (L.lamps) L.lamps = L.lamps.filter((q) => !q.put);
     putList(G).forEach((it, i) => {
       if (it.in !== inn || !PUT[it.k]) return;
-      const n = PUT[it.k][0], P = PROPS[n];
+      const n = PUT[it.k][0], P02 = PROPS[n], P = P02 && [...dim9(n, it.r), P02[2]];
       if (!P) return;
-      L.props.push({ x: it.x, y: it.y, name: n, solid: P[2], rot: 0, looted: true, put: 1, pi: i, ...n === "tn_swing" ? { sw9: (sw9.find((q) => q.x === it.x && q.y === it.y) || {}).sw9 } : {} });
-      if (POST9[n]) for (const [a9, b9] of cells9(n)) {
+      L.props.push({ x: it.x, y: it.y, name: n, solid: P[2], rot: (it.r || 0) * Math.PI / 2, ...it.r & 1 ? { fw: P[0], fh: P[1] } : {}, looted: true, put: 1, pi: i, ...n === "tn_swing" ? { sw9: (sw9.find((q) => q.x === it.x && q.y === it.y) || {}).sw9 } : {} });
+      if (POST9[n]) for (const [a9, b9] of cellsR9(n, it.r || 0)) {
         const i2 = (it.y + b9) * L.W + it.x + a9;
         if (L.g[i2] === FLOOR) {
           L.g[i2] = WALL;
@@ -50825,7 +50825,7 @@ You say it's {N}.
     if (L.home && inn === 0) yardSync(G, L);
   }
   function putAt(G) {
-    const Q = G.put, p = G.players[0], L = G.L, P = PROPS[PUT[Q.k][0]];
+    const Q = G.put, p = G.players[0], L = G.L, P9 = PROPS[PUT[Q.k][0]], P = Q.r & 1 ? [P9[1], P9[0], ...P9.slice(2)] : P9;
     if (Q.fix) return { x: Q.fix[0], y: Q.fix[1], ok: true, P };
     const a = p.ang || 0, dx = Math.cos(a), dy = Math.sin(a), cx = p.x + dx * (P[0] / 2 + 0.75) * T, cy = p.y + dy * (P[1] / 2 + 0.75) * T, x = Math.round(cx / T - P[0] / 2), y = Math.round(cy / T - P[1] / 2);
     let ok = putHere(G) >= 0 && x > 0 && y > 0 && x + P[0] < L.W && y + P[1] < (L.yardH || L.H);
@@ -50835,7 +50835,7 @@ You say it's {N}.
         break;
       }
     }
-    if (ok && POST9[PUT[Q.k][0]]) for (const [a9, b9] of cells9(PUT[Q.k][0])) {
+    if (ok && POST9[PUT[Q.k][0]]) for (const [a9, b9] of cellsR9(PUT[Q.k][0], Q.r || 0)) {
       const e = x + a9, f = y + b9;
       if (L.home && overlap9(e, f, 1, 1, [29, 19, 5, 40])) ok = false;
       for (const q of G.players) if (!q.away && q.x > e * T - 14 && q.x < (e + 1) * T + 14 && q.y > f * T - 14 && q.y < (f + 1) * T + 14) ok = false;
@@ -50852,7 +50852,7 @@ You say it's {N}.
       if (L.home && L.gate && x < L.gate.x + L.gate.w && x + P[0] > L.gate.x && y + P[1] > L.gate.x + 8) ok = ok && y + P[1] < (L.yardH || L.H) - 5;
     }
     if (ok) for (const q of L.props) {
-      const p2 = PROPS[q.name];
+      const p0 = PROPS[q.name], p2 = p0 && [q.fw ?? p0[0], q.fh ?? p0[1], p0[2]];
       if (p2 && (p2[2] || !P[2] || POST9[q.name]) && q.x < x + P[0] && q.x + p2[0] > x && q.y < y + P[1] && q.y + p2[1] > y) {
         ok = false;
         break;
@@ -50868,7 +50868,7 @@ You say it's {N}.
       sfx("nope");
       return false;
     }
-    putList(G).push({ k: G.put.k, x: w.x, y: w.y, in: putHere(G), ...G.put.id ? { id: G.put.id } : bigE(PUT[G.put.k][4]) ? { id: ST(G).hid = (ST(G).hid || 0) + 1 } : {} });
+    putList(G).push({ k: G.put.k, x: w.x, y: w.y, in: putHere(G), ...G.put.r ? { r: G.put.r } : {}, ...G.put.id ? { id: G.put.id } : bigE(PUT[G.put.k][4]) ? { id: ST(G).hid = (ST(G).hid || 0) + 1 } : {} });
     const k = G.put.k, was9 = G.put.id, own9 = G.put.own;
     G.put = null;
     putSync(G, G.L, putHere(G));
@@ -50927,7 +50927,7 @@ You say it's {N}.
     putList(G).splice(i, 1);
     putSync(G, G.L, putHere(G));
     if (sell) G.scrap = (G.scrap || 0) + Math.floor(PUT[it.k][2] / 2);
-    else G.put = { k: it.k, L: G.L, ...isBig(it) ? { id: it.id, from: it } : {} };
+    else G.put = { k: it.k, L: G.L, ...it.r ? { r: it.r } : {}, ...isBig(it) ? { id: it.id, from: it } : {} };
     if (sell && isBig(it)) {
       for (const id of whoIn(G, "h" + it.id)) delete hsOf(G)[id];
       folkPut(G);
@@ -50959,7 +50959,11 @@ You say it's {N}.
     ctx.strokeRect(w.x * T, w.y * T, P[0] * T, P[1] * T);
     if (im && im.width) {
       ctx.globalAlpha = w.ok ? 0.88 : 0.45;
-      ctx.drawImage(im, cx - W0 * (P[5] ?? 0.5), cy - H0 * (P[6] ?? 0.5), W0, H0);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((G.put.r || 0) * Math.PI / 2);
+      ctx.drawImage(im, -W0 * (P[5] ?? 0.5), -H0 * (P[6] ?? 0.5), W0, H0);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.font = "bold 12px system-ui, sans-serif";
@@ -50987,7 +50991,7 @@ You say it's {N}.
     LOTS.s9 = S.lx;
     LOTS.n9 = (S.lx || []).length;
   };
-  function wsDef9(G, k) {
+  function wsDef9(G, k, r = 0) {
     if (k.startsWith("s:")) {
       const Q = SET9[k.slice(2)];
       let s2 = 0, c2 = 0;
@@ -51001,18 +51005,104 @@ You say it's {N}.
       const id = k.slice(2), B = BUILDABLE[id], [w, h] = B.field ? [8, 8] : B.size;
       return { k, lot: id, nm: B.name, w, h, s: sc(G, B.scrap), c: B.cash, big: 1, solid: 1, say: SAYS[id] + " Takes " + (B.days > 1 ? B.days + " days" : "a day"), im: "bld_" + B.art };
     }
-    const [n, nm, s, c, e] = PUT[k], P = PROPS[n];
-    return { k, n, nm, w: P[0], h: P[1], s, c, big: bigE(e), solid: P[2], post: POST9[n], e, say: worth9(e, k), im: n };
+    const [n, nm, s, c, e] = PUT[k], P = PROPS[n], [w9, h9] = dim9(n, r);
+    return { k, n, nm, r, w: w9, h: h9, s, c, big: bigE(e), solid: P[2], post: POST9[n], e, say: worth9(e, k), im: n };
+  }
+  var HOLD1 = (k) => {
+    const e = PUT[k];
+    return e && [e[0], e[4] || {}, e[5]];
+  };
+  function noTurn9(k) {
+    if (k.startsWith("s:")) return "It's laid out so it works. Turn the pieces one at a time";
+    if (k.startsWith("b:")) return "The door has to face the road";
+    const [n, e, g] = HOLD1(k), P = PROPS[n];
+    if (bigE(e)) return "The door has to face the road";
+    if (ACT9[n]) return "It only works this way round";
+    if (n === "tn_swing" || n === "tn_band" || n === "tn_fount" || n === "tn_flag" || n === "tn_ltree") return "It looks the same from every side";
+    if (/^(COURSE|FIGHT YARD)$/.test(g) && ST9[n]) return "It only works this way round";
+    if (P[5] != null && !ST9[n] || TALL_PROPS.has(n)) return "It looks the same from every side";
+    return "";
+  }
+  var dim9 = (n, r) => {
+    const P = PROPS[n];
+    return r & 1 ? [P[1], P[0]] : [P[0], P[1]];
+  };
+  var cellsR9 = (n, r) => {
+    const [w, h] = PROPS[n];
+    return cells9(n).map(([a, b]) => r === 1 ? [h - 1 - b, a] : r === 2 ? [w - 1 - a, h - 1 - b] : r === 3 ? [b, w - 1 - a] : [a, b]);
+  };
+  var rOf9 = (q) => (Math.round((q.rot || 0) / 1.5708) % 4 + 4) % 4;
+  function turned9(ctx, G, pr, cx, cy, fn) {
+    const r = pr.put || pr.gh9 ? rOf9(pr) : 0;
+    if (!r || !ST9[pr.name]) return fn(cx, cy);
+    const P = PROPS[pr.name], [w, h] = dim9(pr.name, r), X = (pr.x + w / 2) * T, Y = (pr.y + h / 2) * T, a = r * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), back = (x, y) => [X + (x - X) * c + (y - Y) * s, Y - (x - X) * s + (y - Y) * c], o = [pr.x, pr.y, pr.rot, G.cam.x, G.cam.y], ps = G.players.map((p) => [p.x, p.y]), [qx, qy] = back(cx, cy);
+    ctx.save();
+    try {
+      ctx.translate(X, Y);
+      ctx.rotate(a);
+      ctx.translate(-X, -Y);
+      pr.x = X / T - P[0] / 2;
+      pr.y = Y / T - P[1] / 2;
+      pr.rot = 0;
+      G.cam.x = qx;
+      G.cam.y = qy;
+      G.players.forEach((p) => {
+        [p.x, p.y] = back(p.x, p.y);
+      });
+      return fn(qx, qy);
+    } finally {
+      [pr.x, pr.y, pr.rot, G.cam.x, G.cam.y] = o;
+      G.players.forEach((p, i) => {
+        [p.x, p.y] = ps[i];
+      });
+      ctx.restore();
+    }
+  }
+  function wsTurn9(G) {
+    const W = G.ws9;
+    if (!W) return;
+    if (!W.h && W.sel && (W.sel.t === "put" || W.sel.t === "fur")) {
+      const k = W.sel.t === "put" ? W.sel.it.k : nat9(W.sel.q.name), no2 = noTurn9(k);
+      if (no2) {
+        W.nt = [no2, performance.now()];
+        sfx("nope");
+        wsV9(W);
+        setTimeout(() => G.ws9 === W && wsV9(W), 2600);
+        return;
+      }
+      wsMove9(G);
+    }
+    const H = W.h;
+    if (!H) return;
+    const no = noTurn9(H.k);
+    if (no) {
+      W.nt = [no, performance.now()];
+      sfx("nope");
+      wsV9(W);
+      setTimeout(() => G.ws9 === W && wsV9(W), 2600);
+      return;
+    }
+    const o = H.D, D = H.D = wsDef9(G, H.k, ((o.r || 0) + 1) % 4);
+    W.gx = Math.round(W.gx + (o.w - D.w) / 2 - (D.r & 1 ? 0.01 : -0.01));
+    W.gy = Math.round(W.gy + (o.h - D.h) / 2 - (D.r & 1 ? 0.01 : -0.01));
+    if (W.pad) {
+      W.x = (W.gx + D.w / 2) * T;
+      W.y = (W.gy + D.h / 2) * T;
+    }
+    W.ck = null;
+    W.nt = null;
+    sfx("tick9");
+    wsV9(W);
   }
   var FULL9 = { axf_mat: 1, axc_net: 1, axp_wall: 1 };
-  var rmc9 = (n, x, y, w, h) => {
+  var rmc9 = (n, x, y, w, h, r = 0) => {
     const o = [];
-    if (POST9[n] && !FULL9[n]) for (const [a, b] of cells9(n)) o.push([x + a, y + b]);
+    if (POST9[n] && !FULL9[n]) for (const [a, b] of cellsR9(n, r)) o.push([x + a, y + b]);
     else for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) o.push([x + a, y + b]);
     return o;
   };
-  function chk9(G, k, x, y) {
-    const L = G.L, D = wsDef9(G, k), H = L.yardH || L.H, W = L.W, bad = {};
+  function chk9(G, k, x, y, r9 = 0) {
+    const L = G.L, D = wsDef9(G, k, r9), H = L.yardH || L.H, W = L.W, bad = {};
     let why = "";
     const no = (t, a, b) => {
       why = why || t;
@@ -51031,7 +51121,7 @@ You say it's {N}.
         for (const q of L.props) {
           if (q.yd && q.yr) for (let b = q.yr[1]; b < q.yr[1] + q.yr[3]; b++) for (let a = q.yr[0]; a < q.yr[0] + q.yr[2]; a++) yb[a + "," + b] = 1;
           if (q.put) {
-            const P = PROPS[q.name];
+            const P = PROPS[q.name] && [q.fw ?? PROPS[q.name][0], q.fh ?? PROPS[q.name][1]];
             if (P && q.x < x + D.w && q.x + P[0] > x && q.y < y + D.h && q.y + P[1] > y) for (let b = Math.max(y, q.y); b < Math.min(y + D.h, q.y + P[1]); b++) for (let a = Math.max(x, q.x); a < Math.min(x + D.w, q.x + P[0]); a++) no("It needs that whole patch to itself", a, b);
           }
         }
@@ -51039,7 +51129,7 @@ You say it's {N}.
       }
       return { ok: !why, why, bad };
     }
-    const { n, w, h, big: big2, solid: solid2, post } = D, home = !!L.home, C = rmc9(n, x, y, w, h), hard = solid2 || post, hit = (a, b, R) => a >= R[0] && a < R[0] + R[2] && b >= R[1] && b < R[1] + R[3];
+    const { n, w, h, big: big2, solid: solid2, post } = D, home = !!L.home, C = rmc9(n, x, y, w, h, r9), hard = solid2 || post, hit = (a, b, R) => a >= R[0] && a < R[0] + R[2] && b >= R[1] && b < R[1] + R[3];
     if (x < 1 || y < 1 || x + w > W - 1 || y + h > H - 1) {
       for (const [a, b] of C) if (a < 1 || b < 1 || a >= W - 1 || b >= H - 1) bad[a + "," + b] = 1;
       no(home ? "That's past the edge of your land" : "That's inside the wall");
@@ -51056,11 +51146,11 @@ You say it's {N}.
     }
     for (const q of L.props) {
       if (!q.put) continue;
-      const P = PROPS[q.name];
+      const P02 = PROPS[q.name], P = P02 && [q.fw ?? P02[0], q.fh ?? P02[1], P02[2]];
       if (!P || (q.x >= x + w || q.x + P[0] <= x || q.y >= y + h || q.y + P[1] <= y)) continue;
       const qh = P[2] || POST9[q.name];
       if (qh || !hard) {
-        const Q = rmc9(q.name, q.x, q.y, P[0], P[1]);
+        const Q = rmc9(q.name, q.x, q.y, P[0], P[1], rOf9(q));
         for (const [a, b] of big2 ? C : C) if (Q.some((r) => r[0] === a && r[1] === b)) no("Something's already there", a, b);
         if (big2 && qh && POST9[q.name]) no("Something's already there", q.x, q.y);
       }
@@ -51134,7 +51224,7 @@ You say it's {N}.
       if (D.set) {
         for (let b = y; b < y + D.h; b += 2) for (let a = x; a < x + D.w; a += 2) if (L.g[b * L.W + a] !== FLOOR) return false;
       }
-      return chk9(G, D.k, x, y).ok;
+      return chk9(G, D.k, x, y, D.r).ok;
     };
     for (let r = 0; r < 9; r++) for (let q = 0, n = Math.max(1, r * 8); q < n; q++) {
       const a = q / n * 6.283, x = Math.round(x0 + Math.cos(a) * r), y = Math.round(y0 + Math.sin(a) * r * 0.8);
@@ -51153,8 +51243,8 @@ You say it's {N}.
     }
     return !k.startsWith("s:") && !!TN_ONE[k.slice(2)] && PUT[k][4].town && putList(G).some((it) => it.k === k);
   };
-  function wsTake9(G, k, free, at) {
-    const W = G.ws9, D = wsDef9(G, k);
+  function wsTake9(G, k, free, at, r = 0) {
+    const W = G.ws9, D = wsDef9(G, k, r);
     if (W.h) wsDrop9(G);
     if (!free && ((G.scrap || 0) < D.s || G.cash < D.c || wsHad9(G, k))) return false;
     if (!free) {
@@ -51231,6 +51321,10 @@ You say it's {N}.
     } else {
       for (const [q, dx, dy] of D.set || [[k, 0, 0]]) {
         it = { ...H.from || {}, k: q, x: x + dx, y: y + dy, in: W.here };
+        if (!D.set) {
+          if (D.r) it.r = D.r;
+          else delete it.r;
+        }
         if (bigE(PUT[q][4]) && !it.id) it.id = S.hid = (S.hid || 0) + 1;
         putList(G).push(it);
       }
@@ -51239,7 +51333,7 @@ You say it's {N}.
       putSync(G, G.L, W.here);
       if (D.set) W.sel = null;
       else if (H.from || D.big || D.c > 15 || D.s > 8) W.sel = { t: "put", it };
-      else if (wsTake9(G, k, 0, [x + D.w, y])) {
+      else if (wsTake9(G, k, 0, [x + D.w, y], D.r)) {
         if (!wsChk9(G).ok) {
           const [a, b] = wsNext9(G, D, x, y);
           W.gx = a;
@@ -51255,12 +51349,12 @@ You say it's {N}.
     wsV9(W);
   }
   var wsNext9 = (G, D, x, y) => {
-    for (const [a, b] of [[x + D.w, y], [x - D.w, y], [x, y + D.h], [x, y - D.h], [x + D.w + 1, y], [x, y + D.h + 1], [x, y + D.h + 2]]) if (chk9(G, D.k, a, b).ok) return [a, b];
+    for (const [a, b] of [[x + D.w, y], [x - D.w, y], [x, y + D.h], [x, y - D.h], [x + D.w + 1, y], [x, y + D.h + 1], [x, y + D.h + 2]]) if (chk9(G, D.k, a, b, D.r).ok) return [a, b];
     return [x + D.w, y];
   };
   var wsChk9 = (G) => {
-    const W = G.ws9, key = W.gx + "," + W.gy + "," + W.h.k;
-    if (!W.ck || W.ck.key !== key || W.ck.L !== G.L) W.ck = { key, L: G.L, ...chk9(G, W.h.k, W.gx, W.gy) };
+    const W = G.ws9, key = W.gx + "," + W.gy + "," + W.h.k + (W.h.D.r || 0);
+    if (!W.ck || W.ck.key !== key || W.ck.L !== G.L) W.ck = { key, L: G.L, ...chk9(G, W.h.k, W.gx, W.gy, W.h.D.r) };
     return W.ck;
   };
   var FURN9 = /^(fu_|rm_|ht_|st_|bar_|fr_|po_|fm_|kp_|bk_|as_|ox_|rb_|ro_|gr_|hh_)/;
@@ -51286,7 +51380,7 @@ You say it's {N}.
     for (const m of [0, 0.7]) {
       for (const it of putList(G)) {
         if (it.in !== W.here || !PUT[it.k]) continue;
-        const P = PROPS[PUT[it.k][0]], a = P[0] * P[1];
+        const P = dim9(PUT[it.k][0], it.r), a = P[0] * P[1];
         if (x >= it.x - m && x < it.x + P[0] + m && y >= it.y - m && y < it.y + P[1] + m && a < bv) {
           bv = a;
           b = { t: "put", it };
@@ -51320,10 +51414,7 @@ You say it's {N}.
     return null;
   }
   function wsSelBox9(G, s) {
-    if (s.t === "put") {
-      const P2 = PROPS[PUT[s.it.k][0]];
-      return [s.it.x, s.it.y, P2[0], P2[1]];
-    }
+    if (s.t === "put") return [s.it.x, s.it.y, ...dim9(PUT[s.it.k][0], s.it.r)];
     if (s.t === "nat" || s.t === "fur") {
       const P2 = PROPS[s.q.name];
       return [s.q.x, s.q.y, s.q.fw ?? P2[0], s.q.fh ?? P2[1]];
@@ -51347,7 +51438,7 @@ You say it's {N}.
     let s = W.sel;
     if (!s) return;
     if (s.t === "fur") {
-      const it = { k: nat9(s.q.name), x: s.q.x, y: s.q.y, in: W.here };
+      const it = { k: nat9(s.q.name), x: s.q.x, y: s.q.y, in: W.here, r: rOf9(s.q) };
       furOut9(G, s.q);
       putList(G).push(it);
       s = { t: "put", it };
@@ -51357,7 +51448,7 @@ You say it's {N}.
       if (i < 0) return;
       L.splice(i, 1);
       putSync(G, G.L, W.here);
-      W.h = { k: s.it.k, D: wsDef9(G, s.it.k), from: s.it };
+      W.h = { k: s.it.k, D: wsDef9(G, s.it.k, s.it.r), from: s.it };
       W.gx = s.it.x;
       W.gy = s.it.y;
     } else if (s.t === "lot") {
@@ -51651,20 +51742,26 @@ You say it's {N}.
       for (const [k, dx, dy] of list) {
         const d = D.set ? wsDef9(G, k) : D, im = ART[d.im];
         if (d.n) {
-          const pr = (W.gp = W.gp || {})[k + dx + "," + dy] = W.gp[k + dx + "," + dy] || { name: d.n, rot: 0, solid: d.solid };
+          const pr = (W.gp = W.gp || {})[k + dx + "," + dy] = W.gp[k + dx + "," + dy] || { name: d.n, rot: 0, solid: d.solid, gh9: 1 };
           pr.x = W.gx + dx;
           pr.y = W.gy + dy;
+          pr.rot = (d.r || 0) * Math.PI / 2;
           const P = PROPS[d.n];
-          if (ST9[d.n]) {
+          if (ST9[d.n]) turned9(ctx, G, pr, cx, cy, (a, b) => {
             foot9(ctx, G, pr, im);
-            up9d(ctx, G, pr, cx, cy);
-          } else if (LOW9[d.n]) {
+            up9d(ctx, G, pr, a, b);
+          });
+          else if (LOW9[d.n]) {
             KH7[d.n] = LOW9[d.n];
             camSet7(G);
-            img5(ctx, d.n, pr.x + P[0] / 2, pr.y + P[1] / 2, P[3], 0, 0.28, P[4]);
+            img5(ctx, d.n, pr.x + d.w / 2, pr.y + d.h / 2, P[3], pr.rot, 0.28, P[4]);
           } else if (im && im.width) {
             const W0 = (P[3] || P[0]) * T, H0 = P[4] ? P[4] * T : W0 * im.height / im.width;
-            ctx.drawImage(im, (pr.x + P[0] / 2) * T - W0 * (P[5] ?? 0.5), (pr.y + P[1] / 2) * T - H0 * (P[6] ?? 0.5), W0, H0);
+            ctx.save();
+            ctx.translate((pr.x + d.w / 2) * T, (pr.y + d.h / 2) * T);
+            ctx.rotate(pr.rot);
+            ctx.drawImage(im, -W0 * (P[5] ?? 0.5), -H0 * (P[6] ?? 0.5), W0, H0);
+            ctx.restore();
           }
         } else if (im && im.width) {
           const W0 = d.w * T, H0 = W0 * im.height / im.width;
@@ -51707,7 +51804,7 @@ You say it's {N}.
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }),
       t2
     ] }, k + t2);
-    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), b("B", W.h.from || W.h.lot ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", "Take it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", "Done")];
+    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), ...noTurn9(W.h.k) ? [] : [b("X", "Turn it")], b("B", W.h.from || W.h.lot ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", "Take it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", "Done")];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, marginTop: 5, color: "#e8e4da" }, children: t });
   }
   function wsPad9(G, pad, st, dt, edge, A) {
@@ -51774,6 +51871,7 @@ You say it's {N}.
         W.x = (W.gx + D.w / 2) * T;
         W.y = (W.gy + D.h / 2) * T;
       }
+      if (X) hit("X");
       if (A) hit("A");
       return;
     }
@@ -51928,14 +52026,22 @@ You say it's {N}.
       return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: z, height: z, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), draggable: false, style: { maxWidth: z, maxHeight: z } }) : null });
     };
     W.tabs = tabs;
+    const thin = typeof innerWidth === "number" && innerWidth < 600;
     let foot = null;
     if (H) {
       const c = wsChk9(G), D = H.D;
-      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: 10 }, children: [
+      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 10, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
         pic(D.im, 44),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: D.nm }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: c.ok ? "#9dffb0" : "#ff9a86", lineHeight: 1.3 }, children: c.ok ? W.pad ? "It fits" : "It fits. Drag it, or tap where you want it" : c.why })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: c.ok ? "#9dffb0" : "#ff9a86", lineHeight: 1.3 }, children: W.nt && performance.now() - W.nt[1] < 2500 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffd58a" }, children: W.nt[0] }) : c.ok ? W.pad ? "It fits" : "It fits. Drag it, or tap where you want it" : c.why })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", "aria-label": "Turn it", style: { ...btn2("#8ab4ff", 0), padding: "0 12px", opacity: noTurn9(H.k) ? 0.45 : 1 }, onClick: () => {
+          wsTurn9(G);
+          up();
+        }, children: [
+          pk("X"),
+          "\u21BB TURN"
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "B", style: btn2("#ff8a70", 0), onClick: () => {
           const own = W.own;
@@ -51956,9 +52062,9 @@ You say it's {N}.
       ] });
     } else if (s) {
       const nat = s.t === "nat" || s.t === "fur", D = s.t === "put" ? wsDef9(G, s.it.k) : s.t === "lot" && ST(G).lots[s.id] ? wsDef9(G, "b:" + ST(G).lots[s.id].k) : { nm: s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING", im: nat ? s.q.name : "ic_wrench", s: 0 }, e = s.t === "put" ? PUT[s.it.k][4] : {}, C = citizens(G), job = e.town || s.t === "lot" ? workList(G).find((w) => s.t === "lot" ? w.lot === s.id : w.it === s.it) : null, hm = e.home || s.t === "lot" ? homeList(G).find((q) => q.id === (s.t === "lot" ? "l:" + s.id : "h" + s.it.id)) : null, left = s.t === "lot" && ST(G).lots[s.id] ? ST(G).lots[s.id].due - wNow(G) : 0, plan = hm ? folkPlan(G) : null, names = job ? crewAt(G, job, C).map((q) => q.nm) : hm ? [...whoIn(G, hm.id).map((id) => niceName(COMP[id].name)), ...ST(G).folk.filter((f, i) => plan[i] === hm).map((f) => niceName(f.n))] : null;
-      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: 9 }, children: [
+      foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 9, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
         pic(D.im, 44),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: D.nm }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: "#c8bfae", lineHeight: 1.3 }, children: s.t === "wreck" ? "It burned the same night yours did. Haul it away, and you've got the room" : s.t === "fur" ? "It came with the house" : nat ? "It was here before you were" : left > 0 ? "Being built. About " + (left > 1440 ? Math.ceil(left / 1440) + " days" : Math.ceil(left / 60) + " hours") + " to go" : names ? names.length ? names.slice(0, 4).join(", ") + (names.length > 4 ? " and " + (names.length - 4) + " more" : "") + (job ? names.length > 1 ? " work here" : " works here" : names.length > 1 ? " live here" : " lives here") : job ? "Nobody works here" : "Nobody lives here" : D.say })
         ] }),
@@ -51976,6 +52082,10 @@ You say it's {N}.
           "SCRAP +",
           nat ? 1 : Math.floor((s.t === "lot" ? BUILDABLE[ST(G).lots[s.id].k].scrap : D.s) / 2)
         ] }),
+        (s.t === "put" || s.t === "fur") && !noTurn9(s.t === "put" ? s.it.k : nat9(s.q.name)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Turn it", style: { ...btn2("#8ab4ff", 0), padding: "0 12px" }, onClick: () => {
+          wsTurn9(G);
+          up();
+        }, children: "\u21BB TURN" }) : null,
         s.t === "put" || s.t === "lot" || s.t === "fur" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "A", style: btn2("#ffd23f"), onClick: () => {
           wsMove9(G);
           up();
@@ -52009,7 +52119,7 @@ You say it's {N}.
         }) }, W.tab)
       ] });
     }
-    W.tray = H || s ? 66 : 150;
+    W.tray = H || s ? thin ? 118 : 66 : 150;
     const beds = home && W.tab === "HOMES" && !H && !s ? noHome(G) : [];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", pointerEvents: "none", color: "#fff", font: "13px system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))" }, children: [
@@ -99995,7 +100105,7 @@ You say it's {N}.
         drawTrunk(ctx, G, pr);
         return;
       }
-      if (ST9[pr.name] && foot9(ctx, G, pr, img)) return;
+      if (ST9[pr.name] && turned9(ctx, G, pr, camX, camY, () => foot9(ctx, G, pr, img))) return;
       if (pr.name === "tnf_vault" && ART.tnf_vault_o && G.players.some((p) => Math.hypot(p.x - (pr.x + 1.5) * T, p.y - (pr.y + 3.6) * T) < 2.2 * T)) {
         const o = ART.tnf_vault_o;
         if (o.width) {
@@ -100455,7 +100565,7 @@ You say it's {N}.
       for (const wr of L.wires || []) if (inView(Math.min(wr[0], wr[2]) - 2, Math.min(wr[1], wr[3]) - 2, Math.abs(wr[2] - wr[0]) + 5, Math.abs(wr[3] - wr[1]) + 5)) tall.push([Math.hypot(((wr[0] + wr[2]) / 2 + 0.5) * T - camX, ((wr[1] + wr[3]) / 2 + 0.5) * T - camY) - 1, { wire: wr }]);
       tall.sort((a, c) => c[0] - a[0]);
       for (const [, it] of tall) try {
-        if (it.st9) up9d(ctx, G, it.st9, camX, camY);
+        if (it.st9) turned9(ctx, G, it.st9, camX, camY, (a, b) => up9d(ctx, G, it.st9, a, b));
         else if (it.in9) inUp9(ctx, L, it.in9, it.sd);
         else if (it.k9) inFx9(ctx, G, it.k9, camX, camY);
         else if (it.can9) canopy9(ctx, G, it.can9, camX, camY);
@@ -101760,6 +101870,7 @@ You say it's {N}.
         unlockAudio();
         st.keys[e.code] = true;
         const playing = uiRef.current === "play";
+        if (e.code === "KeyR" && !e.repeat && uiRef.current === "work" && G.current && G.current.ws9) wsTurn9(G.current);
         if (e.code === "Space") st.pendingBomb[0] = true;
         if (e.code === "KeyE") st.pendingUse[0] = true;
         if (e.code === "KeyM") st.pendingMap[0] = true;
