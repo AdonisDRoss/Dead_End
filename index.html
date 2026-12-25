@@ -32919,6 +32919,7 @@
     deckMake(G.L);
     swingTick(G, dt);
     bellTick9(G);
+    stashSync9(G);
     cookTick(G, dt);
     deadTick(G, dt);
     fireSnd(G, dt);
@@ -33111,9 +33112,11 @@
       p.gasAt = p.human && !p.door && !p.loot && !p.siph ? gasNear(G, p) : null;
       p.parked = p.human && p.id === 0 && !p.door && !p.loot && !p.siph ? carNear(G, p) : null;
       p.theirs = p.human && G.left && G.left.stolen ? stolenNear(G, p) : null;
+      p.ownTr = !p.door && !p.loot && !p.siph && !p.stab ? ownTr9(G, p) : null;
+      if (p.ownTr) p.parked = p.gasAt = null;
       p.restAt = p.human && !p.door && !p.loot && !p.siph && !p.stab ? restNear(G, p) : null;
       if (p.id === 0) {
-        p.talk = !p.door && !p.loot && !p.stab && !p.parked && !p.theirs && !p.restAt ? talkNear(G, p) : null;
+        p.talk = !p.door && !p.loot && !p.stab && !p.parked && !p.theirs && !p.restAt && !p.ownTr ? talkNear(G, p) : null;
         if (G.boxT && (G.boxT.t -= dt) <= 0) {
           const b9 = G.boxT.pr;
           G.boxT = null;
@@ -33126,7 +33129,12 @@
           G.wantDoor = true;
         } else G.wantInside = p.door;
       } else if (c.use && p.loot && !p.inCar) searchProp(G, p, p.loot);
-      else if (c.use && p.restAt) {
+      else if (c.use && p.ownTr) {
+        G.trunk = G.trunk || [];
+        sfx("door");
+        ownTrunk(G, G.trunk, INV.trunkCap(G));
+        c.use = false;
+      } else if (c.use && p.restAt) {
         if (p.restAt.kind === "fire") fireUse(G, p);
         else askSleep(G, p, p.restAt);
       } else if (c.use && p.theirs) stolenUse(G, p, p.theirs);
@@ -50628,6 +50636,7 @@ You say it's {N}.
       }
     } else if (n === "tn_flag") flag9(ctx, G, pr, cx, cy);
     else if (n === "tn_swing") swing9(ctx, G, pr, cx, cy);
+    else if (n === "hm_box") stash9(ctx, G, pr, cx, cy);
     else if (n === "yd_umb") {
       const im = ART.yd_umb, H = 1.3, X = (pr.x + P[0] / 2) * T, Y = (pr.y + P[1] / 2) * T, w = P[3] * T, h = P[4] * T;
       ctx.fillStyle = "rgba(0,0,0,0.28)";
@@ -50682,6 +50691,84 @@ You say it's {N}.
     ctx.beginPath();
     ctx.arc(tx - 1, ty - 1, 5 * k, 0, 6.283);
     ctx.fill();
+  }
+  PROPS.hm_box = [2, 1, 1, 2, 1.2];
+  ST9.hm_box = { p: 1 };
+  var BOXH9 = 0.5;
+  function stash9(ctx, G, pr, cx, cy) {
+    const shut = ART.rn_trunk, wide = ART.rn_trunk_open, X = (pr.x + 1) * T, Y = (pr.y + 0.5) * T, w = 2.15 * T, k = w / 150, p = G.players[0];
+    if (!shut || !shut.width) return;
+    const near2 = !p.away && Math.hypot(p.x - X, p.y - Y) < 1.75 * T || G.boxUp === "st";
+    pr.op = (pr.op || 0) + ((near2 ? 1 : 0) - (pr.op || 0)) * 0.13;
+    if (near2 !== !!pr.nr) {
+      pr.nr = near2;
+      if (near2) sfx("open");
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.36)";
+    ctx.fillRect(X - w * 0.46 + 9, Y - 40 * k + 12, w * 0.95, 86 * k);
+    stack9(ctx, "rn_trunk", shut, [0.03, 0.05, 0.97, 0.98], X - w * 0.47, Y - 43 * k, w * 0.94, 87 * k, 0, BOXH9, cx, cy, 0.5);
+    const [hx, hy, z] = u9(cx, cy, X / T, Y / T, BOXH9), a = pr.op, q = k * z, W = w * z;
+    ctx.save();
+    ctx.translate(hx, hy);
+    if (a < 0.02 || !wide || !wide.width) ctx.drawImage(shut, -W / 2, -47 * q, W, 94 * q);
+    else {
+      const s = wide.width / 150, top = -43 * q;
+      ctx.drawImage(wide, 0, 66 * s, 150 * s, 90 * s, -W / 2, top, W, 90 * q);
+      if (a < 0.5) {
+        const h = 80 * q * (1 - a * 2);
+        ctx.drawImage(shut, 0, 0, shut.width, shut.height * 80 / 94, -W / 2, top, W, h);
+      } else {
+        const h = 66 * q * (a * 2 - 1);
+        ctx.drawImage(wide, 0, 0, 150 * s, 66 * s, -W / 2, top - h, W, h);
+      }
+    }
+    ctx.restore();
+  }
+  function stashSync9(G) {
+    const L = G.L;
+    if (!L || L.stash9 || L.inside || !(L.home ? HM(G).st >= 1 : G.area === "base")) return;
+    L.stash9 = 1;
+    {
+      const c = G.car, m = L.home && c && Math.abs(c.spd || 0) < 1 && L.props.find((q) => q.name === "prop_mailbox"), b = m && bumper9(c);
+      if (b && Math.hypot(b[0] / T - m.x - 0.5, b[1] / T - m.y - 0.5) < 1.6 && !hitsWall(L, c.x, c.y - 1.5 * T, 50)) c.y -= 1.5 * T;
+    }
+    void ART.rn_trunk;
+    void ART.rn_trunk_open;
+    L.talks = L.talks || [];
+    const old = L.talks.find((t2) => t2.id === "hm:stash"), x0 = L.home ? 23 : Math.floor(L.start.x / T) + 3, y0 = L.home ? 21 : Math.floor(L.start.y / T) - 3, I = (x2, y2) => y2 * L.W + x2;
+    const ok = (x2, y2) => {
+      if (x2 < 2 || y2 < 2 || x2 + 4 > L.W || y2 + 5 > (L.yardH || L.H)) return false;
+      for (let b = y2 - (L.home ? 0 : 1); b < y2 + 3; b++) for (let a = x2 - 1; a < x2 + 3; a++) if (L.g[I(a, b)] !== FLOOR) return false;
+      if (L.home && KEEP9.some((R) => overlap9(x2, y2, 2, 3, R))) return false;
+      if (L.buildings.some((b) => overlap9(x2 - 1, y2 - 1, 4, 4, [b.x, b.y, b.w, b.h]))) return false;
+      if (!L.home && Math.abs(x2 + 1 - L.start.x / T) < 4.5) return false;
+      if (L.props.some((q) => {
+        const P = PROPS[q.name] || [1, 1];
+        return overlap9(x2, y2, 2, 1, [q.x, q.y, P[0], P[1]]);
+      })) return false;
+      for (const t2 of L.talks) if (t2 !== old && Math.hypot(t2.x / T - x2 - 1, t2.y / T - y2 - 1.2) < t2.r + 1.5) return false;
+      for (const d of L.doors || []) if (overlap9(x2 - 1, y2 - 1, 4, 4, [d.x - 1, d.y - 1, (d.w || 1) + 2, 4])) return false;
+      for (const p of G.players) if (Math.hypot(p.x / T - x2 - 1, p.y / T - y2 - 0.5) < 1.6) return false;
+      return !(G.car && Math.hypot(G.car.x / T - x2 - 1, G.car.y / T - y2 - 1) < 3.4);
+    };
+    let at = null;
+    for (let d = 0; d < 18 && !at; d++) for (let k = 0; k < Math.max(1, d * 8) && !at; k++) {
+      const a = k / Math.max(1, d * 8) * 6.283, x2 = Math.round(x0 + Math.cos(a) * d), y2 = Math.round(y0 + Math.sin(a) * d);
+      if (ok(x2, y2)) at = [x2, y2];
+    }
+    if (!at) return;
+    const [x, y] = at;
+    L.props.push({ x, y, name: "hm_box", solid: 1, rot: 0, looted: true });
+    L.g[I(x, y)] = L.g[I(x + 1, y)] = WALL;
+    L.low = null;
+    L.nav = {};
+    G.flowT = 0;
+    const t = old || { id: "hm:stash", r: 1.1, label: "STASH" };
+    t.x = (x + 1) * T;
+    t.y = (y + 1.85) * T;
+    t.r = 1;
+    t.label = "YOUR STASH";
+    if (!old) L.talks.push(t);
   }
   var SW9 = { H: 1.75, L: 1.32, z: 0.42 };
   var tireAt9 = (pr) => {
@@ -86019,14 +86106,7 @@ You say it's {N}.
     G.fx.push({ kind: "icon", img: "ic_scrap", x, y: y - 6, t: 0, rot: 0 });
     sfx("hit");
     wakeNoise(G, x, y, 6 * T);
-    if (hasTrunk(G, pr)) {
-      if (Math.random() < 0.8) popTrunk(G, p, pr);
-      else {
-        trunkGot(G, pr);
-        pr.lid = 1;
-        addText(G, x, y - 44, "NOTHING IN THE TRUNK", "#c8c8e0");
-      }
-    }
+    if (hasTrunk(G, pr)) popTrunk(G, p, pr);
   }
   LOOT.rn_trunk = ["trunk", "THE TRUNK"];
   PROPS.rn_trunk = [1, 1, 0, 1.18, 0.74];
@@ -86384,6 +86464,7 @@ You say it's {N}.
     ] });
   }
   function stashPage(G) {
+    G.boxUp = "st";
     mePage(G, { title: "THE STASH", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo }), opts: [["Shut the lid", "", () => ({ go: "play" })]] });
   }
   var COMP_TALK = {
@@ -87316,6 +87397,19 @@ You say it's {N}.
     mePage(G, { chat: 1, title: "SOMEBODY'S TRUNK", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X: { name: "THE TRUNK", short: "TRUNK", list: K.items, cap: 12, none: "That's all of it", pic: "rn_trunk_open", sub: () => K.items.length ? K.items.length + (K.items.length > 1 ? " things" : " thing") : "Empty", no: (it, to) => to === "x" ? "Keep it on you. This trunk won't be here next week" : "", did: () => {
       pr.looted = !K.items.length;
     } } }), opts: [["Leave it", "", close]] });
+  }
+  function ownTr9(G, p) {
+    const C = G.car;
+    if (!C || !C.alive || p.id !== 0 || !p.human || p.inCar || p.roof || p.down || p.climb || G.onFoot || G.put || !lidOf(VEH.body || "car_sedan") || INV.trunkCap(G) <= 0 || Math.abs(C.spd || 0) > 20) return null;
+    const [x, y] = bumper9(C), d = Math.hypot(p.x - x, p.y - y);
+    return d < 0.95 * T ? { x, y } : null;
+  }
+  var bumper9 = (C) => [C.x - Math.cos(C.ang) * (CAR.len / 2 + 0.5 * T), C.y - Math.sin(C.ang) * (CAR.len / 2 + 0.5 * T)];
+  function drawBump9(ctx, G) {
+    const C = G.car, p = G.players[0];
+    if (!C || !C.alive || !G.L || !G.L.town || p.inCar || p.roof || p.away || G.onFoot || !lidOf(VEH.body || "car_sedan") || INV.trunkCap(G) <= 0 || Math.hypot(p.x - C.x, p.y - C.y) > CAR.len / 2 + 3 * T) return;
+    const [x, y] = bumper9(C);
+    groundRing(ctx, G, x, y, 0.62 * T, "#7fb2ff", p.ownTr ? 1 : 0, "YOUR TRUNK");
   }
   function ownTrunk(G, list, cap) {
     mePage(G, { chat: 1, title: "YOUR TRUNK", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X: { name: "TRUNK", short: "TRUNK", list, cap, none: "Nothing in the trunk", pic: "rn_trunk_open", put: 1, sub: () => list.length + "/" + cap + " slots", no: () => "", did: () => {
@@ -90829,6 +90923,7 @@ You say it's {N}.
     if (G.sos) sosRings(ctx, G);
     if (L.bay9) drawBays(ctx, L);
     if (L.talks) drawTalks(ctx, G);
+    drawBump9(ctx, G);
     if (G.bells && G.bells.length) drawBells(ctx, G);
     if (L.town) for (const b of L.buildings) {
       if (b.ghost || leanDraw(L, b)) continue;
@@ -91274,7 +91369,7 @@ You say it's {N}.
       }
     }
     for (const p of G.players) if ((p.door || p.loot) && !p.stab && p.human && !p.climb && !p.inCar) {
-      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "wood" ? "CHOP " : L0[0] === "trunk" ? "OPEN " : L0[0] === "strip" ? hasTrunk(G, p.loot) ? "SEARCH " : "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
+      const L0 = p.loot && LOOT[p.loot.name], t = p.door ? (doorLocked(G, p.door) ? "LOCKED: " : "ENTER ") + IN_KIND[p.door.kind].name : L0[0] === "vault" ? p.loot.name === "safe" && bagHas(G, "combo") ? "OPEN THE SAFE (YOU HAVE THE COMBINATION)" : p.loot.name === "safe" && countOf(G, "lockpick", false) ? "PICK THE SAFE" : p.bombs > 0 ? "BLOW THE " + L0[1] + " (USES A BOMB)" : L0[1] + " \xB7 LOCKED" : (L0[0] === "strip" && hasTrunk(G, p.loot) ? "OPEN THE TRUNK OF THE " : L0[0] === "wood" ? "CHOP " : L0[0] === "trunk" ? "OPEN " : L0[0] === "strip" ? "STRIP " : G.L.owned ? "TAKE FROM " : "SEARCH ") + L0[1];
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(0,0,0,0.6)";
@@ -91926,6 +92021,9 @@ You say it's {N}.
         const pl = G.players[b.id === "car1" ? 1 : 0];
         ctx.font = "bold 10px system-ui, sans-serif";
         ctx.fillText(pl.door ? "ENTER" : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b.x, b.y);
+      } else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].ownTr) {
+        ctx.font = "bold 10px system-ui, sans-serif";
+        ctx.fillText("TRUNK", b.x, b.y);
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
