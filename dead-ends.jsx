@@ -6636,10 +6636,13 @@ function applyPickup(G, p, k) {
   if (PU_ITEM[pk.kind] && p.id === 0 && p.human && bagAdd(G, PU_ITEM[pk.kind], 1) === 0) { // into the bag for later
     addText(G, pk.x, pk.y - 14, ITEM[PU_ITEM[pk.kind]].name + " → BAG", "#7dffb0"); G.pickups.splice(k, 1); sfx("pick"); return true;
   }
-  if (pk.kind === "bag") { if (p.id !== 0) return false; G.loot = G.loot || []; const left = []; for (const sl of pk.items) if (bagAdd(G, sl.id, sl.n)) left.push(sl); addText(G, p.x, p.y - 40, left.length ? "GOT THE BAG · SOME DIDN'T FIT" : "GOT THE BAG BACK", "#ffd23f"); if (left.length) { G.pickups.push({ ...pk, items: left, x: pk.x + 20, cool: 1.5 }); } return true; }
+  if (pk.kind === "bag") { // once. It comes off the ground first, and only what didn't fit goes back down
+    if (p.id !== 0) return false; const left = []; for (const sl of pk.items || []) { if (!ITEM[sl.id]) continue; if (sl.g != null || sl.to != null) { if ((G.loot = G.loot || []).length < bagCap(G)) G.loot.push(sl); else left.push(sl); continue; } const n = bagAdd(G, sl.id, sl.n || 1); if (n) left.push({ ...sl, n }); }
+    const got = left.reduce((a, q) => a + (q.n || 1), 0) < (pk.items || []).reduce((a, q) => a + (q.n || 1), 0); G.pickups.splice(k, 1); if (left.length) G.pickups.push({ ...pk, items: left, cool: got ? 1.5 : 3 });
+    if (got || !left.length || !(pk.fullT > G.time)) addText(G, p.x, p.y - 40, !got && left.length ? "YOUR BAG'S FULL" : left.length ? "SOME OF IT DIDN'T FIT" : pk.who ? "GOT " + pk.who + "'S THINGS" : "GOT THE BAG BACK", "#ffd23f"); if (got) sfx("pick"); return true; }
   if (pk.kind === "meat") { if (G.wstate && G.L && G.L.field) (G.haul = G.haul || []).push({ id: "m" + Date.now() + Math.random(), type: "food", amt: pk.amt, x: Math.floor(G.wstate.x), y: Math.floor(G.wstate.y) }); else G.food = (G.food ?? 20) + pk.amt;
-    G.texts.push({ x: pk.x, y: pk.y - 20, text: "+" + pk.amt + " FOOD", t: 1.4, color: "#ffd23f" }); sfx("pick"); return true; }
-  if (pk.kind === "quest") { if (qState(G, pk.q) === "active") { qSet(G, pk.q, "return"); G.banner = { text: "FOUND " + QUESTS[pk.q].item.label, sub: QUESTS[pk.q].back, t: 3.5 }; sfx("pick"); } return true; }
+    G.texts.push({ x: pk.x, y: pk.y - 20, text: "+" + pk.amt + " FOOD", life: 1.4, color: "#ffd23f" }); sfx("pick"); G.pickups.splice(k, 1); return true; }
+  if (pk.kind === "quest") { if (qState(G, pk.q) === "active") { qSet(G, pk.q, "return"); G.banner = { text: "FOUND " + QUESTS[pk.q].item.label, sub: QUESTS[pk.q].back, t: 3.5 }; sfx("pick"); } G.pickups.splice(k, 1); return true; }
   if (pk.kind === "ammo") { G.turretAmmo = Math.min(TURRET.ammoMax, (G.turretAmmo ?? TURRET.ammoMax) + 100); for (const t of G.turrets || []) if (!t.dead) t.ammo = Math.min(TURRET.ammoMax, t.ammo + 100); }
   if (pk.kind === "health" && p.hp >= p.max) return false;
   if (pk.kind === "weapon") {
