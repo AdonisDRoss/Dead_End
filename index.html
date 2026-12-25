@@ -45790,7 +45790,7 @@ You say it's {N}.
       G.survivors.push(s);
     });
     if (G.survivors.some((s) => s.mate && (hasComp(G, s.mate) || here9 && placeOf(G, s.mate) !== here9))) G.survivors = G.survivors.filter((s) => !(s.mate && (hasComp(G, s.mate) || here9 && placeOf(G, s.mate) !== here9)));
-    if (here9 === OLD) for (const s of G.survivors) if (s.mate && s.post && Math.hypot(s.x - s.post.x, s.y - s.post.y) > 4 * T) {
+    if (here9 === OLD) for (const s of G.survivors) if ((s.mate || s.folk != null || s.vst) && s.post && !s.still && Math.hypot(s.x - s.post.x, s.y - s.post.y) > 4 * T) {
       s.lostT = (s.lostT || 0) + dt;
       if (s.lostT > 14 && Math.hypot(s.x - p.x, s.y - p.y) > 11 * T) {
         s.x = s.post.x;
@@ -46207,6 +46207,7 @@ You say it's {N}.
     if (id.startsWith("lot:")) return lotPage(G, id.slice(4));
     if (id === "land") return landPage(G);
     if (id.startsWith("hs:")) return homePage(G, id.slice(3));
+    if (id.startsWith("tb:")) return tbPage(G, id.slice(3));
     if (id === "stall") {
       G.wantShop = 0;
       return;
@@ -46532,6 +46533,8 @@ You say it's {N}.
       G.hmT = 40;
       rideGift(G);
       townTick(G);
+      shiftTick(G);
+      townArt();
     }
     for (const s of G.survivors || []) if (s.comp || s.mate) compDress(G, s);
   }
@@ -46540,7 +46543,7 @@ You say it's {N}.
     if (lh) return lh;
     if (G.raid) return G.raid.t > 0 ? "They reach the road in " + Math.ceil(G.raid.t) + " s   \xB7   Get to the gate" : G.enemies.length + G.raid.q.length + " left   \xB7   Defense " + landGuard(G);
     const S02 = ST(G);
-    if (S02.folk.length && HM(G).st >= 4 && !G.enemies.length && (G.hm.car || {}).done) return S02.folk.length + " living here   \xB7   Pantry " + Math.floor(S02.food) + "   \xB7   Defense " + landGuard(G);
+    if (S02.folk.length && HM(G).st >= 4 && !G.enemies.length && (G.hm.car || {}).done) return S02.folk.length + landMates(G) + " living here   \xB7   " + hapWord(hapOf(G)) + "   \xB7   " + (S02.vis || 0) + " visitors   \xB7   Pantry " + Math.floor(S02.food);
     const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]), K = HM(G);
     return G.enemies.length ? G.enemies.length + " of the old neighbors are still walking around" : !c.done && miss.length ? "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ") : !c.done && !(G.indie && c.tried && !lnOpen(G, "indie").length) ? dadNext(G) : K.st < 4 ? "Next: " + HOME_ST[K.st].t.toLowerCase() + ", " + HOME_ST[K.st].cost + " scrap" : "Nobody's bothering you here";
   };
@@ -47529,21 +47532,21 @@ You say it's {N}.
   var landMates = (G) => myPeople(G).filter((id) => !hasComp(G, id) && placeOf(G, id) === OLD).length;
   var landGuard = (G) => {
     const S = ST(G);
-    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + Math.min(8, putTot(G, "def")) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
-  };
-  var landHands = (G) => {
-    const n = Object.values(ST(G).lots).filter((s) => lotDone(G, s) && YIELD[s.k]).length;
-    return n ? Math.min(1, 0.4 + 0.6 * (Math.min(ST(G).folk.length, freeBeds(G)) + landMates(G)) / n) : 1;
+    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + Math.min(8, putTot(G, "def")) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.round(sumFx(G, "safe")) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
   };
   var landMakes = (G) => {
-    const o = { food: 0, gas: 0, scrap: 0, ammo: 0, med: 0 };
-    for (const s of Object.values(ST(G).lots)) if (lotDone(G, s) && YIELD[s.k]) for (const k in YIELD[s.k]) o[k] += YIELD[s.k][k];
-    o.food += putTot(G, "food");
-    const m = landHands(G) * (landHas(G, "generator") ? 1.25 : 1);
+    const o = { food: 0, gas: 0, scrap: 0, ammo: 0, med: 0 }, C = citizens(G), W = workList(G), L = ST(G).lots;
+    for (const id in L) if (lotDone(G, L[id]) && YIELD[L[id].k]) {
+      const w = W.find((q) => q.lot === id), r = w ? lotRate(G, w, C) : 1;
+      for (const k in YIELD[L[id].k]) o[k] += YIELD[L[id].k][k] * r;
+    }
+    o.food += putTot(G, "food") + sumFx(G, "food", C, W);
+    const m = landHas(G, "generator") ? 1.25 : 1;
     for (const k in o) o[k] = Math.round(o[k] * m * 10) / 10;
     return o;
   };
-  var landEats = (G) => Math.round(ST(G).folk.length * (landHas(G, "watertower") ? 0.75 : 1) * (1 - Math.min(0.3, 0.08 * putTot(G, "cook"))) * 10) / 10;
+  var lotRate = (G, w, C) => 0.4 + 0.6 * Math.min(1.3, workRate(G, w, C));
+  var landEats = (G) => Math.round(ST(G).folk.length * (landHas(G, "watertower") ? 0.75 : 1) * (1 - Math.min(0.3, 0.08 * putTot(G, "cook"))) * (1 - Math.min(0.2, sumFx(G, "eat"))) * 10) / 10;
   var FOLK_LINES = ["I had a yard like this. Ours had a trampoline.", "It's quiet here. I keep waiting for it to stop.", "You're the first person who hasn't asked me what I can do.", "I sleep with my shoes off now.", "Whose side are you on? Nobody's? Huh. Good.", "My wife would've hated that fence. She'd have been right.", "I fixed the hinge. It was me that broke it.", "Is there a sign-up sheet for anything? I'd like to sign up."];
   var FOLK_CAME = ["A couple with a wheelbarrow asked if the bed was taken.", "Somebody walked in off the road, saw the fence, and cried a little.", "A man showed up with a goat. The goat left. He didn't.", "Two sisters came in from Mediapolis. They'd heard there was a house."];
   function landStock(G, k, n) {
@@ -47559,35 +47562,44 @@ You say it's {N}.
     const S = ST(G), n = Math.min(21, dayNo(G) - S.day);
     if (n <= 0) return;
     G.hl9 = null;
-    const pay = townPay(G) * n;
-    if (pay) G.cash += pay;
+    const till0 = S.till || 0;
     S.day = dayNo(G);
     if (HM(G).st < 1) {
       S.raid = S.day;
       return;
     }
     const log = S.log = [], M = landMakes(G);
-    let came = 0;
+    let came = 0, out9 = 0;
     for (const k of ["scrap", "ammo", "med"]) {
       const v = Math.floor(M[k] * n + 1e-3);
       if (v) landStock(G, k, v);
     }
     S.gas = Math.min(60, (S.gas || 0) + M.gas * n);
     for (let d = 0; d < n; d++) {
-      S.food = Math.min(80, S.food + M.food - landEats(G));
+      G.hl9 = null;
+      let one = out9 < 4;
+      if (simDay(G, one)) {
+        one = 0;
+        out9++;
+      }
+      S.food = Math.min(80 + 40 * (S.tw || 0), S.food + landMakes(G).food - landEats(G));
       if (S.food < -0.5) {
         S.food = 0;
-        if (S.folk.length && Math.random() < 0.5) {
+        if (one && S.folk.length && Math.random() < 0.4) {
+          one = 0;
+          out9++;
           const f = S.folk.pop();
           log.push(f.n + " left. There wasn't enough to eat, and nobody wanted to say it.");
         }
       }
       const free = freeBeds(G);
-      if (S.folk.length > free && Math.random() < 0.3) {
+      if (one && S.folk.length > free && Math.random() < 0.3) {
+        one = 0;
+        out9++;
         const f = S.folk.pop();
         log.push(f.n + " moved on. It was the ground, mostly.");
       }
-      if (S.fence && HM(G).st >= 1 && S.folk.length < Math.min(44, free) && S.food >= 0 && Math.random() < 0.25 + 0.08 * (S.tw || 0) + Math.min(0.35, putTot(G, "cozy") * 0.012) + (landHas(G, "mast") ? 0.2 : 0)) {
+      if (S.fence && HM(G).st >= 1 && S.folk.length < Math.min(44, free) && S.food >= 0 && Math.random() < (0.45 + hapOf(G) / 100) * (0.25 + 0.08 * (S.tw || 0) + (S.vis || 0) * 0.012 + Math.min(0.35, putTot(G, "cozy") * 0.012) + (landHas(G, "mast") ? 0.2 : 0))) {
         S.folk.push(newFolk(G));
         came++;
       }
@@ -47599,6 +47611,8 @@ You say it's {N}.
           const f = Math.floor(Math.max(0, S.food) * 0.5), s = Math.min(G.scrap || 0, Math.floor((G.scrap || 0) * 0.15));
           S.food -= f;
           G.scrap -= s;
+          S.robD = S.day;
+          if (S.till > 10 && !hasTill(G)) S.till *= 0.4;
           if (S.fence && Math.random() < 0.35) {
             S.fence--;
             log.push("Raiders came through the fence. It's gone, and so " + (f ? "is " + f + " food" : "are they") + (s ? " and " + s + " scrap" : "") + ". Nobody was hurt.");
@@ -47606,13 +47620,23 @@ You say it's {N}.
         }
       }
     }
-    if (pay && !here) log.push("Everybody put in for the week. It's $" + pay + ", mostly in ones.");
+    if (!here && (S.till || 0) > till0 + 20) log.push("There's $" + Math.floor(S.till) + " in the " + (hasTill(G) ? "treasury" : "coffee can") + ".");
     if (came) log.push(came > 1 ? came + " new people live here now. " + FOLK_CAME[Math.floor(Math.random() * FOLK_CAME.length)] : FOLK_CAME[Math.floor(Math.random() * FOLK_CAME.length)]);
   }
   function newFolk(G, q) {
-    return { n: q && q.name || SURV_NAMES_H[Math.floor(Math.random() * SURV_NAMES_H.length)], t: q ? q.type : 5 + Math.floor(Math.random() * 6), l: Math.floor(Math.random() * FOLK_LINES.length), i: q ? q.tint : null };
+    const L = ST(G).folk, used = L.map((f) => f.n), faces = L.map((f) => f.i ?? f.t);
+    let t = q ? q.type : null;
+    if (t == null) {
+      const open = Array.from({ length: 48 }, (_, k) => k).filter((k) => !YOUNG9.has(k) && k !== 3 && !faces.includes(k));
+      t = open.length ? open[Math.floor(Math.random() * open.length)] : 5 + Math.floor(Math.random() * 6);
+    }
+    const pool = FEM9.has(t) ? NAMES_F : NAMES_M, left = pool.filter((n2) => !used.includes(n2)), n = q && q.name && !used.includes(q.name) ? q.name : (left.length ? left : pool)[Math.floor(Math.random() * (left.length || pool.length))];
+    return { n, t, l: Math.floor(Math.random() * FOLK_LINES.length), i: q && q.tint != null ? q.tint : t };
   }
-  var SURV_NAMES_H = ["WALT", "DENISE", "CARL", "PATTY", "MARCUS", "JOLENE", "HAROLD", "TINA", "OSCAR", "BEV", "RAY", "LUZ", "GLEN", "SHEILA", "DARNELL", "RUTH"];
+  var FEM9 = /* @__PURE__ */ new Set([0, 5, 7, 10, 16, 19, 20, 22, 25, 27, 29, 31, 35, 37, 39, 40, 43, 47, 50, 54, 55, 59]);
+  var YOUNG9 = /* @__PURE__ */ new Set([2, 28, 40, 49]);
+  var NAMES_F = "DENISE PATTY JOLENE TINA BEV LUZ SHEILA RUTH FAYE MAVIS NADINE IRMA PEGGY DOLLY JUNE RAMONA TRUDY ESTHER GLORIA ROSA INEZ NORMA CORA MABEL PEARL VERA".split(" ");
+  var NAMES_M = "WALT CARL MARCUS HAROLD OSCAR RAY GLEN DARNELL OTIS CLYDE ROSCOE LEROY HANK VERN ALVIN CECIL MILO DUANE WENDELL LESTER BUCK ELI TRAVIS HECTOR LOU SIMON".split(" ");
   function landMap(G, L) {
     const S = ST(G), W = L.W, I = (x, y) => y * W + x, st = HM(G).st;
     L.fence = S.fence;
@@ -47681,7 +47705,7 @@ You say it's {N}.
       let x = 0, y = 0;
       if (gate && k < 2) {
         const [gx, gy] = putNear(L, (L.gate.x + (k ? L.gate.w + 0.9 : -0.9)) * T, ((L.yardH || L.H) - 2.4) * T, 14);
-        G.survivors.push(folkMk(f, k, gx, gy, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, gun: { w: "shotgun", ammo: 9999 }, line: k ? "Who goes there? Oh. It's you. It's always you." : "He says it to everybody. I've asked him to stop." }));
+        G.survivors.push(folkMk(f, k, gx, gy, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, gun: { w: "shotgun", ammo: 9999 }, gate9: 1, line: k ? "Who goes there? Oh. It's you. It's always you." : "He says it to everybody. I've asked him to stop." }));
         return;
       }
       for (let j = 0; j < 40; j++) {
@@ -47701,6 +47725,8 @@ You say it's {N}.
       if (hitsWall(L, x, y, 14)) [x, y] = putNear(L, x, y, 14);
       G.survivors.push(folkMk(f, k, x, y, h && h.r || L.fire9 ? { post: { x, y }, atWork: true } : null));
     });
+    L.shift9 = null;
+    shiftTick(G);
   }
   function landEnter(G) {
     const S = ST(G);
@@ -47948,7 +47974,13 @@ You say it's {N}.
         return;
       }
       if ((B.fx || {}).beds) return homePage(G, "l:" + id);
-      return mePage(G, { pic: "ic_wrench", title: B.name, text: SAYS[s.k] + (YIELD[s.k] ? " You've got enough hands to run it at " + Math.round(landHands(G) * 100) + "%." : ""), opts: [["Tear it down", "You get half the scrap back", (g) => {
+      return mePage(G, { pic: "ic_wrench", title: B.name, text: SAYS[s.k] + (LJ[s.k] ? (() => {
+        const w = workList(G).find((q) => q.lot === id), L = w ? crewAt(G, w) : [];
+        return " " + (L.length ? L.map((c) => c.nm).join(" and ") + (L.length > 1 ? " work" : " works") + " here. It's running at " + Math.round(lotRate(G, w) * 100) + "%." : "Nobody works here, so it runs at 40%.");
+      })() : ""), opts: [...LJ[s.k] ? [["Who works here", "", (g) => {
+        townPage(g, "WORK", "here");
+        return agP(g);
+      }]] : [], ["Tear it down", "You get half the scrap back", (g) => {
         g.scrap = (g.scrap || 0) + Math.floor(B.scrap / 2);
         delete ST(g).lots[id];
         homeRedraw(g);
@@ -48022,6 +48054,22 @@ You say it's {N}.
       return { again: true };
     };
     const made = Object.entries(M).filter(([, v]) => v > 0).map(([k, v]) => v + " " + (k === "med" ? "medicine" : k));
+    opts.push(["How it's all going", hapWord(hapOf(G)) + " \xB7 " + (S.vis || 0) + " visitors \xB7 $" + Math.floor(S.till || 0) + (hasTill(G) ? " in the treasury" : " in the coffee can"), (g) => {
+      townPage(g, "TOWN", "can");
+      return agP(g);
+    }], ["Build something", "A pub, a shop, a pump, some lights", (g) => {
+      g.fTab = "TOWN";
+      furnishPage2(g);
+      g.wantWev = false;
+      return { again: true };
+    }]);
+    if (!hasTill(G) && (S.till || 0) >= 1) opts.push(["Empty the coffee can \xB7 $" + Math.floor(S.till), "Build a treasury to set the taxes", (g) => {
+      const n = Math.floor(ST(g).till);
+      g.cash += n;
+      ST(g).till -= n;
+      cashSound();
+      return "It's mostly ones. There's a button in there, and an IOU, and the IOU's from you.";
+    }]);
     opts.push(["Put down a little home", noHome(G).length ? "Nowhere to live: " + noHome(G).map((id) => niceName(COMP[id].name)).join(", ") : roughN(G) ? roughN(G) + " sleeping on the ground" : "Tents, campers, a boat, a bus. As many as you've got scrap for", (g) => {
       furnishPage2(g);
       g.wantWev = false;
@@ -48083,7 +48131,7 @@ You say it's {N}.
       return { again: true };
     }]);
     opts.push(["Go on", "", stay]);
-    mePage(G, { pic: "ic_padlock", title: (townNm(G) || "YOUR LAND") + (S.tw ? " \xB7 " + TOWN9[S.tw].nm : ""), text: (townNext(G) && S.fence ? townNext(G) + ". " : "") + (S.folk.length ? S.folk.length + (S.folk.length === 1 ? " person lives" : " people live") + " here, and " + beds + " beds. " : beds ? beds + " beds, nobody in them yet. " + (S.fence ? "They'll come." : "Nobody stays anywhere without a fence. ") : "No beds yet. ") + (made.length ? "Every day: " + made.join(", ") + ". They eat " + landEats(G) + ". " : "") + (townPay(G) ? "They put in $" + townPay(G) + " a day. " : "") + "Pantry " + Math.floor(S.food) + ". Defense " + landGuard(G) + (S.held ? ". You've held it " + (S.held === 1 ? "once" : S.held + " times") : "") + ".", opts });
+    mePage(G, { pic: "ic_padlock", title: (townNm(G) || "YOUR LAND") + (S.tw ? " \xB7 " + TOWN9[S.tw].nm : ""), text: (townNext(G) && S.fence ? townNext(G) + ". " : "") + (S.folk.length ? S.folk.length + (S.folk.length === 1 ? " person lives" : " people live") + " here, and " + beds + " beds. " : beds ? beds + " beds, nobody in them yet. " + (S.fence ? "They'll come." : "Nobody stays anywhere without a fence. ") : "No beds yet. ") + (made.length ? "Every day: " + made.join(", ") + ". They eat " + landEats(G) + ". " : "") + "Pantry " + Math.floor(S.food) + ". Defense " + landGuard(G) + (S.held ? ". You've held it " + (S.held === 1 ? "once" : S.held + " times") : "") + ".", opts });
   }
   var furnishPage2 = (G) => {
     const w = G.wev;
@@ -48179,7 +48227,7 @@ You say it's {N}.
     }
     if (ok && P[2]) {
       for (const q of G.players) if (!q.away && q.x > x * T - 12 && q.x < (x + P[0]) * T + 12 && q.y > y * T - 12 && q.y < (y + P[1]) * T + 12) ok = false;
-      for (const t of L.talks || []) if (!(PUT[Q.k][4].home && /^hm:lot:/.test(t.id)) && t.x > x * T - 8 && t.x < (x + P[0]) * T + 8 && t.y > y * T - 8 && t.y < (y + P[1]) * T + 8) ok = false;
+      for (const t of L.talks || []) if (!(bigE(PUT[Q.k][4]) && /^hm:lot:/.test(t.id)) && t.x > x * T - 8 && t.x < (x + P[0]) * T + 8 && t.y > y * T - 8 && t.y < (y + P[1]) * T + 8) ok = false;
       for (const d of L.doors || []) {
         const w = d.w || 1;
         if (x < d.x + w + 0 && x + P[0] > d.x && y < d.y + 3 && y + P[1] > d.y - 2) ok = false;
@@ -48193,7 +48241,7 @@ You say it's {N}.
         break;
       }
     }
-    if (ok && PUT[Q.k][4].home) ok = putHere(G) === 0 && homeFits(G, L, x, y, P);
+    if (ok && bigE(PUT[Q.k][4])) ok = putHere(G) === 0 && homeFits(G, L, x, y, P);
     else if (ok && L.home && P[2]) ok = !overlap9(x, y, P[0], P[1], [29, 19, 5, 40]) && !(L.bay9 && y + P[1] > 41 && x + P[0] > 40);
     return { x, y, ok, P };
   }
@@ -48213,12 +48261,23 @@ You say it's {N}.
       sfx("nope");
       return false;
     }
-    putList(G).push({ k: G.put.k, x: w.x, y: w.y, in: putHere(G), ...G.put.id ? { id: G.put.id } : {} });
+    putList(G).push({ k: G.put.k, x: w.x, y: w.y, in: putHere(G), ...G.put.id ? { id: G.put.id } : bigE(PUT[G.put.k][4]) ? { id: ST(G).hid = (ST(G).hid || 0) + 1 } : {} });
     const k = G.put.k, was9 = G.put.id;
     G.put = null;
     putSync(G, G.L, putHere(G));
     sfx("pick");
     addText(G, (w.x + w.P[0] / 2) * T, w.y * T - 8, PUT[k][1], "#ffd23f");
+    if (PUT[k][4].town) {
+      jobsFill(G);
+      putSync(G, G.L, 0);
+      folkPut(G);
+      indieSave(G);
+      if (!was9) {
+        const it = putList(G)[putList(G).length - 1];
+        if (it.k === "t_treasury") ST(G).tax = ST(G).tax ?? 2;
+        tbPage(G, "t" + it.id);
+      }
+    }
     if (PUT[k][4].home) {
       folkPut(G);
       indieSave(G);
@@ -48267,8 +48326,8 @@ You say it's {N}.
     putList(G).splice(i, 1);
     putSync(G, G.L, putHere(G));
     if (sell) G.scrap = (G.scrap || 0) + Math.floor(PUT[it.k][2] / 2);
-    else G.put = { k: it.k, L: G.L, ...isHome(it) ? { id: it.id, from: it } : {} };
-    if (sell && isHome(it)) {
+    else G.put = { k: it.k, L: G.L, ...isBig(it) ? { id: it.id, from: it } : {} };
+    if (sell && isBig(it)) {
       for (const id of whoIn(G, "h" + it.id)) delete hsOf(G)[id];
       folkPut(G);
     }
@@ -48313,7 +48372,11 @@ You say it's {N}.
     ctx.restore();
   }
   function Furnish({ G, redo, close }) {
-    const [tab, setTab] = (0, import_react.useState)(putHere(G) ? "SLEEP" : "HOMES"), near2 = putReach(G), it = near2 >= 0 ? putList(G)[near2] : null, tabs = [...putHere(G) ? [] : ["HOMES"], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => q !== "HOMES"))], out = (f) => () => {
+    const [tab, setTab] = (0, import_react.useState)(() => {
+      const t = G.fTab;
+      G.fTab = null;
+      return putHere(G) ? "SLEEP" : t || "HOMES";
+    }), near2 = putReach(G), it = near2 >= 0 ? putList(G)[near2] : null, tabs = [...putHere(G) ? [] : ["HOMES", "TOWN"], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => q !== "HOMES" && q !== "TOWN"))], out = (f) => () => {
       f();
       sfx("buy");
       close();
@@ -48322,7 +48385,7 @@ You say it's {N}.
       const t = setInterval(redo, 900);
       return () => clearInterval(t);
     }, []);
-    const worth = (e) => [e.bed && (e.home ? "" : "+") + e.bed + (e.bed > 1 ? " beds" : " bed"), e.cozy && "comfort " + e.cozy, e.cook && "food goes further", e.food && "+" + e.food + " food a day", e.def && "defense " + e.def, e.light && "light"].filter(Boolean).join(" \xB7 ") || "It's nice to have";
+    const worth = (e, k) => (e.town ? ((B) => [B[8] ? "Takes $" + Math.round(B[8] * 0.35) + " to $" + Math.round(B[8] * 0.9) + " a day" : "", B[9].vault ? "Set taxes. Collect the money" : "", B[9].fun ? "fun" : "", B[9].draw ? "brings visitors" : "", B[9].food ? "+" + B[9].food + " food" : "", B[9].water ? "water for " + B[9].water : "", B[9].safe ? "defense " + B[9].safe : "", B[9].law ? "stops fights" : "", B[9].inn ? "visitors stay over" : "", B[9].school ? "for the kids" : "", B[9].power && B[9].light ? "power and light" : "", B[9].eat ? "food goes further" : ""].filter(Boolean).join(" \xB7 ") + ". Needs " + B[6][1])(TNB[k.slice(2)]) : "") || [e.pretty && "It looks nice", e.bed && (e.home ? "" : "+") + e.bed + (e.bed > 1 ? " beds" : " bed"), e.cozy && "comfort " + e.cozy, e.cook && "food goes further", e.food && "+" + e.food + " food a day", e.def && "defense " + e.def, e.light && "light"].filter(Boolean).join(" \xB7 ") || "It's nice to have";
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { margin: "0 0 7px", fontSize: 13, color: "#c8bfae" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#c8b48c" }, children: [
@@ -48355,13 +48418,13 @@ You say it's {N}.
         return (n.length ? "Nowhere to live: " + n.map((id) => niceName(COMP[id].name)).join(", ") + ". " : "") + (b > 0 ? b + (b > 1 ? " beds" : " bed") + " going spare." : b < 0 ? -b + " sleeping on the ground." : "Every bed's taken.");
       })() }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }, children: Object.entries(PUT).filter(([, q]) => q[5] === tab).map(([k, [n, nm, s, c, e]]) => {
-        const im = ART[n], ok = (G.scrap || 0) >= s && G.cash >= c;
+        const im = ART[n], had = TN_ONE[k.slice(2)] && e.town && putList(G).some((it2) => it2.k === k), ok = (G.scrap || 0) >= s && G.cash >= c && !had;
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok, onClick: out(() => putTake(G, k)), style: { display: "flex", gap: 8, alignItems: "center", minHeight: 60, padding: "6px 8px", borderRadius: 10, border: "1px solid #4a4a60", background: "rgba(20,20,28,0.94)", color: "#fff", textAlign: "left", font: "13px system-ui, sans-serif", opacity: ok ? 1 : 0.5 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 44, height: 44, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 44, maxHeight: 44 } }) : null }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12 }, children: nm }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#b8b8cc" }, children: worth(e) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#b8b8cc" }, children: worth(e, k) }),
             e.home ? myPeople(G).filter((id) => "h_" + HOME_FAV[id] === k && !favHome(G, id, homeOf(G, id))).slice(0, 2).map((id) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#7dff8f" }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               "\u2605 ",
@@ -48373,7 +48436,8 @@ You say it's {N}.
               s ? s + " scrap" : "",
               s && c ? " \xB7 " : "",
               c ? "$" + c : "",
-              !s && !c ? "Free" : ""
+              !s && !c ? "Free" : "",
+              had ? " \xB7 You've got one" : ""
             ] })
           ] })
         ] }, k);
@@ -48434,6 +48498,8 @@ You say it's {N}.
   var NEW_HOME = ["{N} looks at the ceiling for a while, and then puts a bag down. It's the putting it down that counts.", "{N} asks which bed. You say, whichever one. It takes a long time to pick.", "{N} walks all the way around it, once, and comes back, and doesn't say anything, and goes in.", `"Is there a key?" says {N}. There isn't. "That's fine," says {N}. "I was only asking."`];
   var NO_HOME = ["I slept in the car. I'm not saying it so you'll feel bad. I'm saying it because there was a noise.", "Somebody asked me where I live. I pointed at you.", "Do you ever think about walls? I've been thinking about walls.", "I'm fine anywhere. I've been fine anywhere for a while now."];
   var isHome = (it) => !!it && /^h_/.test(it.k) && !!PUT[it.k];
+  var isBig = (it) => !!it && /^[ht]_/.test(it.k) && !!PUT[it.k];
+  var bigE = (e) => e.home || e.town;
   function homeList(G) {
     if (G.hl9 && G.hl9.t === G.time && G.hl9.n === wNow(G)) return G.hl9.L;
     const S = ST(G), K = HM(G), out = [];
@@ -48562,7 +48628,7 @@ You say it's {N}.
   }
   var overlap9 = (x, y, w, h, R) => x < R[0] + R[2] && x + w > R[0] && y < R[1] + R[3] && y + h > R[1];
   var KEEP9 = [[29, 19, 5, 40], [26, 18, 17, 3], [36, 24, 5, 5], [27, 32, 5, 5], [34, 33, 3, 6]];
-  var homeOnLot = (G, P) => putList(G).some((it) => isHome(it) && overlap9(it.x, it.y, PROPS[PUT[it.k][0]][0], PROPS[PUT[it.k][0]][1], [P.x, P.y, P.w, P.h]));
+  var homeOnLot = (G, P) => putList(G).some((it) => isBig(it) && overlap9(it.x, it.y, PROPS[PUT[it.k][0]][0], PROPS[PUT[it.k][0]][1], [P.x, P.y, P.w, P.h]));
   function yardFree(G, L, x, y, w, h, home) {
     const H = L.yardH || L.H;
     if (x < 2 || y < 2 || x + w > L.W - 2 || y + h > H - 1 || home && y + h > 40) return false;
@@ -48608,13 +48674,14 @@ You say it's {N}.
     L.props = L.props.filter((q) => !q.yd);
     L.buildings = L.buildings.filter((b) => !b.ghost);
     L.lamps = (L.lamps || []).filter((q) => !q.yd);
-    for (let i = L.talks.length - 1; i >= 0; i--) if (/^hm:(hs:|stall)/.test(L.talks[i].id)) L.talks.splice(i, 1);
+    for (let i = L.talks.length - 1; i >= 0; i--) if (/^hm:(hs:|tb:|stall)/.test(L.talks[i].id)) L.talks.splice(i, 1);
     if (HM(G).st >= 1) for (const P of LOTS) {
       if (S.lots[P.id] || P.wreck && !S.clear[P.id]) continue;
       const i = L.talks.findIndex((t) => t.id === "hm:lot:" + P.id), on = homeOnLot(G, P);
       if (on && i >= 0) L.talks.splice(i, 1);
       else if (!on && i < 0) L.talks.push({ id: "hm:lot:" + P.id, x: (P.x + P.w / 2) * T, y: (P.y + P.h / 2) * T, r: 1.2, label: "BUILD HERE" });
     }
+    jobsFill(G);
     const plan = folkPlan(G);
     L.smoke9 = [];
     for (const h of homeList(G)) {
@@ -48638,6 +48705,16 @@ You say it's {N}.
       }
       L.talks.push({ id: "hm:hs:" + h.id, x: (h.inn ? x + 0.5 : x + w / 2) * T, y: (y + hh + 0.8) * T, r: h.inn ? 0.65 : 0.85, label: tag });
       if (h.inn) L.buildings.push({ x, y, w, h: hh, sw: w, sh: hh, rot: 0, side: "bottom", kind: "hs", sprite: "hs", ghost: 1, mine: 1, hs: h.id, inKind: "shack" });
+    }
+    for (const w of workList(G)) {
+      if (!w.it) continue;
+      const [x, y, ww, hh] = w.r, on = crewAt(G, w).length > 0;
+      L.talks.push({ id: "hm:tb:" + w.id, x: (w.inn ? x + 0.6 : x + ww / 2) * T, y: (y + hh + 0.85) * T, r: w.inn ? 0.7 : 0.85, label: w.nm + (on ? "" : " \xB7 SHUT") });
+      if (w.inn) L.buildings.push({ x, y, w: ww, h: hh, sw: ww, sh: hh, rot: 0, side: "bottom", kind: "hs", sprite: "hs", ghost: 1, mine: 1, hs: w.id, inKind: w.inn });
+      if (on) {
+        lamp(x + ww / 2, y + hh + 0.6);
+        if (/pub|diner|bakery|smoke|bath/.test(w.k)) L.smoke9.push([x + ww * 0.7, y + hh * 0.2]);
+      }
     }
     const tw = S.tw || 0, near2 = (x, y, w, h) => {
       for (let r = 0; r < 12; r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
@@ -48723,13 +48800,12 @@ You say it's {N}.
   var TOWN9 = [
     { n: 0, nm: "YOUR PLACE" },
     { n: 4, nm: "A CAMP", gain: "There's a fire most nights. Word gets around, and people find you sooner", t: "There's a fire going, and you didn't light it. There's washing on a line, and none of it's yours. Somebody looks up, and moves over." },
-    { n: 8, nm: "A STREET", gain: "Lamps along the drive, a stall that buys and sells, and $2 a day from everybody", t: "Somebody's put lamps up along the drive. Somebody else has set out a table with things on it, and prices. You ask who said they could. They thought it was you." },
-    { n: 14, nm: "A VILLAGE", gain: "Two guards on the gate, a windmill, and $3 a day from everybody", t: "There are two people at your gate with shotguns, and they ask you who you are. One of them elbows the other one. There's a windmill behind them. You were only gone for the afternoon." },
-    { n: 22, nm: "A TOWN", gain: "$4 a day from everybody, and nobody robs a town if they can help it", t: "There's a line at the well. People are complaining about it. They're complaining about the parking, too, and about somebody's dog. You stand there and listen for a while. It's the nicest thing you've ever heard." }
+    { n: 8, nm: "A STREET", gain: "Lamps along the drive, a stall that buys and sells, and more visitors", t: "Somebody's put lamps up along the drive. Somebody else has set out a table with things on it, and prices. You ask who said they could. They thought it was you." },
+    { n: 14, nm: "A VILLAGE", gain: "Two guards on the gate, a windmill, and more visitors still", t: "There are two people at your gate with shotguns, and they ask you who you are. One of them elbows the other one. There's a windmill behind them. You were only gone for the afternoon." },
+    { n: 22, nm: "A TOWN", gain: "Word's out. People come for the weekend, and nobody robs a town if they can help it", t: "There's a line at the well. People are complaining about it. They're complaining about the parking, too, and about somebody's dog. You stand there and listen for a while. It's the nicest thing you've ever heard." }
   ];
-  var townN = (G) => ST(G).folk.length + myPeople(G).filter((id) => placeOf(G, id) === OLD && (homeOf(G, id) || !hasComp(G, id))).length + 1;
+  var townN = (G) => 1 * ST(G).folk.length + myPeople(G).filter((id) => placeOf(G, id) === OLD && (homeOf(G, id) || !hasComp(G, id))).length + 1;
   var townNm = (G) => G.ln && G.ln.town || null;
-  var townPay = (G) => ((ST(G).tw || 0) < 2 ? 0 : ST(G).tw) * ST(G).folk.length;
   var townNext = (G) => {
     const t = ST(G).tw || 0, N = TOWN9[t + 1], n = townN(G);
     return !N ? "" : n < N.n ? N.n - n + " more and it's " + N.nm.toLowerCase() : "Give it a day or two. It's nearly " + N.nm.toLowerCase();
@@ -48743,12 +48819,11 @@ You say it's {N}.
       landDays(G, 1);
       if (S.log && S.log.length) G.news = [...G.news || [], ...S.log.slice(0, 2).map((t) => ({ text: "OVERNIGHT", sub: t, snd: "open" }))];
       S.log = null;
-      if (S.folk.length !== n) {
-        putSync(G, L, 0);
-        folkPut(G);
-      }
+      putSync(G, L, 0);
+      folkPut(G);
       return;
     }
+    if ((S.ev9 || []).length && S.evD !== d && G.compT > 6 && eventNow(G)) return;
     const N = TOWN9[(S.tw || 0) + 1];
     if (!N || townN(G) < N.n || d < (S.twD ?? -9) + 2) return;
     S.tw = (S.tw || 0) + 1;
@@ -48761,7 +48836,7 @@ You say it's {N}.
   }
   function livingIn(G, hid, L) {
     const h = homeList(G).find((q) => q.id === hid), out = [];
-    if (!h) return out;
+    if (!h) return workIn(G, hid, L);
     const at = (k) => putNear(L, L.start.x + [-2.4, 2.4, 0, -3.4, 3.4, 1][k % 6] * T, L.start.y - [2.2, 2.6, 3.6, 3.4, 1.8, 1.6][k % 6] * T, 15), S = ST(G), plan = folkPlan(G);
     let n = 0;
     for (const id of whoIn(G, hid)) {
@@ -48777,9 +48852,30 @@ You say it's {N}.
     });
     return out;
   }
+  function workIn(G, hid, L) {
+    const w = workList(G).find((q) => q.id === hid), out = [];
+    if (!w) return out;
+    const at = (k) => putNear(L, L.start.x + [0, 2.6, -3, 4.6, -5, 1.4, -1.6, 3.4][k % 8] * T, L.start.y - [4.4, 3, 2.6, 4.8, 4.2, 6, 5.6, 6.4][k % 8] * T, 15), S = ST(G), C = citizens(G), still = { still: 1, face: Math.PI / 2, ang: Math.PI / 2 }, eve = dayPart(G) !== "work";
+    let n = 0;
+    const L9 = [...crewAt(G, w, C), ...eve ? C.filter((c) => c.j !== w.id && !c.kid && strHash(c.u + dayNo(G)) % 3 === 0).slice(0, 4) : []];
+    for (const c of L9) {
+      const [x, y] = at(n++);
+      if (c.id) {
+        const s = mkComp(G, c.id, x, y);
+        Object.assign(s, { comp: null, mate: c.id, state: "home", home: 1, line: pick(COMP[c.id].lines), talkT: 2, gun: null, ...still });
+        out.push(s);
+      } else out.push(folkMk(c.f, c.i, x, y, still));
+    }
+    for (let k = 0, m = Math.min(4, S.vis || 0); k < m; k++) {
+      const [x, y] = at(n++), s = grownUp();
+      Object.assign(s, { x, y, state: "home", home: 1, story: true, vip: true, vst: 1, kid: false, gun: null, line: VISIT_SAY[(k + dayNo(G) + 3) % VISIT_SAY.length], ...still });
+      out.push(s);
+    }
+    return out;
+  }
   function folkMk(f, k, x, y, more) {
     const s = mkSurvivor(0, 0, false);
-    Object.assign(s, { x, y, nameSet: f.n, state: "home", home: 1, folk: k, story: true, tough: 3, kid: false, line: FOLK_LINES[f.l % FOLK_LINES.length], vip: true, ...more });
+    Object.assign(s, { x, y, nameSet: f.n, state: "home", home: 1, folk: k, story: true, tough: 3, kid: isKid9(f), line: FOLK_LINES[f.l % FOLK_LINES.length], vip: true, ...more });
     if (f.t != null) s.type = f.t;
     if (f.i != null) s.tint = f.i;
     if (f.s) {
@@ -48947,6 +49043,984 @@ You say it's {N}.
     backSet(G);
   };
   var WIDE9 = [["THE FIELD NEXT DOOR", 20, 6, "It was Mr. Okonski's. You keep expecting to be told to get off it."], ["THE BEAN FIELD", 35, 8, "Nobody's planted it in five years. It's gone ahead without them."], ["ALL THE WAY TO THE CREEK", 50, 10, "There's a creek. You'd forgotten there was a creek."]];
+  var TNB = {
+    // picture, name, room it takes, how big it's drawn, scrap, cash, [what you'd call them, how many], kind of work, what it takes in on a good day, what else it does, inside, what it is
+    treasury: ["bld_base_armory", "TREASURY", [5, 4], [5, 4.5], 18, 120, ["TREASURER", 1], "sums", 0, { vault: 1 }, 0, "Concrete, with a door off a bank. You can set the taxes here, and you can count them."],
+    pub: ["bld_base_mess", "PUB", [7, 4], [7, 4.47], 14, 110, ["BARKEEP", 2], "serve", 62, { fun: 5, draw: 3 }, "bar", "It's got two tables outside, and one song."],
+    store: ["bld_grocery", "GENERAL STORE", [5, 5], [5, 5.62], 14, 100, ["SHOPKEEPER", 2], "serve", 66, { draw: 3 }, "store", "It sells one of everything, and two of nothing."],
+    diner: ["bld_set_barcamper", "DINER", [5, 5], [4.6, 8.04], 12, 90, ["COOK", 2], "serve", 54, { draw: 2, fun: 1 }, "diner", "Eggs, mostly. They're good at eggs."],
+    bakery: ["hl_stall", "BAKERY", [4, 3], [4.3, 3.18], 8, 60, ["BAKER", 1], "serve", 34, { draw: 1, fun: 1, eat: 0.1 }, 0, "You can smell it from the gate. That's the whole advertisement."],
+    barber: ["bld_store_2", "BARBER", [5, 5], [5, 5.56], 10, 70, ["BARBER", 1], "serve", 30, { draw: 1, fun: 1 }, 0, "One haircut. You can have it long, or you can have it short."],
+    clothes: ["bld_store_6", "CLOTHES SHOP", [5, 5], [5, 5.62], 10, 75, ["TAILOR", 1], "serve", 34, { draw: 2 }, 0, "Everything in it used to be curtains."],
+    gun: ["bld_shop", "GUNSMITH", [5, 5], [5, 5.62], 14, 110, ["GUNSMITH", 1], "hand", 46, { draw: 1, safe: 1, ammo: 1 }, 0, "A box of ammo a day for you, on the house, and it's your house."],
+    market: ["gr_stand", "FARMERS' MARKET", [5, 3], [5, 3.64], 8, 50, ["GROCER", 2], "farm", 38, { draw: 2, food: 2 }, 0, "Four kinds of squash. Nobody can tell you why it's four."],
+    inn: ["bld_base_barracks", "INN", [8, 4], [8, 3.85], 16, 130, ["INNKEEPER", 2], "serve", 40, { draw: 1, inn: 6 }, 0, "Six rooms. People stay the night, and then they need breakfast."],
+    movie: ["bld_store_0", "MOVIE HOUSE", [6, 6], [6, 6.67], 20, 160, ["PROJECTIONIST", 1], "show", 64, { draw: 4, fun: 7, power: 1 }, 0, "There's one movie. It's got a dog in it. Everybody cries."],
+    bath: ["hl_shop_roof", "BATHHOUSE", [6, 4], [6, 4.01], 12, 80, ["ATTENDANT", 1], "care", 32, { draw: 1, fun: 2 }, 0, "Hot water, on purpose. The line starts at six."],
+    sheriff: ["bld_store_5", "SHERIFF", [5, 5], [5, 5.62], 14, 90, ["SHERIFF", 1], "guard", 0, { safe: 4, law: 1 }, 0, "One desk, one cell, one chair. It's a good chair."],
+    school: ["bld_set_school", "SCHOOLHOUSE", [6, 4], [5.9, 4.2], 12, 60, ["TEACHER", 1], "care", 0, { fun: 2, school: 1 }, 0, "It's a bus. It used to go to the school. Now it is one."],
+    pump: ["gr_pump", "WATER PUMP", [4, 2], [3.6, 1.98], 8, 40, ["PUMP KEEPER", 1], "hand", 0, { water: 14 }, 0, "Water for fourteen people a day, if somebody's on the handle."],
+    power: ["bld_set_solar", "POWER STATION", [4, 3], [3.8, 3.17], 14, 90, ["ELECTRICIAN", 1], "hand", 0, { power: 1, light: 8 }, 0, "Four panels and a car battery. Everything that hums, hums because of this."],
+    smoke: ["bld_set_outhouse", "SMOKEHOUSE", [3, 3], [2.9, 2.87], 8, 40, ["SMOKER", 1], "farm", 10, { food: 4 }, 0, "4 food a day. It isn't what it looks like. It used to be."]
+  };
+  var TN_ONE = { treasury: 1, sheriff: 1, school: 1, power: 1 };
+  var LJ = { greenhouse: ["GROWER", 2, "farm"], garden: ["FARMHAND", 1, "farm"], coop: ["CHICKEN KEEPER", 1, "farm"], workshop: ["MACHINIST", 1, "hand"], clinic: ["NURSE", 1, "care"], generator: ["ELECTRICIAN", 1, "hand"], tower: ["LOOKOUT", 1, "guard"], mast: ["RADIO OPERATOR", 1, "hand"], fuel: ["PUMP HAND", 1, "hand"], furnace: ["SMELTER", 1, "hand"], kennel: ["DOG HANDLER", 1, "guard"], garage: ["MECHANIC", 1, "hand"] };
+  for (const k in TNB) {
+    const [im, nm, sz, dr, sc9, cash] = TNB[k];
+    DEFAULT_ART["tn_" + k] = "art/" + im + ".png";
+    PROPS["tn_" + k] = [sz[0], sz[1], 1, dr[0], dr[1]];
+    PUT["t_" + k] = ["tn_" + k, nm, sc9, cash, { town: 1 }, "TOWN"];
+  }
+  DEFAULT_ART.tn_lanterns = "art/nb_lamps.png";
+  PROPS.tn_lanterns = [1, 1, 1, 1.5, 1.55];
+  PROPS.tn_string = [5, 1, 0, 5.4, 1.6];
+  PROPS.tn_flowers = [2, 1, 1, 2, 1.25];
+  PROPS.tn_flag = [1, 1, 1, 2.6, 1.55, 0.13, 0.9];
+  DEFAULT_ART.tn_flag = "art/ln_flag1.png";
+  Object.assign(PUT, { string: ["tn_string", "STRING LIGHTS", 2, 15, { light: 4, pretty: 2 }, "TOWN"], lanterns: ["tn_lanterns", "LANTERNS", 2, 10, { light: 3, pretty: 1 }, "TOWN"], flowers: ["tn_flowers", "FLOWER BED", 1, 8, { pretty: 2 }, "TOWN"], flag: ["tn_flag", "FLAG", 1, 5, { pretty: 1 }, "TOWN"] });
+  function townArt() {
+    if (ART_ALL.tn_string || typeof document === "undefined") return;
+    const mk = (w, h, f) => {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const x = c.getContext("2d");
+      x.lineJoin = x.lineCap = "round";
+      f(x);
+      return c;
+    }, ink = "#15120f";
+    ART_ALL.tn_string = mk(432, 128, (x) => {
+      for (const px of [22, 410]) {
+        x.strokeStyle = ink;
+        x.lineWidth = 15;
+        x.beginPath();
+        x.moveTo(px, 14);
+        x.lineTo(px, 118);
+        x.stroke();
+        x.strokeStyle = "#7a5836";
+        x.lineWidth = 8;
+        x.stroke();
+      }
+      x.strokeStyle = ink;
+      x.lineWidth = 4;
+      x.beginPath();
+      x.moveTo(22, 18);
+      x.quadraticCurveTo(216, 92, 410, 18);
+      x.stroke();
+      for (let k = 1; k < 12; k++) {
+        const u = k / 12, bx = 22 + 388 * u, by = 18 + 148 * u * (1 - u) + 11;
+        x.fillStyle = "rgba(255,205,90,0.28)";
+        x.beginPath();
+        x.arc(bx, by, 17, 0, 6.283);
+        x.fill();
+        x.fillStyle = k % 3 ? "#ffe29a" : "#ffb35c";
+        x.strokeStyle = ink;
+        x.lineWidth = 3;
+        x.beginPath();
+        x.arc(bx, by, 8.5, 0, 6.283);
+        x.fill();
+        x.stroke();
+      }
+    });
+    ART_ALL.tn_flowers = mk(192, 120, (x) => {
+      x.fillStyle = "#3a2c20";
+      x.strokeStyle = ink;
+      x.lineWidth = 7;
+      for (const cx of [52, 140]) {
+        x.fillStyle = "#26241f";
+        x.beginPath();
+        x.ellipse(cx, 66, 46, 42, 0, 0, 6.283);
+        x.fill();
+        x.stroke();
+        x.fillStyle = "#4a3524";
+        x.beginPath();
+        x.ellipse(cx, 62, 31, 27, 0, 0, 6.283);
+        x.fill();
+      }
+      let r = 7;
+      const R = () => (r = r * 16807 % 2147483647) / 2147483647;
+      for (let k = 0; k < 26; k++) {
+        const cx = (k % 2 ? 52 : 140) + (R() - 0.5) * 56, cy = 58 + (R() - 0.5) * 46;
+        x.strokeStyle = ink;
+        x.lineWidth = 2.5;
+        x.fillStyle = k % 3 ? "#5c8a45" : "#456e36";
+        x.beginPath();
+        x.ellipse(cx, cy + 5, 9, 6, R() * 3, 0, 6.283);
+        x.fill();
+        x.stroke();
+        x.fillStyle = ["#e8b23a", "#d8584a", "#e8e0cc", "#b06ac0"][k % 4];
+        x.beginPath();
+        x.arc(cx, cy, 6.5, 0, 6.283);
+        x.fill();
+        x.stroke();
+      }
+    });
+  }
+  var TRAIT = {
+    // name, how much they get done, the kind of work that suits them, two things they'd say
+    cheerful: ["Cheerful", 1, "serve", "Morning! It's a good one. They're all good ones if you squint.", "I was whistling. Somebody asked me to stop. I'm still whistling, only inside."],
+    grump: ["Grumpy", 1.15, "hand", "What.", "It's too hot. Yesterday it was too cold. I'm not complaining, I'm keeping records."],
+    lazy: ["Lazy", 0.7, "serve", "I'm not sleeping. I'm checking my eyelids.", "I'd get up, only I've just sat down, and it was a lot of work."],
+    hard: ["Hardworking", 1.3, "farm", "I've been up since four. I like four.", "Is there anything else that needs doing? I've done the things."],
+    gossip: ["A gossip", 1, "serve", "You didn't hear it from me. You did, though. You're hearing it now.", "I'm not one to talk. Sit down."],
+    greedy: ["Greedy", 1.15, "sums", "I'm only asking what it's worth. I ask that about everything.", "Forty cents. I counted it twice, and it got better."],
+    kind: ["Kind", 1, "care", "I made too much soup. I always make too much soup.", "Have you eaten? You've got the face of somebody who hasn't eaten."],
+    hot: ["Hotheaded", 1, "guard", "I'm not SHOUTING.", "I put a hole in the wall. I've fixed the hole. I'd like us not to talk about the hole."],
+    shy: ["Shy", 1.05, "farm", "Oh. Hello. I was just going. Well, I wasn't.", "I like the corn. It doesn't ask you anything."],
+    funny: ["Funny", 1, "show", "A zombie walks into a bar. That's it. That's the whole thing, it's why I moved here.", "I've got a joke about the well, but it's pretty deep."],
+    honest: ["Honest", 1.05, "sums", "I'll be straight with you. That hat's not right.", "Somebody gave me too much change. I walked back. It's two miles."],
+    sticky: ["Light-fingered", 1.15, "serve", "What, this? I found it. It was in somebody's pocket.", "I've never stolen anything. I've been standing near a lot of things when they went."],
+    handy: ["Handy", 1.15, "hand", "Hold that. No, that end.", "It isn't broken. It's just between uses."],
+    brave: ["Brave", 1, "guard", "I heard a noise, so I went and stood in it.", "Somebody ought to check that. I'll check it."]
+  };
+  var TR_CLASH = [["hard", "lazy"], ["grump", "cheerful"], ["honest", "sticky"], ["gossip", "shy"], ["greedy", "kind"], ["hot", "grump"], ["funny", "grump"], ["hot", "funny"]];
+  var TR_MATCH = [["funny", "cheerful"], ["kind", "shy"], ["lazy", "funny"], ["hard", "handy"], ["honest", "hard"], ["gossip", "cheerful"], ["brave", "kind"], ["greedy", "sticky"], ["brave", "honest"], ["handy", "grump"]];
+  var COMP_TR = { deserter: ["honest", "shy"], clerk: ["honest", "gossip"], raider: ["hot", "sticky"], sergeant: ["honest", "grump"], owl: ["gossip", "handy"], neighbor: ["kind", "shy"], pilot: ["grump", "brave"], choir: ["shy", "brave"], digger: ["kind", "hard"], mechanic: ["handy", "grump"], surgeon: ["kind", "hard"], dealer: ["sticky", "funny"], dee: ["cheerful", "hot"], basil: ["handy", "funny"], wade: ["funny", "brave"], champ: ["cheerful", "brave"] };
+  var COMP_JOB = { deserter: "tower", clerk: "treasury", raider: "gun", sergeant: "sheriff", owl: "mast", neighbor: "school", pilot: "pump", choir: "inn", digger: "garden", mechanic: "garage", surgeon: "clinic", dealer: "pub", dee: "clothes", basil: "power", wade: "movie", champ: "bakery" };
+  var trRoll = (seed) => {
+    const R = mulberry(strHash(seed)), ks = Object.keys(TRAIT), a = ks[Math.floor(R() * ks.length)];
+    let b = a;
+    while (b === a || TR_CLASH.some((q) => q.includes(a) && q.includes(b))) b = ks[Math.floor(R() * ks.length)];
+    return [a, b];
+  };
+  var isKid9 = (f) => f.t != null && f.t >= KID0;
+  function citizens(G) {
+    const S = ST(G), J = S.jb = S.jb || {}, out = S.folk.map((f, i) => {
+      if (f.u == null) {
+        f.u = S.uid = (S.uid || 0) + 1;
+        if (f.i == null && !f.s) {
+          const w = NAMES_F.includes(f.n), ks = Array.from({ length: 48 }, (_, k) => k).filter((k) => k !== 3 && !YOUNG9.has(k) && FEM9.has(k) === w);
+          f.i = f.t = ks[strHash(f.n + f.u) % ks.length];
+        }
+      }
+      if (!f.tr) f.tr = trRoll(f.n + f.u);
+      return { u: "f" + f.u, f, i, nm: niceName(f.n), tr: f.tr, kid: isKid9(f), j: J["f" + f.u] };
+    });
+    for (const id of myPeople(G)) if (placeOf(G, id) === OLD && !hasComp(G, id)) out.push({ u: "c" + id, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["brave", "honest"], j: J["c" + id] });
+    return out;
+  }
+  var citOf = (G, u) => citizens(G).find((c) => c.u === u);
+  var citHome = (G, c) => (c.id ? homeOf(G, c.id) : folkPlan(G)[c.i]) || null;
+  function workList(G) {
+    const S = ST(G), out = [];
+    for (const it of putList(G)) {
+      const k = /^t_/.test(it.k) ? it.k.slice(2) : null, B = k && TNB[k];
+      if (!B) continue;
+      if (!it.id) it.id = S.hid = (S.hid || 0) + 1;
+      const P = PROPS["tn_" + k];
+      out.push({ id: "t" + it.id, k, nm: B[1], job: B[6][0], n: B[6][1], kind: B[7], earn: B[8], fx: B[9], inn: B[10], x: it.x + P[0] / 2, y: it.y + P[1], r: [it.x, it.y, P[0], P[1]], it, art: "tn_" + k });
+    }
+    for (const P of LOTS) {
+      const s = S.lots[P.id], j = s && LJ[s.k];
+      if (!j || !lotDone(G, s)) continue;
+      const B = BUILDABLE[s.k], [w, h] = B.field ? [P.w, P.h] : B.size, x = P.x + Math.floor((P.w - w) / 2);
+      out.push({ id: "l:" + P.id, k: s.k, nm: B.name, job: j[0], n: j[1], kind: j[2], earn: 14 * j[1], fx: {}, lot: P.id, x: x + w / 2, y: P.y + P.h, r: [x, P.y + P.h - h, w, h], art: "bld_" + B.art });
+    }
+    return out;
+  }
+  var relKey = (a, b) => a < b ? a + "|" + b : b + "|" + a;
+  var relOf = (G, a, b) => (ST(G).rel || {})[relKey(a, b)] || 0;
+  var relWord = (v) => v >= 8.5 ? "best friends" : v >= 4 ? "friends" : v <= -8 ? "can't be in the same room" : v <= -4 ? "rivals" : v >= 1.5 ? "getting along" : v <= -1.5 ? "a bit short with each other" : "polite";
+  var compat = (a, b) => {
+    let v = (strHash(relKey(a.u, b.u)) % 100 / 100 - 0.42) * 3;
+    for (const p of a.tr) for (const q of b.tr) {
+      if (p === q) v += p === "hot" || p === "greedy" ? -2 : 1;
+      if (TR_CLASH.some((t) => t[0] !== t[1] && t.includes(p) && t.includes(q) && p !== q)) v -= 2.2;
+      if (TR_MATCH.some((t) => t.includes(p) && t.includes(q) && p !== q)) v += 1.6;
+    }
+    return v;
+  };
+  var fitJob = (c, w) => c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1);
+  var crewAt = (G, w, C = citizens(G)) => C.filter((c) => c.j === w.id);
+  function workRate(G, w, C) {
+    const L = crewAt(G, w, C);
+    if (!L.length) return 0;
+    let v = L.reduce((a, c) => a + fitJob(c, w), 0) / w.n;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const r = relOf(G, L[i].u, L[j].u);
+      v *= r >= 4 ? 1.15 : r <= -4 ? 0.7 : 1;
+    }
+    return v * (0.5 + hapOf(G) / 125);
+  }
+  var hapOf = (G) => ST(G).hap ?? 55;
+  var landLeads = (k) => ({ treasury: 0, pump: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, sheriff: 3, power: 2 })[k] ?? 4;
+  function jobsFill(G) {
+    const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, W = workList(G), C = citizens(G);
+    for (const u in J) if (!C.some((c) => c.u === u && !c.kid) && !(u[0] === "c" && hasComp(G, u.slice(1))) || !W.some((w) => w.id === J[u])) {
+      delete J[u];
+      if (K[u] !== "rest") delete K[u];
+    }
+    for (const u in K) if (!C.some((c) => c.u === u) && !(u[0] === "c" && hasComp(G, u.slice(1)))) delete K[u];
+    for (const c of C) c.j = J[c.u];
+    const free = C.filter((c) => !c.j && !c.kid && K[c.u] !== "rest"), W2 = W.slice().sort((a, b) => landLeads(a.k) - landLeads(b.k));
+    for (const w of W) {
+      const L = crewAt(G, w, C);
+      while (L.length > w.n) {
+        const c = L.find((q) => !K[q.u]) || L[0];
+        L.splice(L.indexOf(c), 1);
+        delete J[c.u];
+        c.j = null;
+      }
+    }
+    for (const cap of [1, 9]) for (const w of W2) while (free.length && crewAt(G, w, C).length < Math.min(cap, w.n)) {
+      const mates = crewAt(G, w, C);
+      free.sort((a, b) => fitJob(b, w) + mates.reduce((s, m) => s + relOf(G, m.u, b.u) * 0.04, 0) - fitJob(a, w) - mates.reduce((s, m) => s + relOf(G, m.u, a.u) * 0.04, 0));
+      const c = free.shift();
+      c.j = J[c.u] = w.id;
+    }
+  }
+  function setJob(G, u, wid2) {
+    const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, w = workList(G).find((q) => q.id === wid2);
+    if (!w) {
+      delete J[u];
+      K[u] = "rest";
+      return;
+    }
+    const L = crewAt(G, w).filter((c) => c.u !== u);
+    while (L.length >= w.n) {
+      const o = L.shift();
+      delete J[o.u];
+      delete K[o.u];
+    }
+    J[u] = wid2;
+    K[u] = 1;
+    jobsFill(G);
+  }
+  var sumFx = (G, k, C = citizens(G), W = workList(G)) => W.reduce((a, w) => a + (w.fx[k] ? w.fx[k] * Math.min(1.2, workRate(G, w, C)) : 0), 0);
+  var powerOn = (G) => landHas(G, "generator") > 0 || workList(G).some((w) => w.k === "power" && workRate(G, w) > 0);
+  var pretty9 = (G) => putTot(G, "pretty");
+  var lightOf = (G) => putList(G).reduce((a, it) => a + (it.in === 0 && PUT[it.k] && PUT[it.k][4].light || 0), 0) + (landHas(G, "generator") ? 8 : 0) + (sumFx(G, "light") ? 8 : 0) + ((ST(G).tw || 0) >= 2 ? 6 : 0);
+  var waterOf = (G) => 5 + (qState(G, "in7") === "done" ? 10 : 0) + landHas(G, "raincatch") * 6 + landHas(G, "watertower") * 10 + putList(G).filter((it) => it.k === "pump").length * 4 + ((ST(G).wide || 0) >= 3 ? 8 : 0) + Math.round(sumFx(G, "water"));
+  var funOf = (G) => sumFx(G, "fun") + Math.min(4, putTot(G, "cozy") / 12) + Math.min(5, pretty9(G) * 0.4);
+  var taxOf = (G) => hasTill(G) ? ST(G).tax ?? 2 : 1;
+  var hasTill = (G) => putList(G).some((it) => it.k === "t_treasury");
+  var TAX_HAP = [8, 3, -2, -9, -18, -30];
+  var TAX_SAY = ["Nothing. You're a saint, and you're broke", "Hardly anybody's noticed", "About what they're used to", "They've started saying your name a certain way", "Somebody's drawn you on the well. Half of it's going under mattresses", "It's robbery, and they've said so. Most of it's going under mattresses"];
+  function hapParts(G) {
+    const S = ST(G), C = citizens(G), n = C.length, out = [], add = (nm, v, say1) => out.push([nm, Math.round(v), say1]), M = landMakes(G), e = Math.max(0.5, landEats(G)), days = S.food / e, rough = roughN(G), W = workList(G), wt = waterOf(G), need = n + (S.vis || 0) * 0.5, lt = lightOf(G), ln = n * 1.1, gd = landGuard(G), gn = 2 + n * 0.55, fn = funOf(G), jobs = C.filter((c) => c.j).length, grown = C.filter((c) => !c.kid && (S.jl || {})[c.u] !== "rest").length;
+    add("Food", S.food <= 0 ? M.food >= e * 0.6 ? -13 : -25 : days < 1.5 ? -12 : days < 4 ? 3 : 11, S.food <= 0 ? M.food >= e * 0.6 ? "It's gone by supper. You grow " + M.food + " and they eat " + e : "There isn't any. You grow " + M.food + " a day, and they eat " + e : M.food < e ? (days < 4 ? "" : "Plenty for now. ") + "They eat " + e + " a day, and you grow " + M.food + ". Plant something" : days < 4 ? "A few days in the pantry" : "The pantry's full");
+    add("Water", wt >= need ? 9 : wt >= need * 0.6 ? -4 : -14, wt >= need ? "Enough for everybody" : "Enough for " + wt + ", and you need " + Math.ceil(need) + ". Build a pump, a rain catcher or a water tower");
+    add("Homes", rough ? -Math.min(16, rough * 4) : 6, rough ? rough + " sleeping on the ground. Put down some beds" : "Everybody's got a door, or a flap");
+    if (n >= 4) add("Lights", lt >= ln ? 7 : lt >= ln / 2 ? -1 : -8, lt >= ln ? "You can see your own feet at night" : "It's dark out there. Put up lamps, lanterns or string lights");
+    add("Safety", (gd >= gn ? 7 : gd >= gn * 0.6 ? -2 : -9) - (S.robD != null && dayNo(G) - S.robD < 5 ? 8 : 0), gd >= gn ? "They sleep fine" : "Defense " + gd + ", and they'd like " + Math.ceil(gn) + ". A fence, a gun, a sheriff");
+    if (n >= 4) add("Fun", fn < 1 ? -8 : Math.min(15, fn * 7 / Math.max(5, n) + 2), fn < 1 ? "There's nothing to do. A pub would help. A pub always helps" : fn * 7 / Math.max(5, n) > 9 ? "There's something on every night" : "It's something. They'd like more");
+    add("Taxes", TAX_HAP[taxOf(G)] * (taxOf(G) > 2 ? 1 + C.filter((c) => c.tr.includes("greedy")).length / Math.max(6, n) : 1), hasTill(G) ? TAX_SAY[taxOf(G)] : "There's a coffee can by the gate. It's the honor system");
+    if (grown > 5) {
+      const idle = grown - jobs;
+      add("Work", idle > grown * 0.4 ? -7 : idle > 1 ? -2 : 5, idle > 1 ? idle + " with nothing to do all day" : "Everybody's got somewhere to be");
+    }
+    {
+      let p = 0, r = 0;
+      for (const k in S.rel || {}) {
+        if (S.rel[k] >= 4) p++;
+        else if (S.rel[k] <= -4) r++;
+      }
+      if (p || r) add("Each other", Math.max(-10, Math.min(10, (p - r * 1.6) * 1.4)), p + (p === 1 ? " friendship" : " friendships") + ", " + r + (r === 1 ? " rivalry" : " rivalries"));
+    }
+    if (W.some((w) => w.fx.school) || C.some((c) => c.kid)) add("School", W.some((w) => w.fx.school && workRate(G, w) > 0) ? 4 : -4, W.some((w) => w.fx.school) ? W.some((w) => w.fx.school && workRate(G, w) > 0) ? "The kids can spell it now" : "There's a school, and no teacher" : "There are kids here, and they're learning things from each other");
+    if (S.party) add("Lately", S.party, S.party > 0 ? "Something nice happened" : "Something happened, and people are still talking about it");
+    return out;
+  }
+  var hapGoal = (G) => clamp(40 + hapParts(G).reduce((a, p) => a + p[1], 0), 0, 100);
+  var hapWord = (v) => v >= 85 ? "They'd put you on a stamp" : v >= 68 ? "Happy" : v >= 50 ? "All right" : v >= 35 ? "Grumbling" : v >= 20 ? "Unhappy" : "Packing";
+  var hapCol = (v) => v >= 68 ? "#7ddf8f" : v >= 50 ? "#ffd58a" : v >= 35 ? "#ffb061" : "#ff7a5a";
+  function visitorsNow(G) {
+    const S = ST(G), C = citizens(G), W = workList(G), dr = sumFx(G, "draw", C, W);
+    if (!S.fence || C.length < 3) return 0;
+    const v = (dr + (S.tw || 0) * 0.8 + Math.min(6, lightOf(G) * 0.18) + Math.min(5, pretty9(G) * 0.4) + funOf(G) * 0.25) * (0.35 + hapOf(G) / 90);
+    return dr ? Math.round(Math.min(60, v * 0.75 + sumFx(G, "inn", C, W) * 0.7)) : Math.min(2, Math.round(v * 0.4));
+  }
+  function takings(G) {
+    const S = ST(G), C = citizens(G), W = workList(G), vis = S.vis || 0, pw = powerOn(G);
+    return W.map((w) => {
+      const r = Math.min(1.7, workRate(G, w, C)), shop = !w.lot && w.k !== "smoke";
+      return [w, w.earn * 0.5 * r * (shop ? 0.3 + Math.min(1.5, vis / 16) + Math.min(0.5, C.length / 50) : 1) * (w.fx.power && w.k !== "power" && !pw ? 0.4 : 1) + (w.fx.inn ? r * vis * 1.2 : 0)];
+    }).filter((q) => q[1] > 0.5);
+  }
+  var cutOf = (G) => [0, 0.1, 0.2, 0.28, 0.34, 0.36][taxOf(G)];
+  var tillMax = (G) => hasTill(G) ? 5e3 : 80;
+  var TLOG = (G, t) => {
+    const S = ST(G);
+    (S.tlog = S.tlog || []).unshift([dayNo(G), t]);
+    if (S.tlog.length > 14) S.tlog.length = 14;
+  };
+  var FRIEND_SAY = ["{A} and {B} are friends now. It's something to do with a wheelbarrow.", "{A} and {B} have started eating lunch on the same step.", "{A} laughed at something {B} said. It wasn't that funny. That's how you can tell.", "{A} lent {B} a ladder, and {B} brought it back. That's all it takes."];
+  var RIVAL_SAY = ["{A} and {B} aren't speaking. It's about a chair.", "{A} and {B} have fallen out over a chicken. The chicken's fine.", "{A} told somebody what {B} said, and {B} hadn't said it like that.", "{A} hums. {B} has asked. {A} still hums."];
+  var BEST_SAY = ["{A} and {B} finish each other's sentences now. They finish yours, too."];
+  function relDay(G, C) {
+    const S = ST(G), R = S.rel = S.rel || {}, ev = S.ev9 = S.ev9 || [];
+    for (const k in R) {
+      const [a, b] = k.split("|");
+      if (![a, b].every((u) => C.some((c) => c.u === u) || u[0] === "c" && myPeople(G).includes(u.slice(1)))) delete R[k];
+    }
+    if (C.length < 2) return;
+    const say1 = (L, a, b) => TLOG(G, pick(L).replace(/\{A\}/g, a.nm).replace(/\{B\}/g, b.nm));
+    for (let n = Math.min(9, 1 + Math.floor(C.length / 2)); n > 0; n--) {
+      const a = pick(C), near2 = C.filter((c) => c !== a && (c.j && c.j === a.j || citHome(G, c) && citHome(G, c) === citHome(G, a))), b = near2.length && Math.random() < 0.65 ? pick(near2) : pick(C.filter((c) => c !== a));
+      if (!b) continue;
+      const k = relKey(a.u, b.u);
+      if ((S.apart || {})[k]) continue;
+      const v0 = R[k] || 0, loud = a.tr.includes("gossip") || b.tr.includes("gossip") ? 1.4 : 1, v = R[k] = clamp(v0 + (compat(a, b) * 0.36 + (Math.random() - 0.48) * 1.5 + (hapOf(G) - 50) / 110) * loud, -10, 10);
+      if (v0 < 4 && v >= 4) say1(FRIEND_SAY, a, b);
+      if (v0 > -4 && v <= -4) say1(RIVAL_SAY, a, b);
+      if (v0 > -7 && v <= -7) {
+        if (sumFx(G, "law")) {
+          R[k] = -3;
+          TLOG(G, "The sheriff had a word with " + a.nm + " and " + b.nm + ". It was a short word.");
+        } else ev.push(["feud", a.u, b.u]);
+      }
+      if (v0 < 8.5 && v >= 8.5) {
+        if (a.f && b.f && ![a, b].some((c) => c.kid || YOUNG9.has(c.f.i ?? c.f.t)) && !a.f.wd && !b.f.wd && Math.random() < 0.6) ev.push(["wed", a.u, b.u]);
+        else say1(BEST_SAY, a, b);
+      }
+    }
+  }
+  function simDay(G, may = 1) {
+    const S = ST(G);
+    jobsFill(G);
+    const C = citizens(G);
+    S.party = S.party ? Math.abs(S.party) < 2 ? 0 : Math.trunc(S.party * 0.75) : 0;
+    S.vis = visitorsNow(G);
+    const T9 = takings(G), gross = T9.reduce((a, q) => a + q[1], 0), tw = workList(G).find((w) => w.k === "treasury"), tr = tw ? workRate(G, tw, C) : 0;
+    let cut = gross * cutOf(G) * (tw ? 0.85 + 0.25 * Math.min(1.4, tr) : 1) + (S.vis || 0) * (tw ? 0.2 : 0.05);
+    const thief = C.find((c) => c.tr.includes("sticky") && c.j && c.f);
+    if (thief && cut > 6 && Math.random() < 0.12) {
+      if (sumFx(G, "law")) TLOG(G, thief.nm + " was seen near the till. The sheriff was seen near " + thief.nm + ".");
+      else {
+        const k = Math.round(Math.min(S.till || 0, 40) * 0.5 + cut * 0.6);
+        if (k > 4) {
+          S.till = Math.max(0, (S.till || 0) - k);
+          cut *= 0.6;
+          (S.ev9 = S.ev9 || []).push(["thief", thief.u, k]);
+        }
+      }
+    }
+    S.till = Math.min(tillMax(G), (S.till || 0) + cut);
+    (S.led = S.led || []).push([dayNo(G), Math.round(gross), Math.round(cut), S.vis]);
+    if (S.led.length > 10) S.led.shift();
+    S.top = T9.sort((a, b) => b[1] - a[1]).slice(0, 8).map((q) => [q[0].nm, Math.round(q[1])]);
+    const am = sumFx(G, "ammo", C);
+    if (am && Math.random() < am) landStock(G, "ammo", 1);
+    const g = hapGoal(G);
+    S.hap = clamp(hapOf(G) + clamp(g - hapOf(G), -7, 6), 0, 100);
+    relDay(G, C.filter((c) => !c.kid));
+    if (taxOf(G) >= 4 && Math.random() < 0.25 && C.length > 4) (S.ev9 = S.ev9 || []).push(["tax"]);
+    else if (C.length > 5 && Math.random() < 0.05) (S.ev9 = S.ev9 || []).push(["band"]);
+    if ((S.ev9 || []).length > 3) S.ev9.length = 3;
+    if (S.hap < 36 && C.length > 5 && S.folk.length && may && Math.random() < (S.hap < 24 ? 0.4 : 0.2)) {
+      const f = S.folk.splice(rnd(S.folk.length), 1)[0], w = hapParts(G).sort((a, b) => a[1] - b[1])[0], why = { Food: "You can't eat a view.", Water: "It was the water.", Homes: "It was the ground.", Lights: "It was the dark.", Safety: "It was the noises.", Fun: "There was nothing to do.", Taxes: "It was the taxes, and there was a drawing." }[w && w[0]] || "It was one thing, and then it was another.";
+      TLOG(G, niceName(f.n) + " left. " + why);
+      (S.log = S.log || []).push(niceName(f.n) + " packed up and left. " + why);
+      return 1;
+    }
+    return 0;
+  }
+  var dayPart = (G) => {
+    const h = wNow(G) / 60 % 24;
+    return h >= 7 && h < 18 ? "work" : h >= 18 && h < 23 ? "eve" : "night";
+  };
+  function spot9(G, L, c, part, W) {
+    const w = W.find((q) => q.id === c.j), h = citHome(G, c), pub = W.find((q) => (q.k === "pub" || q.k === "movie") && crewAt(G, q).length), at = (x, y, k) => [(x + (k * 37 % 9 - 4) * 0.72) * T, (y + 1.5 + k * 53 % 4 * 0.62) * T], n = c.i ?? strHash(c.u) % 9;
+    if (part === "work" && w) return [(w.x + 0.9 + n % 3 * 0.9) * T, (w.y + 1.4 + n % 2 * 0.5) * T];
+    if (part !== "night" && pub && (w && w.k === "pub" || n % 3 !== 0)) return at(pub.x, pub.y, n);
+    if (part !== "night" && L.fire9) {
+      const a = n * 1.3;
+      return [L.fire9[0] + Math.cos(a) * 3 * T, L.fire9[1] + Math.sin(a) * 2.6 * T];
+    }
+    return h && h.r ? at(h.x + 0.8, h.y, n % 5) : null;
+  }
+  var VISIT_SAY = ["We drove four hours. Is there a gift shop?", "My sister said there was a pub. She said it like it was the ocean.", "Is this it? It's lovely. Is this all of it?", "I'm only here for the eggs.", "We've got a town, but ours has got a smell.", "Do you live here? What's that like?", "I'd move here. I'd want to see a menu first.", "There's a man over there selling squash. I've bought all his squash."];
+  var grownUp = () => {
+    let s = mkSurvivor(0, 0, false);
+    for (let k = 0; k < 12 && s.type >= KID0; k++) s = mkSurvivor(0, 0, false);
+    return s;
+  };
+  function visitPut(G) {
+    const L = G.L, S = ST(G), h = wNow(G) / 60 % 24, n = h >= 8 && h < 22 ? Math.min(9, S.vis || 0) : 0, W = workList(G).filter((w) => !w.lot && w.r);
+    G.survivors = (G.survivors || []).filter((s) => !s.vst);
+    if (!L || !L.home) return;
+    for (let k = 0; k < n; k++) {
+      const s = grownUp(), w = W.length ? W[k % W.length] : null, x0 = w ? (w.x + (Math.random() - 0.5) * 6) * T : (31.5 + (Math.random() - 0.5) * 6) * T, y0 = w ? (w.y + 1.4 + Math.random() * 2) * T : (34 + Math.random() * 6) * T, [x, y] = putNear(L, x0, y0, 15);
+      Object.assign(s, { x, y, state: "home", home: 1, story: true, vip: true, vst: 1, kid: false, gun: null, line: VISIT_SAY[(k + dayNo(G)) % VISIT_SAY.length], post: { x, y }, atWork: true, ang: Math.random() * 6.283, face: Math.random() * 6.283 });
+      G.survivors.push(s);
+    }
+  }
+  function shiftTick(G) {
+    const L = G.L;
+    if (!L || !L.home || G.raid || G.siege) return;
+    const part = dayPart(G);
+    if (L.shift9 === part) return;
+    const first = L.shift9 == null;
+    L.shift9 = part;
+    const C = citizens(G), W = workList(G);
+    for (const s of G.survivors) {
+      const c = s.mate ? C.find((q) => q.id === s.mate) : s.folk != null ? C.find((q) => q.i === s.folk && q.f) : null;
+      if (!c || s.gate9) continue;
+      const p = spot9(G, L, c, part, W);
+      if (!p) continue;
+      const [x, y] = putNear(L, p[0], p[1], 15);
+      s.post = { x, y };
+      s.atWork = true;
+      s.still = 0;
+      if (first) {
+        s.x = x;
+        s.y = y;
+        s.ang = s.face = Math.random() * 6.283;
+      }
+    }
+    visitPut(G);
+  }
+  var uName = (G, u) => (citOf(G, u) || {}).nm || (u && u[0] === "c" && COMP[u.slice(1)] ? niceName(COMP[u.slice(1)].name) : "Somebody");
+  var partyUp = (G, n) => {
+    const S = ST(G);
+    S.party = clamp((S.party || 0) + n, -15, 15);
+    S.hap = clamp(hapOf(G) + n * 0.5, 0, 100);
+  };
+  var FEUD_AB = ["It started over a wheelbarrow. Neither of them owns a wheelbarrow.", "It's about something somebody said at the well. Nobody remembers what. They both remember who.", "It's about soup. You'd like to leave it there, but they won't.", "One of them moved a chair, and the other one moved it back, and that was in March."];
+  function eventNow(G) {
+    const S = ST(G), E = (S.ev9 || []).shift();
+    if (!E) return false;
+    const [k, a, b] = E, A = uName(G, a), B = uName(G, b), P = { low: 0 }, stay = () => ({ go: "play" }), key = a && b ? relKey(a, b) : "";
+    S.evD = dayNo(G);
+    if (k === "feud") {
+      if (!citOf(G, a) || !citOf(G, b)) return false;
+      const tl = teamLv(G, "talk");
+      mePage(G, { ...P, title: A.toUpperCase() + " AND " + B.toUpperCase(), text: "They're in the road, and there's a circle around them. " + pick(FEUD_AB) + " Everybody looks at you.", opts: [["Sit them both down", tl >= 3 ? "Talking " + tl + ". You've got this" : "Talking " + tl + ". It might work", (g) => {
+        if (tl >= 3 || Math.random() < 0.3 + tl * 0.12) {
+          ST(g).rel[key] = 1;
+          learn(g, "talk", 20);
+          partyUp(g, 3);
+          return "It takes an hour and a pot of coffee. At the end of it, they both think they won. You don't correct them.";
+        }
+        ST(g).rel[key] = -8;
+        partyUp(g, -2);
+        return `You say "let's all take a breath." It's the wrong thing to say. ` + B + " takes a breath, and then uses it.";
+      }], ["Keep them apart", "One of them gets a new job, and they stop crossing paths", (g) => {
+        const S9 = ST(g);
+        (S9.apart = S9.apart || {})[key] = 1;
+        S9.rel[key] = -4;
+        const cb = citOf(g, b), ca = citOf(g, a);
+        if (cb && ca && cb.j && cb.j === ca.j) {
+          delete S9.jb[b];
+          delete (S9.jl || {})[b];
+          jobsFill(g);
+        }
+        return "You draw a line down the middle of the street with your boot. It's washed off by Thursday, but they've both got the idea.";
+      }], ["Fine them $15 each", "It goes in the till. Nobody's happy, but it's even", (g) => {
+        ST(g).till = (ST(g).till || 0) + 30;
+        ST(g).rel[key] = -5;
+        partyUp(g, -2);
+        return "They pay. For about a minute, they're on the same side.";
+      }], ["Let them get on with it", "", (g) => {
+        partyUp(g, -5);
+        return "Somebody loses a tooth. Somebody else finds it. You find you've got strong opinions about soup.";
+      }]] });
+      return true;
+    }
+    if (k === "wed") {
+      const ca = citOf(G, a), cb = citOf(G, b);
+      if (!ca || !cb || !ca.f || !cb.f) return false;
+      ca.f.wd = b;
+      cb.f.wd = a;
+      mePage(G, { ...P, title: A.toUpperCase() + " AND " + B.toUpperCase(), text: "They come up to the porch together, holding hands, and then they both start talking, and then they both stop. They'd like to get married. They'd like to do it here. They'd like to know if you've got a tie.", opts: [["Throw them a party \xB7 $60", G.cash >= 60 ? "Everybody's coming. Everybody's already heard" : "You've only got $" + Math.floor(G.cash), (g) => {
+        if (g.cash < 60) {
+          partyUp(g, 5);
+          return "You've got the tie, and you haven't got the sixty dollars. They get married anyway. There's one cake. It's a small cake.";
+        }
+        g.cash -= 60;
+        partyUp(g, 12);
+        karmaAdd(g, 0.5);
+        return "There's a band. It's two people and a bucket. " + A + " cries, and " + B + " cries, and the man with the bucket cries, and keeps time.";
+      }], ["Say a few words", "Free, and you'll be nervous", (g) => {
+        partyUp(g, 6);
+        learn(g, "talk", 12);
+        return "You say four sentences. Three of them are all right. Somebody writes the third one down.";
+      }], ['"Congratulations"', "Keep it short", (g) => {
+        partyUp(g, 2);
+        return "They seem happy with that. They'd have been happy with anything. It's nice to be near.";
+      }]] });
+      return true;
+    }
+    if (k === "thief") {
+      const c = citOf(G, a);
+      if (!c || !c.f) return false;
+      mePage(G, { ...P, title: "THE TILL'S SHORT", text: "It's $" + b + " light. You count it three times. " + A + " is very interested in the ceiling.", opts: [[`"Is there something you'd like to tell me?"`, "", (g) => {
+        const back = Math.round(b * 0.7);
+        ST(g).till = (ST(g).till || 0) + back;
+        return A + " turns out one pocket, and then the other pocket, and then a sock. $" + back + ' comes back. "I was looking after it," says ' + A + ".";
+      }], ["Let it go", "Everybody'll hear that you did", (g) => {
+        karmaAdd(g, 0.5);
+        partyUp(g, 2);
+        return "You don't say anything. The next morning there's a pie on your step. You know where the money for the pie came from.";
+      }], ["Show " + A + " the gate", "They'll be gone by supper", (g) => {
+        const S9 = ST(g), i = S9.folk.indexOf(c.f);
+        if (i >= 0) S9.folk.splice(i, 1);
+        karmaAdd(g, -0.5);
+        partyUp(g, -4);
+        putSync(g, g.L, 0);
+        folkPut(g);
+        return A + " takes a bag, and the good spoon. You notice about the spoon later.";
+      }]] });
+      return true;
+    }
+    if (k === "tax") {
+      if (taxOf(G) < 3) return false;
+      const n = Math.max(3, Math.round(citizens(G).length * 0.6));
+      mePage(G, { ...P, title: n + " PEOPLE ON YOUR PORCH", text: "It's about the taxes. One of them's brought a chart. It's a drawing of you, and a drawing of a bucket, and an arrow.", opts: [["Take it down ten percent", "They'll remember it", (g) => {
+        ST(g).tax = Math.max(0, taxOf(g) - 1);
+        partyUp(g, 6);
+        return "Somebody claps. The man with the chart looks a little let down. He'd made more charts.";
+      }], ["Roll out a barrel \xB7 $40", "It isn't an answer. It's a barrel", (g) => {
+        if (g.cash < 40) {
+          partyUp(g, -4);
+          return "You offer them a barrel, and then you have to tell them that you haven't got a barrel.";
+        }
+        g.cash -= 40;
+        partyUp(g, 5);
+        return "By nine o'clock, nobody can find the chart. By ten, somebody's wearing it.";
+      }], ['"Roads cost money"', "", (g) => {
+        partyUp(g, -7);
+        return '"What roads?" says somebody. You all look at the road.';
+      }]] });
+      return true;
+    }
+    if (k === "band") {
+      mePage(G, { ...P, title: "SOMEBODY WITH A GUITAR", text: `She's come up the road with a guitar on her back and one shoe that isn't hers. "I know nine songs," she says. "Four of them are the same song."`, opts: [["Pay her to stay the night \xB7 $25", "Music, and word gets around", (g) => {
+        if (g.cash < 25) return "You turn out your pockets. She plays you one for free, out of pity. It's one of the four.";
+        g.cash -= 25;
+        partyUp(g, 9);
+        ST(g).vis = (ST(g).vis || 0) + 4;
+        return "She plays till the fire's down. Somebody asks for the first one again. She says that was the first one.";
+      }], ["She can play for tips", "", (g) => {
+        partyUp(g, 4);
+        return "She makes eleven dollars and a jar of pickles. She seems pleased about the pickles.";
+      }], ['"Not tonight"', "", stay]] });
+      return true;
+    }
+    return false;
+  }
+  var GRIPE = { Food: ["I had half a potato. I'm not going to say who had the other half.", "I dreamed about a sandwich. It wasn't a good sandwich. I cried."], Water: ["The well's got a line, and the line's got a line.", "I washed in a cup. It was a small cup."], Homes: ["There's people sleeping by the fire. The fire's nice. It's still outside.", "I heard rain last night, and I thought about who was under it."], Lights: ["I walked into the mule last night. We haven't got a mule.", "It's so dark out here that I shook hands with a post."], Safety: ["Something was at the fence. It wasn't at it for long. That's what I didn't like.", "I sleep fine. I sleep with a shovel, and I sleep fine."], Fun: ["We played cards. It's one card. We took turns having it.", "What do people DO here? I'm asking. I've got nothing planned."], Taxes: ["I got paid today. It was brief.", "I'm not saying anything about the taxes. There's a drawing, though."], Work: ["I've counted the fence posts. Do you want to know how many? I've got nowhere to be.", "Give me something to do. I started whittling. It's not going well."], "Each other": ["Nobody's talking to anybody. It's very loud.", "You could cut it with a knife. Somebody's hidden the knives."], School: ['My niece spelled "horse" with a drawing.', "The kids have started a gang. It's three kids. They've got a flag."], Lately: ["People are still going on about it.", "It's been a week, hasn't it."] };
+  var PRAISE = { Food: ["I had seconds. I didn't ask anybody. There were just seconds."], Water: ["I had a whole bath. I sat in it till I went soft."], Fun: ["I laughed so hard on Tuesday that I had to go home."], Lights: ["You can see the whole street lit up from the road. I walked out there just to look."], Safety: ["I slept straight through. I'd forgotten there was a middle."], Taxes: ["You're not taking much. We've noticed. Don't stop."], Homes: ["I've got a hook for my coat. It's my hook."], "Each other": ["I've got people to sit with. I'd stopped thinking I would."], Work: ["I'm tired in the good way."], School: ["They learned a song. They won't stop singing it. It's about a bridge."], Lately: ["That was a nice time. I'd do that again."] };
+  var REL_UP = ["{N}'s all right. {N}'s better than all right, but don't tell {N}.", "I saved {N} a seat. I always save {N} a seat.", "Have you met {N}? You should meet {N}. Don't meet {N} too much."];
+  var REL_DOWN = ["I'm not going in if {N}'s in there.", "Did {N} say something? What did {N} say?", "{N} breathes on purpose."];
+  var FACE8 = /* @__PURE__ */ new WeakMap();
+  var faceOf = (G, c) => {
+    if (c.id) return ART["pq_co_" + c.id];
+    if (FACE8.has(c.f)) {
+      const p2 = FACE8.get(c.f);
+      return typeof p2 === "string" ? ART[p2] : p2;
+    }
+    let p = null;
+    if (c.f.s) p = c.f.s.replace("sq_", "pq_");
+    else {
+      const s = folkMk(c.f, c.i, 0, 0);
+      p = survPortrait(s);
+    }
+    FACE8.set(c.f, p);
+    return typeof p === "string" ? ART[p] : p;
+  };
+  var citHap = (G, c) => {
+    const S = ST(G), h = citHome(G, c);
+    let v = hapOf(G) + (h ? 3 : -10) + (c.kid ? 4 : c.j ? 2 : (S.jl || {})[c.u] === "rest" ? 0 : -5) + (c.tr.includes("cheerful") ? 8 : 0) - (c.tr.includes("grump") ? 8 : 0) - (c.tr.includes("greedy") ? Math.max(0, taxOf(G) - 1) * 4 : 0);
+    const w = c.j && workList(G).find((q) => q.id === c.j);
+    if (w && (c.tr.some((t) => TRAIT[t][2] === w.kind) || c.id && COMP_JOB[c.id] === w.k)) v += 5;
+    for (const o of citizens(G)) if (o.u !== c.u) {
+      const r = relOf(G, c.u, o.u);
+      v += r >= 4 ? 2 : r <= -4 ? -4 : 0;
+    }
+    return clamp(v, 0, 100);
+  };
+  function Face9({ v, z = 28 }) {
+    const m = v >= 68 ? 6 : v >= 50 ? 3 : v >= 35 ? -1 : -5;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { width: z, height: z, viewBox: "0 0 32 32", role: "img", "aria-label": hapWord(v), style: { flex: "none" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "16", cy: "16", r: "13.5", fill: hapCol(v), stroke: "#15120f", strokeWidth: "2.5" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "11", cy: "13", r: "2.1", fill: "#15120f" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "21", cy: "13", r: "2.1", fill: "#15120f" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M10 " + (21 - m / 4) + " Q16 " + (21 + m) + " 22 " + (21 - m / 4), fill: "none", stroke: "#15120f", strokeWidth: "2.6", strokeLinecap: "round" })
+    ] });
+  }
+  function TownBook({ G, redo, tab0, at }) {
+    const S = ST(G), [tab, setTab] = (0, import_react.useState)(tab0 || "TOWN"), [sel, setSel] = (0, import_react.useState)(null), [note, setNote] = (0, import_react.useState)(""), C = citizens(G), W = workList(G), hv = hapOf(G), row = { ...menuRow, margin: 0, display: "flex", alignItems: "center", gap: 9, minHeight: 34, padding: "5px 9px" }, go = (t) => {
+      setTab(t);
+      setSel(null);
+      setNote("");
+      sfx("pick");
+    }, small = { fontSize: 12, color: "#a89c8a" }, trs = (c) => c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase());
+    const jobNm = (c) => {
+      const w = c.j && W.find((q) => q.id === c.j);
+      return c.kid ? "A kid" : w ? cap9(w.job.toLowerCase()) : (S.jl || {})[c.u] === "rest" ? "Resting" : "Nothing to do";
+    }, head = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginBottom: 8 }, children: ["TOWN", "PEOPLE", "WORK", "MONEY"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(t), "aria-pressed": tab === t, style: { ...chip(tab === t), flex: 1 }, children: t }, t)) }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 });
+    if (tab === "TOWN") {
+      const P = hapParts(G), g = hapGoal(G);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        head,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Face9, { v: hv, z: 42 }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: hapCol(hv) }, children: [
+                hapWord(hv),
+                " \xB7 ",
+                Math.round(hv)
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#c8bfae" }, children: g > hv + 2 ? "Getting better" : g < hv - 2 ? "Getting worse" : "Holding steady" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 10, borderRadius: 5, background: "#34302b", overflow: "hidden", margin: "4px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { width: hv + "%", height: 10, background: hapCol(hv) } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: small, children: [
+              C.length,
+              " ",
+              C.length === 1 ? "citizen" : "citizens",
+              " \xB7 ",
+              S.vis || 0,
+              " ",
+              S.vis === 1 ? "visitor" : "visitors",
+              " yesterday \xB7 $",
+              Math.floor(S.till || 0),
+              " in the ",
+              hasTill(G) ? "treasury" : "coffee can"
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(250), children: P.map(([nm, v, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { width: 34, textAlign: "right", color: v > 0 ? "#7ddf8f" : v < 0 ? "#ff9a7a" : "#c8bfae", flex: "none" }, children: [
+            v > 0 ? "+" : v < 0 ? "\u2212" : "",
+            Math.abs(v)
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: nm }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: small, children: [
+              t,
+              "."
+            ] })
+          ] })
+        ] }, nm)) }),
+        (S.tlog || []).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 10 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: "WHAT'S BEEN GOING ON" }),
+          S.tlog.slice(0, 7).map(([d, t], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#d8cfbf", marginTop: 4 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8a8276" }, children: [
+              "Day ",
+              d + 1,
+              " \xB7 "
+            ] }),
+            t
+          ] }, i))
+        ] }) : null
+      ] });
+    }
+    if (tab === "PEOPLE") {
+      const c = sel && C.find((q) => q.u === sel);
+      if (c) {
+        const R = C.filter((o) => o.u !== c.u).map((o) => [o, relOf(G, c.u, o.u)]).filter((q) => Math.abs(q[1]) >= 1.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 8), h = citHome(G, c), hp = citHap(G, c), im = faceOf(G, c), sv = G.L && G.L.home && (G.survivors || []).find((s) => c.id ? s.mate === c.id : s.folk === c.i);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          head,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, alignItems: "flex-start" }, children: [
+            hsImg(im, 76),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.45, color: "#d8cfbf" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 17, color: "#ffd58a" }, children: c.nm }),
+              " ",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: trs(c) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              jobNm(c),
+              c.j ? " at the " + (W.find((w) => w.id === c.j) || { nm: "" }).nm.toLowerCase() : "",
+              " \xB7 ",
+              h ? "sleeps in " + (h.k === "house" ? "your house" : "the " + h.nm.toLowerCase()) : "sleeps on the ground",
+              c.f && c.f.wd ? " \xB7 married to " + uName(G, c.f.wd) : "",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 3 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Face9, { v: hp, z: 22 }),
+                hapWord(hp)
+              ] })
+            ] })
+          ] }),
+          note ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#ffd9a0", marginTop: 6 }, children: note }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", margin: "8px 0" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+              setSel(null);
+              setNote("");
+            }, children: "\u25C2 Everybody" }),
+            sv && at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+              talkPage(G, whoIs(G, sv));
+              G.wantWev = false;
+              redo();
+            }, children: "Talk" }) : null,
+            !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+              go("WORK");
+              setSel("u:" + c.u);
+            }, children: c.j ? "Change job" : "Give them a job" }) : null,
+            !c.kid && c.j ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+              setJob(G, c.u, null);
+              sfx("pick");
+              redo();
+            }, children: "Let them rest" }) : null
+          ] }),
+          R.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(210), children: R.map(([o, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSel(o.u), style: hsBtn(false), children: [
+            hsImg(faceOf(G, o), 34),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, fontSize: 12.5 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: o.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: v >= 4 ? "#7ddf8f" : v <= -4 ? "#ff9a7a" : "#b8b8cc" }, children: c.f && c.f.wd === o.u ? "Married" : cap9(relWord(v)) })
+            ] })
+          ] }, o.u)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: small, children: [
+            c.nm,
+            " hasn't got to know anybody yet."
+          ] })
+        ] });
+      }
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        head,
+        C.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(196), children: C.map((q) => {
+          const hp = citHap(G, q);
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+            setSel(q.u);
+            sfx("pick");
+          }, style: hsBtn(false), children: [
+            hsImg(faceOf(G, q), 42),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, flex: 1 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13 }, children: q.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: q.j || q.kid ? "#b8b8cc" : "#ffb08a" }, children: jobNm(q) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#8a8276" }, children: trs(q) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Face9, { v: hp, z: 20 })
+          ] }, q.u);
+        }) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody lives here yet. Put up a fence and a bed, and bring somebody home." })
+      ] });
+    }
+    if (tab === "WORK") {
+      const who = sel && sel.startsWith("u:") ? C.find((c) => c.u === sel.slice(2)) : null, w = sel && !who ? W.find((q) => q.id === sel) : null, rate = (q) => Math.round(Math.min(1.7, workRate(G, q, C)) * 100);
+      if (w) {
+        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => (b.j === w.id) - (a.j === w.id) || fitJob(b, w) - fitJob(a, w));
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          head,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }, children: [
+            hsImg(ART[w.art], 54),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, fontSize: 13, color: "#d8cfbf" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 16, color: "#ffd58a" }, children: w.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              crew.length,
+              " of ",
+              w.n,
+              " working \xB7 ",
+              crew.length ? "running at " + rate(w) + "%" : "shut"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => setSel(null), children: "\u25C2 Back" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(200), children: L.map((c) => {
+            const on = c.j === w.id, f = fitJob(c, w);
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+              setJob(G, c.u, on ? null : w.id);
+              sfx("pick");
+              redo();
+            }, style: hsBtn(on), children: [
+              hsImg(faceOf(G, c), 36),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 12.5 }, children: [
+                  f >= 1.25 ? "\u2605 " : "",
+                  c.nm
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: on ? "#9dffb0" : "#b8b8cc" }, children: [
+                  on ? "Works here" : jobNm(c),
+                  " \xB7 ",
+                  f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really"
+                ] })
+              ] })
+            ] }, c.u);
+          }) })
+        ] });
+      }
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        head,
+        who ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#ffd9a0", marginBottom: 7 }, children: [
+          "Where should ",
+          who.nm,
+          " work?"
+        ] }) : null,
+        W.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(220), children: (who ? W.slice().sort((a, b) => fitJob(who, b) - fitJob(who, a)) : W).map((q) => {
+          const crew = crewAt(G, q, C), f = who ? fitJob(who, q) : 0;
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+            sfx("pick");
+            if (who) {
+              setJob(G, who.u, q.id);
+              go("PEOPLE");
+              setSel(who.u);
+              redo();
+            } else setSel(q.id);
+          }, style: hsBtn(who && who.j === q.id), children: [
+            hsImg(ART[q.art], 42),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 12.5 }, children: [
+                who && f >= 1.25 ? "\u2605 " : "",
+                q.nm
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : "Nobody. It's shut" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#8a8276" }, children: [
+                crew.length,
+                "/",
+                q.n,
+                crew.length ? " \xB7 " + rate(q) + "%" : "",
+                who ? " \xB7 " + (f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really") : ""
+              ] })
+            ] })
+          ] }, q.id);
+        }) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "There's nowhere to work yet. Press the wrench on your land and put down a pub, or a pump, or a bakery." })
+      ] });
+    }
+    const led = S.led || [], mx = Math.max(1, ...led.map((q) => q[1])), till = Math.floor(S.till || 0), tax = taxOf(G), can = at === "till" || at === "can" && !hasTill(G);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      head,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 12, marginBottom: 8, flexWrap: "wrap" }, children: [
+        hsImg(hasTill(G) ? ART.tn_treasury : ART.ic_coffeetin, 60),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 130 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 24, color: "#7dff8f" }, children: [
+            "$",
+            till
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: hasTill(G) ? "in the treasury" : "in the coffee can by the gate. It only holds $80" })
+        ] }),
+        can ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: till < 1, onClick: () => {
+          G.cash += till;
+          S.till -= till;
+          cashSound();
+          setNote(till > 200 ? "You sign for it. There's a book now, and you're in it, and you're the only one in it." : "You put it in your pocket. Somebody writes it down.");
+          redo();
+        }, style: { ...chip(true, till < 1), minHeight: 46, padding: "0 18px", fontSize: 14 }, children: [
+          "COLLECT $",
+          till
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { ...small, maxWidth: 190 }, children: hasTill(G) ? "Go to the treasury to collect it" : "It's at YOUR LAND, by the drive" })
+      ] }),
+      note ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#ffd9a0", margin: "0 0 7px" }, children: note }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: "TAXES" }),
+      hasTill(G) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", margin: "4px 0" }, children: [0, 1, 2, 3, 4, 5].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !can, "aria-pressed": tax === k, onClick: () => {
+          S.tax = k;
+          sfx("pick");
+          redo();
+        }, style: { ...chip(tax === k, !can && tax !== k), flex: 1, minWidth: 48 }, children: [
+          k * 10,
+          "%"
+        ] }, k)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#d8cfbf" }, children: [
+          TAX_SAY[tax],
+          ". ",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: TAX_HAP[tax] > 0 ? "#7ddf8f" : TAX_HAP[tax] < -5 ? "#ff9a7a" : "#ffd58a" }, children: [
+            "Happiness ",
+            TAX_HAP[tax] > 0 ? "+" : "",
+            TAX_HAP[tax]
+          ] }),
+          can ? "" : ". Change it at the treasury"
+        ] })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#d8cfbf", marginTop: 4 }, children: "People drop in about 10%, if they remember. Build a treasury, and you can set the taxes yourself." }),
+      led.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: [
+          "THE LAST ",
+          led.length > 1 ? led.length + " DAYS" : "DAY"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", alignItems: "flex-end", gap: 6, height: 74, marginTop: 4 }, children: led.map(([d, g, c, v], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { title: "$" + g + " taken in, $" + c + " to you", style: { flex: 1, maxWidth: 58, textAlign: "center", fontSize: 10.5, color: "#a89c8a" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { color: "#7dff8f" }, children: [
+            "$",
+            c
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: Math.max(3, g / mx * 42), background: "#5a4a2c", borderRadius: "3px 3px 0 0", position: "relative", overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", left: 0, right: 0, bottom: 0, height: Math.min(100, c / Math.max(1, g) * 100) + "%", background: "#7ddf8f" } }) }),
+          v,
+          " in"
+        ] }, i)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: small, children: "Brown is what the shops took. Green is your cut. Under it, how many visitors came." })
+      ] }) : null,
+      (S.top || []).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: "WHO'S EARNING IT" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...grid(170), marginTop: 4 }, children: S.top.map(([nm, v], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 13, color: "#d8cfbf" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: cap9(nm.toLowerCase()) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+            "$",
+            v
+          ] })
+        ] }, i)) })
+      ] }) : null
+    ] });
+  }
+  var townPage = (G, tab, at) => mePage(G, { big: 1, title: (townNm(G) || "YOUR LAND") + (ST(G).tw ? " \xB7 " + TOWN9[ST(G).tw].nm : ""), text: "", node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: g, redo, tab0: tab, at }), opts: [["Done", "", () => ({ go: "play" })]] });
+  function tbPage(G, id) {
+    const w = workList(G).find((q) => q.id === id), stay = () => ({ go: "play" });
+    if (!w || !w.it) return;
+    const S = ST(G), C = citizens(G), crew = crewAt(G, w, C), open9 = crew.length > 0, d = dayNo(G), opts = [], book = (t) => (g) => {
+      townPage(g, t, "here");
+      return agP(g);
+    };
+    if (w.k === "treasury") return townPage(G, "MONEY", "till");
+    const who = crew.length ? crew.map((c) => c.nm).join(" and ") : "";
+    if (open9) {
+      if (w.k === "pub") {
+        const n = Math.max(10, C.length * 2);
+        opts.push(["Buy everybody a round \xB7 $" + n, S.roundD === d ? "You did that already. They remember" : "They'll like you for it", (g) => {
+          if (S.roundD === d) return '"Again?" says ' + who + ". You all look at the clock. It's a nice thought.";
+          if (g.cash < n) return 'You get as far as "a round for," and then you check your pocket.';
+          g.cash -= n;
+          S.roundD = d;
+          partyUp(g, 5);
+          return "Somebody cheers. Somebody starts the song. It's the only song, and everybody knows it.";
+        }]);
+      }
+      if (w.k === "store") opts.push(["See what they've got", "Buying and selling", (g) => {
+        g.wantShop = 0;
+        return stay();
+      }]);
+      if (w.k === "diner" || w.k === "bakery") opts.push([(w.k === "diner" ? "Get some eggs" : "Get a loaf") + " \xB7 $5", "Fed and watered", (g) => {
+        if (g.cash < 5) return "It smells wonderful. That part's free.";
+        g.cash -= 5;
+        needFill(g);
+        return w.k === "diner" ? "They're good eggs. You were told, and you didn't believe it." : "It's still hot. You eat it standing up, out of the paper, like an animal.";
+      }]);
+      if (w.k === "bath") opts.push(["Have a bath \xB7 $5", "Everybody heals up", (g) => {
+        if (g.cash < 5) return "The line's very long, and you've got no money, and you smell.";
+        g.cash -= 5;
+        evHours(g, 1);
+        for (const p of g.players) if (!p.away) p.hp = p.max;
+        return "You go in brown, and you come out a color you'd forgotten about.";
+      }]);
+      if (w.k === "movie") opts.push(["Watch the movie \xB7 $5", "Two hours. It'll do everybody good", (g) => {
+        if (g.cash < 5) return "You listen to it through the wall. The dog's all right. You can tell from the music.";
+        g.cash -= 5;
+        evHours(g, 2);
+        if (S.movD !== d) {
+          S.movD = d;
+          partyUp(g, 3);
+        }
+        for (const p of g.players) if (!p.away) p.hp = Math.min(p.max, p.hp + 40);
+        return `You've seen it before. You still say "no, no, no" at the river.`;
+      }]);
+      if (w.k === "barber") opts.push(["Get a haircut \xB7 $4", "", (g) => {
+        if (g.cash < 4) return `"Come back when you've got four dollars," says ` + who + '. "And a neck."';
+        g.cash -= 4;
+        return S.cutD === d ? "There isn't any more to take off. " + who + " takes a little more off." : (S.cutD = d, partyUp(g, 1), "It's short. It was going to be short. Somebody whistles at you on the way out, and it might have been sincere.");
+      }]);
+      if (w.k === "sheriff") opts.push(["Ask how it's been", "", () => {
+        const r = Object.values(S.rel || {}).filter((v) => v <= -4).length;
+        return '"' + (r ? (r === 1 ? "There's two people" : "There's a few people") + ` I'm keeping an eye on,"` : 'Quiet,"') + " says " + who + '. "' + (r ? "I've only got the two eyes." : "I don't trust it.") + '"';
+      }]);
+    }
+    opts.push(["Who works here", crew.length + " of " + w.n + (crew.length ? ": " + crew.map((c) => c.nm).join(", ") : ". It's shut"), (g) => {
+      mePage(g, { big: 1, title: w.nm, text: "", node: (h, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: h, redo, tab0: "WORK", at: "here" }), opts: [["Done", "", stay]] });
+      return agP(g);
+    }], ["Move it", "", (g) => {
+      const i = putList(g).indexOf(w.it);
+      if (i < 0 || putHere(g) !== 0) return "It won't budge.";
+      putLift(g, i);
+      return stay();
+    }], ["Take it down", "You get half the scrap back", (g) => {
+      const i = putList(g).indexOf(w.it);
+      if (i < 0) return "";
+      putLift(g, i, 1);
+      jobsFill(g);
+      return "It comes down in an afternoon. People stand and watch, and then they go and stand somewhere else.";
+    }], ["Go on", "", stay]);
+    const took = takings(G).find((q) => q[0].id === id);
+    mePage(G, { pic: null, title: w.nm, text: TNB[w.k][11] + (open9 ? (took && took[1] > 1 ? " It takes in about $" + Math.round(took[1]) + " a day." : "") + (w.fx.power && w.k !== "power" && !powerOn(G) ? " It'd do a lot better with some electricity." : "") : " It's shut. There's nobody to run it."), opts });
+  }
   var NEED = { f: 2160, w: 1620 };
   var WET = { water: 0.7, soda: 0.4, coffeetin: 0.35, beer: 0.15, peaches: 0.12, iodine: 0 };
   var needs = (G) => G.need = G.need || { f: 0.9, w: 0.9, t: wNow(G), said: 0 };
@@ -49382,9 +50456,17 @@ You say it's {N}.
       ] })
     ] });
   }
-  function MenuBase({ G }) {
-    const S = ST(G), K = HM(G), M = landMakes(G), up = K.st < 1, res = (G.residents || []).filter((r) => r && !r.dead);
+  function MenuBase({ G, redo }) {
+    const [book, setBook] = (0, import_react.useState)(0), S = ST(G), K = HM(G), M = landMakes(G), up = K.st < 1, res = (G.residents || []).filter((r) => r && !r.dead);
+    if (book) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G, redo, tab0: "TOWN", at: "menu" });
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      !up && citizens(G).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+        setBook(1);
+        sfx("pick");
+      }, style: { ...chip(true), width: "100%", minHeight: 48, marginBottom: 6, fontSize: 14 }, children: [
+        "OPEN THE TOWN BOOK \xB7 ",
+        hapWord(hapOf(G)).toUpperCase()
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a", fontSize: 14 }, children: "Your old house" }),
         " \xB7 ",
@@ -49514,7 +50596,7 @@ You say it's {N}.
           dayNo(G) + 1
         ] })
       ] }),
-      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuJobs, { G }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
+      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuJobs, { G }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G, redo }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
         "Your bag opens when you're out of the car and off the map. You're carrying ",
         (G.loot || []).length,
         " of ",
@@ -84322,6 +85404,15 @@ You say it's {N}.
       (TOWN_TALK[placeFac(G)] || TOWN_TALK.folk).forEach((t, i) => list.push([2, "t" + i, t]));
       return pickNew(H, list);
     }
+    const cz = W.sv.folk != null && W.k !== "kid" ? citizens(G).find((c) => c.f && c.i === W.sv.folk) : null;
+    if (cz) {
+      cz.tr.forEach((t) => list.push([3, "tr" + t, TRAIT[t][3]], [2, "tq" + t, TRAIT[t][4]]));
+      const P = hapParts(G).sort((a, b) => a[1] - b[1]), w = P[0], b9 = P[P.length - 1];
+      if (w && w[1] < -3) (GRIPE[w[0]] || []).forEach((t, i) => list.push([4, "gr" + w[0] + i, t]));
+      if (b9 && b9[1] > 6 && hapOf(G) > 55) (PRAISE[b9[0]] || []).forEach((t, i) => list.push([2, "pr" + b9[0] + i, t]));
+      const R = citizens(G).filter((c) => c.u !== cz.u).map((c) => [c, relOf(G, cz.u, c.u)]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];
+      if (R && Math.abs(R[1]) >= 4) list.push([3.5, "rel" + R[0].u, pick(R[1] > 0 ? REL_UP : REL_DOWN).replace(/\{N\}/g, R[0].nm)]);
+    }
     const D = W.k === "kid" ? KID_TALK : FOLK_TALK, add = (w, k, nm) => (D[k] || []).forEach((t, i) => list.push([w, k + i, t.replace(/\{N\}/g, nm || "")]));
     for (const k of on) add(W8[k], k);
     add(2, (H.fr || 0) >= 1 ? "warm" : "new");
@@ -84342,7 +85433,11 @@ You say it's {N}.
       const s = LOVE9[W.id] ? st9r(G, W.id) : 0;
       return [s ? ["", "Going out with you", "Engaged to you", "Married to you"][s] : cap9(MOOD(moodOf(G, W.id))), disp(G, W.id)];
     }
-    if (W.k === "town") return ["Lives here", 0];
+    if (W.k === "town") return [W.sv.vst ? "Just visiting" : "Lives here", 0];
+    if (W.sv && W.sv.folk != null) {
+      const c = citizens(G).find((q) => q.f && q.i === W.sv.folk);
+      if (c) return [c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase()), 0];
+    }
     if (W.k === "color") return ["One of the six", 0];
     return [(H.fr || 0) >= 2 ? "Would do anything for you" : (H.fr || 0) >= 1 ? "Thinks a lot of you" : W.sv.recruit ? "Valley Militia" : "Glad you turned up", 0];
   }
@@ -84426,6 +85521,13 @@ You say it's {N}.
       recruitNear(g, g.players[0], true);
       return stay();
     }]);
+    if (sv && sv.folk != null) {
+      const c = citizens(G).find((q) => q.f && q.i === sv.folk), w = c && c.j && workList(G).find((q) => q.id === c.j);
+      if (c && !c.kid) opts.push(["How's work?", w ? cap9(w.job.toLowerCase()) + " at the " + w.nm.toLowerCase() : "Nothing to do all day", (g) => {
+        mePage(g, { big: 1, title: c.nm.toUpperCase(), text: "", node: (h, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: h, redo, tab0: "PEOPLE", at: "here" }), opts: [["Done", "", stay]] });
+        return agP(g);
+      }]);
+    }
     opts.push(["See you later", "", stay]);
     if (sv) sv.talkT = 12;
     G.talk = null;
@@ -86169,9 +87271,9 @@ You say it's {N}.
     }
     const L = C.L;
     if (b.hs) {
-      const h = homeList(G).find((q) => q.id === b.hs);
+      const h = homeList(G).find((q) => q.id === b.hs), w9 = workList(G).find((q) => q.id === b.hs);
       L.hsIn = b.hs;
-      L.settle = h ? homeTag(G, h, folkPlan(G)).replace(/^EMPTY.*/, h.nm) : "HOME";
+      L.settle = w9 ? w9.nm : h ? homeTag(G, h, folkPlan(G)).replace(/^EMPTY.*/, h.nm) : "HOME";
       C.survivors = livingIn(G, b.hs, L);
       C.enemies = [];
     }
@@ -88089,7 +89191,7 @@ You say it's {N}.
       }
       if (pr.rot) ctx.rotate(pr.rot);
       if (!cz && pr.solid && pr.name !== "prop_pole" && pr.name !== "prop_lamp" && pr.name !== "prop_tree" && pr.name !== "bld_cc_house" && !(pr.name || "").startsWith("cc_hedge") && pr.name !== "cc_heli") {
-        const yd9 = /^(hs|yd)_/.test(pr.name), sw = yd9 ? P[0] * T : dw, sh2 = yd9 ? P[1] * T : dh;
+        const yd9 = /^(hs|yd|tn)_/.test(pr.name), sw = yd9 ? P[0] * T : dw, sh2 = yd9 ? P[1] * T : dh;
         ctx.fillStyle = "rgba(0,0,0,0.3)";
         ctx.beginPath();
         ctx.ellipse(4, sh2 * (yd9 ? 0.34 : 0.25), sw * (yd9 ? 0.5 : 0.45), sh2 * (yd9 ? 0.2 : 0.3), 0, 0, 6.283);
@@ -89061,7 +90163,7 @@ You say it's {N}.
     ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + " \xB7 SETTLEMENT" : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = "#c8c8e0";
-    ctx.fillText(L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? "Somebody lives here   \xB7   Front door to leave" : L.homeIn ? "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + "   \xB7   Win for their cargo, or get in your car and drive off" : "Clear   \xB7   Get in your car to drive on" : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved, w / 2, 42);
+    ctx.fillText(L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + "   \xB7   Win for their cargo, or get in your car and drive off" : "Clear   \xB7   Get in your car to drive on" : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved, w / 2, 42);
     const inv = ["$" + G.cash];
     if ((G.loot || []).length) inv.push("BAG " + G.loot.length + "/" + bagCap(G));
     if (G.boozeT > 0) inv.push("\u{1F943} " + Math.ceil(G.boozeT) + "s");
