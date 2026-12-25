@@ -13064,7 +13064,7 @@
   var ATTACH_IDS = Object.keys(ATTACH);
   var CLASS_COLOR = { pistol: "#e6e6f0", melee: "#ff5a5a", rifle: "#ffd23f", heavy: "#ff8c42" };
   ART_SLOTS.push(...ART_SLOTS_BASE, ...["sight", "scope", "suppressor", "mag", "grip"].map((a) => ({ key: "a_" + a, label: "Attachment: " + a, hint: "points RIGHT" })), ...WEAPON_IDS.map((id) => ({ key: "w_" + id, label: "Weapon: " + WEAPONS[id].name.toLowerCase(), hint: "points RIGHT, grip at left" })));
-  var wid = (p) => p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
+  var wid = (p) => p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
   function weaponPool(lv2) {
     const pool = ["revolver", "mpistol", "knife", "machete", "butterfly", "assault", "assault", "shotgun", "sawedoff", "sniper", "bat", "axe", "crossbow"];
     if (lv2 >= 2) pool.push("lmg", "grenade", "flamer");
@@ -16231,6 +16231,11 @@
   }
   function placeTroops(G) {
     if (!G.garrison) G.garrison = mkGarrison();
+    for (const g of G.garrison) if (g.mode === "tower" && !g.tm) {
+      g.tm = 1;
+      if (!g.duty || g.duty === "guard") g.duty = "tower";
+    }
+    if (G.base) G.base.gd9 = 0;
     G.troops = G.garrison.map((t) => {
       const at = t.route ? t.route[0] : [t.x, t.y];
       return { ...t, x: at[0] * T, y: at[1] * T, r: 12, face: Math.PI / 2, ang: Math.PI / 2, wp: 1, walk: 0, walkAmt: 0, talkT: 0, workT: 0 };
@@ -16240,10 +16245,37 @@
     const L = G.L, p0 = G.players[0];
     let rk = 0;
     for (const t of G.troops || []) {
+      if (t.abed && !G.siege) continue;
       t.talkT = Math.max(0, t.talkT - dt);
       const ox = t.x, oy = t.y, dd = G.siege ? 1e9 : Math.hypot(p0.x - t.x, p0.y - t.y);
       if (G.siege) troopFight(G, t, t.mode === "tower" ? 0 : rk++, dt);
-      else if (t.mode === "patrol") {
+      else if (t.gd9 && t.mode === "patrol" && dd > 1.6 * T) {
+        const R = rounds9(L), N = R.length, D = t.gd9, dir = D.i % 2 ? -1 : 1;
+        if (N) {
+          if (D.wp == null) {
+            D.wp = Math.floor(Math.max(0, D.k) * N / Math.max(1, D.n)) % N;
+            if (!D.put) {
+              D.put = 1;
+              t.x = R[D.wp][0];
+              t.y = R[D.wp][1];
+            }
+          }
+          if (D.hold > 0) {
+            D.hold -= dt;
+            t.ang = R[D.wp][2];
+            if (D.hold <= 0) D.wp = (D.wp + dir + N) % N;
+          } else {
+            const mv2 = goTo(G, t, R[D.wp][0], R[D.wp][1], 68, dt);
+            D.st = mv2 < 0.12 ? (D.st || 0) + dt : 0;
+            if (Math.hypot(R[D.wp][0] - t.x, R[D.wp][1] - t.y) < 0.5 * T || D.st > 2.5) {
+              D.st = 0;
+              if (Math.random() < 0.4) D.hold = 1.6 + Math.random() * 3;
+              else D.wp = (D.wp + dir + N) % N;
+            }
+          }
+        }
+      } else if (t.gd9 && t.mode === "guard" && t.post9 && Math.hypot(t.post9[0] - t.x, t.post9[1] - t.y) > 0.5 * T && dd > 1.6 * T) goTo(G, t, t.post9[0], t.post9[1], 72, dt);
+      else if (t.mode === "patrol" && !t.gd9) {
         const [wx, wy] = t.route[t.wp], tx = wx * T, ty = wy * T, d = Math.hypot(tx - t.x, ty - t.y);
         if (d < 10) t.wp = (t.wp + 1) % t.route.length;
         else if (dd > 1.6 * T) {
@@ -16296,6 +16328,7 @@
   var LIMB_AGENT = { armX: 0.3, shY: 0.4, handY: 0.84, legY: 0.72, legX: 0.24 };
   var LIMB_SURV = { armX: 0.27, shY: 0.3, handY: 0.66, legY: 0.6, legX: 0.25, stride: 0.06 };
   function drawTroop(ctx, G, t) {
+    if (t.abed && !G.siege) return;
     const img0 = troopSprite(t, helmetOn(G, t));
     if (!img0) return;
     const tp = tipped(img0), img = tp || img0;
@@ -27767,6 +27800,7 @@
     const m = bodyToWorld(p, g.gx, g.start + muzzleLen(p, W, g));
     gaveAway(G, p, !A.suppressor && !W.silent);
     if (!A.suppressor && !W.silent) wakeNoise(G, p.x, p.y, (W.flame ? 4 : W.cls === "heavy" ? 9 : 6.5) * T);
+    shotNoise9(G, p.x, p.y, id, !!A.suppressor, meP(p));
     const n = W.pellets || 1;
     const spreadK = (A.sight ? 0.4 : 1) * (A.grip ? 0.6 : 1) * (G.boozeT > 0 ? 2.2 : 1) * [1, 1.25, 1.7][worn(G)] * (G.highT > 0 ? 1.35 : 1) * (meP(p) ? aimK(G) : 1);
     for (let i = 0; i < n; i++) {
@@ -27850,6 +27884,7 @@
       p.beamT = 0;
       p.ammo--;
       if (!p.att.suppressor) wakeNoise(G, p.x, p.y, 6 * T);
+      shotNoise9(G, p.x, p.y, id, !!p.att.suppressor, meP(p), 0.1);
       if (p.ammo <= 0 && dry(G, p, id)) p.beam = null;
       else if (p.ammo <= 0) {
         p.prim = null;
@@ -29016,6 +29051,7 @@
   }
   function raiderFire(G, e, tgt, td) {
     if (cantFire(e)) return;
+    heard9(G, e.x, e.y, (loudOf9(ENEMY[e.type].gun) || 0) * T);
     const d = ENEMY[e.type], a = Math.atan2(tgt.y - e.y, tgt.x - e.x);
     if (d.gas) {
       G.lobs = G.lobs || [];
@@ -29601,7 +29637,8 @@
     motor: { name: "Motor pool", who: "civ", skill: "mech", slots: 2, desc: "Repairs the car and stretches your fuel." },
     scav: { name: "Scavenging", who: "civ", skill: "scav", slots: 3, desc: "Brings back cash and canned food." },
     lab: { name: "Lab", who: "civ", skill: "sci", slots: 2, desc: "Research. Every few trips: a discovery." },
-    guard: { name: "Guard", who: "mil", skill: "gun", slots: 14, desc: "Keeps raiders out. Too few guards for everyone living here and you get hit at night." },
+    guard: { name: "Guard", who: "mil", skill: "gun", slots: 14, desc: "Walks the wall, all the way round, in shifts. Two are always up, if you've got three. Too few guards for everyone living here and you get hit at night." },
+    tower: { name: "Guard tower", who: "mil", skill: "gun", slots: 6, desc: "Up top, with a rifle, seeing them first. Worth a guard and a half. They sleep in shifts, so put three on a tower and it's never empty for long." },
     armory: { name: "Armory", who: "mil", skill: "gun", slots: 2, desc: "Restocks ammo in your hands, pack, trunk and squad guns." },
     drill: { name: "Drill instructor", who: "mil", skill: "gun", slots: 1, desc: "Guards earn extra XP." },
     scout: {
@@ -29625,7 +29662,7 @@
     rest: { name: "Off duty", who: "any", skill: null, slots: 99, desc: "Resting." }
   };
   var CIV_DUTIES = ["farm", "kitchen", "infirmary", "motor", "scav", "lab"];
-  var MIL_DUTIES = ["guard", "armory", "drill", "scout", "transport"];
+  var MIL_DUTIES = ["guard", "tower", "armory", "drill", "scout", "transport"];
   var canDo = (o, d) => !DUTIES[d].req || DUTIES[d].req(o);
   var RES = {
     // what scouts look for, how much a find holds, and its marker colour
@@ -29735,6 +29772,7 @@
     };
     take(mil, "drill", mil.length >= 4 ? 1 : 0);
     take(mil, "armory", mil.length >= 3 ? 1 : 0);
+    take(mil, "tower", mil.length >= 8 ? 2 : 0);
     take(mil, "guard", 99);
     const tk = G.tech || {}, bf = buildFx(G), eat = (civ.length * ECON.eatCiv + kidCount(G) * ECON.eatKid + mil.length * ECON.eatMil) * (1 - Math.min(0.5, (tk.water || 0) + bf.eat)) + 1;
     let fed = ECON.greenhouse + bf.food;
@@ -29975,7 +30013,7 @@
       const wr = Object.values(G.guns || {}).filter((g) => g.dead).length;
       if (wr) rep.push(wr + (wr === 1 ? " turret is" : " turrets are") + " wrecked. Fix " + (wr === 1 ? "it" : "them") + " at the gate");
     }
-    const drill = at("drill")[0], security = sum("guard", ECON.guard) + bfx.security, need = ECON.need(civ.length + kidCount(G));
+    const drill = at("drill")[0], security = sum("guard", ECON.guard) + sum("tower", ECON.guard) * 1.5 + bfx.security, need = ECON.need(civ.length + kidCount(G));
     G.security = { have: security, need };
     if (security < need && G.day > 1 && Math.random() < (need - security) / need) {
       const lf = Math.round(G.food * 0.3), lc = Math.round(G.cash * 0.15);
@@ -30599,7 +30637,10 @@
     const a = C.mAng + (Math.random() - 0.5) * wob, sp = 930, side = M.art === 2 ? C.mN % 2 ? 6 : -6 : 0;
     G.bullets.push({ x: gx + Math.cos(a) * 40 - Math.sin(a) * side, y: gy + Math.sin(a) * 40 + Math.cos(a) * side, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.62, dmg: M.dmg * (who.p && who.p.dmgT > 0 ? 2 : 1), dmgK: 1, from: "p", r: 4, color: "#ffd23f" });
     gunSnd(G, gx, gy, "r");
-    if (C.mN % 6 === 0) wakeNoise(G, gx, gy, 8 * T);
+    if (C.mN % 6 === 0) {
+      wakeNoise(G, gx, gy, 8 * T);
+      shotNoise9(G, gx, gy, "lmg", false, !!who.p, 0.45);
+    }
   }
   function drawMount(ctx, art, ang, flash, kick, k = 0.27) {
     const im = ART["tg_" + art];
@@ -31951,8 +31992,183 @@
     if (bi < 0) return [];
     return [mkSurvivor((bi % L.W + 0.5) * T, (Math.floor(bi / L.W) + 0.5) * T, false)];
   }
+  var MEL9 = { deserter: "knife", clerk: "bat", raider: "machete", sergeant: "machete", owl: "knife", pilot: "axe", choir: "machete", digger: "axe", mechanic: "bat", surgeon: "knife", dealer: "butterfly", dee: "bat", basil: "axe", wade: "machete", champ: "bat" };
+  var mel9 = (sv) => MEL9[sv.comp || sv.mate] || ["bat", "machete", "axe", "knife"][strHash(sv.name || "x") % 4];
+  var hands9 = (sv) => sv.mm ? sv.mg || (sv.mg = { w: mel9(sv) }) : sv.gun;
+  var tough9 = (e) => {
+    const D = ENEMY[e.type];
+    return !!(D.boss || D.vehicle || D.raider || D.order || D.hp >= 7 || e.hp > 8);
+  };
+  var ARM9 = { mel: ["MELEE ONLY", "Guns stay on their backs, whatever happens"], gun: ["GUNS", "They shoot everything. Everything hears it"] };
+  var armOf9 = (G, id) => {
+    const K = comps(G);
+    return K.armA || id && (K.arm || {})[id] || null;
+  };
+  function arm9(G, s, id, hp, gun) {
+    const W = gun && WEAPONS[gun];
+    if (!W || W.cls === "melee") {
+      s.mm = 0;
+      return;
+    }
+    const o = armOf9(G, id);
+    if (o) {
+      s.mm = o === "mel" ? 1 : 0;
+      return;
+    }
+    if (W.silent) {
+      s.mm = 0;
+      return;
+    }
+    if (s.armT > G.time) return;
+    s.armT = G.time + 0.25;
+    let crowd2 = 0, big2 = null;
+    for (const e of G.enemies) {
+      if (!e.awake || e.hp <= 0 || e.roof || calmOrder(G, e)) continue;
+      const d = Math.hypot(e.x - s.x, e.y - s.y);
+      if (d < 5.5 * T) crowd2++;
+      if (d < 8 * T && tough9(e)) big2 = e;
+    }
+    let us = 0;
+    for (const p of G.players) if (!p.away && !p.down && Math.hypot(p.x - s.x, p.y - s.y) < 7 * T) us++;
+    for (const v of G.survivors || []) if (v.hp > 0 && (v.state === "follow" || v.comp || v.gd9 && v.gd9.on) && !v.kid && Math.hypot(v.x - s.x, v.y - s.y) < 7 * T) us++;
+    const why = big2 ? "big" : hp < 0.4 && crowd2 ? "hurt" : crowd2 > Math.max(2, us + 1) ? "crowd" : null;
+    if (why) {
+      s.holdT = G.time + 3;
+      if (s.mm !== 0 && !(s.saidT > G.time)) {
+        s.saidT = G.time + 14;
+        addText(G, s.x, s.y - 40, { big: "BIG ONE", hurt: "NOT TODAY", crowd: "TOO MANY" }[why], "#ffd23f");
+      }
+      s.mm = 0;
+    } else if (!(s.holdT > G.time)) s.mm = 1;
+  }
+  var compHp9 = (G, sv) => sv.comp ? (sv.chp ?? 100) / Math.max(1, palMax(G, sv.comp)) : sv.hp / Math.max(1, sv.max);
+  function lunge9(G, sv, p, dt) {
+    if (!sv.gun || sv.roof || p.roof || p.inCar) return false;
+    arm9(G, sv, sv.comp, compHp9(G, sv), sv.gun.w);
+    const W = WEAPONS[(hands9(sv) || {}).w];
+    if (!W || W.cls !== "melee") return false;
+    const hush = sneaking(G);
+    let e = null, bd = 3.4 * T;
+    for (const q of G.enemies) {
+      if (!enFoe(G, q) || !q.awake || q.roof || hush && !q.awake || hidFrom(G, q, G.players[0])) continue;
+      const d = Math.hypot(q.x - sv.x, q.y - sv.y);
+      if (d < bd && Math.hypot(q.x - p.x, q.y - p.y) < 5 * T && hasLOS(G.L, sv.x, sv.y, q.x, q.y, false)) {
+        bd = d;
+        e = q;
+      }
+    }
+    if (!e) return false;
+    const a = Math.atan2(sv.y - e.y, sv.x - e.x), r = 28 + (e.r || 14) * 0.5, mv = bd > r + 10 ? goTo(G, sv, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, 220, dt) : 0;
+    sv.walk += mv * 0.085;
+    sv.walkAmt += ((mv / dt > 25 ? 1 : 0) - sv.walkAmt) * Math.min(1, dt * 10);
+    sv.ang = Math.atan2(e.y - sv.y, e.x - sv.x);
+    sv.face += angDiff(sv.ang, sv.face) * Math.min(1, dt * 12);
+    sv.stuckT = 0;
+    survFight(G, sv, dt);
+    return true;
+  }
+  var LOUD9 = { pistol: 9, revolver: 12, mpistol: 9, assault: 13, sniper: 18, shotgun: 15, sawedoff: 15, lmg: 16, minigun: 17, grenade: 19, rocket: 21, lpistol: 4, lrifle: 5, flamer: 5, molotov: 5, bow: 0, crossbow: 0 };
+  var loudOf9 = (id) => {
+    const W = WEAPONS[id];
+    return !W ? 10 : W.silent || W.cls === "melee" ? 0 : LOUD9[id] ?? 12;
+  };
+  function heard9(G, x, y, R) {
+    const L = G.L;
+    if (!L || L.quiet || R < 3 * T) return;
+    let n = 0, man = null;
+    for (const e of G.enemies) {
+      if (e.awake || e.sleep || e.roof || e.at || e.under || e.trance || e.hold9 || e.hop || ENEMY[e.type].boss || calmOrder(G, e)) continue;
+      if (Math.hypot(e.x - x, e.y - y) > R) continue;
+      if (!(e.ear > G.time)) {
+        n++;
+        if (foeSort(e) === "man") man = e;
+      }
+      e.ear = G.time + 14 + (e.wob || 0);
+    }
+    const E = G.ear9;
+    if (!E || E.L !== L || Math.hypot(E.x - x, E.y - y) > 2.5 * T && G.time - E.t > 1.2) G.ear9 = { L, x, y, t: G.time, f: null };
+    if (man && !(G.earSay > G.time)) {
+      G.earSay = G.time + 8;
+      addText(G, man.x, man.y - 38, pick(["WHAT WAS THAT?", "SHOTS!", "OVER THERE", "YOU HEAR THAT?"]), "#ffd23f");
+    }
+  }
+  function earStep(G, L, e, edt) {
+    const E = G.ear9;
+    if (!E || E.L !== L || !(e.ear > G.time)) {
+      e.ear = 0;
+      return false;
+    }
+    const d = Math.hypot(E.x - e.x, E.y - e.y);
+    if (d < 1.7 * T) {
+      e.ear = Math.min(e.ear, G.time + 4);
+      e.ang += Math.sin(e.wob * 0.9) * edt;
+      strollTo(G, L, e, 0, 0, 0, edt);
+      return true;
+    }
+    let dir = null;
+    if (d > 3 * T || !hasLOS(L, e.x, e.y, E.x, E.y)) {
+      if (!E.f) E.f = bfs(L, [[Math.floor(E.x / T), Math.floor(E.y / T)]]);
+      dir = flowStep(L, E.f, e, -1);
+    }
+    if (!dir) dir = { x: (E.x - e.x) / d, y: (E.y - e.y) / d };
+    strollTo(G, L, e, dir.x, dir.y, ENEMY[e.type].spd * (foeSort(e) === "man" ? 0.62 : 0.72), edt);
+    return true;
+  }
+  function shotNoise9(G, x, y, id, sup, mine, rate) {
+    let R = loudOf9(id);
+    if (R <= 0) return;
+    if (sup) R = Math.max(2, R * 0.28);
+    const L = G.L;
+    if (L && L.inside) R *= 0.8;
+    heard9(G, x, y, R * T);
+    if (sup || R < 6) return;
+    if (mine && !(G.rngT > G.time)) {
+      G.rngT = G.time + 1.3;
+      (G.rng9 = G.rng9 || []).push({ x, y, R: R * T, t: G.time });
+    }
+    G.din = Math.min(12, (G.din || 0) + R / 12 * clamp(rate ?? (WEAPONS[id] ? WEAPONS[id].rate : 0.4) ?? 0.4, 0.05, 0.9));
+  }
+  function dinTick(G, dt) {
+    if (!(G.din > 0)) return;
+    G.din = Math.max(0, G.din - dt * 0.13);
+    const L = G.L;
+    if (G.din < 6.5 || (G.dinT || 0) > G.time || G.area !== "town" || !L || L.inside || L.quiet || G.sos || G.raid || G.siege || G.peace || !G.flow || G.enemies.length > 70) return;
+    G.din = 0;
+    G.dinT = G.time + 55 + Math.random() * 30;
+    const p = G.players.find((q) => !q.away && !q.down) || G.players[0], tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), men = Math.random() < 0.3 && dayNo(G) >= 2, lv2 = L.city ? CITIES[L.city].lv : 2 + (G.cleared || 0), n = men ? 2 + rnd(2) : 4 + rnd(4), types = men ? ["r_gunner", "r_bruiser", "r_shotgun"] : null, a0 = Math.random() * 6.283;
+    let made = 0, sx = 0, sy = 0;
+    for (let t = 0; t < 420 && made < n; t++) {
+      const a = a0 + (Math.random() - 0.5) * (t < 260 ? 1.3 : 6.3), d = 15 + Math.random() * 11, x = Math.round(tx + Math.cos(a) * d), y = Math.round(ty + Math.sin(a) * d);
+      if (x < 1 || y < 1 || x >= L.W - 1 || y >= L.H - 1 || L.g[y * L.W + x] !== FLOOR || !(G.flow[y * L.W + x] >= 12)) continue;
+      const ty92 = men ? types[made % 3] : zType(lv2);
+      if (hitsWall(L, (x + 0.5) * T, (y + 0.5) * T, ENEMY[ty92].r)) continue;
+      G.enemies.push(mkFoe(G, ty92, (x + 0.5) * T, (y + 0.5) * T, { awake: true }));
+      made++;
+      sx += x - tx;
+      sy += y - ty;
+    }
+    if (!made) return;
+    const w = Math.abs(sx) > Math.abs(sy) ? sx > 0 ? "east" : "west" : sy > 0 ? "south" : "north";
+    G.banner = { text: "THEY HEARD THAT", sub: (men ? "Raiders, coming from the " : "More of the dead, from the ") + w + (G.dinSaid ? "" : ". Guns carry. A bat doesn't"), t: 3 };
+    G.dinSaid = 1;
+    sfx(men ? "alarm" : "hum");
+  }
+  function drawRing9(ctx, G) {
+    const A = G.rng9;
+    if (!A || !A.length) return;
+    G.rng9 = A.filter((r) => G.time - r.t < 0.95 && G.time >= r.t);
+    for (const r of G.rng9) {
+      const u = (G.time - r.t) / 0.95;
+      ctx.strokeStyle = "rgba(255,226,154," + 0.34 * (1 - u) + ")";
+      ctx.lineWidth = 3 + 5 * u;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 20 + (r.R - 20) * (1 - (1 - u) * (1 - u)), 0, 6.283);
+      ctx.stroke();
+    }
+  }
   function survFight(G, sv, dt) {
-    const W = WEAPONS[sv.gun.w];
+    if (sv.state === "follow") arm9(G, sv, sv.comp, compHp9(G, sv), sv.gun.w);
+    const W = WEAPONS[hands9(sv).w];
     if (!W) {
       sv.gun = null;
       return;
@@ -32019,7 +32235,10 @@
       });
     }
     sv.recoil = 1;
-    if (!W.silent) wakeNoise(G, sv.x, sv.y, 5 * T);
+    if (!W.silent) {
+      wakeNoise(G, sv.x, sv.y, 5 * T);
+      shotNoise9(G, sv.x, sv.y, sv.gun.w, false, false);
+    }
     if (W.silent || !shotSnd(G, W.beam ? "lpistol" : sv.gun.w, sv.x, sv.y, { key: "s" + (sv.seq || 0), far: 1, k: 0.75 })) sfx(W.silent ? "swish" : W.laser || W.beam ? "lshot" : W.cls === "heavy" || W.pellets ? "heavy" : "shoot");
     if (sv.gun.ammo != null) {
       sv.gun.ammo--;
@@ -32084,7 +32303,8 @@
         sfx("hurt");
         continue;
       }
-      if (sv.state === "home" && sv.line) {
+      if (sv.on9 && sv.on9.name === "out9") continue;
+      if (sv.state === "home" && sv.line && sv.asleep !== "in" && !(sv.on9 && sv.on9.name === "tower9")) {
         sv.talkT = Math.max(0, (sv.talkT || 0) - dt);
         const p0 = G.players[0];
         if (!sv.talkT && !L.wd9 && Math.hypot(p0.x - sv.x, p0.y - sv.y) < 2 * T) {
@@ -32100,6 +32320,10 @@
           if (sv.spy) G.talk.t = 7.5;
           sv.talkT = 12;
         }
+      }
+      if (sv.gd9 && sv.state === "home" && !(L.wd9 && sv.seat9)) {
+        guardStep9(G, L, sv, dt);
+        continue;
       }
       if (sv.state === "home" && G.area === "base" && G.siege) {
         if (sv.asleep !== "in") {
@@ -32274,6 +32498,7 @@
       }
       sv.layerT = 0;
       if (sv.comp && compFight(G, sv, p, dt)) continue;
+      if (sv.gun && !sv.climb && lunge9(G, sv, p, dt)) continue;
       let tgt = p, gap = 1.7 * T;
       for (const o of list) if (o !== sv && o.state === "follow" && o.leader === sv.leader && !o.riding && !o.incar && !!o.roof === !!sv.roof && (o.seq || 0) < (sv.seq || 0) && (tgt === p || (o.seq || 0) > (tgt.seq || 0))) tgt = o;
       if (tgt !== p) gap = 1.15 * T;
@@ -32444,9 +32669,9 @@
     return out;
   }
   function drawSurvGun(ctx, sv, ww, hh) {
-    const g = sv.gun ? ART["w_" + sv.gun.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
+    const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return;
-    const W = sv.gun ? WEAPONS[sv.gun.w] : null, len = !W ? TOOL_LEN[sv.tool] || 26 : W.cls === "melee" ? 26 : W.hands === 2 ? 34 : 18, gh = len * g.height / g.width;
+    const W = gn ? WEAPONS[gn.w] : null, len = !W ? TOOL_LEN[sv.tool] || 26 : W.cls === "melee" ? 26 : W.hands === 2 ? 34 : 18, gh = len * g.height / g.width;
     ctx.save();
     ctx.translate(ww * 0.22, hh * 0.18 + (sv.recoil || 0) * -3);
     ctx.rotate(Math.PI / 2 + (sv.swing > 0 ? -sv.swing * 6 : 0));
@@ -32668,7 +32893,14 @@
         }
       } else p.layerT = 0;
     }
-    const tgt = nearestTarget(G, p, 9 * T);
+    {
+      const g0 = p.prim && p.ammo > 0 ? p.prim : p.side;
+      if (!p.mel9) p.mel9 = { red: "axe", blue: "bat", yellow: "bat", green: "machete", black: "knife", white: "machete" }[p.color0 || p.agent] || (p.id ? "bat" : "axe");
+      if (p.roof || p.inCar) p.mm = 0;
+      else arm9(G, p, null, p.hp / Math.max(1, p.max || 100), g0);
+    }
+    let tgt = nearestTarget(G, p, 9 * T);
+    if (p.mm && tgt && (Math.hypot(tgt.x - p.x, tgt.y - p.y) > 5 * T || Math.hypot(tgt.x - p1.x, tgt.y - p1.y) > 6.5 * T)) tgt = null;
     if (p.roof && !p.inCar) {
       if (tgt) {
         const m = Math.hypot(tgt.x - p.x, tgt.y - p.y) || 1;
@@ -32696,8 +32928,10 @@
     }
     if (tgt) {
       const m = Math.hypot(tgt.x - p.x, tgt.y - p.y) || 1;
-      c.ax = (tgt.x - p.x) / m;
-      c.ay = (tgt.y - p.y) / m;
+      if (!p.mm || m < 1.8 * T) {
+        c.ax = (tgt.x - p.x) / m;
+        c.ay = (tgt.y - p.y) / m;
+      }
     }
     let near2 = 0;
     const hushed = sneaking(G);
@@ -32930,6 +33164,8 @@
     deckMake(G.L);
     swingTick(G, dt);
     playTick(G, dt);
+    dinTick(G, dt);
+    guardTick9(G, dt);
     bellTick9(G);
     stashSync9(G);
     lvTick(G, dt);
@@ -33393,7 +33629,10 @@
           if (G.area !== "camp" || ENEMY[e.type].order) e.face += Math.sin(e.wob * 0.6 + e.r) * 6e-3;
         } else if (creep) noticeSneak(G, e, edt);
         else if (d >= 0 && d <= wakeR * coQuiet(G, e) && !hidAll(G, e)) e.awake = true;
-        if (!e.awake) continue;
+        if (!e.awake) {
+          if (e.ear) earStep(G, L, e, edt);
+          continue;
+        }
       }
       const dOr = ENEMY[e.type];
       if (dOr.order) {
@@ -33445,7 +33684,7 @@
         }
       }
       if (!tgt) {
-        loiter(G, L, e, edt);
+        if (!(e.ear && earStep(G, L, e, edt))) loiter(G, L, e, edt);
         continue;
       }
       td = Math.hypot(tgt.x - e.x, tgt.y - e.y);
@@ -37631,6 +37870,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const loud = !p.att.suppressor && !W.silent;
     gaveAway(G, p, loud);
     if (loud) wakeNoise(G, p.x, p.y, (W.cls === "heavy" ? 9 : 6.5) * T);
+    shotNoise9(G, p.x, p.y, id, !!p.att.suppressor, meP(p));
     p.recoil = 1;
     p.flashT = 0.12;
     if (W.silent) sfx("swish");
@@ -44692,9 +44932,9 @@ You say it's {N}.
     return holdGun(ctx, im, W0, len, W, H, top, { side: id === "scythe" ? 0.42 : 0, two: long || W0.cls !== "melee" && W0.hands === 2 });
   }
   function survGun(ctx, sv, W, H, top) {
-    const g = sv.gun ? ART["w_" + sv.gun.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
+    const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return null;
-    const D = sv.gun ? WEAPONS[sv.gun.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
+    const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
     return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => {
       ctx.fillStyle = dishOf(HUD_G)[1];
       ctx.beginPath();
@@ -46953,7 +47193,7 @@ You say it's {N}.
   };
   var enFoe = (G, e) => e && e.hp > 0 && !e.dead && !e.calm && !calmOrder(G, e);
   function tactGoal(G, sv, p, e, t) {
-    const L = G.L, W = sv.gun && WEAPONS[sv.gun.w], mel = !W || W.cls === "melee", short = W && W.cls === "shotgun", ok = (x, y) => !hitsWall(L, x, y, 13) && (mel || hasLOS(L, x, y, e.x, e.y, true)), ae = Math.atan2(p.y - e.y, p.x - e.x), as = Math.atan2(sv.y - e.y, sv.x - e.x), at = (a, r) => ({ x: e.x + Math.cos(a) * r, y: e.y + Math.sin(a) * r });
+    const L = G.L, W = sv.gun && WEAPONS[hands9(sv).w], mel = !W || W.cls === "melee", short = W && W.cls === "shotgun", ok = (x, y) => !hitsWall(L, x, y, 13) && (mel || hasLOS(L, x, y, e.x, e.y, true)), ae = Math.atan2(p.y - e.y, p.x - e.x), as = Math.atan2(sv.y - e.y, sv.x - e.x), at = (a, r) => ({ x: e.x + Math.cos(a) * r, y: e.y + Math.sin(a) * r });
     if (mel && t !== "flank") t = "rush";
     if (t === "cover" && !ENEMY[e.type].raider) t = "back";
     if (t === "cover") {
@@ -47023,6 +47263,14 @@ You say it's {N}.
     const t = tactOf(G, id);
     if (t === "near" || !sv.gun && id !== "neighbor") return false;
     if (!sv.gun) return false;
+    {
+      const was = sv.mm;
+      arm9(G, sv, id, compHp9(G, sv), sv.gun.w);
+      if (sv.mm !== was) {
+        sv.tgT = 0;
+        sv.tg = null;
+      }
+    }
     const hush = sneaking(G) && !G.enemies.some((e2) => e2.awake && enFoe(G, e2) && Math.hypot(e2.x - p.x, e2.y - p.y) < 9 * T);
     if (hush) {
       sv.foe = null;
@@ -47032,11 +47280,11 @@ You say it's {N}.
     if (sv.foe && (!enFoe(G, sv.foe) || !G.enemies.includes(sv.foe) || hidFrom(G, sv.foe, G.players[0]))) sv.foe = null;
     if (!sv.foe || sv.foeT <= 0) {
       sv.foeT = 0.8;
-      let b = null, bd = 9.5 * T;
+      let b = null, bd = (sv.mm ? 6 : 9.5) * T;
       for (const e2 of G.enemies) {
         if (!enFoe(G, e2) || !e2.awake || e2.roof || hidFrom(G, e2, G.players[0])) continue;
         const d = Math.hypot(e2.x - sv.x, e2.y - sv.y), dp = Math.hypot(e2.x - p.x, e2.y - p.y);
-        if (dp > 11 * T || d >= bd) continue;
+        if (dp > (sv.mm ? 6.5 : 11) * T || d >= bd) continue;
         if (!hasLOS(L, p.x, p.y, e2.x, e2.y, true) && !hasLOS(L, sv.x, sv.y, e2.x, e2.y, true)) continue;
         bd = d;
         b = e2;
@@ -47057,7 +47305,7 @@ You say it's {N}.
       sv.tgT = t === "run" ? 0.45 : t === "rush" ? 0.3 : 1;
     }
     if (!sv.tg) return false;
-    const mv = goTo(G, sv, sv.tg.x, sv.tg.y, (t === "run" ? 235 : t === "rush" ? 225 : 210) * (palHas(G, id, "legs") ? 1.08 : 1) * (1 + 0.01 * palLv(G, id, "run")), dt), far = Math.hypot(sv.tg.x - sv.x, sv.tg.y - sv.y) > 12;
+    const mv = goTo(G, sv, sv.tg.x, sv.tg.y, (t === "run" ? 235 : t === "rush" || sv.mm ? 225 : 210) * (palHas(G, id, "legs") ? 1.08 : 1) * (1 + 0.01 * palLv(G, id, "run")), dt), far = Math.hypot(sv.tg.x - sv.x, sv.tg.y - sv.y) > 12;
     if (far && mv < 0.3) {
       sv.jam = (sv.jam || 0) + dt;
       if (sv.jam > 0.7) {
@@ -47510,6 +47758,27 @@ You say it's {N}.
     ctx.restore();
   }
   var chip = (on, dim) => ({ minHeight: 38, padding: "0 11px", borderRadius: 9, border: on ? "2px solid #ffd23f" : "1px solid rgba(255,255,255,0.28)", background: on ? "#3a3018" : "rgba(20,20,28,0.9)", color: on ? "#ffd23f" : "#fff", font: "700 12px system-ui, sans-serif", opacity: dim ? 0.5 : 1 });
+  var ArmRow9 = ({ G, act, lab, row, id, nm }) => {
+    const K = comps(G), cur = id ? armOf9(G, id) : K.armA || null, set = (v) => act(() => {
+      K.arm = K.arm || {};
+      if (id) {
+        K.armA = null;
+        if (v) K.arm[id] = v;
+        else delete K.arm[id];
+      } else {
+        K.armA = v;
+        K.arm = {};
+      }
+    });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...lab, marginTop: id ? -4 : 0 }, children: [
+        nm,
+        " \xB7 ",
+        cur ? ARM9[cur][1] : "A blade for the ordinary dead. The gun for big ones, crowds, or when they're hurt"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: row, children: [[null, "THEIR CALL"], ["mel", ARM9.mel[0]], ["gun", ARM9.gun[0]]].map(([v, tx]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(cur === v), "aria-pressed": cur === v, onClick: set(v), children: tx }, tx)) })
+    ] });
+  };
   function Orders({ G, redo }) {
     const K = comps(G), row = { display: "flex", gap: 5, flexWrap: "wrap", margin: "3px 0 9px" }, lab = { fontSize: 13, color: "#c8bfae" }, act = (f) => () => {
       f();
@@ -47536,6 +47805,7 @@ You say it's {N}.
           }), children: TACT[t][0] }, t))
         ] })
       ] }),
+      K.with.length > 1 || G.players[1] && !G.players[1].human && !G.players[1].away ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArmRow9, { G, act, lab, row, id: null, nm: "Everybody's weapons" }) : null,
       K.with.map((id) => {
         const t = tactOf(G, id);
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -47553,14 +47823,15 @@ You say it's {N}.
               else K.tact[id] = q;
             }), children: TACT[q][0] }, q)),
             !G.sos && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), color: "#ffb861" }, onClick: act(() => sendHome(G, id)), children: "SEND HOME" })
-          ] })
+          ] }),
+          COMP[id].gun && (WEAPONS[COMP[id].gun] || {}).cls !== "melee" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArmRow9, { G, act, lab, row, id, nm: niceName(COMP[id].name) + "'s weapons" }) : null
         ] }, id);
       })
     ] });
   }
   function ordersPage(G) {
     const K = comps(G);
-    if (!K.with.length || G.wev || G.enc) return false;
+    if (!K.with.length && !(G.players[1] && !G.players[1].human && !G.players[1].away) || G.wev || G.enc) return false;
     mePage(G, { title: "YOUR PEOPLE", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Orders, { G: g, redo }), opts: [["Get back to it", "", () => ({ go: "play" })]] });
     return true;
   }
@@ -47752,7 +48023,8 @@ You say it's {N}.
     return L;
   }
   function folkPut(G) {
-    const L = G.L, S = ST(G), plan = folkPlan(G), gate = (S.tw || 0) >= 3, gd9 = { n: 0 };
+    const L = G.L, S = ST(G), plan = folkPlan(G), gate = (S.tw || 0) >= 3 && !workList(G).some((w) => w.k === "guard" && crewAt(G, w).length), gd9 = { n: 0 };
+    L.gd9 = 0;
     G.survivors = (G.survivors || []).filter((s) => s.folk == null && !s.wdR);
     S.folk.forEach((f, k) => {
       const h = plan[k];
@@ -47794,6 +48066,7 @@ You say it's {N}.
     }, 400);
     landDays(G);
     G.raid = null;
+    scrapRun9(G, true);
     folkStay(G);
     if (S.log && S.log.length) G.news = [...G.news || [], ...S.log.slice(0, 3).map((t) => ({ text: "WHILE YOU WERE OUT", sub: t, snd: "open" }))];
     S.log = null;
@@ -47866,9 +48139,6 @@ You say it's {N}.
       if (!lv2) return;
       const N = GUN_LV[lv2], g = (L.hg = L.hg || [{}, {}])[k], x = HGUN[k].x * T, y = HGUN[k].y * T;
       landShoot(G, g, x, y, N.range * T, N.rate, N.dmg, N.turn, dt, lv2 === 3 ? 7 : 4);
-    });
-    L.buildings.forEach((b, k) => {
-      if (b.mine && b.sprite === "base_tower") landShoot(G, b.sn = b.sn || {}, (b.x + 3) * T, (b.y + 4) * T, 13 * T, 1.3, 3, 9, dt, 4, 1);
     });
     if (!R) return;
     if (R.t > 0) {
@@ -48844,6 +49114,8 @@ You say it's {N}.
     }
   }
   function yardSync(G, L) {
+    L.gd9 = 0;
+    L.out9 = "";
     const W = L.W, S = ST(G), fill = (R, v) => {
       for (let b = R[1]; b < R[1] + R[3]; b++) for (let a = R[0]; a < R[0] + R[2]; a++) L.g[b * W + a] = v;
     }, set = (n, R, more) => {
@@ -49292,6 +49564,518 @@ You say it's {N}.
     backSet(G);
   };
   var WIDE9 = [["THE FIELD NEXT DOOR", 20, 6, "It was Mr. Okonski's. You keep expecting to be told to get off it."], ["THE BEAN FIELD", 35, 8, "Nobody's planted it in five years. It's gone ahead without them."], ["ALL THE WAY TO THE CREEK", 50, 10, "There's a creek. You'd forgotten there was a creek."]];
+  var SKN9 = { shoot: "Shooting", melee: "Melee", tough: "Strength", run: "Movement", sneak: "Sneaking", scav: "Scavenging", farm: "Farming", cook: "Cooking", mech: "Mechanic", medic: "First aid", talk: "Talking", drive: "Driving" };
+  var TCH9 = { treasury: "talk", pub: "talk cook", store: "talk scav", diner: "cook talk", bakery: "cook tough", barber: "talk", clothes: "talk", gun: "mech shoot", market: "farm tough", inn: "talk cook", movie: "mech talk", bath: "medic", sheriff: "shoot talk", school: "talk medic", pump: "tough mech", power: "mech", chapel: "talk medic", smoke: "cook farm", greenhouse: "farm", garden: "farm tough", coop: "farm cook", workshop: "mech tough", clinic: "medic", generator: "mech", tower: "shoot sneak", mast: "mech talk", fuel: "tough", furnace: "tough mech", kennel: "run tough", garage: "mech drive", guard: "shoot melee run", scrap: "run scav tough" };
+  var teach9 = (k) => (TCH9[k] || "").split(" ").filter(Boolean);
+  var TRSK9 = { hard: "tough", handy: "mech", brave: "shoot", kind: "medic", gossip: "talk", cheerful: "talk", sticky: "sneak", greedy: "scav", hot: "melee", shy: "farm", funny: "talk", honest: "cook", grump: "tough", lazy: "sneak" };
+  function born9(c) {
+    if (c.f && c.f.bk9) return c.f.bk9;
+    const h = strHash(c.nm + c.u), ks = Object.keys(SKN9), o = {};
+    o[ks[h % ks.length]] = 1 + (h >> 4) % 3;
+    o[ks[(h >> 7) % ks.length]] = 1 + (h >> 9) % 2;
+    for (const t of c.tr) if (TRSK9[t]) o[TRSK9[t]] = Math.max(1, (o[TRSK9[t]] || 0) + 1);
+    if (c.f) c.f.bk9 = o;
+    return o;
+  }
+  var skl9 = (G, c, k) => c.id ? PSK.includes(k) && PAL[c.id] ? palLv(G, c.id, k) : Math.min(10, ((ST(G).ck9 || {})[c.id + k] ? triLv(ST(G).ck9[c.id + k]) : 0) + (k === "cook" || k === "farm" ? 1 : 0)) : Math.min(10, (born9(c)[k] || 0) + triLv((c.f.sk9 || {})[k] || 0));
+  var best9 = (G, c, n = 4) => Object.keys(SKN9).map((k) => [k, skl9(G, c, k)]).filter((q) => q[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+  var jobK9 = (G, c, w) => {
+    const T2 = teach9(w.k);
+    return T2.length ? 1 + 0.07 * skl9(G, c, T2[0]) + (T2[1] ? 0.025 * skl9(G, c, T2[1]) : 0) : 1;
+  };
+  function gain9(G, c, k, n) {
+    if (!SKN9[k] || c.kid) return;
+    n *= c.tr.includes("hard") ? 1.3 : c.tr.includes("lazy") ? 0.7 : 1;
+    const a = skl9(G, c, k);
+    if (c.id) {
+      if (PSK.includes(k) && PAL[c.id]) {
+        const S = palOf(G, c.id);
+        S.xp[k] = (S.xp[k] || 0) + n * 0.6;
+      } else {
+        const o = ST(G).ck9 = ST(G).ck9 || {};
+        o[c.id + k] = (o[c.id + k] || 0) + n;
+      }
+    } else {
+      const o = c.f.sk9 = c.f.sk9 || {};
+      o[k] = (o[k] || 0) + n;
+    }
+    const b = skl9(G, c, k);
+    if (b > a && b >= 3) TLOG(G, c.nm + " got better at " + SKN9[k].toLowerCase() + ". That's a " + b + ".");
+  }
+  function skillDay(G, C, W) {
+    for (const c of C) {
+      if (c.kid || !c.j) continue;
+      const w = W.find((q) => q.id === c.j);
+      if (!w) continue;
+      teach9(w.k).forEach((k, i) => gain9(G, c, k, (w.tr9 ? 30 : 15) * (i ? w.tr9 ? 0.8 : 0.5 : 1)));
+      if (w.k === "scrap" && keyOf9(G, c.u)) gain9(G, c, "drive", 12);
+    }
+  }
+  var onShift9 = (i, n, h) => {
+    if (n < 2) return !(h >= 9 && h < 16);
+    if (n === 2) return i ? h >= 7 && h < 19 : h < 7 || h >= 19;
+    return (h - [23, 7, 15][i % 3] + 24) % 24 >= 8;
+  };
+  var SHIFTW9 = (i, n) => n < 2 ? "Sleeps 9 to 4. Nobody's up then" : n === 2 ? i ? "Days, 7 to 7" : "Nights, 7 to 7" : "Sleeps " + ["11 PM to 7", "7 AM to 3", "3 PM to 11"][i % 3];
+  function rounds9(L) {
+    if (L.rt9) return L.rt9;
+    const H = L.yardH || L.H, home = !!L.home, m = home ? 1.7 : 2.4, x0 = m, x1 = L.W - m, y0 = m + 0.4, y1 = (home ? H : 64) - (home ? 2.1 : 2.6), out = [], add = (x, y) => {
+      const [a, b] = putNear(L, x * T, y * T, 14);
+      if (Math.hypot(a - x * T, b - y * T) < 5 * T && !out.some((q) => Math.hypot(q[0] - a, q[1] - b) < 2 * T)) out.push([a, b, x < 4 ? Math.PI : x > L.W - 4 ? 0 : y < 5 ? -Math.PI / 2 : Math.PI / 2]);
+    }, st = 9;
+    for (let x = x0; x < x1; x += st) add(x, y0);
+    for (let y = y0; y < y1; y += st) add(x1, y);
+    for (let x = x1; x > x0; x -= st) add(x, y1);
+    for (let y = y1; y > y0; y -= st) add(x0, y);
+    return L.rt9 = out;
+  }
+  var towers9 = (L) => L.buildings.filter((b) => b.sprite === "base_tower" && !b.stage);
+  var hour9 = (G) => wNow(G) / 60 % 24;
+  var upAt9 = (b) => [(b.x + b.w * 0.38) * T, (b.y + b.h * 0.46) * T];
+  function guardSync9(G) {
+    const L = G.L, h = hour9(G), alarm = !!(G.raid || G.siege);
+    if (L.home) {
+      const C = citizens(G), W = workList(G), seen = /* @__PURE__ */ new Set(), sv = (c) => (G.survivors || []).find((s) => c.id ? s.mate === c.id : s.folk != null && s.folk === c.i);
+      const allT = W.filter((w) => w.k === "tower").flatMap((w) => crewAt(G, w, C));
+      for (const w of W) {
+        if (w.k !== "guard" && w.k !== "tower") continue;
+        const crew = crewAt(G, w, C), pool = w.k === "tower" ? allT : crew, up = (c) => alarm || onShift9(pool.indexOf(c), pool.length, h);
+        let k = 0;
+        const nOn = crew.filter(up).length;
+        crew.forEach((c, i) => {
+          const s = sv(c);
+          if (!s || s.wdR) return;
+          seen.add(s);
+          const on = up(c), b = w.k === "tower" ? L.buildings.find((q) => q.sprite === "base_tower" && !q.stage && w.r && q.x >= w.r[0] - 2 && q.x <= w.r[0] + w.r[2] + 2 && Math.abs(q.y - w.r[1]) < 4) || towers9(L)[0] : null;
+          onDuty9(G, s, { on, t: b ? "tower" : "fence", b, i, k: on ? k++ : -1, n: nOn, bed: null, hm: citHome(G, c), sh: skl9(G, c, "shoot") });
+        });
+      }
+      for (const s of G.survivors || []) if (s.gd9 && !seen.has(s)) offDuty9(G, s);
+      return;
+    }
+    const gar = G.garrison || [], rec = (G.survivors || []).filter((s) => s.recruit && !s.kid && s.state === "home" && s.rid != null && G.residents[s.rid]), dt9 = (o) => o.duty || "guard", tw = [{ x: 36, y: 56.6 }, { x: 48, y: 56.6 }, ...towers9(L).filter((b) => b.y < 50).map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h * 0.42 }))];
+    for (const [d, set] of [["guard", 0], ["tower", 1]]) {
+      const P = [...gar.map((g, i) => ({ g, t: (G.troops || [])[i] })).filter((q) => q.t && dt9(q.g) === d), ...rec.filter((s) => (G.residents[s.rid].duty || "guard") === d).map((s) => ({ s }))], per = set ? tw.length : 1;
+      let k = 0;
+      const nOn = P.filter((q, i) => alarm || onShift9(i, P.length, h)).length;
+      P.forEach((q, i) => {
+        const on = alarm || onShift9(i, P.length, h), O = { on, t: set ? "tower" : "fence", i, k: on ? k++ : -1, n: nOn, at: null };
+        if (set) O.at = tw[Math.max(0, O.k) % per];
+        if (q.s) onDuty9(G, q.s, O);
+        else troopDuty9(G, q.t, O);
+      });
+    }
+    for (const s of rec) if (s.gd9 && !["guard", "tower"].includes(G.residents[s.rid].duty || "guard")) offDuty9(G, s);
+    (G.troops || []).forEach((t, i) => {
+      const d = dt9(gar[i] || {});
+      if (d !== "guard" && d !== "tower") {
+        t.abed = 0;
+        t.gd9 = null;
+        if (t.mode === "tower" || t.mode === "patrol" || t.mode === "guard") t.mode = "work";
+        if (Math.hypot(t.x - 68 * T, t.y - 56.5 * T) > 6 * T && t.up9) {
+          t.x = (66 + i % 5) * T;
+          t.y = 57 * T;
+          t.up9 = 0;
+        }
+      }
+    });
+  }
+  function troopDuty9(G, t, O) {
+    const was = t.gd9;
+    t.gd9 = { ...was || { wp: null }, ...O };
+    if (!O.on) {
+      if (!t.abed) {
+        t.abed = 1;
+      }
+      return;
+    }
+    if (t.abed || !was || was.t !== O.t) {
+      t.abed = 0;
+      if (was && O.t === "fence") {
+        t.x = (30 + O.i % 6 * 1.4) * T;
+        t.y = 17.6 * T;
+      }
+      t.gd9.wp = null;
+    }
+    if (O.t === "tower") {
+      t.mode = "tower";
+      t.up9 = 1;
+      t.x = O.at.x * T;
+      t.y = O.at.y * T;
+      return;
+    }
+    if (t.up9) {
+      t.up9 = 0;
+      t.x = 42 * T;
+      t.y = 58 * T;
+    }
+    if (O.k < 2 && O.n > 3) {
+      t.mode = "guard";
+      const [x, y] = [[39.6, 60.4], [44.5, 60.4]][O.k];
+      t.post9 = [x * T, y * T];
+    } else {
+      t.mode = "patrol";
+      t.post9 = null;
+    }
+  }
+  function onDuty9(G, s, O) {
+    const was = s.gd9;
+    s.gd9 = { wp: null, ...was || {}, ...O };
+    if (!s.gun) {
+      s.gun = { w: O.t === "tower" ? "sniper" : O.i % 2 ? "assault" : "shotgun", ammo: 99999 };
+      s.gun9 = 1;
+    }
+    if (!was) s.gd9.first = 1;
+    if (O.on && s.asleep) {
+      s.asleep = false;
+      s.gd9.wp = null;
+    }
+    if (O.on && O.t === "tower" && (O.b || O.at)) {
+      const [x, y] = O.b ? upAt9(O.b) : [O.at.x * T, O.at.y * T];
+      s.x = x;
+      s.y = y;
+      s.on9 = { name: "tower9", b: O.b };
+      s.seat9 = null;
+    } else if (s.on9 && s.on9.name === "tower9") {
+      s.on9 = null;
+      const b = s.gd9.b;
+      [s.x, s.y] = putNear(G.L, s.x, b ? (b.y + b.h + 1) * T : s.y + 4 * T, 14);
+    }
+  }
+  function offDuty9(G, s) {
+    if (s.on9 && s.on9.name === "tower9") {
+      s.on9 = null;
+      [s.x, s.y] = putNear(G.L, s.x, s.y + 5 * T, 14);
+    }
+    if (s.gun9) {
+      s.gun = null;
+      s.gun9 = 0;
+    }
+    s.gd9 = null;
+    s.asleep = false;
+  }
+  function guardTick9(G, dt) {
+    const L = G.L;
+    if (!L || L.inside || G.sleepS || !(L.home || G.area === "base" && L.base)) return;
+    G.gdT = (G.gdT ?? 0) - dt;
+    if (G.gdL !== L || L.gd9 !== 1 || !!(G.raid || G.siege) !== !!G.gdA) G.gdT = 0;
+    if (G.gdT <= 0) {
+      G.gdT = 2;
+      G.gdL = L;
+      L.gd9 = 1;
+      G.gdA = !!(G.raid || G.siege);
+      if (!(L.wd9 && L.home && ST(G).wdg)) guardSync9(G);
+      if (L.home) scrapSync9(G);
+    }
+  }
+  function guardStep9(G, L, s, dt) {
+    const D = s.gd9, go = (x, y, v) => {
+      const mv2 = goTo(G, s, x, y, v, dt);
+      s.walk += mv2 * 0.085;
+      s.walkAmt += ((mv2 / dt > 15 ? 1 : 0) - s.walkAmt) * Math.min(1, dt * 10);
+      s.face += angDiff(s.ang, s.face) * Math.min(1, dt * 6);
+      return mv2;
+    }, still = (a) => {
+      s.walkAmt *= 0.8;
+      if (a != null) s.ang = a;
+      s.face += angDiff(s.ang, s.face) * Math.min(1, dt * 5);
+    };
+    if (s.on9 && s.on9.name !== "tower9") return;
+    if (!D.on) {
+      s.mm = 0;
+      const hm = D.hm && D.hm.r ? [D.hm.x * T, (D.hm.y + 1.1) * T, 1] : s.bedSpot ? [s.bedSpot.x, s.bedSpot.y, s.bedSpot.inside] : L.fire9 ? [L.fire9[0] + (3.2 + D.i % 3 * 0.7) * T, L.fire9[1] + (1.6 + D.i % 4) * T, 0] : [s.x, s.y, 0];
+      if (s.asleep) return;
+      if (D.first) {
+        D.first = 0;
+        if (!hitsWall(L, hm[0], hm[1], 12)) {
+          s.x = hm[0];
+          s.y = hm[1];
+        }
+      }
+      D.bt = (D.bt || 0) + dt;
+      if (Math.hypot(hm[0] - s.x, hm[1] - s.y) < 0.9 * T || D.bt > 60) {
+        if (D.bt > 60 && !hitsWall(L, hm[0], hm[1], 12)) {
+          s.x = hm[0];
+          s.y = hm[1];
+        }
+        D.bt = 0;
+        s.asleep = hm[2] ? "in" : "out";
+        if (!hm[2]) s.bedroll = { x: s.x, y: s.y, ang: 0, kind: BED_KINDS[(D.i * 5 + 2) % BED_KINDS.length] };
+        s.walkAmt = 0;
+        return;
+      }
+      go(hm[0], hm[1], 78);
+      return;
+    }
+    let foe = null, fd = (D.t === "tower" ? 13 : 9) * T;
+    for (const e of G.enemies) {
+      if (!enFoe(G, e) || !e.awake || e.roof) continue;
+      const d = Math.hypot(e.x - s.x, e.y - s.y);
+      if (d < fd && (D.t === "tower" || hasLOS(L, s.x, s.y, e.x, e.y, true))) {
+        fd = d;
+        foe = e;
+      }
+    }
+    if (D.t === "tower") {
+      s.gcool = (s.gcool || 0) - dt;
+      s.recoil = Math.max(0, (s.recoil || 0) - dt * 6);
+      if (!foe) {
+        D.lk = (D.lk || 0) - dt;
+        if (D.lk <= 0) {
+          D.lk = 2 + Math.random() * 3;
+          s.ang = Math.random() * 6.283;
+        }
+        still();
+        return;
+      }
+      s.ang = Math.atan2(foe.y - s.y, foe.x - s.x);
+      still();
+      if (Math.abs(angDiff(s.ang, s.face)) < 0.3 && s.gcool <= 0) {
+        s.gcool = 1.7 - 0.07 * (D.sh || 0);
+        s.recoil = 1;
+        const a = s.ang + (Math.random() - 0.5) * (0.1 - 8e-3 * (D.sh || 0)), sp = 1e3;
+        G.bullets.push({ x: s.x + Math.cos(a) * 26, y: s.y + Math.sin(a) * 26, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.75, dmg: 2.4 + 0.25 * (D.sh || 0), dmgK: 1, from: "p", r: 4, color: "#ffe9a0", pierce: 1, hitIds: null, roof: false, sky: 1 });
+        if (!shotSnd(G, "sniper", s.x, s.y, { key: "tw" + D.i, far: 1, k: 0.6 })) sfx("rifle");
+      }
+      return;
+    }
+    if (foe) {
+      arm9(G, s, null, 1, s.gun && s.gun.w);
+      if (s.mm && fd < 5 * T) {
+        const a = Math.atan2(s.y - foe.y, s.x - foe.x), r = 28 + (foe.r || 14) * 0.5;
+        if (fd > r + 10) go(foe.x + Math.cos(a) * r, foe.y + Math.sin(a) * r, 190);
+        else still(Math.atan2(foe.y - s.y, foe.x - s.x));
+      } else {
+        if (s.mm) s.mm = 0;
+        still(Math.atan2(foe.y - s.y, foe.x - s.x));
+      }
+      survFight(G, s, dt);
+      D.wp = null;
+      return;
+    }
+    s.mm = 0;
+    s.swing = Math.max(0, (s.swing || 0) - dt);
+    s.recoil = Math.max(0, (s.recoil || 0) - dt * 6);
+    if (D.k === 0 && D.n >= 3 && L.gate) {
+      const gx = (L.gate.x - 0.9) * T, gy = ((L.yardH || (L.home ? L.H : 63)) - 2.4) * T;
+      if (D.first || Math.hypot(gx - s.x, gy - s.y) > 0.6 * T) {
+        if (D.first) {
+          D.first = 0;
+          [s.x, s.y] = putNear(L, gx, gy, 14);
+        } else go(gx, gy, 72);
+      } else still(Math.PI / 2);
+      return;
+    }
+    const R = rounds9(L);
+    if (!R.length) return still();
+    const N = R.length, dir = D.i % 2 ? -1 : 1;
+    if (D.wp == null) {
+      if (D.first) {
+        D.wp = Math.floor(Math.max(0, D.k) * N / Math.max(1, D.n)) % N;
+        D.first = 0;
+        s.x = R[D.wp][0];
+        s.y = R[D.wp][1];
+      } else {
+        let b = 0, bd = 1e9;
+        R.forEach((q2, i) => {
+          const d = Math.hypot(q2[0] - s.x, q2[1] - s.y);
+          if (d < bd) {
+            bd = d;
+            b = i;
+          }
+        });
+        D.wp = b;
+      }
+    }
+    if (D.hold > 0) {
+      D.hold -= dt;
+      still(R[D.wp][2]);
+      if (D.hold <= 0) D.wp = (D.wp + dir + N) % N;
+      return;
+    }
+    const q = R[D.wp], mv = go(q[0], q[1], 66);
+    D.st = mv < 0.12 ? (D.st || 0) + dt : 0;
+    if (Math.hypot(q[0] - s.x, q[1] - s.y) < 0.5 * T || D.st > 2.5) {
+      D.st = 0;
+      if (Math.random() < 0.4) D.hold = 1.6 + Math.random() * 3;
+      else D.wp = (D.wp + dir + N) % N;
+    }
+  }
+  function drawUp9(ctx, G) {
+    const L = G.L;
+    if (!L || L.inside) return;
+    for (const s of G.survivors || []) if (s.on9 && s.on9.name === "tower9") {
+      const [x, y, k] = u9(G.cam.x, G.cam.y, s.x / T, s.y / T, L.home ? 0.2 : 0.01);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      drawSurvivor(ctx, G, { ...s, x: 0, y: 0, on9: null });
+      ctx.restore();
+    }
+  }
+  var spare9 = (G) => Object.keys(G.garage || {}).filter((id) => VEHICLES[id] && !VEHICLES[id].fly && !VEHICLES[id].heli && id !== (G.onFoot ? null : G.vehicle || "car") && !(G.left && G.left.vehicle === id) && !(typeof impd === "function" && impd(G, id)) && !(G.lostRides || {})[id]);
+  function keyOf9(G, u) {
+    const K = ST(G).keys || {}, id = K[u];
+    if (!id) return null;
+    if (!spare9(G).includes(id)) {
+      delete K[u];
+      return null;
+    }
+    return id;
+  }
+  function keyGive9(G, u, id) {
+    const S = ST(G), K = S.keys = S.keys || {};
+    for (const q in K) if (K[q] === id) delete K[q];
+    if (K[u] === id || !id) delete K[u];
+    if (id) K[u] = id;
+    if (G.L && G.L.home) {
+      putSync(G, G.L, 0);
+      G.L.gd9 = 0;
+    }
+    sfx("pick");
+  }
+  var TRIP9 = { foot: [[450, 900]], car: [[430, 660], [710, 940]] };
+  var CARS9 = (id) => {
+    const V = VEHICLES[id] || {};
+    return clamp((V.trunk || 6) / 8, 0.7, 1.8);
+  };
+  function haul9(G, c) {
+    const car = keyOf9(G, c.u), r = skl9(G, c, "run"), v = skl9(G, c, "scav"), t = skl9(G, c, "tough"), base = (5 + 0.6 * r + 0.4 * v + 0.15 * t) * (c.tr.includes("lazy") ? 0.75 : c.tr.includes("hard") ? 1.2 : 1);
+    return { car, n: car ? base * (0.95 + 0.45 * CARS9(car)) + 0.25 * skl9(G, c, "drive") : base, trips: car ? TRIP9.car : TRIP9.foot };
+  }
+  function scrapDay9(G, c) {
+    const h = haul9(G, c);
+    return h.n * h.trips.length;
+  }
+  function scrapRun9(G, quiet) {
+    const S = ST(G), now = wNow(G), was = S.scN ?? now;
+    if (was > now || now - was > 22 * 1440) {
+      S.scN = now;
+      return 0;
+    }
+    S.scN = now;
+    if (now - was < 0.01) return 0;
+    const w = workList(G).find((q) => q.k === "scrap");
+    if (!w) return 0;
+    const crew = crewAt(G, w);
+    let all = 0;
+    const by = {};
+    for (const c of crew) {
+      const h = haul9(G, c);
+      for (let d = Math.floor(was / 1440); d <= Math.floor(now / 1440); d++) for (const [, b] of h.trips) {
+        const t = d * 1440 + b;
+        if (t <= was || t > now) continue;
+        const n = Math.max(1, Math.round(h.n * (0.75 + Math.random() * 0.5)));
+        all += n;
+        by[c.nm] = (by[c.nm] || 0) + n;
+        if (!quiet && G.L && G.L.home) {
+          const gt = G.L.gate;
+          addText(G, (gt.x + gt.w / 2) * T, ((G.L.yardH || G.L.H) - 2.5) * T, c.nm.toUpperCase() + ": +" + n + " SCRAP", "#c8b48c");
+          (G.news = G.news || []).push({ text: "+" + n + " SCRAP", sub: c.nm + " is back" + (h.car ? ", in your " + (VEHICLES[h.car].name || "car").toLowerCase() : ", carrying all of it"), snd: "pick" });
+        }
+        if (Math.random() < 0.09) landStock(G, Math.random() < 0.5 ? "ammo" : "med", 1);
+      }
+    }
+    if (all) {
+      G.scrap = (G.scrap || 0) + all;
+      if (quiet) {
+        const nm = Object.keys(by);
+        (S.log = S.log || []).push(nm.slice(0, 3).join(" and ") + (nm.length > 3 ? " and the others" : "") + " brought in " + all + " scrap.");
+      }
+    }
+    return all;
+  }
+  var outNow9 = (G, c) => {
+    const m = wNow(G) % 1440;
+    return haul9(G, c).trips.some(([a, b]) => m >= a && m < b);
+  };
+  function scrapSync9(G) {
+    const L = G.L, S = ST(G);
+    scrapRun9(G, false);
+    const w = workList(G).find((q) => q.k === "scrap"), C = citizens(G), crew = w && !G.raid ? crewAt(G, w, C) : [];
+    const cars = /* @__PURE__ */ new Set();
+    for (const s of G.survivors || []) {
+      const c = s.mate ? C.find((q) => q.id === s.mate) : s.folk != null ? C.find((q) => q.f && q.i === s.folk) : null, out = !!c && crew.some((q) => q.u === c.u) && outNow9(G, c), gt = L.gate;
+      if (out) {
+        const k = keyOf9(G, c.u);
+        if (k) cars.add(k);
+        if (!s.on9 || s.on9.name !== "out9") {
+          s.on9 = { name: "out9" };
+          s.seat9 = null;
+          s.asleep = "in";
+          s.x = (gt.x + gt.w / 2) * T;
+          s.y = ((L.yardH || L.H) - 2) * T;
+        }
+      } else if (s.on9 && s.on9.name === "out9") {
+        s.on9 = null;
+        s.asleep = false;
+        [s.x, s.y] = putNear(L, (gt.x + gt.w / 2 + (Math.random() - 0.5) * 2) * T, ((L.yardH || L.H) - 2.6) * T, 14);
+        s.wander = 0;
+      }
+    }
+    const key = [...cars].join();
+    if ((L.out9 || "") !== key) {
+      L.out9 = key;
+      for (const p of L.props) {
+        if (p.cv !== "you" || !p.solid) continue;
+        const gone = cars.has(p.name);
+        if (gone && !p.gone9) {
+          p.gone9 = 1;
+          for (let y = Math.floor(p.y + 0.6); y < p.y + (p.fh || PROPS[p.name][1]); y++) for (let x = p.x; x < p.x + (p.fw || PROPS[p.name][0]); x++) L.g[y * L.W + Math.floor(x)] = FLOOR;
+        } else if (!gone && p.gone9) {
+          p.gone9 = 0;
+          for (let y = Math.floor(p.y + 0.6); y < p.y + (p.fh || PROPS[p.name][1]); y++) for (let x = p.x; x < p.x + (p.fw || PROPS[p.name][0]); x++) L.g[y * L.W + Math.floor(x)] = WALL;
+        }
+      }
+      L.low = null;
+      L.nav = {};
+    }
+  }
+  function KeyRow({ G, c, redo }) {
+    const cars = spare9(G), K = ST(G).keys || {}, on = keyOf9(G, c.u), b = (sel) => ({ ...chip(sel), display: "flex", alignItems: "center", gap: 6, minHeight: 40 }), im = ART.ic_carkey, w = c.j && workList(G).find((q) => q.id === c.j);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "0 0 9px", fontSize: 12.5, color: "#c8bfae" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a" }, children: "CAR KEYS" }),
+      " \xB7 ",
+      on ? c.nm + " has the " + (VEHICLES[on].name || "car").toLowerCase() + (w && w.k === "scrap" ? ". Two trips a day, and a trunk to fill" : ". It's just sitting there till they go out for scrap") : cars.length ? "Hand over a spare car, and they'll take it out for scrap" : "You haven't got a spare car. Anything you own that you aren't driving will do",
+      cars.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 5 }, children: cars.map((id) => {
+        const who = Object.keys(K).find((u) => K[u] === id && keyOf9(G, u)), nm = who && who !== c.u ? uName(G, who) : null;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: b(on === id), "aria-pressed": on === id, onClick: () => {
+          keyGive9(G, c.u, on === id ? null : id);
+          redo();
+        }, children: [
+          im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 20 } }) : null,
+          VEHICLES[id].name,
+          nm ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#a89c8a", fontWeight: 400 }, children: [
+            " \xB7 ",
+            nm,
+            " has it"
+          ] }) : null
+        ] }, id);
+      }) }) : null
+    ] });
+  }
+  var SkBar9 = ({ G, c, w }) => {
+    const L9 = best9(G, c, 12), T9 = w ? teach9(w.k) : [];
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "2px 0 8px" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 12, color: "#ffd58a" }, children: [
+        "WHAT ",
+        c.nm.toUpperCase(),
+        " CAN DO"
+      ] }),
+      T9.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#9dffb0" }, children: [
+        " \xB7 learning ",
+        T9.map((k) => SKN9[k].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(176px, 1fr))", gap: "2px 14px", marginTop: 4 }, children: [.../* @__PURE__ */ new Set([...L9.map((q) => q[0]), ...T9])].map((k) => {
+        const l = skl9(G, c, k);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#e4dccd", minHeight: 20 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 78, color: T9.includes(k) ? "#9dffb0" : void 0 }, children: SKN9[k] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, display: "flex", gap: 2 }, children: Array.from({ length: 10 }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, height: 7, borderRadius: 2, background: i < l ? "#ffb84a" : "#34302b" } }, i)) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 14, textAlign: "right" }, children: l })
+        ] }, k);
+      }) })
+    ] });
+  };
   var TNB = {
     // picture, name, room it takes, how big it's drawn, scrap, cash, [what you'd call them, how many], kind of work, what it takes in on a good day, what else it does, inside, what it is
     treasury: ["tnb_treasury", "TREASURY", [5, 4], [5.2, 4.52], 18, 120, ["TREASURER", 1], "sums", 0, { vault: 1 }, "treasury", "Concrete, with a door off a bank. You can set the taxes here, and you can count them."],
@@ -49315,7 +50099,7 @@ You say it's {N}.
   };
   for (const [k, v] of Object.entries({ bakery: "bakery", barber: "barber", clothes: "clothes", gun: "gunshop", market: "market", inn: "inn", movie: "cinema", bath: "baths", sheriff: "jail", pump: "pumproom", power: "powerroom", smoke: "smokeroom" })) TNB[k][10] = v;
   var TN_ONE = { chapel: 1, treasury: 1, sheriff: 1, school: 1, power: 1 };
-  var LJ = { greenhouse: ["GROWER", 2, "farm"], garden: ["FARMHAND", 1, "farm"], coop: ["CHICKEN KEEPER", 1, "farm"], workshop: ["MACHINIST", 1, "hand"], clinic: ["NURSE", 1, "care"], generator: ["ELECTRICIAN", 1, "hand"], tower: ["LOOKOUT", 1, "guard"], mast: ["RADIO OPERATOR", 1, "hand"], fuel: ["PUMP HAND", 1, "hand"], furnace: ["SMELTER", 1, "hand"], kennel: ["DOG HANDLER", 1, "guard"], garage: ["MECHANIC", 1, "hand"] };
+  var LJ = { greenhouse: ["GROWER", 2, "farm"], garden: ["FARMHAND", 1, "farm"], coop: ["CHICKEN KEEPER", 1, "farm"], workshop: ["MACHINIST", 1, "hand"], clinic: ["NURSE", 1, "care"], generator: ["ELECTRICIAN", 1, "hand"], tower: ["LOOKOUT", 3, "guard"], mast: ["RADIO OPERATOR", 1, "hand"], fuel: ["PUMP HAND", 1, "hand"], furnace: ["SMELTER", 1, "hand"], kennel: ["DOG HANDLER", 1, "guard"], garage: ["MECHANIC", 1, "hand"] };
   for (const k in TNB) {
     const [im, nm, sz, dr, sc9, cash] = TNB[k];
     DEFAULT_ART["tn_" + k] = "art/" + im + ".png";
@@ -49381,7 +50165,11 @@ You say it's {N}.
       const s = S.lots[P.id], j = s && LJ[s.k];
       if (!j || !lotDone(G, s)) continue;
       const B = BUILDABLE[s.k], [w, h] = B.field ? [P.w, P.h] : B.size, x = P.x + Math.floor((P.w - w) / 2);
-      out.push({ id: "l:" + P.id, k: s.k, nm: B.name, job: j[0], n: j[1], kind: j[2], earn: 14 * j[1], fx: {}, lot: P.id, x: x + w / 2, y: P.y + P.h, r: [x, P.y + P.h - h, w, h], art: "bld_" + B.art });
+      out.push({ id: "l:" + P.id, k: s.k, nm: B.name, job: j[0], n: j[1], kind: j[2], earn: 14 * (s.k === "tower" ? 1 : j[1]), ...s.k === "tower" ? { rn: 1, au: 2 } : {}, fx: {}, lot: P.id, x: x + w / 2, y: P.y + P.h, r: [x, P.y + P.h - h, w, h], art: "bld_" + B.art });
+    }
+    if (S.fence && HM(G).st >= 1) {
+      const g = G.L && G.L.home && G.L.gate, x = g ? g.x + g.w / 2 : 31.5, y = g ? (G.L.yardH || G.L.H) - 3 : 40, n = S.folk.length;
+      out.unshift({ id: "fence", k: "guard", nm: "FENCE", job: "GUARD", n: 8, au: n >= 12 ? 3 : n >= 5 ? 2 : 1, rn: 3, kind: "guard", earn: 0, fx: { safe: 5 }, x, y, art: "tni_star" }, { id: "scrap", k: "scrap", nm: "SCRAP RUN", wh: ", out on the road", job: "SCRAPPER", n: 6, au: 0, rn: 1, kind: "farm", earn: 0, fx: {}, x, y, art: "ic_scrap" });
     }
     return out;
   }
@@ -49397,12 +50185,12 @@ You say it's {N}.
     }
     return v;
   };
-  var fitJob = (c, w) => c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
+  var fitJob = (G, c, w) => jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
   var crewAt = (G, w, C = citizens(G)) => C.filter((c) => c.j === w.id);
   function workRate(G, w, C) {
     const L = crewAt(G, w, C);
     if (!L.length) return 0;
-    let v = L.reduce((a, c) => a + fitJob(c, w), 0) / w.n;
+    let v = L.reduce((a, c) => a + fitJob(G, c, w), 0) / (w.rn || w.n);
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
       const r = relOf(G, L[i].u, L[j].u);
       v *= r >= 4 ? 1.15 : r <= -4 ? 0.7 : 1;
@@ -49410,7 +50198,7 @@ You say it's {N}.
     return v * (0.5 + hapOf(G) / 125);
   }
   var hapOf = (G) => ST(G).hap ?? 55;
-  var landLeads = (k) => ({ treasury: 0, pump: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, sheriff: 3, power: 2 })[k] ?? 4;
+  var landLeads = (k) => ({ treasury: 0, pump: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, guard: 2, sheriff: 3, power: 2, tower: 3 })[k] ?? 4;
   function jobsFill(G) {
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, W = workList(G), C = citizens(G);
     for (const u in J) if (!C.some((c) => c.u === u && !c.kid) && !(u[0] === "c" && hasComp(G, u.slice(1))) || !W.some((w) => w.id === J[u])) {
@@ -49437,9 +50225,9 @@ You say it's {N}.
         if (i >= 0) free.splice(i, 1);
       }
     }
-    for (const cap of [1, 9]) for (const w of W2) while (free.length && crewAt(G, w, C).length < Math.min(cap, w.n)) {
+    for (const cap of [1, 9]) for (const w of W2) while (free.length && crewAt(G, w, C).length < Math.min(cap, w.au ?? w.n)) {
       const mates = crewAt(G, w, C);
-      free.sort((a, b) => fitJob(b, w) + mates.reduce((s, m) => s + relOf(G, m.u, b.u) * 0.04, 0) - fitJob(a, w) - mates.reduce((s, m) => s + relOf(G, m.u, a.u) * 0.04, 0));
+      free.sort((a, b) => fitJob(G, b, w) + mates.reduce((s, m) => s + relOf(G, m.u, b.u) * 0.04, 0) - fitJob(G, a, w) - mates.reduce((s, m) => s + relOf(G, m.u, a.u) * 0.04, 0));
       const c = free.shift();
       c.j = J[c.u] = w.id;
     }
@@ -49553,6 +50341,7 @@ You say it's {N}.
     const S = ST(G);
     jobsFill(G);
     const C = citizens(G);
+    skillDay(G, C, workList(G));
     S.party = S.party ? Math.abs(S.party) < 2 ? 0 : Math.trunc(S.party * 0.75) : 0;
     S.vis = visitorsNow(G);
     const T9 = takings(G), gross = T9.reduce((a, q) => a + q[1], 0), tw = workList(G).find((w) => w.k === "treasury"), tr = tw ? workRate(G, tw, C) : 0;
@@ -50179,7 +50968,10 @@ You say it's {N}.
     const seat = (s, x, y, f) => {
       s.seat9 = { x: x * T, y: y * T, f, nx: W.x * T, ny: (W.y + 5.2) * T, v: 105, t: 0 };
       s.still = 0;
-      s.on9 = null;
+      if (!(s.on9 && s.on9.name === "out9")) {
+        s.on9 = null;
+        if (s.asleep) s.asleep = false;
+      }
     };
     for (const s of G.survivors) {
       const c = svOf(G, C, s);
@@ -50891,7 +51683,7 @@ You say it's {N}.
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: trs(c) }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               jobNm(c),
-              c.j ? " at the " + (W.find((w) => w.id === c.j) || { nm: "" }).nm.toLowerCase() : "",
+              c.j ? ((w) => w.wh || " at the " + w.nm.toLowerCase())(W.find((w) => w.id === c.j) || { nm: "" }) : "",
               " \xB7 ",
               h ? "sleeps in " + (h.k === "house" ? "your house" : "the " + h.nm.toLowerCase()) : "sleeps on the ground",
               lvLine(G, c),
@@ -50931,6 +51723,8 @@ You say it's {N}.
               redo();
             }, children: "Let them rest" }) : null
           ] }),
+          !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SkBar9, { G, c, w: W.find((q) => q.id === c.j) }) : null,
+          !c.kid && at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRow, { G, c, redo }) : null,
           R.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(210), children: R.map(([o, v, t9]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSel(o.u), style: hsBtn(false), children: [
             hsImg(faceOf(G, o), 34),
             t9 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hrt9, { v: cp9 && mate9(cp9, c.u) === o.u ? cp9.v : 100, z: 20 }) : Math.abs(v) >= 4 ? hsImg(ART[v > 0 ? "tni_shake" : "tni_fists"], 22) : null,
@@ -50977,7 +51771,7 @@ You say it's {N}.
     if (tab === "WORK") {
       const who = sel && sel.startsWith("u:") ? C.find((c) => c.u === sel.slice(2)) : null, w = sel && !who ? W.find((q) => q.id === sel) : null, rate = (q) => Math.round(Math.min(1.7, workRate(G, q, C)) * 100);
       if (w) {
-        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => (b.j === w.id) - (a.j === w.id) || fitJob(b, w) - fitJob(a, w));
+        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => (b.j === w.id) - (a.j === w.id) || fitJob(G, b, w) - fitJob(G, a, w));
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           head,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }, children: [
@@ -50988,13 +51782,31 @@ You say it's {N}.
               crew.length,
               " of ",
               w.n,
-              " working \xB7 ",
-              crew.length ? "running at " + rate(w) + "%" : "shut"
+              " ",
+              w.k === "guard" || w.k === "tower" ? "on it" : "working",
+              " \xB7 ",
+              w.k === "scrap" ? crew.length ? "about " + Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " scrap a day" : "nobody's going out" : crew.length ? "running at " + rate(w) + "%" : w.k === "guard" || w.k === "tower" ? "nobody's watching" : "shut",
+              teach9(w.k).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#9dffb0" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                "Teaches ",
+                teach9(w.k).map((k) => SKN9[k].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1")
+              ] }) : null,
+              w.k === "guard" || w.k === "tower" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#a89c8a" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                crew.length ? crew.map((c, i) => {
+                  const pool = w.k === "tower" ? W.filter((q) => q.k === "tower").flatMap((q) => crewAt(G, q, C)) : crew;
+                  return c.nm + ": " + SHIFTW9(pool.indexOf(c), pool.length).toLowerCase();
+                }).slice(0, 4).join(". ") + "." : w.k === "guard" ? "They walk the fence, all the way round, and sleep in shifts." : "Up top, with a rifle. They sleep in shifts."
+              ] }) : null,
+              w.k === "scrap" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#a89c8a" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                "Quick on your feet brings back more. Give somebody the keys to a spare car, and they go twice."
+              ] }) : null
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => setSel(null), children: "\u25C2 Back" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(200), children: L.map((c) => {
-            const on = c.j === w.id, f = fitJob(c, w);
+            const on = c.j === w.id, f = fitJob(G, c, w);
             return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
               setJob(G, c.u, on ? null : w.id);
               sfx("pick");
@@ -51010,7 +51822,8 @@ You say it's {N}.
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: on ? "#9dffb0" : "#b8b8cc" }, children: [
                   on ? "Works here" : jobNm(c),
                   " \xB7 ",
-                  f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really"
+                  teach9(w.k)[0] ? SKN9[teach9(w.k)[0]] + " " + skl9(G, c, teach9(w.k)[0]) + " \xB7 " : "",
+                  w.k === "scrap" ? Math.round(scrapDay9(G, c)) + " a day" + (keyOf9(G, c.u) ? ", in the " + VEHICLES[keyOf9(G, c.u)].name.toLowerCase() : "") : f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really"
                 ] })
               ] })
             ] }, c.u);
@@ -51024,8 +51837,8 @@ You say it's {N}.
           who.nm,
           " work?"
         ] }) : null,
-        W.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(220), children: (who ? W.slice().sort((a, b) => fitJob(who, b) - fitJob(who, a)) : W).map((q) => {
-          const crew = crewAt(G, q, C), f = who ? fitJob(who, q) : 0;
+        W.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(220), children: (who ? W.slice().sort((a, b) => fitJob(G, who, b) - fitJob(G, who, a)) : W).map((q) => {
+          const crew = crewAt(G, q, C), f = who ? fitJob(G, who, q) : 0;
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
             sfx("pick");
             if (who) {
@@ -51042,13 +51855,13 @@ You say it's {N}.
                 q.nm
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : "Nobody. It's shut" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : q.k === "guard" || q.k === "tower" ? "Nobody's watching" : q.k === "scrap" ? "Nobody's going out" : "Nobody. It's shut" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#8a8276" }, children: [
                 crew.length,
                 "/",
                 q.n,
-                crew.length ? " \xB7 " + rate(q) + "%" : "",
+                crew.length ? " \xB7 " + (q.k === "scrap" ? Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " a day" : rate(q) + "%") : "",
                 who ? " \xB7 " + (f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really") : ""
               ] })
             ] })
@@ -53975,7 +54788,7 @@ You say it's {N}.
   }
   function palSlide(G, sv, e, t) {
     if (sv.slide || sv.slideCd > G.time || !palHas(G, sv.comp, "slide")) return false;
-    const d = Math.hypot(e.x - sv.x, e.y - sv.y), W = sv.gun && WEAPONS[sv.gun.w], mel = !W || W.cls === "melee";
+    const d = Math.hypot(e.x - sv.x, e.y - sv.y), W = sv.gun && WEAPONS[hands9(sv).w], mel = !W || W.cls === "melee";
     if (t === "rush" || mel) {
       if (d < 1.7 * T || d > 3.6 * T || ENEMY[e.type].boss || e.r >= 20 || !slideClear(G.L, sv, e.x, e.y)) return false;
       slideGo(G, sv, Math.atan2(e.y - sv.y, e.x - sv.x), null, d / T + 0.2);
@@ -88285,7 +89098,21 @@ You say it's {N}.
           compJoin(g, id);
           return stay();
         }]);
-      } else if (!G.sos || G.sos.done) opts.push(['"Go on home"', homeOf(G, id) ? homeSay(G, id).replace(/^Lives (in|at)/, "Back to") : "Back to " + placeNm(placeOf(G, id)) + ". There's nowhere there with " + W.nm + "'s name on it", (g) => sendHome(g, id)]);
+      } else if (sv && sv.gun && (WEAPONS[sv.gun.w] || {}).cls !== "melee" && armOf9(G, id) !== "mel") opts.push(['"Put the gun away"', "Melee only, till you say. Nothing hears a bat", (g) => {
+        const k = comps(g);
+        k.armA = null;
+        (k.arm = k.arm || {})[id] = "mel";
+        talkPage(g, W, W.nm + " slings the gun, and picks up " + { a: "a", e: "an" }[/^[aeiou]/i.test(WEAPONS[MEL9[id] || "bat"].name) ? "e" : "a"] + " " + WEAPONS[MEL9[id] || "bat"].name.toLowerCase() + ".");
+        return agP(g);
+      }]);
+      if (hasComp(G, id) && armOf9(G, id)) opts.push([armOf9(G, id) === "mel" ? '"You can use the gun again"' : '"Save your bullets"', "Up to them: melee for the ordinary dead, the gun when it's bad", (g) => {
+        const k = comps(g);
+        k.armA = null;
+        delete (k.arm = k.arm || {})[id];
+        talkPage(g, W, W.nm + " nods.");
+        return agP(g);
+      }]);
+      if (hasComp(G, id) && (!G.sos || G.sos.done)) opts.push(['"Go on home"', homeOf(G, id) ? homeSay(G, id).replace(/^Lives (in|at)/, "Back to") : "Back to " + placeNm(placeOf(G, id)) + ". There's nowhere there with " + W.nm + "'s name on it", (g) => sendHome(g, id)]);
       if (K.home[id]) opts.push([homeOf(G, id) ? "About where you're living" : '"You need somewhere to live"', homeOf(G, id) ? homeSay(G, id) : W.nm + " warms to you a lot slower without a home", (g) => {
         homePickPage(g, W);
         return agP(g);
@@ -88305,7 +89132,7 @@ You say it's {N}.
         const m9 = uName(G, mate9(q9, c.u));
         opts.push(["How's " + m9 + "?", LV_NM9[q9.s] + ", " + days9(ST(G).ld - q9.t0), say9(() => spoken(q9.v < 20 ? "I said ONE thing about the soup." : pick(LV_SAY9[q9.s]).replace(/\{N\}/g, m9)))]);
       }
-      if (c && !c.kid) opts.push(["How's work?", w ? cap9(w.job.toLowerCase()) + " at the " + w.nm.toLowerCase() : "Nothing to do all day", (g) => {
+      if (c && !c.kid) opts.push(["How's work?", w ? cap9(w.job.toLowerCase()) + (w.wh || " at the " + w.nm.toLowerCase()) : "Nothing to do all day", (g) => {
         mePage(g, { big: 1, title: c.nm.toUpperCase(), text: "", node: (h, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: h, redo, tab0: "PEOPLE", at: "here" }), opts: [["Done", "", stay]] });
         return agP(g);
       }]);
@@ -88422,6 +89249,10 @@ You say it's {N}.
     H.c0 = H.cr;
     mePage(G, { chat: 1, title: W.k === "town" ? "TRADE WITH " + W.nm.toUpperCase() : W.nm.toUpperCase(), text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
       handRow(g, W, redo),
+      (() => {
+        const sv = W.sv, C = g.L && g.L.home ? citizens(g) : [], c = W.k === "comp" ? C.find((q) => q.id === W.id) : sv && sv.folk != null ? C.find((q) => q.f && q.i === sv.folk) : null;
+        return c && !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRow, { G: g, c, redo }) : null;
+      })(),
       W.k === "town" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginBottom: 7, fontSize: 12, color: "#c8c8dc" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: cash(redo), style: { minHeight: 36, padding: "4px 12px", borderRadius: 8, border: "1px solid #ffd23f", background: "rgba(255,210,63,0.12)", color: "#ffd23f", font: "700 12px system-ui, sans-serif", marginRight: 8 }, children: "Put in $10" }),
         "You've got $",
@@ -92756,6 +93587,7 @@ You say it's {N}.
     rippleDraw(ctx, G, camX, camY);
     snowGround(ctx, G, camX, camY);
     const drawProp = (pr) => {
+      if (pr.gone9) return;
       const P = PROPS[pr.name], img = pr.paint && !NO_PAINT.has(pr.name) ? tinted(pr.name, pr.paint) : ART[pr.name];
       if (pr.name === "fountain") {
         const cx2 = (pr.x + 1) * T, cy2 = (pr.y + 1) * T;
@@ -93197,6 +94029,7 @@ You say it's {N}.
       ctx.drawImage(im, -ww / 2, -hh / 2, ww, hh);
       ctx.restore();
     }
+    drawRing9(ctx, G);
     playDraw(ctx, G);
     lvDraw(ctx, G);
     if (L.field) for (const pr of L.props) {
@@ -93260,6 +94093,7 @@ You say it's {N}.
       } catch (e) {
         oops(e);
       }
+      drawUp9(ctx, G);
       if (L.base) {
         drawBaseSigns(ctx, L);
         for (const a of G.agents) drawAgent(ctx, G, a);
@@ -97544,7 +98378,7 @@ You say it's {N}.
         const sum = (d, f) => all.filter((q) => q.o.duty === d && !(q.o.wounded > 0)).reduce((a, q) => a + f(skLv(q.o, dutySkill(q.o, d))), 0);
         const tech = g.tech || {}, kids = kidCount(g);
         const bfx = buildFx(g), grow = ECON.greenhouse + bfx.food + sum("farm", ECON.farm) * (1 + (tech.farm || 0)) + sum("scav", (l) => 0.5 * l), eat = (civ.length * ECON.eatCiv + kids * ECON.eatKid + mil.length * ECON.eatMil) * (1 - Math.min(0.5, (tech.water || 0) + bfx.eat)) * (1 - cookSave(all.filter((q) => q.o.duty === "kitchen" && !(q.o.wounded > 0)).map((q) => skLv(q.o, "cook"))));
-        const sec = sum("guard", ECON.guard) + bfx.security, need = ECON.need(civ.length + kids);
+        const sec = sum("guard", ECON.guard) + sum("tower", ECON.guard) * 1.5 + bfx.security, need = ECON.need(civ.length + kids);
         const slot = { display: "flex", alignItems: "center", gap: 6, padding: "3px 6px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", minHeight: 42, fontSize: 12, lineHeight: 1.2, marginTop: 4 };
         const mini = { ...btnDim, padding: "4px 8px", minHeight: 34, fontSize: 12, margin: 0, width: "auto", flex: "none" };
         const chip2 = (txt, col) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "inline-block", padding: "0 5px", marginRight: 3, borderRadius: 4, background: "rgba(255,255,255,0.08)", color: col || "#c8c8e0", fontSize: 11 }, children: txt });
