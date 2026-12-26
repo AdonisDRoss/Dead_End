@@ -33489,6 +33489,11 @@
         return;
       }
     }
+    if (sv.sb9 && typeof sv.sb9.mk !== "function") {
+      if (!sv.gft9 && !sv.sb9.id) sv.gft9 = sv.sb9;
+      sv.sb9 = null;
+      if (!sv.art9 || !sv.art9.width) sv.art9 = null;
+    }
     if (sv.sb9 && !sv.art9) sv.art9 = sbPic(sv.sb9) || void 0;
     const swA = swArt9(G, sv), art = swA || sv.art9 || sv.spr && ART[sv.spr] || ART["surv_" + sv.tint];
     const img = art || survSprite(sv.tint);
@@ -103384,7 +103389,7 @@ You say it's {N}.
   }
   function sbDoll(u) {
     if (u.dl !== void 0 && u.dl) return u.dl;
-    const q = u.mk();
+    const q = typeof u.mk === "function" ? u.mk() : null;
     if (!q) return null;
     const K = sbKit(q.tm, q.tone);
     if (!K || !q.head) return null;
@@ -119629,7 +119634,7 @@ You say it's {N}.
   }
   var skT9 = (o, n = 2) => Object.keys(o).filter((k) => SKN9[k] && o[k] > 0).sort((a, b) => o[b] - o[a]).slice(0, n).map((k) => SKN9[k] + " " + o[k]).join(", ");
   function svSk9(q) {
-    if (q.sb9) return q.sb9;
+    if (q.gft9) return q.gft9;
     const h = strHash((q.name || "x") + "|" + (q.tint || 0)), ks = Object.keys(SKN9), o = {};
     o[ks[h % ks.length]] = q.kid ? 1 : 2 + (h >> 5) % 3;
     if (!q.kid) {
@@ -119637,7 +119642,7 @@ You say it's {N}.
       o[k] = Math.max(o[k] || 0, 1 + (h >> 13) % 2);
     }
     try {
-      q.sb9 = o;
+      q.gft9 = o;
     } catch (e) {
     }
     return o;
