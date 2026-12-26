@@ -19281,6 +19281,7 @@
     for (const L0 of G.worldMap.locs) if (L0.known) worldReveal(G, L0.x, L0.y, 4);
   }
   function enterWorld(G, fromLocId) {
+    zipHome9(G);
     if (fromLocId === "field") {
       sosLeave(G);
       fieldLeave(G);
@@ -27938,7 +27939,7 @@
   }
   function roofSolid(L, tx, ty) {
     if (tx < 0 || ty < 0 || tx >= L.W || ty >= L.H || !L.roof) return true;
-    return !L.roof[ty * L.W + tx];
+    return L.roof[ty * L.W + tx] !== 1;
   }
   function hitsWall(L, x, y, r, up) {
     const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
@@ -27952,31 +27953,31 @@
     return false;
   }
   function moveCircle(L, o, dx, dy) {
-    const up = !!o.roof;
+    const up = !!o.roof, lip = up && hitsWall(L, o.x, o.y, o.r, true), hitsWall9 = lip ? (L2, x, y) => roofAt(L2, x, y) !== 1 && roofAt(L2, x - sx, y - sy) === 1 : hitsWall;
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6));
     const sx = dx / steps, sy = dy / steps;
     for (let i = 0; i < steps; i++) {
       if (sx) {
         o.x += sx;
-        if (hitsWall(L, o.x, o.y, o.r, up)) {
+        if (hitsWall9(L, o.x, o.y, o.r, up)) {
           o.x -= sx;
           const cy = (Math.floor(o.y / T) + 0.5) * T, off = cy - o.y;
           if (Math.abs(off) > 0.5 && Math.abs(off) < 16) {
             const n = Math.sign(off) * Math.min(Math.abs(off), Math.abs(sx));
             o.y += n;
-            if (hitsWall(L, o.x, o.y, o.r, up)) o.y -= n;
+            if (hitsWall9(L, o.x, o.y, o.r, up)) o.y -= n;
           }
         }
       }
       if (sy) {
         o.y += sy;
-        if (hitsWall(L, o.x, o.y, o.r, up)) {
+        if (hitsWall9(L, o.x, o.y, o.r, up)) {
           o.y -= sy;
           const cx = (Math.floor(o.x / T) + 0.5) * T, off = cx - o.x;
           if (Math.abs(off) > 0.5 && Math.abs(off) < 16) {
             const n = Math.sign(off) * Math.min(Math.abs(off), Math.abs(sy));
             o.x += n;
-            if (hitsWall(L, o.x, o.y, o.r, up)) o.x -= n;
+            if (hitsWall9(L, o.x, o.y, o.r, up)) o.x -= n;
           }
         }
       }
@@ -30895,7 +30896,7 @@
     return null;
   }
   function startClimb(G, p, act) {
-    if (roofUse(G, p, act) || hookStart(G, p, act)) return;
+    if (roofGo9(G, p, act) || roofUse(G, p, act) || hookStart(G, p, act)) return;
     let tx, ty, up;
     if (act.kind === "climb") {
       tx = act.ld.rx;
@@ -30910,11 +30911,15 @@
       ty = act.gy;
       up = false;
     }
-    p.climb = { fx: p.x, fy: p.y, tx: (tx + 0.5) * T, ty: (ty + 0.5) * T, t: 0, dur: act.kind === "jump" ? 0.38 : act.ld && !act.ld.hidden ? 0.95 : 0.55, up, jump: act.kind === "jump", ld: act.ld && !act.ld.hidden ? act.ld : null };
+    p.climb = { fx: p.x, fy: p.y, tx: (tx + 0.5) * T, ty: (ty + 0.5) * T, t: 0, dur: act.kind === "jump" ? 0.38 : act.ld && !act.ld.hidden ? 0.95 : 0.55, up, jump: act.kind === "jump", ld: act.ld && !act.ld.hidden ? act.ld : null, ...act.kind === "jump" ? { drop9: 1, hA: roofH9(G.L, p.x, p.y), hB: 0 } : null };
     sfx(act.kind === "jump" ? "swish" : "pick");
   }
   function updateClimb(G, p, dt) {
     const c = p.climb;
+    if (c.zip) {
+      zipRide9(G, p, dt);
+      return;
+    }
     c.t += dt;
     const k = climbK(c), z = c.thr && c.t >= c.thr && !c.hit;
     if (z) {
@@ -30933,6 +30938,7 @@
     if (!c.up && k > 0.5) p.roof = false;
     if (k >= 1) {
       p.climb = null;
+      if (c.leap || c.fall) landed9(G, p, c);
       if (c.jump) {
         G.fx.push({ kind: "dust", x: p.x, y: p.y + 10, t: 0, rot: Math.random() * 6.28, size: 40 });
         G.shake = Math.max(G.shake, 0.08);
@@ -32998,11 +33004,14 @@
         updateClimb(G, sv, dt);
         continue;
       }
+      if (sv.roof && (p.roof || p.climb) && roofFollow9(G, sv, p, dt)) continue;
+      if (sv.roof && !p.roof && !p.climb && roofDown9(G, sv, p, dt)) continue;
       if (!!sv.roof !== !!p.roof && !p.climb) {
         sv.layerT += dt;
         if (sv.layerT > 1.1) {
           sv.layerT = 0;
-          sv.climb = { fx: sv.x, fy: sv.y, tx: p.x - 20, ty: p.y + 24, t: 0, dur: 0.6, up: !!p.roof, jump: !p.roof };
+          const [bx, by] = beside9(L, p, sv);
+          sv.climb = { fx: sv.x, fy: sv.y, tx: bx, ty: by, t: 0, dur: 0.6, up: !!p.roof, jump: !p.roof };
         }
         continue;
       }
@@ -33430,13 +33439,15 @@
       if (p1.inCar === "driver" && !p.inCar && G.car.alive && G.car.seats.passenger == null && Math.hypot(p.x - G.car.x, p.y - G.car.y) < 22 * T) useCar(G, p, true);
       else if (p.inCar && !p1.inCar) useCar(G, p);
     }
+    if (p.roof && !p.inCar && !p1.inCar && !p.climb && (p1.roof || p1.climb ? roofFollow9(G, p, p1, dt) : roofDown9(G, p, p1, dt))) return c;
     if (L.town && !p.inCar && !p1.inCar && !p.climb) {
       if (!!p.roof !== !!p1.roof && !p1.climb) {
         p.layerT = (p.layerT || 0) + dt;
         if (p.layerT > 0.9) {
           p.layerT = 0;
           burst(G, p.x, p.y, p.color, 8, 100);
-          p.climb = { fx: p.x, fy: p.y, tx: p1.x + (Math.random() - 0.5) * 30, ty: p1.y + 26, t: 0, dur: 0.5, up: !!p1.roof, jump: !p1.roof };
+          const [bx, by] = beside9(L, p1, p);
+          p.climb = { fx: p.x, fy: p.y, tx: bx, ty: by, t: 0, dur: 0.5, up: !!p1.roof, jump: !p1.roof };
         }
       } else p.layerT = 0;
     }
@@ -33726,6 +33737,7 @@
     musTick9(G, dt);
     denStep9(G, dt);
     wxArea9(G, dt);
+    zipTick9(G, dt);
     stashSync9(G);
     lvTick(G, dt);
     cookTick(G, dt);
@@ -33888,7 +33900,7 @@
       }
       if (!p.human) p.crouch = G.players.some((h) => h.human && h.crouch && !h.away);
       if (p.inCar) p.crouch = false;
-      p.act = roofLoot(G, p) || p.roof && hookAct(G, p) || roofAction(G, p) || hookAct(G, p);
+      p.act = roofLoot(G, p) || p.roof && p.human && (zipAct9(G, p) || (ladHere9(G, p) ? roofAction(G, p) : null) || leapAct9(G, p) || hookAct(G, p)) || roofAction(G, p) || hookAct(G, p);
       if (p.act && p.act.kind === "broken") p.act = hookAct(G, p) || p.act;
       if (!p.act && p.human) {
         const o = digNear(G, p);
@@ -34011,13 +34023,19 @@
         c.auto = false;
         c.bomb = false;
       }
-      const spd = 195 * (G.dogP ? 1.35 : 1) * (p.run ? 1.55 : 1) * (p.speedT > 0 ? 1.4 : 1) * slow * (p.spdK || 1) * (meP(p) && perk(G, "legs") ? 1.06 : 1) * (suited(G, p) && !palBig(G, "deserter") ? 0.84 : 1) * (suited(G, p) && G.suitDry ? 0.62 : 1) * (G.drowse > 0 && p.id === 0 ? 0.62 : 1) * (G.sos && G.pace8 ? G.pace8 : 1) * (p.crouch ? meP(p) && perk(G, "soft") ? 0.67 : 0.5 : 1) * [1, 0.94, 0.86][worn(G)] * (p.id === 0 ? loadK(G) : 1) * (G.sos && G.sos.carry === p.id ? p.run ? 0.5 : 0.72 : 1);
+      const spd = 195 * (G.dogP ? 1.35 : 1) * (p.limp9 > G.time ? 0.6 : 1) * (p.run ? 1.55 : 1) * (p.speedT > 0 ? 1.4 : 1) * slow * (p.spdK || 1) * (meP(p) && perk(G, "legs") ? 1.06 : 1) * (suited(G, p) && !palBig(G, "deserter") ? 0.84 : 1) * (suited(G, p) && G.suitDry ? 0.62 : 1) * (G.drowse > 0 && p.id === 0 ? 0.62 : 1) * (G.sos && G.pace8 ? G.pace8 : 1) * (p.crouch ? meP(p) && perk(G, "soft") ? 0.67 : 0.5 : 1) * [1, 0.94, 0.86][worn(G)] * (p.id === 0 ? loadK(G) : 1) * (G.sos && G.sos.carry === p.id ? p.run ? 0.5 : 0.72 : 1);
       const ox = p.x, oy = p.y;
       if (p.slide) {
         c.mx = Math.cos(p.slide.a);
         c.my = Math.sin(p.slide.a);
         slideStep(G, p, dt);
-      } else if (!p.inCar) moveCircle(L, p, c.mx * spd * dt, c.my * spd * dt);
+      } else if (!p.inCar) {
+        if (onRoof9(G, p)) {
+          if (p.human) roofWalk9(G, p, c.mx * spd * dt, c.my * spd * dt, dt);
+          else roofTo9(L, p, p.x + c.mx * 99, p.y + c.my * 99, Math.hypot(c.mx, c.my) * spd * dt);
+        } else moveCircle(L, p, c.mx * spd * dt, c.my * spd * dt);
+      }
+      if (p.climb) continue;
       shoulderTick(G, p);
       if (!p.inCar && !p.roof && !p.crouch && (c.mx || c.my) && Math.hypot(p.x - ox, p.y - oy) < spd * dt * 0.25) {
         p.pushT = (p.pushT || 0) + dt;
@@ -38848,9 +38866,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return id ? countOf(G, id, false) * AMMO[id][2] : 0;
   };
   for (const n of ["ld_steel", "ld_wood", "ld_broke", "ld_land", "gh_hook", "gh_rope", "ic_grapple"]) DEFAULT_ART[n] = "art/" + n + ".png";
-  ITEM.grapple = { name: "GRAPPLE HOOK", icon: "ic_grapple", what: "face a building and press USE to climb it, or face the next roof over and swing across. Quiet, and it never wears out", price: 40, stack: 1 };
+  ITEM.grapple = { name: "GRAPPLE HOOK", icon: "ic_grapple", what: "face a building and press USE to climb it. From a roof, throw it across the street and it's a zip line: everybody follows you over, then you take it back. Quiet, and it never wears out", price: 40, stack: 1 };
   var HOOK_UP = 2;
-  var HOOK_OVER = 8;
   var HOOK_THROW = 0.42;
   var ladGeo = (ld, k, cx, cy) => {
     const dx = ld.gx - ld.rx, dy = ld.gy - ld.ry, ex = (ld.rx + 0.5 + dx * 0.5) * T, ey = (ld.ry + 0.5 + dy * 0.5) * T, P = (x, y) => [cx + (x - cx) * k, cy + (y - cy) * k], out = ld.land ? 1.72 : 0.95;
@@ -38942,7 +38959,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.townPickups.push({ ...at(0.35, 0.4), kind: "weapon", w: randWeapon(4, true) }, { ...at(0.5, 0.6), kind: "am", a: pickAmmo(G) }, { ...at(0.65, 0.4), kind: "cash" }, { ...at(0.5, 0.35), kind: Math.random() < 0.5 ? "armor" : "health" });
     });
   }
-  var hasHook = (G, p) => p.human && bagHas(G, "grapple");
+  var hasHook = (G, p) => p.human && !G.zip9 && bagHas(G, "grapple");
+  var ladHere9 = (G, p) => (G.L.ladders || []).some((l) => !l.broke && Math.hypot((l.rx + 0.5) * T - p.x, (l.ry + 0.5) * T - p.y) < 0.62 * T);
   function hookAct(G, p) {
     const L = G.L;
     if (!L.roof || L.base || L.inside || !hasHook(G, p) || p.inCar || p.down || p.climb || p.door || p.loot || p.parked || p.gasAt || p.theirs || p.stab) return null;
@@ -38959,34 +38977,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       return null;
     }
-    let gap = 0, street = 0;
-    for (let d = 0.2; d <= HOOK_OVER; d += 0.2) {
-      const [x, y] = at(d), r = rf(x, y);
-      if (r < 0) return null;
-      if (r !== 1) {
-        if (!gap) {
-          if (d > 2) return null;
-          gap = d;
-        }
-        if (r === 0) street = 1;
-      } else if (gap) {
-        if (!street) return null;
-        const [x2, y2] = at(d + 0.6), q = rf(x2, y2) === 1 ? [x2, y2] : [x, y];
-        return { kind: "swing", tx: q[0], ty: q[1], d };
-      }
-    }
-    return null;
+    return throwAct9(G, p);
   }
-  var HOOK_SAY = { hook: "THROW HOOK", swing: "SWING ACROSS", broken: "BROKEN LADDER" };
+  var HOOK_SAY = { hook: "THROW HOOK", throw: "THROW THE HOOK ACROSS", ride: "ZIP ACROSS", take: "TAKE THE HOOK BACK", zwait: "WAIT FOR THEM", leap: "JUMP ACROSS", jump: "HANG AND DROP", broken: "BROKEN LADDER" };
   function hookStart(G, p, act) {
     if (act.kind === "broken") {
       addText(G, p.x, p.y - 40, "NEEDS A GRAPPLE HOOK", "#c8c8d8");
       sfx("nope");
       return true;
     }
-    if (act.kind !== "hook" && act.kind !== "swing") return false;
-    const swing = act.kind === "swing";
-    p.climb = { fx: p.x, fy: p.y, tx: (act.tx + 0.5) * T, ty: (act.ty + 0.5) * T, t: 0, thr: HOOK_THROW, dur: HOOK_THROW + (swing ? 0.45 + act.d * 0.07 : 1.15), up: true, hook: act.kind };
+    if (act.kind !== "hook") return false;
+    p.climb = { fx: p.x, fy: p.y, tx: (act.tx + 0.5) * T, ty: (act.ty + 0.5) * T, t: 0, thr: HOOK_THROW, dur: HOOK_THROW + 1.15, up: true, hook: act.kind };
     p.beam = null;
     sfx("swish");
     return true;
@@ -38995,12 +38996,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function climbSeen(L, p, cx, cy) {
     const c = p.climb, k = climbK(c), B = leanUnder(L, c.up ? c.tx : c.fx, c.up ? c.ty : c.fy), kk = B ? leanK(B) : 1.1, P = (x, y, q) => [cx + (x - cx) * q, cy + (y - cy) * q];
     let a, b, ka = 1, kb = kk;
-    if (c.hook === "swing") {
-      const A = leanUnder(L, c.fx, c.fy);
-      ka = A ? leanK(A) : 1.1;
-      a = P(c.fx, c.fy, ka);
-      b = P(c.tx, c.ty, kb);
-    } else {
+    {
       const g = c.up ? [c.fx, c.fy] : [c.tx, c.ty], r = c.up ? [c.tx, c.ty] : [c.fx, c.fy];
       a = g;
       b = P(r[0], r[1], kk);
@@ -39009,8 +39005,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         [ka, kb] = [kb, ka];
       }
     }
-    const sag = c.hook === "swing" ? Math.sin(k * Math.PI) * 14 : 0;
-    return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k + sag, s: ka + (kb - ka) * k, a, b, k };
+    return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, s: ka + (kb - ka) * k, a, b, k };
   }
   function drawRopes(ctx, G, cx, cy) {
     for (const p of G.players) {
@@ -39492,7 +39487,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   HOOK_SAY.box = "PICK THE LOCKBOX";
   HOOK_SAY.bash = "SMASH THE LOCK (LOUD)";
   HOOK_SAY.rifle = "TAKE THE WEAPON";
-  var ACT_BTN = { climb: "CLIMB", down: "DOWN", hook: "HOOK", swing: "SWING", broken: "HOOK", trunk: "OPEN", box: "PICK", bash: "SMASH", rifle: "TAKE", rain: "WATER", dig: "DIG" };
+  var ACT_BTN = { climb: "CLIMB", down: "DOWN", hook: "HOOK", throw: "HOOK", ride: "ZIP", take: "TAKE", zwait: "WAIT", leap: "JUMP", jump: "DROP", broken: "HOOK", trunk: "OPEN", box: "PICK", bash: "SMASH", rifle: "TAKE", rain: "WATER", dig: "DIG" };
   function roofUse(G, p, act) {
     const o = act.o;
     if (!o || !HOOK_SAY[act.kind]) return false;
@@ -99639,6 +99634,766 @@ You say it's {N}.
       o.stop(t + 0.1);
     }
   }
+  var LEAPW9 = 3.25;
+  var LEAPR9 = 4.5;
+  var HOOKW9 = 15.5;
+  var H9FLAT = LEAN.Z * (1 - 1 / 1.14);
+  var roofH9 = (L, x, y) => {
+    const i = L.base ? null : leanUnder(L, x, y);
+    return i ? i.H : H9FLAT;
+  };
+  var floorsAt9 = (L, x, y) => {
+    const i = L.base ? null : leanUnder(L, x, y);
+    return i && i.floors || 1;
+  };
+  var onRoof9 = (G, o) => {
+    const L = G.L;
+    return !!(o.roof && !o.deck9 && !o.climb && L && L.roof && L.town && !L.inside && !L.tunnels);
+  };
+  var airy9 = (c) => !!c && !!(c.leap || c.fall || c.zip || c.drop9);
+  var roofRgn9 = (L, x, y) => {
+    if (!L.rgn9) {
+      const W = L.W, n = W * L.H, R = L.rgn9 = new Int16Array(n).fill(-1);
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        if (L.roof[i] !== 1 || R[i] >= 0) continue;
+        const q = [i];
+        R[i] = k;
+        while (q.length) {
+          const j = q.pop(), a2 = j % W;
+          for (const m of [a2 > 0 ? j - 1 : -1, a2 < W - 1 ? j + 1 : -1, j - W, j + W]) if (m >= 0 && m < n && L.roof[m] === 1 && R[m] < 0) {
+            R[m] = k;
+            q.push(m);
+          }
+        }
+        k++;
+      }
+    }
+    const a = Math.floor(x / T), b = Math.floor(y / T);
+    return a < 0 || b < 0 || a >= L.W || b >= L.H ? -1 : L.rgn9[b * L.W + a];
+  };
+  function gapSee9(L, x, y, a, max, lead) {
+    const c = Math.cos(a), s = Math.sin(a);
+    let e = 0;
+    for (let d = 0.1; d <= lead + max + 0.2; d += 0.1) {
+      const X = x + c * d * T, Y = y + s * d * T, r = roofAt(L, X, Y);
+      if (r < 0) return null;
+      if (r !== 1) {
+        if (!e) {
+          if (d > lead) return null;
+          e = d;
+        }
+        continue;
+      }
+      if (!e) continue;
+      const w = d - e;
+      if (w > max) return null;
+      if (w < 0.25) {
+        e = 0;
+        continue;
+      }
+      const at = (q) => [x + c * q * T, y + s * q * T];
+      let far = 0.7;
+      while (far > 0.2 && roofAt(L, ...at(d + far)) !== 1) far -= 0.1;
+      return { e, w, a, edge: at(Math.max(0, e - 0.15)), lip: at(d + 0.12), to: at(d + far) };
+    }
+    return null;
+  }
+  function leapAct9(G, p) {
+    if (!onRoof9(G, p) || p.down) return null;
+    const L = G.L, run = !!p.run, mv = (p.walkAmt || 0) > 0.4 ? p.ang : p.face, hA = roofH9(L, p.x, p.y);
+    for (const o of [0, 0.2, -0.2, 0.42, -0.42]) {
+      const q = gapSee9(L, p.x, p.y, mv + o, run ? LEAPR9 : LEAPW9, run ? 2.7 : 1.2);
+      if (q && roofH9(L, q.to[0], q.to[1]) - hA < 1.35 * LEAN.FLOOR) return { kind: "leap", q };
+    }
+    return null;
+  }
+  function leapGo9(G, o, q, lead) {
+    const L = G.L, hA = roofH9(L, o.x, o.y), hB = roofH9(L, q.to[0], q.to[1]);
+    o.climb = { fx: o.x, fy: o.y, tx: q.to[0], ty: q.to[1], t: 0, dur: 0.24 + (q.w + q.e) * 0.075, up: true, leap: q.w, hA, hB };
+    o.beam = null;
+    o.lq9 = 0;
+    o.eg9 = 0;
+    o.ang = o.face = q.a;
+    o.walk = 0.785;
+    o.walkAmt = 1.9;
+    if (lead) {
+      const ca = roofRgn9(L, o.x, o.y), cb = roofRgn9(L, q.to[0], q.to[1]), R = L.hop9 = L.hop9 || [], i = R.findIndex((r) => r.ca === ca && r.cb === cb || r.ca === cb && r.cb === ca);
+      if (i >= 0) R.splice(i, 1);
+      R.unshift({ ca, cb, a: q.edge, b: q.to, w: q.w });
+      if (R.length > 60) R.pop();
+      sfx("swish");
+    }
+  }
+  function roofWalk9(G, p, dx, dy, dt) {
+    const L = G.L, d = Math.hypot(dx, dy);
+    if (!d) {
+      p.eg9 = Math.max(0, (p.eg9 || 0) - dt * 3);
+      return;
+    }
+    const n = Math.max(1, Math.ceil(d / 5)), sx = dx / n, sy = dy / n, on = (x, y) => roofAt(L, x, y) === 1;
+    let out = 0;
+    if (!on(p.x, p.y)) {
+      fallGo9(G, p, Math.atan2(dy, dx));
+      return;
+    }
+    for (let i = 0; i < n; i++) {
+      if (on(p.x + sx, p.y + sy)) {
+        p.x += sx;
+        p.y += sy;
+        continue;
+      }
+      const ax = on(p.x + sx, p.y), ay = on(p.x, p.y + sy), m = Math.hypot(sx, sy);
+      out = Math.max(out, ax && ay ? 1 : ax ? Math.abs(sy) / m : ay ? Math.abs(sx) / m : 1);
+      if (ax && (!ay || Math.abs(sx) >= Math.abs(sy))) p.x += sx;
+      else if (ay) p.y += sy;
+      else break;
+    }
+    if (out < 0.42) {
+      p.eg9 = Math.max(0, (p.eg9 || 0) - dt * 3);
+      return;
+    }
+    const a = Math.atan2(dy, dx);
+    if (p.lq9 > G.time) {
+      const q = leapAct9(G, p);
+      if (q) {
+        leapGo9(G, p, q.q, true);
+        return;
+      }
+    }
+    if (p.crouch) {
+      p.eg9 = 0;
+      p.lip9 = G.time;
+      return;
+    }
+    p.eg9 = (p.eg9 || 0) + dt;
+    p.walk += dt * 26;
+    p.lip9 = G.time;
+    if (p.eg9 > (p.run ? 0.1 : 0.24)) {
+      p.eg9 = 0;
+      if (!fallGo9(G, p, a)) p.eg9 = -0.4;
+    }
+  }
+  function landAt9(L, x, y, a) {
+    let best = null, bc = 1e9;
+    for (const o of [0, 0.3, -0.3, 0.6, -0.6, 1, -1, 1.4, -1.4]) {
+      const c = Math.cos(a + o), s = Math.sin(a + o);
+      let off = 0;
+      for (let d = 0.3; d < 4.6; d += 0.15) {
+        const X = x + c * d * T, Y = y + s * d * T, r = roofAt(L, X, Y);
+        if (r < 0) break;
+        if (r === 1) {
+          if (off) break;
+          continue;
+        }
+        off = 1;
+        if (hitsWall(L, X, Y, 13)) continue;
+        const cost = d + Math.abs(o) * 0.9;
+        if (cost < bc) {
+          bc = cost;
+          best = [X, Y];
+        }
+        break;
+      }
+    }
+    return best;
+  }
+  function fallGo9(G, o, a) {
+    const L = G.L, s = landAt9(L, o.x, o.y, a);
+    if (!s) return false;
+    const n = floorsAt9(L, o.x, o.y);
+    o.climb = { fx: o.x, fy: o.y, tx: s[0], ty: s[1], t: 0, dur: 0.3 + 0.1 * n, up: false, fall: n, hA: roofH9(L, o.x, o.y), hB: 0, sp: Math.random() < 0.5 ? 1 : -1 };
+    o.beam = null;
+    o.lq9 = 0;
+    if (o.human) {
+      snd(voiceOf(o), { key: "p" + o.id, gap: 0.3, vol: 0.9 });
+      G.shake = Math.max(G.shake, 0.06);
+    }
+    return true;
+  }
+  function landed9(G, o, c) {
+    const L = G.L;
+    if (c.leap) {
+      G.fx.push({ kind: "dust", x: o.x, y: o.y + 8, t: 0, rot: Math.random() * 6.28, size: 38 });
+      if (o.human) {
+        snd("cardoor", { key: "thud", gap: 0.1, rate: 0.62, vol: 0.35 });
+        G.shake = Math.max(G.shake, 0.05);
+        wakeNoise(G, o.x, o.y, 3 * T);
+      }
+      const dn = (c.hA - c.hB) / LEAN.FLOOR;
+      if (dn > 1.5 && o.human && !suited(G, o)) {
+        const n = Math.round(4 * dn);
+        o.hp = Math.max(Math.min(o.hp, 5), o.hp - n);
+        o.hurt = 0.25;
+        addText(G, o.x, o.y - 40, "LONG WAY DOWN  -" + n, "#ff8fa3");
+      }
+      return;
+    }
+    if (!c.fall) return;
+    G.fx.push({ kind: "dust", x: o.x, y: o.y + 10, t: 0, rot: Math.random() * 6.28, size: 76 });
+    snd("cardoor", { key: "thud", gap: 0.1, rate: 0.5, vol: 0.8 });
+    wakeNoise(G, o.x, o.y, 5 * T);
+    G.shake = Math.max(G.shake, 0.3);
+    let d = 7 + 8 * c.fall, soft = null;
+    for (const e of G.enemies) if (!e.roof && e.hp > 0 && !ENEMY[e.type].vehicle && Math.hypot(e.x - o.x, e.y - o.y) < 0.85 * T) {
+      soft = e;
+      knockOver(G, e, Math.random() * 6.28, 34, 6 + 4 * c.fall, 1.4, o);
+    }
+    if (suited(G, o)) {
+      addText(G, o.x, o.y - 40, "THE STREET LOST", "#ffd23f");
+      G.shake = 0.45;
+      return;
+    }
+    if (soft) d *= 0.5;
+    d = Math.round(d);
+    o.hp = Math.max(Math.min(o.hp, 5), o.hp - d);
+    o.hurt = 0.3;
+    o.inv = Math.max(o.inv || 0, 0.9);
+    if (c.fall > 1 && !soft) o.limp9 = G.time + 0.9 + 0.7 * c.fall;
+    if (o.human) sfx("hurt");
+    burst(G, o.x, o.y, "#c9b48f", 12, 130);
+    addText(G, o.x, o.y - 40, (soft ? "SOFT LANDING  -" : c.fall > 2 ? "THREE FLOORS  -".replace("THREE", ["", "", "", "THREE", "FOUR", "FIVE", "SIX"][Math.min(6, c.fall)]) : "OFF THE ROOF  -") + d, soft ? "#ffd23f" : "#ff8fa3");
+  }
+  function throwAct9(G, p) {
+    if (!onRoof9(G, p)) return null;
+    const L = G.L;
+    for (const o of [0, 0.09, -0.09, 0.18, -0.18, 0.3, -0.3]) {
+      const q = gapSee9(L, p.x, p.y, p.face + o, HOOKW9, 1.7);
+      if (q && leanUnder(L, q.to[0], q.to[1])) return { kind: "throw", q };
+    }
+    return null;
+  }
+  var zEnd9 = (z, k) => k === "A" ? z.A : z.B;
+  var zOth9 = (k) => k === "A" ? "B" : "A";
+  var zDir9 = (z, k) => {
+    const a = zEnd9(z, k), b = zEnd9(z, zOth9(k));
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  };
+  var mates9 = (G, p) => [...G.players.filter((q) => q !== p && !q.away && !q.down && !q.human), ...(G.survivors || []).filter((s) => s.state === "follow" && s.hp > 0 && !s.riding && !s.incar && (G.players[s.leader] === p || !(G.players[s.leader] || {}).human))];
+  var slow9 = (G, z, p, k) => {
+    const c = roofRgn9(z.L, ...zEnd9(z, k));
+    return mates9(G, p).filter((o) => o.climb && o.climb.zip || o.roof && roofRgn9(z.L, o.x, o.y) !== c).length;
+  };
+  function zipAct9(G, p) {
+    const z = G.zip9;
+    if (!z || z.st !== "up" || z.L !== G.L || !onRoof9(G, p)) return null;
+    let k = null, bd = 1.45 * T;
+    for (const q of ["A", "B"]) {
+      const e = zEnd9(z, q), d = Math.hypot(p.x - e[0], p.y - e[1]);
+      if (d < bd) {
+        bd = d;
+        k = q;
+      }
+    }
+    if (!k) return null;
+    if (z.got !== k && Math.abs(angDiff(zDir9(z, k), p.face)) < 1.35) return { kind: "ride", k };
+    const n = z.got && G.time - (z.gotT || 0) < 16 ? slow9(G, z, p, k) : 0;
+    return n ? { kind: "zwait", k, n } : { kind: "take", k };
+  }
+  function zipOn9(G, o, k) {
+    const z = G.zip9, a = zEnd9(z, k), j = zOth9(k), b = zEnd9(z, j), an = zDir9(z, k), w = Math.hypot(b[0] - a[0], b[1] - a[1]) / T, down = (k === "A" ? z.hA - z.hB : z.hB - z.hA) / T / w;
+    o.climb = { zip: z, k, fx: o.x, fy: o.y, tx: b[0] + Math.cos(an) * 0.62 * T, ty: b[1] + Math.sin(an) * 0.62 * T, t: 0, dur: 0.45 + w * clamp(0.092 - down * 0.12, 0.062, 0.15), up: true };
+    o.beam = null;
+    o.ang = o.face = an;
+    o.walkAmt = 0;
+    z.wob = 1;
+    if (o.human || Math.hypot(o.x - G.players[0].x, o.y - G.players[0].y) < 9 * T) zipSnd9(o.climb.dur, o.human ? 0.5 : 0.24);
+  }
+  function zipRide9(G, o, dt) {
+    const c = o.climb, z = c.zip, a = zEnd9(z, c.k);
+    c.t += dt;
+    const k = Math.min(1, c.t / c.dur), u = k * k * (3 - 2 * k) * 0.55 + k * 0.45, g = Math.max(0, 1 - u * 7);
+    c.u = u;
+    o.roof = true;
+    o.x = a[0] + (c.tx - a[0]) * u + (c.fx - a[0]) * g;
+    o.y = a[1] + (c.ty - a[1]) * u + (c.fy - a[1]) * g;
+    o.walk = 0.5;
+    o.walkAmt = 0.25 * Math.sin(c.t * 7);
+    z.wob = Math.max(z.wob, 0.7);
+    if (k < 1) return;
+    o.climb = null;
+    o.x = c.tx;
+    o.y = c.ty;
+    o.walkAmt = 0;
+    G.fx.push({ kind: "dust", x: o.x, y: o.y + 8, t: 0, rot: Math.random() * 6.28, size: 34 });
+    if (o.human) {
+      z.got = zOth9(c.k);
+      z.gotT = G.time;
+      snd("cardoor", { key: "thud", gap: 0.1, rate: 0.7, vol: 0.3 });
+    }
+  }
+  function roofGo9(G, p, act) {
+    const L = G.L;
+    if (act.kind === "leap") {
+      const q = act.q;
+      if (q.e > 0.9 && p.run) {
+        p.lq9 = G.time + 0.7;
+        return true;
+      }
+      leapGo9(G, p, q, true);
+      return true;
+    }
+    if (act.kind === "throw") {
+      const q = act.q;
+      G.zip9 = { L, A: q.edge, B: q.lip, hA: roofH9(L, q.edge[0], q.edge[1]), hB: roofH9(L, q.lip[0], q.lip[1]), w: q.w, st: "throw", t: 0, dur: 0.3 + q.w * 0.035, by: p.id, wob: 0, got: null };
+      p.ang = p.face = q.a;
+      p.thr9 = G.time;
+      sfx("swish");
+      return true;
+    }
+    const z = G.zip9;
+    if (!z) return false;
+    if (act.kind === "ride") {
+      zipOn9(G, p, act.k);
+      return true;
+    }
+    if (act.kind === "zwait") {
+      addText(G, p.x, p.y - 40, act.n === 1 ? "ONE STILL COMING" : act.n + " STILL COMING", "#ffd23f");
+      sfx("nope");
+      return true;
+    }
+    if (act.kind === "take") {
+      z.st = "back";
+      z.t = 0;
+      z.dur = 0.28 + z.w * 0.022;
+      z.k = act.k;
+      z.by = p.id;
+      snd("cardoor", { key: "hk", rate: 1.9, vol: 0.25 });
+      sfx("swish");
+      return true;
+    }
+    return false;
+  }
+  function zipHome9(G) {
+    G.zip9 = null;
+  }
+  function zipTick9(G, dt) {
+    const z = G.zip9, p = G.players[0], L = G.L, tp = G.tips = G.tips || {};
+    if (z) {
+      if (L !== z.L && !(L && L.inside) || !bagHas(G, "grapple")) {
+        zipHome9(G);
+        return;
+      }
+      z.t += dt;
+      z.wob = Math.max(0, z.wob - dt * 0.8);
+      z.ss = (z.ss ?? 1) + ((z.st === "up" ? 0 : 1) - (z.ss ?? 1)) * Math.min(1, dt * 9);
+      if (z.st === "throw" && z.t >= z.dur) {
+        z.st = "up";
+        z.t = 0;
+        z.wob = 1.4;
+        sndAt(G, "cardoor", z.B[0], z.B[1], { key: "hk", rate: 1.7, vol: 0.55 });
+        const P = z.B;
+        for (let i = 0; i < 7; i++) G.parts.push({ x: P[0], y: P[1], vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, life: 0.3, max: 0.3, color: "#ffe29a", r: 2 });
+        addText(G, p.x, p.y - 40, "IT HOLDS", "#7dffb0");
+        if (!tp.zip9 && !G.banner) {
+          tp.zip9 = 1;
+          G.banner = { text: "THERE'S YOUR ZIP LINE", sub: "Cross it and they'll follow. When everybody's over, take the hook back", t: 5 };
+        }
+      } else if (z.st === "back" && z.t >= z.dur) {
+        const q = G.players[z.by] || p;
+        zipHome9(G);
+        addText(G, q.x, q.y - 40, "GOT THE HOOK", "#7dffb0");
+        sfx("pick");
+      }
+    }
+    if (!tp.edge9 && !G.banner && onRoof9(G, p) && p.human && L.ladders && [0, 1, 2, 3].some((k) => roofAt(L, p.x + DIRS[k][0] * 1.4 * T, p.y + DIRS[k][1] * 1.4 * T) !== 1) && G.time > 3) {
+      tp.edge9 = 1;
+      G.banner = { text: "MIND THE EDGE", sub: "Walk off and you fall. JUMP clears a close gap. Run first to go further", t: 5.5 };
+    }
+  }
+  function roofTo9(L, o, x, y, st) {
+    const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy);
+    if (d < 0.5) return 0;
+    const s = Math.min(st, d), ux = dx / d * s, uy = dy / d * s, on = (a, b) => roofAt(L, a, b) === 1, x0 = o.x, y0 = o.y;
+    if (on(x0 + ux, y0 + uy)) {
+      o.x += ux;
+      o.y += uy;
+    } else if (on(x0 + Math.sign(ux) * Math.min(s, Math.abs(dx)), y0) && Math.abs(dx) > 1) o.x += Math.sign(ux) * Math.min(s, Math.abs(dx));
+    else if (on(x0, y0 + Math.sign(uy) * Math.min(s, Math.abs(dy))) && Math.abs(dy) > 1) o.y += Math.sign(uy) * Math.min(s, Math.abs(dy));
+    return Math.hypot(o.x - x0, o.y - y0);
+  }
+  function route9(G, a, b) {
+    const L = G.L, z = G.zip9, E = [];
+    for (const r of L.hop9 || []) E.push([r.ca, r.cb, { from: r.a, to: r.b, w: r.w }], [r.cb, r.ca, { from: r.b, to: r.a, w: r.w }]);
+    if (z && z.L === L && z.st !== "back") {
+      const ca = roofRgn9(L, ...z.A), cb = roofRgn9(L, ...z.B);
+      E.unshift([ca, cb, { zip: "A", from: z.A }], [cb, ca, { zip: "B", from: z.B }]);
+    }
+    const seen = /* @__PURE__ */ new Set([a]);
+    let Q = E.filter((e) => e[0] === a).map((e) => [e[1], e[2]]);
+    while (Q.length) {
+      const N = [];
+      for (const [c, first] of Q) {
+        if (c === b) return first;
+        if (seen.has(c)) continue;
+        seen.add(c);
+        for (const e of E) if (e[0] === c && !seen.has(e[1])) N.push([e[1], first]);
+      }
+      Q = N;
+    }
+    return null;
+  }
+  function walkOn9(o, mv, dt) {
+    o.walk = (o.walk || 0) + mv * 0.085;
+    o.walkAmt = (o.walkAmt || 0) + ((mv / Math.max(dt, 1e-3) > 25 ? 1 : 0) - (o.walkAmt || 0)) * Math.min(1, dt * 10);
+    o.face += angDiff(o.ang, o.face) * Math.min(1, dt * 10);
+  }
+  function roofFollow9(G, o, p, dt) {
+    const L = G.L;
+    if (!onRoof9(G, o)) return false;
+    const c = p.climb, x = c ? c.tx : p.x, y = c ? c.ty : p.y;
+    if (c ? !c.up : !p.roof) return !!c;
+    const a = roofRgn9(L, o.x, o.y), b = roofRgn9(L, x, y);
+    if (a < 0 || b < 0 || a === b) {
+      o.lost9 = 0;
+      return false;
+    }
+    const r = route9(G, a, b);
+    if (!r) {
+      o.lost9 = (o.lost9 || 0) + dt;
+      walkOn9(o, 0, dt);
+      if (o.lost9 > 2.2 && !c) {
+        o.lost9 = 0;
+        burst(G, o.x, o.y, "#c9b48f", 8, 90);
+        const s = beside9(L, p, o);
+        o.x = s[0];
+        o.y = s[1];
+      }
+      return true;
+    }
+    const ahead = mates9(G, p).filter((q) => q !== o && q.roof && !q.climb && roofRgn9(L, q.x, q.y) === a && (Math.hypot(q.x - r.from[0], q.y - r.from[1]) < Math.hypot(o.x - r.from[0], o.y - r.from[1]) - 0.5 || Math.abs(Math.hypot(q.x - r.from[0], q.y - r.from[1]) - Math.hypot(o.x - r.from[0], o.y - r.from[1])) <= 0.5 && (q.seq || 0) < (o.seq || 0))).length, d = Math.hypot(o.x - r.from[0], o.y - r.from[1]), stand = (0.35 + ahead * 0.8) * T;
+    o.lost9 = (o.lost9 || 0) + dt;
+    if (o.lost9 > 14 && !c) {
+      o.lost9 = 0;
+      const s = beside9(L, p, o);
+      burst(G, o.x, o.y, "#c9b48f", 8, 90);
+      o.x = s[0];
+      o.y = s[1];
+      return true;
+    }
+    if (d > stand) {
+      o.ang = Math.atan2(r.from[1] - o.y, r.from[0] - o.x);
+      const mv = roofTo9(L, o, r.from[0], r.from[1], 235 * dt);
+      walkOn9(o, mv, dt);
+      if (mv > 0.2 || d > 1.1 * T) return true;
+    }
+    walkOn9(o, 0, dt);
+    if (ahead || L.go9 > G.time) return true;
+    if (r.zip) {
+      const z = G.zip9;
+      if (z.st !== "up") return true;
+      L.go9 = G.time + 0.62;
+      zipOn9(G, o, r.zip);
+    } else {
+      L.go9 = G.time + 0.22;
+      leapGo9(G, o, { w: r.w, e: d / T, a: Math.atan2(r.to[1] - o.y, r.to[0] - o.x), to: spread9(L, r.to, o) });
+    }
+    o.lost9 = 0;
+    return true;
+  }
+  var spread9 = (L, at, o) => {
+    const a = (o.seq || o.id || 1) * 2.1, x = at[0] + Math.cos(a) * 15, y = at[1] + Math.sin(a) * 15;
+    return roofAt(L, x, y) === 1 ? [x, y] : at;
+  };
+  var beside9 = (L, p, o) => {
+    for (let k = 0; k < 8; k++) {
+      const a = (o.seq || o.id || 1) * 1.3 + k * 0.8, x = p.x + Math.cos(a) * 34, y = p.y + Math.sin(a) * 34;
+      if (p.roof ? roofAt(L, x, y) === 1 : !hitsWall(L, x, y, o.r || 12)) return [x, y];
+    }
+    return [p.x, p.y];
+  };
+  function roofDown9(G, o, p, dt) {
+    const L = G.L;
+    if (!onRoof9(G, o)) return false;
+    o.dn9 = (o.dn9 || 0) + dt;
+    if (o.dn9 < 0.35) {
+      walkOn9(o, 0, dt);
+      return true;
+    }
+    if (o.dn9 > 7) {
+      o.dn9 = 0;
+      o.ds9 = null;
+      return false;
+    }
+    if (!o.ds9) {
+      let bc = 1e9;
+      for (let k = 0; k < 24; k++) {
+        const c = Math.cos(k * 0.2618), s = Math.sin(k * 0.2618);
+        let e = 0;
+        for (let d2 = 0.2; d2 < 14; d2 += 0.2) {
+          const X = o.x + c * d2 * T, Y = o.y + s * d2 * T, r = roofAt(L, X, Y);
+          if (r < 0) break;
+          if (r === 1) {
+            if (e) break;
+            continue;
+          }
+          if (!e) e = d2;
+          if (d2 - e > 1.9) break;
+          if (hitsWall(L, X, Y, 14)) continue;
+          const cost = d2 + Math.hypot(X - p.x, Y - p.y) / T;
+          if (cost < bc) {
+            bc = cost;
+            o.ds9 = { x: X, y: Y, ex: o.x + c * Math.max(0, e - 0.25) * T, ey: o.y + s * Math.max(0, e - 0.25) * T };
+          }
+          break;
+        }
+      }
+      if (!o.ds9) {
+        o.dn9 = 0;
+        return false;
+      }
+    }
+    const D = o.ds9, d = Math.hypot(D.ex - o.x, D.ey - o.y);
+    if (d > 0.3 * T) {
+      o.ang = Math.atan2(D.ey - o.y, D.ex - o.x);
+      const mv = roofTo9(L, o, D.ex, D.ey, 235 * dt);
+      walkOn9(o, mv, dt);
+      if (mv > 0.2) return true;
+    }
+    o.climb = { fx: o.x, fy: o.y, tx: D.x, ty: D.y, t: 0, dur: 0.42, up: false, jump: true, drop9: 1, hA: roofH9(L, o.x, o.y), hB: 0 };
+    o.ds9 = null;
+    o.dn9 = 0;
+    return true;
+  }
+  var zUp9 = (z, u) => {
+    const s = (0.3 + 0.035 * z.w + 0.5 * Math.min(1, z.wob) + 1.1 * (z.ss || 0)) * T;
+    return z.hA + (z.hB - z.hA) * u + 0.2 * T - s * 4 * u * (1 - u);
+  };
+  function airSeen9(L, o, cx, cy) {
+    const c = o.climb, k = climbK(c);
+    let z, r = 0;
+    if (c.zip) {
+      const v = c.k === "A" ? c.u || 0 : 1 - (c.u || 0);
+      z = Math.max(0, zUp9(c.zip, clamp(v, 0, 1)) - 0.42 * T * Math.min(1, (c.u || 0) * 9, (1 - (c.u || 0)) * 9));
+      r = Math.sin(c.t * 6.5) * 0.13;
+    } else if (c.leap) z = c.hA + (c.hB - c.hA) * k + Math.sin(k * Math.PI) * (0.35 + 0.13 * c.leap) * T;
+    else {
+      z = c.hA * (1 - k * k) + (c.fall ? Math.sin(Math.min(1, k * 2) * Math.PI) * 0.12 * T : 0);
+      if (c.fall) r = k * k * 2.3 * (c.sp || 1);
+    }
+    const q = LEAN.Z / (LEAN.Z - z);
+    return { x: cx + (o.x - cx) * q, y: cy + (o.y - cy) * q, s: q, r, k, z };
+  }
+  function airDraw9(ctx, L, o, cx, cy, draw) {
+    const S = airSeen9(L, o, cx, cy), on = roofAt(L, o.x, o.y) === 1, h = on ? roofH9(L, o.x, o.y) : 0, q = LEAN.Z / (LEAN.Z - h), up = Math.max(0, S.z - h) / T, sx = cx + (o.x - cx) * q + 5 + up * 6, sy = cy + (o.y - cy) * q + 8 + up * 9;
+    ctx.fillStyle = "rgba(0,0,0," + 0.4 / (1 + up * 0.55) + ")";
+    ctx.beginPath();
+    ctx.ellipse(sx, sy, 15 * q * (1 + up * 0.08), 10 * q * (1 + up * 0.08), 0, 0, 6.283);
+    ctx.fill();
+    const a = o.air9, b = o.noSh9;
+    o.air9 = 1;
+    o.noSh9 = 1;
+    ctx.save();
+    ctx.translate(S.x, S.y);
+    ctx.rotate(S.r);
+    ctx.scale(S.s, S.s);
+    ctx.translate(-o.x, -o.y);
+    try {
+      draw();
+    } finally {
+      ctx.restore();
+      o.air9 = a;
+      o.noSh9 = b;
+    }
+  }
+  function rope9(ctx, P, w) {
+    const im = ART.gh_rope, line = (dx, dy) => {
+      ctx.beginPath();
+      P.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](p[0] + dx, p[1] + dy));
+      ctx.stroke();
+    };
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.strokeStyle = "#1c130b";
+    ctx.lineWidth = w * 0.72;
+    line(0, 0);
+    if (!im || !im.width) {
+      ctx.strokeStyle = "#a88a5c";
+      ctx.lineWidth = w * 0.4;
+      line(0, 0);
+      return;
+    }
+    const sg = w * im.height / im.width;
+    let o = 0;
+    for (let i = 1; i < P.length; i++) {
+      const [x0, y0] = P[i - 1], [x1, y1] = P[i], L = Math.hypot(x1 - x0, y1 - y0);
+      if (L < 0.2) continue;
+      ctx.save();
+      ctx.translate(x0, y0);
+      ctx.rotate(Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2);
+      let y = 0;
+      while (y < L) {
+        const n = Math.min(sg - o, L - y);
+        ctx.drawImage(im, 0, im.height * o / sg, im.width, Math.max(1, im.height * n / sg), -w / 2, y, w, n + 0.6);
+        y += n;
+        o += n;
+        if (o >= sg - 0.01) o = 0;
+      }
+      ctx.restore();
+    }
+  }
+  function drawZip9(ctx, G, cx, cy) {
+    const L = G.L, z = G.zip9, t = performance.now() / 1e3, P = (x, y, h) => {
+      const q = LEAN.Z / (LEAN.Z - h);
+      return [cx + (x - cx) * q, cy + (y - cy) * q, q];
+    };
+    for (const p of G.players) {
+      const A = p.act;
+      if (!A || !A.q || p.climb || !p.human || z && A.kind === "throw") continue;
+      const q = A.q, h = roofH9(L, q.to[0], q.to[1]), far = A.kind === "throw", [x, y, k] = P(...far ? q.lip : q.to, h), h0 = roofH9(L, p.x, p.y), b = 0.55 + 0.35 * Math.sin(t * 6);
+      ctx.save();
+      ctx.strokeStyle = far ? "rgba(255,210,63," + b + ")" : "rgba(125,255,176," + b + ")";
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([7, 8]);
+      ctx.lineDashOffset = -t * 34;
+      ctx.beginPath();
+      for (let i = 1; i <= 14; i++) {
+        const u = i / 14, m = far ? q.lip : q.to, [X, Y] = P(p.x + (m[0] - p.x) * u, p.y + (m[1] - p.y) * u, h0 + (h - h0) * u + Math.sin(u * Math.PI) * (far ? 0.9 : 0.5) * T);
+        ctx[i > 1 ? "lineTo" : "moveTo"](X, Y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 17 * k, 13 * k, 0, 0, 6.283);
+      ctx.stroke();
+      if (far) {
+        const hk = ART.gh_hook;
+        if (hk && hk.width) {
+          ctx.globalAlpha = 0.4 + 0.25 * b;
+          ctx.drawImage(hk, x - 15 * k, y - 15 * k, 30 * k, 30 * k);
+        }
+      }
+      ctx.restore();
+    }
+    if (!z || z.L !== L) return;
+    const N = 22, dx = z.B[0] - z.A[0], dy = z.B[1] - z.A[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, by = G.players[z.by] || G.players[0];
+    let u0 = 0, u1 = 1, hook = 1;
+    if (z.st === "throw") u1 = hook = clamp(z.t / z.dur, 0, 1);
+    else if (z.st === "back") {
+      const u = clamp(z.t / z.dur, 0, 1);
+      if (z.k === "A") {
+        u1 = hook = 1 - u;
+      } else {
+        u0 = u;
+        hook = 1;
+      }
+    }
+    const wind = typeof WX9 === "undefined" ? 0 : WX9.wind, at = (u) => {
+      const fly = z.st === "up" ? 0 : Math.sin(u * Math.PI) * 0.8 * T * (z.st === "throw" ? 1 : 0.4), sw = Math.sin(u * Math.PI) * (Math.sin(t * 23 + u * 9) * 3.4 * Math.min(1, z.wob) + Math.sin(t * 1.7 + u * 2) * (1.2 + 6 * wind));
+      return P(z.A[0] + dx * u + nx * sw, z.A[1] + dy * u + ny * sw, Math.max(0, zUp9(z, u) + fly));
+    };
+    if (u1 - u0 > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(0,0,0,0.3)";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      let on = 0;
+      for (let i = 0; i <= N * 2; i++) {
+        const u = u0 + (u1 - u0) * i / (N * 2), x = z.A[0] + dx * u + 9, y = z.A[1] + dy * u + 13;
+        if (roofAt(L, x, y) === 1) {
+          on = 0;
+          continue;
+        }
+        ctx[on ? "lineTo" : "moveTo"](x, y);
+        on = 1;
+      }
+      ctx.stroke();
+      const C = [];
+      for (let i = 0; i <= N; i++) C.push(at(u0 + (u1 - u0) * i / N));
+      if (z.st !== "up") {
+        const q = z.st === "throw" || z.k === "A" ? 0 : N, f = P(by.x, by.y, roofH9(L, by.x, by.y));
+        if (z.st === "throw") C[0] = [f[0], f[1]];
+        else C[q === 0 ? 0 : C.length - 1] = [f[0], f[1]];
+      }
+      rope9(ctx, C, 9);
+      ctx.restore();
+    }
+    const claw = (x, y, k, r) => {
+      const hk = ART.gh_hook;
+      if (!hk || !hk.width) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.arc(3, 4, 12 * k, 0, 6.283);
+      ctx.fill();
+      ctx.rotate(r);
+      const s = 34 * k;
+      ctx.drawImage(hk, -s / 2, -s / 2, s, s * hk.height / hk.width);
+      ctx.restore();
+    };
+    {
+      const [x, y, k] = z.st === "back" && z.k === "B" ? at(1) : at(hook);
+      claw(x, y, k, z.st === "up" ? 0.4 : z.t * 15);
+    }
+    if (z.st === "up" || z.st === "back" && z.k === "B" && u0 < 0.1) {
+      const [x, y, k] = at(0);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.lineWidth = 4.6 * k;
+      for (const q of [-5, 0, 5]) {
+        ctx.strokeStyle = "#1c130b";
+        ctx.beginPath();
+        ctx.ellipse(q * k, 0, 3 * k, 8 * k, 0, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 2.6 * k;
+      for (const q of [-5, 0, 5]) {
+        ctx.strokeStyle = "#b8935c";
+        ctx.beginPath();
+        ctx.ellipse(q * k, 0, 3 * k, 8 * k, 0, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    for (const o of [...G.players, ...G.survivors || []]) {
+      const c = o.climb;
+      if (!c || c.zip !== z) continue;
+      const v = c.k === "A" ? c.u || 0 : 1 - (c.u || 0), [x, y, k] = at(clamp(v, 0, 1));
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.fillStyle = "#15161c";
+      ctx.fillRect(-10 * k, -5 * k, 20 * k, 10 * k);
+      ctx.fillStyle = "#8d96a6";
+      ctx.fillRect(-8 * k, -3.4 * k, 16 * k, 6.8 * k);
+      ctx.fillStyle = "#3a3f4a";
+      for (const q of [-4.5, 4.5]) {
+        ctx.beginPath();
+        ctx.arc(q * k, 0, 2.3 * k, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  function peek9(G, p) {
+    const A = p.act, on = A && A.kind === "throw" && !G.zip9 && !p.climb && (p.walkAmt || 0) < 0.35 ? 1 : G.zip9 && G.zip9.st === "throw" ? 1 : 0;
+    if (on && A && A.q) G.pkA9 = A.q.lip;
+    G.pk9 = (G.pk9 || 0) + (on - (G.pk9 || 0)) * 0.07;
+    if (G.pk9 < 4e-3) G.pk9 = 0;
+    return G.pkA9 && G.pk9 ? G.pk9 : 0;
+  }
+  function zipSnd9(d, v) {
+    if (!AC || AC.state !== "running") return;
+    try {
+      const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+      s.buffer = WX9.zb && WX9.zb.ac === AC ? WX9.zb.b : (WX9.zb = { ac: AC, b: wxBuf9(2) }).b;
+      s.loop = true;
+      f.type = "bandpass";
+      f.Q.value = 7;
+      f.frequency.setValueAtTime(700, t);
+      f.frequency.linearRampToValueAtTime(2100, t + d * 0.6);
+      f.frequency.linearRampToValueAtTime(900, t + d);
+      g.gain.setValueAtTime(1e-4, t);
+      g.gain.linearRampToValueAtTime(0.5 * v, t + 0.12);
+      g.gain.setValueAtTime(0.5 * v, t + d * 0.8);
+      g.gain.linearRampToValueAtTime(1e-4, t + d);
+      s.connect(f).connect(g).connect(fxBus());
+      s.start(t);
+      s.stop(t + d + 0.05);
+    } catch (e) {
+    }
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -101927,7 +102682,7 @@ You say it's {N}.
     ctx.fillStyle = "rgba(0,0,0," + (0.4 - hop2 * 0.2) + ")";
     ctx.beginPath();
     ctx.ellipse(0, 22 + hop2 * 10, p.crouch ? 13 : 16 - hop2 * 3, p.crouch ? 6 : 5, 0, 0, 6.283);
-    ctx.fill();
+    if (!p.air9) ctx.fill();
     if (hop2) {
       ctx.translate(0, -hop2 * 10);
       ctx.scale(1 + hop2 * 0.22, 1 + hop2 * 0.22);
@@ -102585,6 +103340,8 @@ You say it's {N}.
     if (G.devZoom) s *= G.devZoom;
     if (L.yard8) s *= G.cr7 ? 0.7 : 0.86;
     if (G.mode !== "local") s *= G.ws9 ? G.ws9.zc : camFit(G);
+    const pk9 = G.mode !== "local" ? peek9(G, G.players[0]) : 0;
+    if (pk9) s *= 1 - 0.24 * pk9;
     G.view = { s, w, h };
     const p1 = G.players[0], p2 = G.players[1];
     let fx = p1.x, fy = p1.y;
@@ -102596,6 +103353,11 @@ You say it's {N}.
       const ld = camLead(G);
       fx += ld[0];
       fy += ld[1];
+    }
+    if (pk9) {
+      const dx = G.pkA9[0] - fx, dy = G.pkA9[1] - fy;
+      fx += clamp(dx * 0.6, -w * 0.33 / s, w * 0.33 / s) * pk9;
+      fy += clamp(dy * 0.6, -h * 0.33 / s, h * 0.33 / s) * pk9;
     }
     if (p1Perch(G)) {
       const u = p1Perch(G) * 3.4 * T;
@@ -103086,13 +103848,17 @@ You say it's {N}.
     const local = G.mode === "local";
     const lift = (p) => !p.climb ? p.roof ? 1 : deckUp9(L, p) : (() => {
       const k = climbK(p.climb);
-      if (p.climb.hook === "swing") return 1;
+      if (airy9(p.climb)) return 1;
       return p.climb.jump ? (p.climb.up ? k : 1 - k) + Math.sin(k * Math.PI) * 0.5 : p.climb.up ? k : 1 - k;
     })();
     const drawUp = (p, label) => {
       const h2 = lift(p);
       if (h2 <= 0.01) {
         drawPlayer(ctx, G, p, label);
+        return;
+      }
+      if (airy9(p.climb)) {
+        airDraw9(ctx, L, p, camX, camY, () => drawPlayer(ctx, G, p, label));
         return;
       }
       if (p.climb && (p.climb.ld || p.climb.hook)) {
@@ -103254,6 +104020,10 @@ You say it's {N}.
     snowSky(ctx, G, camX, camY);
     wxSky9(ctx, G);
     for (const sv of G.survivors || []) if (sv.roof || sv.climb || deckUp9(L, sv) > 0.01) {
+      if (airy9(sv.climb)) {
+        airDraw9(ctx, L, sv, camX, camY, () => drawSurvivor(ctx, G, sv));
+        continue;
+      }
       const h2 = sv.roof && !sv.climb ? 1 : lift(sv);
       ctx.save();
       leanXf(ctx, L, camX, camY, sv.x, sv.y, h2);
@@ -103263,6 +104033,7 @@ You say it's {N}.
     if (VEH.heli && L.town && G.car) drawHuey(ctx, G, true);
     drawRopes(ctx, G, camX, camY);
     for (const p of [p2, p1]) if (!p.inCar && lift(p) > 0.01) drawUp(p, p === p1 ? local ? "P1" : "YOU" : local ? "P2" : "PARTNER");
+    if (L.roof && !L.inside) drawZip9(ctx, G, camX, camY);
     drawDecks(ctx, G, camX, camY, 1);
     const shield = (x, y, a, col) => {
       ctx.save();
@@ -103755,6 +104526,10 @@ You say it's {N}.
         const [sx, sy] = toScreen(G.car.x, G.car.y);
         drawArrow(ctx, w, h, sx, sy, "#7fb2ff", "CAR");
       }
+      if (G.zip9 && G.zip9.st === "up" && G.zip9.L === L && !G.players[0].climb) {
+        const z = G.zip9, p = G.players[0], e = Math.hypot(p.x - z.A[0], p.y - z.A[1]) < Math.hypot(p.x - z.B[0], p.y - z.B[1]) ? z.A : z.B, [sx, sy] = toScreen(e[0], e[1]);
+        drawArrow(ctx, w, h, sx, sy, "#e8c078", "HOOK");
+      }
       if (L.wd9 && L.home && ST(G).wdg) {
         const [sx, sy] = toScreen(ST(G).wdg.x * T, ST(G).wdg.y * T);
         drawArrow(ctx, w, h, sx, sy, "#ffb8c8", "WEDDING");
@@ -104082,7 +104857,7 @@ You say it's {N}.
     { id: "bomb", name: "Bomb", desc: "+1 bomb (max 3)", price: 50, icon: "pu_bomb" },
     { id: "gas", name: "Gas", desc: "+10 in the car's tank", price: 18, icon: "pu_gascan" },
     { id: "b_emptycan", name: "Gas can (empty)", desc: "Holds 80 miles. Fill it with a siphon kit", price: 15, icon: "ic_emptycan" },
-    { id: "b_grapple", name: "Grapple hook", desc: "Climb any building, swing between roofs. Never wears out", price: 95, icon: "ic_grapple" },
+    { id: "b_grapple", name: "Grapple hook", desc: "Climb any building. Zip line between roofs, for you and everybody with you. Never wears out", price: 95, icon: "ic_grapple" },
     { id: "siphon", name: "Siphon kit", desc: "Drain gas out of parked cars and wrecks", price: 45, icon: "ic_siphon" },
     { id: "b_lockpick", name: "Lockpicks (4)", desc: "For cars, doors and safes", price: 30, icon: "ic_lockpick" },
     { id: "b_crowbar", name: "Crowbar", desc: "Pops the trunk on a locked car. Loud. Never wears out", price: 25, icon: "ic_crowbar" },
