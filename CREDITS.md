@@ -83,6 +83,11 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Fishing line running out | [Fishing Controll.wav](https://freesound.org/people/luannwepener/sounds/326105/) | LuannWepener | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Big splash | [splash 1c](https://freesound.org/people/logicogonist/sounds/807963/) | Logicogonist | CC0 |
 | Small splashes | [Splash Recording 2.wav](https://freesound.org/people/jfishsom/sounds/703512/) | JfishSoM | CC0 |
+| Buggy wheels (`art/snd/tbk.mp3`) | [horse and buggy vail january 2005 24 bit.wav](https://freesound.org/s/49772/) | BoilingSand | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Drawing a blade | [Union Sword Draw 3.wav](https://freesound.org/s/170717/) | mooseranger | CC0 |
+| A thrown knife landing | [cartoon arrow hit.wav](https://freesound.org/s/349693/) | Mikes-MultiMedia | CC0 |
+| Stabs | [Knife/sword stab #2.MP3](https://freesound.org/s/399617/) | SoundsForHim | CC0 |
+| Putting a blade away | [Sword re-sheathed.wav](https://freesound.org/s/467292/) | XfiXy8 | CC0 |
 | Swimming | [fish_swim2](https://freesound.org/people/rayo75/sounds/768868/) | Rayo75 | CC0 |
 
 > **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
