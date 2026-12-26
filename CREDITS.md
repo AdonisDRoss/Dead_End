@@ -71,5 +71,11 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Ballpark cheering | [Crowd Cheer 5](https://freesound.org/people/Krizin/sounds/651646/) | Krizin | CC0 |
 | Ballpark crowd | [AF Crowd Cheer Loop.wav](https://freesound.org/people/mglennsound/sounds/678545/) | mglennsound | CC0 |
 | Splatterball bat, metal hit | [Hit by metal baseball bat](https://freesound.org/people/trader_one/sounds/684607/) | trader_one | CC0 |
+| Fishing cast | [Fishing cast (Cozy Game SFX Free)](https://freesound.org/people/heyheytheree/sounds/872594/) | heyheytheree | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Fishing reel | [FieldRecording_FishingReelMechanism_3](https://freesound.org/people/omiranda14/sounds/789553/) | Omiranda14 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Fishing line running out | [Fishing Controll.wav](https://freesound.org/people/luannwepener/sounds/326105/) | LuannWepener | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Big splash | [splash 1c](https://freesound.org/people/logicogonist/sounds/807963/) | Logicogonist | CC0 |
+| Small splashes | [Splash Recording 2.wav](https://freesound.org/people/jfishsom/sounds/703512/) | JfishSoM | CC0 |
+| Swimming | [fish_swim2](https://freesound.org/people/rayo75/sounds/768868/) | Rayo75 | CC0 |
 
-> **The car alarm, the boss explosion, the Hive King's roar and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
+> **The car alarm, the boss explosion, the Hive King's roar, the fishing line and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
