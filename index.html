@@ -14972,156 +14972,161 @@
       return null;
     }
   }
+  function saveData9(G) {
+    const W = G.wstate, Wd = G.worldMap;
+    const d = {
+      v: 1,
+      at: Date.now(),
+      slot: G.slot || 1,
+      mode: G.mode,
+      rid: G.rid || null,
+      me0: G.me0 || null,
+      ps: G.players.map((p) => ({ agent: p.agent || null, away: !!p.away, side: p.side, prim: p.prim, ammo: p.ammo, hot: p.hot || 0, hotW: p.hotW || null, aimP: p.aimP ?? null, pack: p.pack || [], att: p.att || {}, bombs: p.bombs })),
+      cash: G.cash,
+      score: G.score,
+      cleared: G.cleared,
+      saved: G.saved,
+      lost: G.lost,
+      kills: G.kills,
+      babies: G.babies || 0,
+      followSeq: G.followSeq || 0,
+      residents: G.residents,
+      trunk: G.trunk || [],
+      garrison: (G.garrison || []).map((t) => ({ bk: t.bk, sk: t.sk, xp: t.xp, duty: t.duty, scoutFor: t.scoutFor, wounded: t.wounded || 0 })),
+      loot: G.loot || [],
+      bagLv: G.bagLv || 0,
+      carGun: G.carGun || 0,
+      hardtop: !!G.hardtop,
+      onFoot: !!G.onFoot,
+      borrow: G.borrow || 0,
+      tune: G.tune || {},
+      need: G.need || null,
+      ln: G.ln || null,
+      notes: G.notes || [],
+      sk: G.sk || null,
+      indie: G.indie || 0,
+      bolts: G.bolts || {},
+      boltShelf: G.boltShelf || {},
+      wear: G.wear || null,
+      fits: G.fits || {},
+      broke: G.broke || {},
+      join: G.join || null,
+      heat: G.heat || {},
+      paid: G.paid || {},
+      hit: G.hit ? { s: G.hit.s, n: G.hit.n, spr: G.hit.spr, fac: G.hit.fac } : null,
+      hm: G.hm || null,
+      stash: G.stash || [],
+      dug9: G.dug9 || {},
+      ring: G.ring || null,
+      palCar: G.palCar || null,
+      fuelOf: G.fuelOf || {},
+      hpOf: G.hpOf || {},
+      mechXp: G.mechXp || 0,
+      hitNext: G.hitNext || 0,
+      warrant: G.warrant || null,
+      arrNext: G.arrNext || 0,
+      trbDay: G.trbDay ?? null,
+      locker: G.locker || null,
+      weak: G.weak || 0,
+      tapes: G.tapes || {},
+      wm9: G.wm9 || 0,
+      den9: G.den9 || null,
+      wx9: G.wx9 || null,
+      gaveDeck: G.gaveDeck || 0,
+      comp: G.comp || null,
+      rc7: G.rc7 || null,
+      sb9: G.sb9 || null,
+      impound: G.impound || [],
+      hy: G.hy || null,
+      mh: G.mh || null,
+      vl: G.vl || null,
+      rm: G.rm || null,
+      left: G.left || null,
+      ridePaint: G.ridePaint || null,
+      garage: G.garage || {},
+      lostRides: G.lostRides || {},
+      takenCars: G.takenCars || {},
+      unlocked: G.unlocked || {},
+      tips: G.tips || {},
+      light: G.light || null,
+      batt: G.batt || {},
+      cloakT: G.cloakT ?? 60,
+      cloakLock: G.cloakLock || 0,
+      coat: G.coat || 0,
+      web: G.web || null,
+      kit: G.kit || null,
+      roofs: G.roofs || null,
+      me: G.me ? { ...G.me, art: 0 } : null,
+      waiting: G.waiting || null,
+      jos: G.jos || null,
+      ns: G.ns || null,
+      ald: G.ald || 0,
+      aldDay: G.aldDay ?? null,
+      clubPick: G.clubPick || null,
+      aimX: G.aimX || null,
+      cigLeft: G.cigLeft || 0,
+      gaveLight: G.gaveLight || 0,
+      drained: G.drained || {},
+      wokeAt: G.wokeAt ?? null,
+      lastDayAt: G.lastDayAt ?? null,
+      seeds: G.seeds || {},
+      lastSiege: G.lastSiege || 0,
+      sieges: G.sieges || 0,
+      guns: Object.fromEntries(Object.entries(G.guns || {}).map(([k, g]) => [k, { lv: g.lv, hp: Math.round(g.hp), ammo: Math.round(g.ammo), dead: !!g.dead }])),
+      mainSide: G.mainSide || null,
+      gameWon: !!G.gameWon,
+      evSeen: G.evSeen || {},
+      karma: G.karma || 0,
+      lore: G.lore || {},
+      quests: G.quests || {},
+      jobs: G.jobs || [],
+      jobId: G.jobId || 0,
+      frep: G.frep || {},
+      bounty: G.bounty || 0,
+      riverPass: G.riverPass || 0,
+      orderRep: G.orderRep || 0,
+      orderGoneUntil: G.orderGoneUntil || 0,
+      gas: G.gas ?? 60,
+      scrap: G.scrap || 0,
+      meds: G.meds || 0,
+      builds: G.builds || {},
+      caches: G.caches || [],
+      cacheId: G.cacheId || 0,
+      haul: G.haul || [],
+      food: G.food ?? 20,
+      day: G.day || 0,
+      mealHp: G.mealHp || 0,
+      medicChance: G.medicChance || 0,
+      fuelEff: G.fuelEff || 0,
+      hungry: !!G.hungry,
+      tech: G.tech || {},
+      research: G.research || 0,
+      disc: G.disc || 0,
+      pendingReveal: G.pendingReveal || 0,
+      dayReport: G.dayReport || null,
+      vehicle: G.vehicle || null,
+      carHp: G.carHp ?? null,
+      turretAmmo: G.turretAmmo ?? null,
+      camps: Object.fromEntries(Object.entries(G.camps || {}).map(([k, v]) => [k, !!v.cleared])),
+      townLeft: (() => {
+        const sv = (G.townId || 1) === 1 ? G.townSurv : ((G.towns || {})[1] || {}).townSurv;
+        return sv ? sv.filter((q) => q.state === "wait").length : null;
+      })(),
+      cityQ: G.cityQ || {},
+      hotels: G.hotels || {},
+      gunAway: G.gunAway ? 1 : 0,
+      escortT: G.escortT || 0,
+      draftDay: G.draftDay ?? null,
+      wevQ: (G.wevQ || []).filter((q) => q === "draft"),
+      world: W && Wd ? { parties: (G.parties || []).map((p) => ({ ...p, path: null, needPath: !!p.goal })), partyId: G.partyId || 0, partyClock: G.partyClock || 0, time: W.time, fuel: W.fuel, fog: rle(W.fog), known: Wd.locs.filter((l) => l.known).map((l) => l.id), visited: Wd.locs.filter((l) => l.visited).map((l) => l.id) } : null,
+      hero: G.players[0].agent,
+      here: here9(G)
+    };
+    return d;
+  }
   function saveGame(G, hid) {
     try {
-      const W = G.wstate, Wd = G.worldMap;
-      const d = {
-        v: 1,
-        at: Date.now(),
-        slot: G.slot || 1,
-        mode: G.mode,
-        rid: G.rid || null,
-        me0: G.me0 || null,
-        ps: G.players.map((p) => ({ agent: p.agent || null, away: !!p.away, side: p.side, prim: p.prim, ammo: p.ammo, hot: p.hot || 0, hotW: p.hotW || null, aimP: p.aimP ?? null, pack: p.pack || [], att: p.att || {}, bombs: p.bombs })),
-        cash: G.cash,
-        score: G.score,
-        cleared: G.cleared,
-        saved: G.saved,
-        lost: G.lost,
-        kills: G.kills,
-        babies: G.babies || 0,
-        followSeq: G.followSeq || 0,
-        residents: G.residents,
-        trunk: G.trunk || [],
-        garrison: (G.garrison || []).map((t) => ({ bk: t.bk, sk: t.sk, xp: t.xp, duty: t.duty, scoutFor: t.scoutFor, wounded: t.wounded || 0 })),
-        loot: G.loot || [],
-        bagLv: G.bagLv || 0,
-        carGun: G.carGun || 0,
-        hardtop: !!G.hardtop,
-        onFoot: !!G.onFoot,
-        borrow: G.borrow || 0,
-        tune: G.tune || {},
-        need: G.need || null,
-        ln: G.ln || null,
-        notes: G.notes || [],
-        sk: G.sk || null,
-        indie: G.indie || 0,
-        bolts: G.bolts || {},
-        boltShelf: G.boltShelf || {},
-        wear: G.wear || null,
-        fits: G.fits || {},
-        broke: G.broke || {},
-        join: G.join || null,
-        heat: G.heat || {},
-        paid: G.paid || {},
-        hit: G.hit ? { s: G.hit.s, n: G.hit.n, spr: G.hit.spr, fac: G.hit.fac } : null,
-        hm: G.hm || null,
-        stash: G.stash || [],
-        dug9: G.dug9 || {},
-        ring: G.ring || null,
-        palCar: G.palCar || null,
-        fuelOf: G.fuelOf || {},
-        hpOf: G.hpOf || {},
-        mechXp: G.mechXp || 0,
-        hitNext: G.hitNext || 0,
-        warrant: G.warrant || null,
-        arrNext: G.arrNext || 0,
-        trbDay: G.trbDay ?? null,
-        locker: G.locker || null,
-        weak: G.weak || 0,
-        tapes: G.tapes || {},
-        wm9: G.wm9 || 0,
-        den9: G.den9 || null,
-        wx9: G.wx9 || null,
-        gaveDeck: G.gaveDeck || 0,
-        comp: G.comp || null,
-        rc7: G.rc7 || null,
-        sb9: G.sb9 || null,
-        impound: G.impound || [],
-        hy: G.hy || null,
-        mh: G.mh || null,
-        vl: G.vl || null,
-        rm: G.rm || null,
-        left: G.left || null,
-        ridePaint: G.ridePaint || null,
-        garage: G.garage || {},
-        lostRides: G.lostRides || {},
-        takenCars: G.takenCars || {},
-        unlocked: G.unlocked || {},
-        tips: G.tips || {},
-        light: G.light || null,
-        batt: G.batt || {},
-        cloakT: G.cloakT ?? 60,
-        cloakLock: G.cloakLock || 0,
-        coat: G.coat || 0,
-        web: G.web || null,
-        kit: G.kit || null,
-        roofs: G.roofs || null,
-        me: G.me ? { ...G.me, art: 0 } : null,
-        waiting: G.waiting || null,
-        jos: G.jos || null,
-        ns: G.ns || null,
-        ald: G.ald || 0,
-        aldDay: G.aldDay ?? null,
-        clubPick: G.clubPick || null,
-        aimX: G.aimX || null,
-        cigLeft: G.cigLeft || 0,
-        gaveLight: G.gaveLight || 0,
-        drained: G.drained || {},
-        wokeAt: G.wokeAt ?? null,
-        lastDayAt: G.lastDayAt ?? null,
-        seeds: G.seeds || {},
-        lastSiege: G.lastSiege || 0,
-        sieges: G.sieges || 0,
-        guns: Object.fromEntries(Object.entries(G.guns || {}).map(([k, g]) => [k, { lv: g.lv, hp: Math.round(g.hp), ammo: Math.round(g.ammo), dead: !!g.dead }])),
-        mainSide: G.mainSide || null,
-        gameWon: !!G.gameWon,
-        evSeen: G.evSeen || {},
-        karma: G.karma || 0,
-        lore: G.lore || {},
-        quests: G.quests || {},
-        jobs: G.jobs || [],
-        jobId: G.jobId || 0,
-        frep: G.frep || {},
-        bounty: G.bounty || 0,
-        riverPass: G.riverPass || 0,
-        orderRep: G.orderRep || 0,
-        orderGoneUntil: G.orderGoneUntil || 0,
-        gas: G.gas ?? 60,
-        scrap: G.scrap || 0,
-        meds: G.meds || 0,
-        builds: G.builds || {},
-        caches: G.caches || [],
-        cacheId: G.cacheId || 0,
-        haul: G.haul || [],
-        food: G.food ?? 20,
-        day: G.day || 0,
-        mealHp: G.mealHp || 0,
-        medicChance: G.medicChance || 0,
-        fuelEff: G.fuelEff || 0,
-        hungry: !!G.hungry,
-        tech: G.tech || {},
-        research: G.research || 0,
-        disc: G.disc || 0,
-        pendingReveal: G.pendingReveal || 0,
-        dayReport: G.dayReport || null,
-        vehicle: G.vehicle || null,
-        carHp: G.carHp ?? null,
-        turretAmmo: G.turretAmmo ?? null,
-        camps: Object.fromEntries(Object.entries(G.camps || {}).map(([k, v]) => [k, !!v.cleared])),
-        townLeft: (() => {
-          const sv = (G.townId || 1) === 1 ? G.townSurv : ((G.towns || {})[1] || {}).townSurv;
-          return sv ? sv.filter((q) => q.state === "wait").length : null;
-        })(),
-        cityQ: G.cityQ || {},
-        hotels: G.hotels || {},
-        gunAway: G.gunAway ? 1 : 0,
-        escortT: G.escortT || 0,
-        draftDay: G.draftDay ?? null,
-        wevQ: (G.wevQ || []).filter((q) => q === "draft"),
-        world: W && Wd ? { parties: (G.parties || []).map((p) => ({ ...p, path: null, needPath: !!p.goal })), partyId: G.partyId || 0, partyClock: G.partyClock || 0, time: W.time, fuel: W.fuel, fog: rle(W.fog), known: Wd.locs.filter((l) => l.known).map((l) => l.id), visited: Wd.locs.filter((l) => l.visited).map((l) => l.id) } : null,
-        hero: G.players[0].agent
-      };
+      const d = saveData9(G);
       if (hid) {
         try {
           localStorage.setItem(midKey(d.slot), JSON.stringify(d));
@@ -15264,14 +15269,18 @@
   async function slotBest(k) {
     return newer(loadSlot(k), await cloudGet(k));
   }
-  var loadSave = () => [1, 2, 3].map(loadSlot).reduce(newer, null);
+  var loadSave = () => [1, 2, 3].flatMap((k) => {
+    const n = nowSlot9(k);
+    if (n) n.slot = k;
+    return [loadSlot(k), n];
+  }).reduce(newer, null);
   async function bestSave() {
     return (await Promise.all([1, 2, 3].map(slotBest))).reduce(newer, null);
   }
   async function slotClear(k) {
     delete LAST_SAVE[k];
     try {
-      for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k)]) localStorage.removeItem(q);
+      for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k), nowKey(k), sitKey(k)]) localStorage.removeItem(q);
     } catch (e) {
     }
     return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6e3))]);
@@ -15332,7 +15341,7 @@
   }
   function savesOf(k) {
     const s = loadSlot(k), seen = new Set(s ? [saveSig(s)] : []), m = loadMid(k), out = [];
-    for (const q of [...m ? [{ why: "job", d: m }] : [], ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) {
+    for (const q of [...nowSlot9(k) ? [{ why: "now", d: nowSlot9(k) }] : [], ...m ? [{ why: "job", d: m }] : [], ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) {
       const g = saveSig(q.d);
       if (seen.has(g)) continue;
       seen.add(g);
@@ -15340,7 +15349,7 @@
     }
     return out;
   }
-  var WHY9 = { mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
+  var WHY9 = { now: "Where you left off", mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
   var whenOf = (d) => {
     const t = runT(d), h = Math.floor(t / 60) % 24, m = Math.floor(t % 60);
     return "Day " + dayOf(d) + (t ? ", " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM") : "");
@@ -15354,6 +15363,7 @@
     d = JSON.parse(JSON.stringify(d));
     if (s && saveSig(s) !== saveSig(d)) pushHist(k, s, "old");
     d.slot = k;
+    d.sat = d.sat || d.at;
     d.at = Date.now();
     try {
       localStorage.setItem(slotKey(k), JSON.stringify(d));
@@ -46913,10 +46923,10 @@ You say it's {N}.
         G.talk.t = 6;
       }
     }
-    const here9 = !L.inside && !G.siege ? hereOf(G) : null;
-    if (here9) myPeople(G).forEach((id, n) => {
-      if (hasComp(G, id) || placeOf(G, id) !== here9 || G.survivors.some((s2) => s2.mate === id)) return;
-      const own = homeOf(G, id), walk2 = here9 === OLD && !!own && own.x != null, [px, py] = matePost(G, L, id, n), w = K.walk && K.walk.id === id ? K.walk : null, s = mkComp(G, id, w ? w.x : px, w ? w.y : py);
+    const here92 = !L.inside && !G.siege ? hereOf(G) : null;
+    if (here92) myPeople(G).forEach((id, n) => {
+      if (hasComp(G, id) || placeOf(G, id) !== here92 || G.survivors.some((s2) => s2.mate === id)) return;
+      const own = homeOf(G, id), walk2 = here92 === OLD && !!own && own.x != null, [px, py] = matePost(G, L, id, n), w = K.walk && K.walk.id === id ? K.walk : null, s = mkComp(G, id, w ? w.x : px, w ? w.y : py);
       if (w) K.walk = null;
       if (hitsWall(L, s.x, s.y, 14)) {
         s.x = px;
@@ -46925,8 +46935,8 @@ You say it's {N}.
       Object.assign(s, { comp: null, mate: id, state: "home", home: 1, still: walk2 || w ? 0 : 1, wander: 0, line: COMP[id].lines[n % 3], face: Math.PI / 2, ang: Math.PI / 2, talkT: 2, gun: null, ...walk2 || w ? { post: { x: px, y: py }, atWork: true } : {} });
       G.survivors.push(s);
     });
-    if (G.survivors.some((s) => s.mate && (hasComp(G, s.mate) || here9 && placeOf(G, s.mate) !== here9))) G.survivors = G.survivors.filter((s) => !(s.mate && (hasComp(G, s.mate) || here9 && placeOf(G, s.mate) !== here9)));
-    if (here9 === OLD) for (const s of G.survivors) if ((s.mate || s.folk != null || s.vst) && s.post && !s.still && Math.hypot(s.x - s.post.x, s.y - s.post.y) > 4 * T) {
+    if (G.survivors.some((s) => s.mate && (hasComp(G, s.mate) || here92 && placeOf(G, s.mate) !== here92))) G.survivors = G.survivors.filter((s) => !(s.mate && (hasComp(G, s.mate) || here92 && placeOf(G, s.mate) !== here92)));
+    if (here92 === OLD) for (const s of G.survivors) if ((s.mate || s.folk != null || s.vst) && s.post && !s.still && Math.hypot(s.x - s.post.x, s.y - s.post.y) > 4 * T) {
       s.lostT = (s.lostT || 0) + dt;
       if (s.lostT > 14 && Math.hypot(s.x - p.x, s.y - p.y) > 11 * T) {
         s.x = s.post.x;
@@ -104948,6 +104958,310 @@ You say it's {N}.
       }
     }
   }
+  var NOWV = 1;
+  var nowKey = (k) => "deadends_now_" + k;
+  var sitKey = (k) => "deadends_sit_" + k;
+  var SKIP9 = /* @__PURE__ */ new Set(["fl9", "flow", "flowP1", "gdL", "lv9", "mm9", "mini", "fogCanvas", "art9", "dl", "nav", "low", "texts"]);
+  var DROP9 = /* @__PURE__ */ new Set(["me", "poker", "enc", "lock", "ws9", "sleepS", "aimRun", "put", "brief", "note", "banner", "qBanner", "talk"]);
+  var GAME9 = ["sp9", "rc", "ch9", "pit", "cr7"];
+  var pack9 = (a) => {
+    const D = [], ix = /* @__PURE__ */ new Map(), r = [];
+    let v, n = 0;
+    const put = () => {
+      if (!n) return;
+      let k = ix.get(v);
+      if (k === void 0) {
+        k = D.length;
+        ix.set(v, k);
+        D.push(v);
+      }
+      r.push(n > 1 ? k + "*" + n : k);
+    };
+    for (let i = 0; i < a.length; i++) {
+      if (n && a[i] === v) n++;
+      else {
+        put();
+        v = a[i];
+        n = 1;
+      }
+    }
+    put();
+    return { D, r: r.join(",") };
+  };
+  var unpack9 = (o, out) => {
+    let i = 0;
+    if (!o.r) return out;
+    for (const t of o.r.split(",")) {
+      const [k, n] = t.split("*"), v = o.D[+k];
+      for (let j = n ? +n : 1; j > 0; j--) out[i++] = v;
+    }
+    return out;
+  };
+  function enc9(root, Wd) {
+    const ids = /* @__PURE__ */ new Map(), bad = [], L9 = new Map((Wd ? Wd.locs : []).map((l, i) => [l, i]));
+    let n = 0;
+    const num = (v) => Number.isFinite(v) ? Number.isInteger(v) ? v : Math.round(v * 1e4) / 1e4 : { "~n": String(v) };
+    const E = (v, p) => {
+      const t = typeof v;
+      if (t === "number") return num(v);
+      if (t === "string" || t === "boolean" || v === null) return v;
+      if (t === "function") {
+        bad.push(p);
+        return void 0;
+      }
+      if (t !== "object") return void 0;
+      if (v === Wd) return { "~w": 1 };
+      if (L9.has(v)) return { "~l": L9.get(v) };
+      if (ids.has(v)) return { "~": ids.get(v) };
+      if (ArrayBuffer.isView(v)) {
+        ids.set(v, n++);
+        const q = pack9(v), F = v.BYTES_PER_ELEMENT === 4 && v.constructor.name[0] === "F";
+        if (F) q.D = q.D.map((x) => Math.round(x * 1e4) / 1e4);
+        return { "~t": v.constructor.name, n: v.length, ...q };
+      }
+      if (Array.isArray(v)) {
+        ids.set(v, n++);
+        if (v.length > 80 && v.every((x) => typeof x === "string" || Number.isFinite(x) || x === null)) return { "~a": v.length, ...pack9(v) };
+        return v.map((x) => {
+          const r = E(x, p + "#");
+          return r === void 0 ? { "~u": 1 } : r;
+        });
+      }
+      if (v instanceof Map) {
+        ids.set(v, n++);
+        return { "~m": [...v].map(([a, b]) => [E(a, p + "<k>"), E(b, p + "<v>")]).filter((q) => q[0] !== void 0) };
+      }
+      if (v instanceof Set) {
+        ids.set(v, n++);
+        return { "~s": [...v].map((x) => E(x, p + "<s>")).filter((x) => x !== void 0) };
+      }
+      const P = Object.getPrototypeOf(v);
+      if (P && P !== Object.prototype) return void 0;
+      ids.set(v, n++);
+      const o = {};
+      for (const k of Object.keys(v)) {
+        if (SKIP9.has(k)) continue;
+        const r = E(v[k], p + "." + k);
+        if (r !== void 0) o[k] = r;
+      }
+      return o;
+    };
+    const j = E(root, "G");
+    return { j, bad };
+  }
+  function dec9(j0, Wd) {
+    const tab = [], C9 = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array, Uint8ClampedArray };
+    const D = (j) => {
+      if (j === null || typeof j !== "object") return j;
+      if (Array.isArray(j)) {
+        const a = [];
+        tab.push(a);
+        for (const x of j) a.push(D(x));
+        return a;
+      }
+      if ("~" in j) return tab[j["~"]];
+      if ("~n" in j) return Number(j["~n"]);
+      if ("~u" in j) return void 0;
+      if ("~w" in j) return Wd;
+      if ("~l" in j) return Wd && Wd.locs[j["~l"]];
+      if ("~t" in j) {
+        const a = new (C9[j["~t"]] || Array)(j.n);
+        tab.push(a);
+        return unpack9(j, a);
+      }
+      if ("~a" in j) {
+        const a = new Array(j["~a"]);
+        tab.push(a);
+        return unpack9(j, a);
+      }
+      if ("~m" in j) {
+        const m = /* @__PURE__ */ new Map();
+        tab.push(m);
+        for (const [a, b] of j["~m"]) {
+          const k = D(a);
+          m.set(k, D(b));
+        }
+        return m;
+      }
+      if ("~s" in j) {
+        const s = /* @__PURE__ */ new Set();
+        tab.push(s);
+        for (const x of j["~s"]) s.add(D(x));
+        return s;
+      }
+      const o = {};
+      tab.push(o);
+      for (const k in j) o[k] = D(j[k]);
+      return o;
+    };
+    return D(j0);
+  }
+  var LATE9 = /^(town|towns|base|outside|gdL)$/;
+  function snap9(G, ui, small) {
+    const no = /* @__PURE__ */ new Set(), slim = (drop) => {
+      const o = {};
+      for (const k in G) if (!DROP9.has(k) && !no.has(k) && (k !== "wev" || G.wev && G.wev.id !== "nb" && WEVENTS[G.wev.id]) && !/^want[A-Z]/.test(k) && !(drop && LATE9.test(k) && G[k] !== G.L)) o[k] = G[k];
+      return enc9(o, G.worldMap);
+    };
+    let q = slim(0);
+    for (const k of GAME9) if (q.bad.some((p) => p.startsWith("G." + k + ".") && !/^G\.sp9\..*\.mk$/.test(p))) no.add(k);
+    if (no.size) q = slim(0);
+    let s = JSON.stringify(q.j);
+    if (s.length > (small ? 0 : 7e5)) {
+      q = slim(1);
+      s = JSON.stringify(q.j);
+    }
+    return { v: NOWV, ui: ui === "world" || G.area === "world" ? "world" : "play", s, bad: q.bad };
+  }
+  var canSit9 = (G) => !!(G && G.saveOn && !G.over && G.L && !(G.players || []).every((p) => p.down || p.away));
+  function sitDown9(G, key, d, ui) {
+    for (const small of [0, 1]) try {
+      const q = snap9(G, ui, small);
+      localStorage.setItem(key, JSON.stringify({ at: d.at, rid: d.rid || null, ...q, d: key.includes("_now_") ? d : void 0 }));
+      return true;
+    } catch (e) {
+      try {
+        localStorage.removeItem(key);
+      } catch (e2) {
+      }
+    }
+    return false;
+  }
+  function loadNow9(k, d) {
+    for (const key of [sitKey(k), nowKey(k)]) try {
+      const q = JSON.parse(localStorage.getItem(key) || "null");
+      if (q && q.v === NOWV && q.at === (d.sat || d.at)) return q;
+    } catch (e) {
+    }
+    return null;
+  }
+  function nowSlot9(k) {
+    try {
+      const q = JSON.parse(localStorage.getItem(nowKey(k)) || "null");
+      return q && q.v === NOWV && q.d && q.d.v === 1 ? q.d : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  var dropNow9 = (k) => {
+    try {
+      localStorage.removeItem(nowKey(k));
+    } catch (e) {
+    }
+  };
+  var HIDN9 = 0;
+  function hide9(G, ui) {
+    if (!canSit9(G) || performance.now() - HIDN9 < 1200) return;
+    HIDN9 = performance.now();
+    try {
+      const d = saveData9(G);
+      if (d) sitDown9(G, nowKey(d.slot), d, ui);
+    } catch (e) {
+    }
+  }
+  var RES9 = { t: 0, n: 0, d: null };
+  function resBad9() {
+    if (!RES9.d) return null;
+    if (performance.now() > RES9.t) {
+      RES9.d = null;
+      return null;
+    }
+    if (OOPS.n <= RES9.n) return null;
+    const d = RES9.d;
+    RES9.d = null;
+    OOPS.t = -1e9;
+    return d;
+  }
+  function sbRemk(G, id) {
+    const q = sbRoster(G).find((r) => r.id === id), m = /^([a-z]+)(\d)$/.exec(id || "");
+    return q ? q.mk : m && SBNM[m[1]] ? sbFoes(m[1], 0.3)[+m[2]].mk : () => null;
+  }
+  function sbWake(G) {
+    const M = G.sp9, by = new Map(sbRoster(G).map((q) => [q.id, q])), F = new Map(sbFoes(M.k, M.lv).map((q) => [q.id, q]));
+    for (const A of M.tm) for (const u of A.u.concat(A.bench)) {
+      const q = by.get(u.id) || F.get(u.id) || (u.id[0] === "w" ? { mk: () => sbFace("surv_" + SBWALK[+u.id.slice(1) - 1][1], "you") } : null);
+      if (!q) {
+        G.sp9 = null;
+        return;
+      }
+      u.mk = q.mk;
+      u.dl = null;
+    }
+    M.um9 = null;
+  }
+  var here9 = (G) => {
+    const p = (G.players || [])[0] || {}, ws = G.wstate || {};
+    return { a: G.area, wx: ws.x, wy: ws.y, x: Math.round(p.x || 0), y: Math.round(p.y || 0), id: hereId(G), hp: Math.round(p.hp || 0) };
+  };
+  function resume9(G, d, exact) {
+    const k = d.slot || 1, q = exact ? loadNow9(k, d) : null;
+    if (q) try {
+      const w = dec9(JSON.parse(q.s), G.worldMap), keep = { worldMap: G.worldMap, me: G.me, slot: k, rid: G.rid, me0: G.me0 };
+      if (!w || !w.L || !w.players || !w.wstate || !w.enemies || !w.survivors) throw new Error("not all there");
+      for (const f in G) delete G[f];
+      Object.assign(G, w, keep, { saveOn: true, over: false, wantWev: false, wantWorld: void 0, texts: [] });
+      if (G.wstate) {
+        G.wstate.fogCanvas = null;
+        G.wstate.fogDirty = true;
+      }
+      for (const f of ["parts", "fx", "bullets", "news"]) if (!G[f]) G[f] = [];
+      useVehicle(G.vehicle || "car");
+      tuneSync(G);
+      if (G.players[0] && G.players[0].inCar && !G.car) G.players[0].inCar = null;
+      if (G.sp9) sbWake(G);
+      for (const v of G.survivors || []) if (v.sb9) v.sb9.mk = sbRemk(G, v.sb9.id);
+      for (const p of G.players) p.inv = Math.max(p.inv || 0, 1.5);
+      RES9.t = performance.now() + 5e3;
+      RES9.n = OOPS.n;
+      RES9.d = d;
+      G.banner = { text: "WHERE WERE WE", sub: G.area === "world" ? "On the road" : G.L && (G.L.home ? townNm(G) || "Home" : G.L.settle) || "Right here", t: 2.4 };
+      if (G.wev && !WEVENTS[G.wev.id]) G.wev = null;
+      G.ui9 = G.wev ? "wevent" : q.ui;
+      return true;
+    } catch (e) {
+      return "broke";
+    }
+    const h = d.here;
+    if (!h || h.wx == null || h.a === "base" || G.L && G.L.home && h.a === "settle" && h.id === hereId(G)) {
+      if (h && h.x && (h.a === "base" || h.a === "settle") && G.L && !hitsWall(G.L, h.x, h.y, 14)) {
+        const p = G.players[0];
+        p.x = p.lastX = h.x;
+        p.y = p.lastY = h.y;
+        G.cam.x = p.x;
+        G.cam.y = p.y;
+      }
+      return false;
+    }
+    try {
+      enterWorld(G, null);
+      const ws = G.wstate;
+      ws.x = h.wx;
+      ws.y = h.wy;
+      ws.path = null;
+      G.ui9 = "world";
+      const l = h.a !== "world" && h.id != null && G.worldMap.locs.find((o) => o.id === h.id);
+      if (l && /^(settle|town|camp)$/.test(h.a)) {
+        const r = worldEnter(G, l);
+        if (r === "play") {
+          G.ui9 = "play";
+          const p = G.players[0];
+          if (G.L && h.x > T && h.y > T && h.x < (G.L.W - 1) * T && h.y < (G.L.H - 1) * T && !hitsWall(G.L, h.x, h.y, 14)) {
+            p.x = p.lastX = h.x;
+            p.y = p.lastY = h.y;
+            G.cam.x = p.x;
+            G.cam.y = p.y;
+          }
+        } else {
+          G.area = "world";
+        }
+      }
+      G.wantWev = false;
+      G.wev = null;
+    } catch (e) {
+      return "broke";
+    }
+    return true;
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -109825,6 +110139,7 @@ You say it's {N}.
       const g = G.current;
       const r = { level: g.level, score: g.score, kills: g.kills, secrets: g.secrets, cleared: g.cleared };
       setResult(r);
+      dropNow9(g.slot || 1);
       setBest((b) => {
         const nb = Math.max(b, r.score);
         try {
@@ -109838,12 +110153,24 @@ You say it's {N}.
     (0, import_react.useEffect)(() => {
       S.current.aimAssist = aimAssist;
     }, [aimAssist]);
-    const start = (mode, from, hero) => {
+    const start = (mode, from, hero, soft) => {
       unlockAudio();
       startMusic();
       let g;
-      if (from && from.v === 1) g = restoreGame(from);
-      else {
+      if (from && from.v === 1) {
+        const s0 = JSON.stringify(from);
+        g = restoreGame(from);
+        g.slot = from.slot || 1;
+        const r = resume9(g, from, !soft);
+        if (r === "broke") {
+          from = JSON.parse(s0);
+          g = restoreGame(from);
+          if (!soft && resume9(g, from, false) === "broke") {
+            from = JSON.parse(s0);
+            g = restoreGame(from);
+          }
+        }
+      } else {
         g = newGame(mode, hero || from && from.hero || "red");
         if (from) {
           g.cleared = from.cleared || 0;
@@ -109857,7 +110184,9 @@ You say it's {N}.
       G.current = g;
       S.current.sticks = { L: null, R: null };
       setResume(null);
-      setUi("play");
+      const u92 = g.ui9 || "play";
+      g.ui9 = null;
+      setUi(u92);
     };
     const runBack = async (d) => {
       const g = G.current, k = g.slot || 1;
@@ -109892,6 +110221,21 @@ You say it's {N}.
         const sv0 = loadSave();
         if (sv0) setResume(sv0);
       }
+      const bye9 = () => {
+        if (document.hidden || bye9.x) hide9(G.current, uiRef.current);
+      }, gone9 = () => {
+        bye9.x = 1;
+        bye9();
+        bye9.x = 0;
+      };
+      document.addEventListener("visibilitychange", bye9);
+      window.addEventListener("pagehide", gone9);
+      window.addEventListener("error", () => {
+        if (!RES9.d) return;
+        OOPS.n++;
+        const d9 = resBad9();
+        if (d9) setTimeout(() => start(d9.mode || "ai", d9, null, 1), 0);
+      });
       const c = cvs.current, ctx = c.getContext("2d");
       const light = document.createElement("canvas"), lctx = light.getContext("2d");
       let w = 0, h = 0, dpr = 1;
@@ -111480,6 +111824,10 @@ You say it's {N}.
         if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || uiRef.current === "radio" && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
         else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current));
         oopsBar(ctx, w, h, dpr);
+        {
+          const d9 = resBad9();
+          if (d9) start(d9.mode || "ai", d9, null, 1);
+        }
       };
       raf = requestAnimationFrame(frame2);
       return () => {
@@ -111717,7 +112065,10 @@ You say it's {N}.
           } else if (act === "save") {
             G.current.slot = k;
             saveGame(G.current);
-            if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine");
+            if (LAST_SAVE[k]) {
+              pushHist(k, LAST_SAVE[k], "mine");
+              sitDown9(G.current, sitKey(k), LAST_SAVE[k]);
+            }
             setSlotList(L.map((x, i) => i === k - 1 ? loadSlot(k) : x));
           } else {
             await slotClear(k);
@@ -113347,12 +113698,15 @@ You say it's {N}.
           saveGame(G.current);
           {
             const k = G.current.slot || 1;
-            if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine");
+            if (LAST_SAVE[k]) {
+              pushHist(k, LAST_SAVE[k], "mine");
+              sitDown9(G.current, sitKey(k), LAST_SAVE[k]);
+            }
           }
           setResume(loadSave());
           setSaveNote("Saving\u2026");
           const cloud = await Promise.race([LAST_CLOUD || Promise.resolve(false), new Promise((r) => setTimeout(() => r(false), 9e3))]);
-          setSaveNote(cloud ? "Saved \u2713 to " + (LOCAL_OK ? "this phone and " : "") + "your account. You'll continue from " + (G.current && G.current.indie ? "your place" : "the Firehouse") : LOCAL_OK ? "Saved \u2713 on this phone only" + (CLOUD_ERR ? " (account save failed: " + CLOUD_ERR + ")" : " (account save didn't answer)") + ". You'll continue from " + (G.current && G.current.indie ? "your place" : "the Firehouse") : "Couldn't save" + (CLOUD_ERR ? ": " + CLOUD_ERR : ""));
+          setSaveNote(cloud ? "Saved \u2713 to " + (LOCAL_OK ? "this phone and " : "") + "your account. You'll pick up right here" : LOCAL_OK ? "Saved \u2713 on this phone only" + (CLOUD_ERR ? " (account save failed: " + CLOUD_ERR + ")" : " (account save didn't answer)") + ". You'll pick up right here" : "Couldn't save" + (CLOUD_ERR ? ": " + CLOUD_ERR : ""));
         }, children: [
           "Save game",
           G.current ? " (slot " + (G.current.slot || 1) + ")" : ""

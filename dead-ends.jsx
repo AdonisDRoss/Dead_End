@@ -1067,8 +1067,7 @@ const SAVE_KEY = "deadends_save_v1", slotKey = (k) => SAVE_KEY + (k > 1 ? "_" + 
 const rle = (a) => { const out = []; let v = 0, n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { out.push(n); v = a[i]; n = 1; } } out.push(n); return out.join(","); };
 const unrle = (str, N) => { const a = new Uint8Array(N); let i = 0, v = 0; for (const t of String(str || "").split(",")) { const n = +t || 0; if (v) a.fill(1, i, Math.min(N, i + n)); i += n; v ^= 1; } return a; };
 const midKey = (k) => "deadends_mid_" + k; function loadMid(k) { try { const d = JSON.parse(localStorage.getItem(midKey(k)) || "null"); return d && d.v === 1 ? d : null; } catch (e) { return null; } }
-function saveGame(G, hid) { // the whole run, minus whatever's happening in the field this second
-  try {
+function saveData9(G) { // the whole run, minus whatever's happening in the field this second
     const W = G.wstate, Wd = G.worldMap;
     const d = {
       v: 1, at: Date.now(), slot: G.slot || 1, mode: G.mode, rid: G.rid || null, me0: G.me0 || null,
@@ -1081,8 +1080,12 @@ function saveGame(G, hid) { // the whole run, minus whatever's happening in the 
       townLeft: (() => { const sv = (G.townId || 1) === 1 ? G.townSurv : ((G.towns || {})[1] || {}).townSurv; return sv ? sv.filter((q) => q.state === "wait").length : null; })(),
       cityQ: G.cityQ || {}, hotels: G.hotels || {}, gunAway: G.gunAway ? 1 : 0, escortT: G.escortT || 0, draftDay: G.draftDay ?? null, wevQ: (G.wevQ || []).filter((q) => q === "draft"),
       world: W && Wd ? { parties: (G.parties || []).map((p) => ({ ...p, path: null, needPath: !!p.goal })), partyId: G.partyId || 0, partyClock: G.partyClock || 0, time: W.time, fuel: W.fuel, fog: rle(W.fog), known: Wd.locs.filter((l) => l.known).map((l) => l.id), visited: Wd.locs.filter((l) => l.visited).map((l) => l.id) } : null,
-      hero: G.players[0].agent,
+      hero: G.players[0].agent, here: here9(G),
     };
+    return d; }
+function saveGame(G, hid) {
+  try {
+    const d = saveData9(G);
     if (hid) { try { localStorage.setItem(midKey(d.slot), JSON.stringify(d)); } catch (e) {} return true; } // hidden: never a manual slot, never the account
     keepOld(d); LAST_SAVE[d.slot] = d; let ok = false;
     try { localStorage.setItem(slotKey(d.slot), JSON.stringify(d)); ok = true; } catch (e) { try { for (const k of [1, 2, 3]) localStorage.removeItem(histKey(k)); localStorage.setItem(slotKey(d.slot), JSON.stringify(d)); ok = true; } catch (e2) { /* full up */ } }
@@ -1134,9 +1137,9 @@ function loadSlot(k) { // the newest of: this session's save, this device's save
   if (!(d && d.v === 1)) d = null; d = newer(d, LAST_SAVE[k]); if (d) d.slot = k; return d;
 }
 async function slotBest(k) { return newer(loadSlot(k), await cloudGet(k)); }
-const loadSave = () => [1, 2, 3].map(loadSlot).reduce(newer, null);
+const loadSave = () => [1, 2, 3].flatMap((k) => { const n = nowSlot9(k); if (n) n.slot = k; return [loadSlot(k), n]; }).reduce(newer, null);
 async function bestSave() { return (await Promise.all([1, 2, 3].map(slotBest))).reduce(newer, null); }
-async function slotClear(k) { delete LAST_SAVE[k]; try { for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k)]) localStorage.removeItem(q); } catch (e) {} return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6000))]); }
+async function slotClear(k) { delete LAST_SAVE[k]; try { for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k), nowKey(k), sitKey(k)]) localStorage.removeItem(q); } catch (e) {} return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6000))]); }
 const saveWho = (s) => (s.hero === "orange" && s.me ? s.me.name : String(s.hero || "red").toUpperCase()) + (s.mode === "local" ? " · 2 PLAYERS" : ""), dayOf = (d) => (d.indie && d.world ? Math.floor((d.world.time || 0) / 1440) : d.day || 0) + 1, saveLine = (s) => "Day " + dayOf(s) + " · " + ((s.residents || []).filter((r) => !r.dead).length + (s.indie && s.hm && s.hm.land && s.hm.land.folk ? s.hm.land.folk.length : 0)) + (s.indie ? " at your place · $" : " at the Firehouse · $") + s.cash + (s.at ? " · saved " + ago(s.at) : "");
 /* ----- one game can't wipe out another: every run has a number, and whatever it saves over gets kept ----- */
 const bakKey = (k) => "deadends_bak_" + k, runMe = (d) => (d.hero || "red") + "|" + ((d.me && d.me.name) || "") + "|" + (d.indie ? 1 : 0), sameRun9 = (a, b) => (a.rid || b.rid ? a.rid === b.rid : runMe(a) === runMe(b)), runT = (d) => (d && d.world && d.world.time) || 0;
@@ -1148,12 +1151,12 @@ function pushHist(k, d, why) { // why: you saved it yourself, it was the end of 
 function keepOld(d) { // what's in that slot now, if there's a reason to want it later
   try { const o = JSON.parse(localStorage.getItem(slotKey(d.slot)) || "null"); if (!o || o.v !== 1) return; const same = sameRun9(o, d), a = runT(o), b = runT(d); if (!same ? a > 8 * 60 : a > b + 5) pushHist(d.slot, o, "old"); else if (same && Math.floor(a / 1440) < Math.floor(b / 1440)) pushHist(d.slot, o, "day"); } catch (e) { /* no room */ } }
 function savesOf(k) { // everything there is for this slot, besides the slot itself. Newest first
-  const s = loadSlot(k), seen = new Set(s ? [saveSig(s)] : []), m = loadMid(k), out = []; for (const q of [...(m ? [{ why: "job", d: m }] : []), ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) { const g = saveSig(q.d); if (seen.has(g)) continue; seen.add(g); out.push({ ...q, other: !!s && !sameRun9(s, q.d) }); } return out; }
-const WHY9 = { mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
+  const s = loadSlot(k), seen = new Set(s ? [saveSig(s)] : []), m = loadMid(k), out = []; for (const q of [...(nowSlot9(k) ? [{ why: "now", d: nowSlot9(k) }] : []), ...(m ? [{ why: "job", d: m }] : []), ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) { const g = saveSig(q.d); if (seen.has(g)) continue; seen.add(g); out.push({ ...q, other: !!s && !sameRun9(s, q.d) }); } return out; }
+const WHY9 = { now: "Where you left off", mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
 const whenOf = (d) => { const t = runT(d), h = Math.floor(t / 60) % 24, m = Math.floor(t % 60); return "Day " + dayOf(d) + (t ? ", " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM") : ""); };
 const lostSave = (k) => { const s = loadSlot(k); return savesOf(k).filter((q) => q.other || !s).reduce((a, q) => (!a || runT(q.d) > runT(a) ? q.d : a), null); }; // somebody else's game that used to be in here
 function loadAt(k, d) { // that one goes in the slot, and what was in the slot gets kept
-  const s = loadSlot(k); d = JSON.parse(JSON.stringify(d)); if (s && saveSig(s) !== saveSig(d)) pushHist(k, s, "old"); d.slot = k; d.at = Date.now(); try { localStorage.setItem(slotKey(k), JSON.stringify(d)); } catch (e) { /* it's still in memory */ } LAST_SAVE[k] = d; cloudPut(d); return d; }
+  const s = loadSlot(k); d = JSON.parse(JSON.stringify(d)); if (s && saveSig(s) !== saveSig(d)) pushHist(k, s, "old"); d.slot = k; d.sat = d.sat || d.at; d.at = Date.now(); try { localStorage.setItem(slotKey(k), JSON.stringify(d)); } catch (e) { /* it's still in memory */ } LAST_SAVE[k] = d; cloudPut(d); return d; }
 const bringBack = (k) => { const d = lostSave(k); return d ? loadAt(k, d) : null; };
 const runOf = (G) => ({ rid: G.rid || null, hero: G.players[0].agent, me: G.me, indie: G.indie });
 function lastRun9(G) { // where "Run it back" goes: your last save, and right before the job if that's later
@@ -19092,6 +19095,44 @@ function sbLoved(G, w, cup) { // it's all anybody talks about for days
 const SBMK9 = { t: 0, L: null, v: null }; function sbMark9(ctx, G) { // a ball over anybody who's on the team, and a bouncing one over anybody who'd like to be
   if (!sbHere(G) || G.L.inside) return; const im = sbA("ball0"); if (!im) return; const K = SBMK9; if (K.L !== G.L || performance.now() - K.t > 1200) { K.L = G.L; K.t = performance.now(); K.v = new Map(); const S = sbOf(G), T9 = sbTeamOf(G), d = dayNo(G); for (const s of G.survivors || []) { const id = sbWho(G, s); if (!id) continue; if (T9.includes(id)) K.v.set(s, 1); else if (T9.length < 8 && (S.no || {})[id] !== d && sbMind(G, id, sbTr(G, id)).k === "keen") K.v.set(s, 2); } } if (!K.v.size) return; const t = performance.now();
   for (const [s, m] of K.v) { if (s.asleep || s.hp <= 0 || !G.survivors.includes(s)) continue; if (m === 1) ctx.drawImage(im, s.x + 12, s.y - 40 + Math.sin(t / 300 + s.x) * 1.5, 13, 13); else { const y = s.y - 50 - Math.abs(Math.sin(t / 260 + s.x)) * 9; ctx.drawImage(im, s.x - 9, y, 18, 18); ctx.font = "900 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(10,8,6,0.85)"; ctx.strokeText("!", s.x + 15, y + 14); ctx.fillStyle = "#ffd23f"; ctx.fillText("!", s.x + 15, y + 14); } } }
+/* ===== WHERE YOU LEFT OFF: the whole place goes in the save, down to who was standing where ===== */
+const NOWV = 1, nowKey = (k) => "deadends_now_" + k, sitKey = (k) => "deadends_sit_" + k; // now: when you put the phone down. sit: when you pressed Save
+const SKIP9 = new Set(["fl9", "flow", "flowP1", "gdL", "lv9", "mm9", "mini", "fogCanvas", "art9", "dl", "nav", "low", "texts"]), DROP9 = new Set(["me", "poker", "enc", "lock", "ws9", "sleepS", "aimRun", "put", "brief", "note", "banner", "qBanner", "talk"]), GAME9 = ["sp9", "rc", "ch9", "pit", "cr7"]; // it can all be worked out again
+const pack9 = (a) => { const D = [], ix = new Map(), r = []; let v, n = 0; const put = () => { if (!n) return; let k = ix.get(v); if (k === undefined) { k = D.length; ix.set(v, k); D.push(v); } r.push(n > 1 ? k + "*" + n : k); }; for (let i = 0; i < a.length; i++) { if (n && a[i] === v) n++; else { put(); v = a[i]; n = 1; } } put(); return { D, r: r.join(",") }; }, unpack9 = (o, out) => { let i = 0; if (!o.r) return out; for (const t of o.r.split(",")) { const [k, n] = t.split("*"), v = o.D[+k]; for (let j = n ? +n : 1; j > 0; j--) out[i++] = v; } return out; };
+function enc9(root, Wd) { // everything you can reach from here, once each
+  const ids = new Map(), bad = [], L9 = new Map((Wd ? Wd.locs : []).map((l, i) => [l, i])); let n = 0; const num = (v) => (Number.isFinite(v) ? (Number.isInteger(v) ? v : Math.round(v * 1e4) / 1e4) : { "~n": String(v) });
+  const E = (v, p) => { const t = typeof v; if (t === "number") return num(v); if (t === "string" || t === "boolean" || v === null) return v; if (t === "function") { bad.push(p); return undefined; } if (t !== "object") return undefined;
+    if (v === Wd) return { "~w": 1 }; if (L9.has(v)) return { "~l": L9.get(v) }; if (ids.has(v)) return { "~": ids.get(v) };
+    if (ArrayBuffer.isView(v)) { ids.set(v, n++); const q = pack9(v), F = v.BYTES_PER_ELEMENT === 4 && v.constructor.name[0] === "F"; if (F) q.D = q.D.map((x) => Math.round(x * 1e4) / 1e4); return { "~t": v.constructor.name, n: v.length, ...q }; }
+    if (Array.isArray(v)) { ids.set(v, n++); if (v.length > 80 && v.every((x) => typeof x === "string" || Number.isFinite(x) || x === null)) return { "~a": v.length, ...pack9(v) }; return v.map((x) => { const r = E(x, p + "#"); return r === undefined ? { "~u": 1 } : r; }); }
+    if (v instanceof Map) { ids.set(v, n++); return { "~m": [...v].map(([a, b]) => [E(a, p + "<k>"), E(b, p + "<v>")]).filter((q) => q[0] !== undefined) }; } if (v instanceof Set) { ids.set(v, n++); return { "~s": [...v].map((x) => E(x, p + "<s>")).filter((x) => x !== undefined) }; }
+    const P = Object.getPrototypeOf(v); if (P && P !== Object.prototype) return undefined; ids.set(v, n++); const o = {}; for (const k of Object.keys(v)) { if (SKIP9.has(k)) continue; const r = E(v[k], p + "." + k); if (r !== undefined) o[k] = r; } return o; };
+  const j = E(root, "G"); return { j, bad }; }
+function dec9(j0, Wd) { const tab = [], C9 = { Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array, Uint8ClampedArray }; const D = (j) => { if (j === null || typeof j !== "object") return j; if (Array.isArray(j)) { const a = []; tab.push(a); for (const x of j) a.push(D(x)); return a; }
+    if ("~" in j) return tab[j["~"]]; if ("~n" in j) return Number(j["~n"]); if ("~u" in j) return undefined; if ("~w" in j) return Wd; if ("~l" in j) return Wd && Wd.locs[j["~l"]]; if ("~t" in j) { const a = new (C9[j["~t"]] || Array)(j.n); tab.push(a); return unpack9(j, a); } if ("~a" in j) { const a = new Array(j["~a"]); tab.push(a); return unpack9(j, a); } if ("~m" in j) { const m = new Map(); tab.push(m); for (const [a, b] of j["~m"]) { const k = D(a); m.set(k, D(b)); } return m; } if ("~s" in j) { const s = new Set(); tab.push(s); for (const x of j["~s"]) s.add(D(x)); return s; }
+    const o = {}; tab.push(o); for (const k in j) o[k] = D(j[k]); return o; }; return D(j0); }
+const LATE9 = /^(town|towns|base|outside|gdL)$/; // places you aren't in right now
+function snap9(G, ui, small) { // all of it, as it stands. If there's no room, the places you aren't in get left behind first
+  const no = new Set(), slim = (drop) => { const o = {}; for (const k in G) if (!DROP9.has(k) && !no.has(k) && (k !== "wev" || (G.wev && G.wev.id !== "nb" && WEVENTS[G.wev.id])) && !/^want[A-Z]/.test(k) && !(drop && LATE9.test(k) && G[k] !== G.L)) o[k] = G[k]; return enc9(o, G.worldMap); }; let q = slim(0); for (const k of GAME9) if (q.bad.some((p) => p.startsWith("G." + k + ".") && !/^G\.sp9\..*\.mk$/.test(p))) no.add(k); if (no.size) q = slim(0); let s = JSON.stringify(q.j); if (s.length > (small ? 0 : 700000)) { q = slim(1); s = JSON.stringify(q.j); } return { v: NOWV, ui: ui === "world" || G.area === "world" ? "world" : "play", s, bad: q.bad }; }
+const canSit9 = (G) => !!(G && G.saveOn && !G.over && G.L && !(G.players || []).every((p) => p.down || p.away));
+function sitDown9(G, key, d, ui) { for (const small of [0, 1]) try { const q = snap9(G, ui, small); localStorage.setItem(key, JSON.stringify({ at: d.at, rid: d.rid || null, ...q, d: key.includes("_now_") ? d : undefined })); return true; } catch (e) { try { localStorage.removeItem(key); } catch (e2) { /* no room at all */ } } return false; }
+function loadNow9(k, d) { // is there a picture of the place that goes with this save?
+  for (const key of [sitKey(k), nowKey(k)]) try { const q = JSON.parse(localStorage.getItem(key) || "null"); if (q && q.v === NOWV && q.at === (d.sat || d.at)) return q; } catch (e) { /* never mind */ } return null; }
+function nowSlot9(k) { // when you put it down without saving
+  try { const q = JSON.parse(localStorage.getItem(nowKey(k)) || "null"); return q && q.v === NOWV && q.d && q.d.v === 1 ? q.d : null; } catch (e) { return null; } }
+const dropNow9 = (k) => { try { localStorage.removeItem(nowKey(k)); } catch (e) { /* fine */ } };
+let HIDN9 = 0; function hide9(G, ui) { // the phone's gone back in your pocket
+  if (!canSit9(G) || performance.now() - HIDN9 < 1200) return; HIDN9 = performance.now(); try { const d = saveData9(G); if (d) sitDown9(G, nowKey(d.slot), d, ui); } catch (e) { /* next time */ } }
+const RES9 = { t: 0, n: 0, d: null }; function resBad9() { // if the picture's no good, go by the address instead
+  if (!RES9.d) return null; if (performance.now() > RES9.t) { RES9.d = null; return null; } if (OOPS.n <= RES9.n) return null; const d = RES9.d; RES9.d = null; OOPS.t = -1e9; return d; }
+function sbRemk(G, id) { const q = sbRoster(G).find((r) => r.id === id), m = /^([a-z]+)(\d)$/.exec(id || ""); return q ? q.mk : m && SBNM[m[1]] ? sbFoes(m[1], 0.3)[+m[2]].mk : () => null; }
+function sbWake(G) { const M = G.sp9, by = new Map(sbRoster(G).map((q) => [q.id, q])), F = new Map(sbFoes(M.k, M.lv).map((q) => [q.id, q])); for (const A of M.tm) for (const u of A.u.concat(A.bench)) { const q = by.get(u.id) || F.get(u.id) || (u.id[0] === "w" ? { mk: () => sbFace("surv_" + SBWALK[+u.id.slice(1) - 1][1], "you") } : null); if (!q) { G.sp9 = null; return; } u.mk = q.mk; u.dl = null; } M.um9 = null; }
+const here9 = (G) => { const p = (G.players || [])[0] || {}, ws = G.wstate || {}; return { a: G.area, wx: ws.x, wy: ws.y, x: Math.round(p.x || 0), y: Math.round(p.y || 0), id: hereId(G), hp: Math.round(p.hp || 0) }; };
+function resume9(G, d, exact) { // G's just been put back at home. Put it back where it was
+  const k = d.slot || 1, q = exact ? loadNow9(k, d) : null;
+  if (q) try { const w = dec9(JSON.parse(q.s), G.worldMap), keep = { worldMap: G.worldMap, me: G.me, slot: k, rid: G.rid, me0: G.me0 }; if (!w || !w.L || !w.players || !w.wstate || !w.enemies || !w.survivors) throw new Error("not all there"); for (const f in G) delete G[f]; Object.assign(G, w, keep, { saveOn: true, over: false, wantWev: false, wantWorld: undefined, texts: [] }); if (G.wstate) { G.wstate.fogCanvas = null; G.wstate.fogDirty = true; } for (const f of ["parts", "fx", "bullets", "news"]) if (!G[f]) G[f] = []; useVehicle(G.vehicle || "car"); tuneSync(G); if (G.players[0] && G.players[0].inCar && !G.car) G.players[0].inCar = null; if (G.sp9) sbWake(G); for (const v of G.survivors || []) if (v.sb9) v.sb9.mk = sbRemk(G, v.sb9.id); for (const p of G.players) p.inv = Math.max(p.inv || 0, 1.5); RES9.t = performance.now() + 5000; RES9.n = OOPS.n; RES9.d = d; G.banner = { text: "WHERE WERE WE", sub: G.area === "world" ? "On the road" : (G.L && (G.L.home ? townNm(G) || "Home" : G.L.settle)) || "Right here", t: 2.4 }; if (G.wev && !WEVENTS[G.wev.id]) G.wev = null; G.ui9 = G.wev ? "wevent" : q.ui; return true; } catch (e) { return "broke"; }
+  const h = d.here; if (!h || h.wx == null || h.a === "base" || (G.L && G.L.home && h.a === "settle" && h.id === hereId(G))) { if (h && h.x && (h.a === "base" || h.a === "settle") && G.L && !hitsWall(G.L, h.x, h.y, 14)) { const p = G.players[0]; p.x = p.lastX = h.x; p.y = p.lastY = h.y; G.cam.x = p.x; G.cam.y = p.y; } return false; }
+  try { enterWorld(G, null); const ws = G.wstate; ws.x = h.wx; ws.y = h.wy; ws.path = null; G.ui9 = "world"; const l = h.a !== "world" && h.id != null && G.worldMap.locs.find((o) => o.id === h.id); if (l && /^(settle|town|camp)$/.test(h.a)) { const r = worldEnter(G, l); if (r === "play") { G.ui9 = "play"; const p = G.players[0]; if (G.L && h.x > T && h.y > T && h.x < (G.L.W - 1) * T && h.y < (G.L.H - 1) * T && !hitsWall(G.L, h.x, h.y, 14)) { p.x = p.lastX = h.x; p.y = p.lastY = h.y; G.cam.x = p.x; G.cam.y = p.y; } } else { G.area = "world"; } } G.wantWev = false; G.wev = null; } catch (e) { return "broke"; } return true; }
 const YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
 function ytalk9(G, L) { L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id)); if (!L.home) return; putList(G).forEach((it, i) => { if (it.in !== 0 || !PUT[it.k] || !YOUT9[PUT[it.k][0]]) return; const n = PUT[it.k][0], A = ACT9[n], P = PROPS[n], p = { x: it.x, y: it.y, name: n }, w = n === "axp_kart" ? [it.x + 1, it.y + 3.6] : A ? (n === "axf_mat" ? [it.x + 3, it.y + 6.5] : n === "axe_stew" ? [it.x + 1.5, it.y + 3.7] : n === "axe_table" ? [it.x + 1.5, it.y + 3.7] : (A.wk || A.at)(p, 0)) : [it.x + P[0] / 2, it.y + P[1] + 0.8]; L.talks.push({ id: "hm:ac:" + i, x: w[0] * T, y: w[1] * T, r: 0.62, label: YOUT9[n], ac: 1 }); }); }
 function actTalk9(G, i) { const it = putList(G)[i], L = G.L, n = it && PUT[it.k] && PUT[it.k][0], pr = n && L.props.find((q) => q.name === n && q.x === it.x && q.y === it.y), p = G.players[0]; if (!pr) return; if (n === "axf_arm") { pr.bl9 = G.time; sfx("bell"); return; } if (n === "axe_duty") { jobsPage9(G); return; } if (G.raid || G.siege) { addText(G, p.x, p.y - 40, "NOT NOW", "#ffb08a"); return; } if (n === "axp_kart") { if (pr.kt9 || (pr.ac9 && pr.ac9.k.length)) { addText(G, p.x, p.y - 40, "SOMEBODY'S IN IT", "#ffe29a"); return; } p.kart9 = pr; pr.kt9 = { x: pr.x + 1, y: pr.y + 1.5, a: -Math.PI / 2, v: 0, st: 0, top: 7, ou: 0.6 }; kbay9(G, pr, FLOOR); G.banner = { text: "GO-KART", sub: "Steer with the stick. USE to get out", t: 2.6 }; sfx("engine"); return; } const F = spotFree9(G, pr); if (!F.length) { addText(G, p.x, p.y - 40, "SOMEBODY'S ON IT", "#ffe29a"); return; } if (n === "axe_stew" || n === "nb_table") { const D = ST(G); if (D.bowl9 !== dayNo(G)) { D.bowl9 = dayNo(G); for (const q of G.players) if (!q.away && !q.down) q.hp = Math.min(q.max, q.hp + q.max * 0.35); addText(G, p.x, p.y - 58, "+HEALTH", "#9dffb0"); } } const j = n === "axe_stew" && F.includes(1) ? 1 : F[0]; actOn9(G, pr, j, p, { pl: 1 }); }
@@ -21045,16 +21086,16 @@ export default function DeadEnds() {
     const g = G.current;
     const r = { level: g.level, score: g.score, kills: g.kills, secrets: g.secrets, cleared: g.cleared };
     setResult(r);
-    setBest((b) => { const nb = Math.max(b, r.score); try { localStorage.setItem("deadends_best", String(nb)); } catch (e) {} return nb; });
+    dropNow9(g.slot || 1); setBest((b) => { const nb = Math.max(b, r.score); try { localStorage.setItem("deadends_best", String(nb)); } catch (e) {} return nb; });
     setUi("over");
   };
 
   useEffect(() => { S.current.aimAssist = aimAssist; }, [aimAssist]);
 
-  const start = (mode, from, hero) => {
+  const start = (mode, from, hero, soft) => {
     unlockAudio(); startMusic();
     let g;
-    if (from && from.v === 1) g = restoreGame(from);
+    if (from && from.v === 1) { const s0 = JSON.stringify(from); g = restoreGame(from); g.slot = from.slot || 1; const r = resume9(g, from, !soft); if (r === "broke") { from = JSON.parse(s0); g = restoreGame(from); if (!soft && resume9(g, from, false) === "broke") { from = JSON.parse(s0); g = restoreGame(from); } } }
     else {
       g = newGame(mode, hero || (from && from.hero) || "red");
       if (from) { g.cleared = from.cleared || 0; g.cash = from.cash || 0; g.score = from.score || 0; enterTown(g, null); }
@@ -21063,8 +21104,8 @@ export default function DeadEnds() {
     g.slot = from && from.v === 1 ? from.slot || 1 : slotPick.current;
     G.current = g;
     S.current.sticks = { L: null, R: null };
-    setResume(null);
-    setUi("play");
+    setResume(null); const u9 = g.ui9 || "play"; g.ui9 = null;
+    setUi(u9);
   };
 
   const runBack = async (d) => { // you, where you were. Never a stranger at the Firehouse
@@ -21084,6 +21125,7 @@ export default function DeadEnds() {
       if (hot.ready) hot.ready((d) => { if (d && (d.cleared > 0 || d.cash > 0) && !loadSave()) setResume(d); });
     }
     { const sv0 = loadSave(); if (sv0) setResume(sv0); }
+    const bye9 = () => { if (document.hidden || bye9.x) hide9(G.current, uiRef.current); }, gone9 = () => { bye9.x = 1; bye9(); bye9.x = 0; }; document.addEventListener("visibilitychange", bye9); window.addEventListener("pagehide", gone9); window.addEventListener("error", () => { if (!RES9.d) return; OOPS.n++; const d9 = resBad9(); if (d9) setTimeout(() => start(d9.mode || "ai", d9, null, 1), 0); });
 
     const c = cvs.current, ctx = c.getContext("2d");
     const light = document.createElement("canvas"), lctx = light.getContext("2d");
@@ -21415,7 +21457,7 @@ export default function DeadEnds() {
         g.time += dt;
       }
       if ((uiRef.current === "world" || uiRef.current === "encounter" || (uiRef.current === "wevent" && !(g.wev && g.wev.back)) || uiRef.current === "campout" || (uiRef.current === "radio" && g && g.area === "world")) && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
-      else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current)); oopsBar(ctx, w, h, dpr);
+      else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current)); oopsBar(ctx, w, h, dpr); { const d9 = resBad9(); if (d9) start(d9.mode || "ai", d9, null, 1); }
     };
     raf = requestAnimationFrame(frame);
 
@@ -21537,7 +21579,7 @@ export default function DeadEnds() {
           if (typeof act === "object") { if (M === "pause" && slotArm !== act.key) { setSlotArm(act.key); return; } setSlotArm(""); const d = loadAt(k, act.d); start(d.mode || "ai", d); return; }
           if ((act === "del" || (s && (act === "new" || (act === "save" && k !== cur))) || (act === "load" && M === "pause")) && slotArm !== key) { setSlotArm(key); return; } setSlotArm("");
           if (act === "load") start(s.mode || "ai", s); else if (act === "new") { slotPick.current = k; goHero(slotNext.current); }
-          else if (act === "save") { G.current.slot = k; saveGame(G.current); if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine"); setSlotList(L.map((x, i) => (i === k - 1 ? loadSlot(k) : x))); }
+          else if (act === "save") { G.current.slot = k; saveGame(G.current); if (LAST_SAVE[k]) { pushHist(k, LAST_SAVE[k], "mine"); sitDown9(G.current, sitKey(k), LAST_SAVE[k]); } setSlotList(L.map((x, i) => (i === k - 1 ? loadSlot(k) : x))); }
           else { await slotClear(k); setSlotList(L.map((x, i) => (i === k - 1 ? null : x))); setResume(await bestSave()); } };
         const b = (k, act, text, main) => <button key={act} onClick={() => go(k, act)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (slotArm === act + k ? "#ff6a5a" : main ? "#ffd23f" : "#4a4a60"), background: slotArm === act + k ? "rgba(90,20,16,0.95)" : main ? "rgba(48,40,12,0.95)" : "rgba(20,20,28,0.94)", color: "#fff", font: "bold 14px system-ui, sans-serif", cursor: "pointer" }}>{slotArm === act + k ? { del: "Erase all its saves?", new: "Tap again to replace", save: "Tap again to replace", load: "Tap again to load" }[act] : text}</button>;
         return (
@@ -22280,9 +22322,9 @@ export default function DeadEnds() {
       {ui === "pause" && G.current && (
         <StartMenu G={G.current} redo={() => setEncTick((t) => t + 1)} go={(to) => { S.current.sticks = { L: null, R: null }; if (to === "factions") facBack.current = "pause"; setUi(to === "play" ? MENU_BACK.v : to); }} settings={<div style={{ maxWidth: 520 }}>
             <button style={btnAlt} onClick={async () => {
-              if (!G.current) return; saveGame(G.current); { const k = G.current.slot || 1; if (LAST_SAVE[k]) pushHist(k, LAST_SAVE[k], "mine"); } setResume(loadSave()); setSaveNote("Saving…");
+              if (!G.current) return; saveGame(G.current); { const k = G.current.slot || 1; if (LAST_SAVE[k]) { pushHist(k, LAST_SAVE[k], "mine"); sitDown9(G.current, sitKey(k), LAST_SAVE[k]); } } setResume(loadSave()); setSaveNote("Saving…");
               const cloud = await Promise.race([LAST_CLOUD || Promise.resolve(false), new Promise((r) => setTimeout(() => r(false), 9000))]);
-              setSaveNote(cloud ? "Saved ✓ to " + (LOCAL_OK ? "this phone and " : "") + "your account. You'll continue from " + (G.current && G.current.indie ? "your place" : "the Firehouse") : LOCAL_OK ? "Saved ✓ on this phone only" + (CLOUD_ERR ? " (account save failed: " + CLOUD_ERR + ")" : " (account save didn't answer)") + ". You'll continue from " + (G.current && G.current.indie ? "your place" : "the Firehouse") : "Couldn't save" + (CLOUD_ERR ? ": " + CLOUD_ERR : ""));
+              setSaveNote(cloud ? "Saved ✓ to " + (LOCAL_OK ? "this phone and " : "") + "your account. You'll pick up right here" : LOCAL_OK ? "Saved ✓ on this phone only" + (CLOUD_ERR ? " (account save failed: " + CLOUD_ERR + ")" : " (account save didn't answer)") + ". You'll pick up right here" : "Couldn't save" + (CLOUD_ERR ? ": " + CLOUD_ERR : ""));
             }}>Save game{G.current ? " (slot " + (G.current.slot || 1) + ")" : ""}</button>
             <button style={btnAlt} onClick={async () => {
               if (!loadArm) { setLoadArm(true); setSaveNote("Tap again to load. Anything since your last save is lost"); return; }
