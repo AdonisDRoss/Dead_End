@@ -21452,6 +21452,7 @@
       ws.waiting = false;
       return "wevent";
     }
+    if (!bus9 && syRoad(G)) return "wevent";
     if (!bus9 && G.wevQ && G.wevQ.length) {
       ws.travelling = false;
       ws.waiting = false;
@@ -114286,14 +114287,27 @@ You say it's {N}.
     const S = G.ot9 && G.ot9.sy;
     return !!(S && S.s === 7 && S.rw);
   };
+  var syDue = (G) => !!(!G.over && G.saveOn && G.wstate && G.worldMap && !syOf(G).s && syDrv(G) >= 2);
+  var syCalm = (G) => !(G.combatT > 0) && !G.enemies.some((e) => e.awake && e.hp > 0 && G.players.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 9 * T));
   function syTick0(G) {
-    const S = syOf(G);
-    if (S.s || syDrv(G) < 2 || !G.saveOn || !G.wstate || !G.worldMap || !(G.time > 14) || G.siege || G.raid || G.talk || G.wev || G.sos || G.pit || G.over || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || dayNo(G) < 2 || otFr(G) <= BREAK || G.enemies.some((e) => e.awake && e.hp > 0)) return;
+    if (!syDue(G) || !(G.time > 3) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.sos || G.pit || G.o9 || G.area === "world" || G.area === "dungeon" || !G.L || G.L.inside || G.L.yard8 || !(G.area === "base" || G.L.home || G.L.town || G.L.settle) || !syCalm(G)) return;
     syLetter(G);
+  }
+  function syRoad(G) {
+    if (!syDue(G) || G.wev || G.sos) return false;
+    const ws = G.wstate;
+    ws.travelling = false;
+    ws.waiting = false;
+    syLetter(G);
+    G.wantWev = false;
+    G.wev.back = "world";
+    return true;
   }
   function syLetter(G) {
     const S = syOf(G), l = G.worldMap.locs.find((q) => q.name === OTP);
+    const bad = otFr(G) <= 0 && otFr(G) < -8, hat = G.join === "patrol", wd = G.area === "world";
     S.s = 1;
+    if (bad) repSet(G, "outsiders", -5);
     (G.tips = G.tips || {}).ot9 = 1;
     if (l && !l.known) {
       l.known = true;
@@ -114303,7 +114317,7 @@ You say it's {N}.
     mePage(G, { title: "THERE'S A COMB ON YOUR WINDSHIELD", side: () => {
       const im = ART.lg_outsiders;
       return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 130 } }) : null;
-    }, text: `It's holding down a burger wrapper. Somebody's written on it in ketchup, and then gone over it in pencil, for the squares. "WE SAW YOU DRIVE, DADDY-O. FIVE ROADS. NO LAPS. NO RULES. MOST POINTS WINS. THERE'S A CUP. DON'T TELL LUCKY THERE'S A CUP." Under that there's a map to someplace called the Grease Pit. It's mostly a drawing of a burger.`, opts: [["Fold it up", "The Grease Pit's on your map. Ask for Betty", () => ({ go: "play" })], ["Keep the comb", "", () => "It's a good comb. There's a hair in it, and the hair's got oil in it, and the oil's got sand in it. You put it in your pocket. You feel a bit taller."]] });
+    }, text: `It's holding down a burger wrapper. Somebody's written on it in ketchup, and then gone over it in pencil, for the squares. "WE SAW YOU DRIVE, DADDY-O. FIVE ROADS. NO LAPS. NO RULES. MOST POINTS WINS. THERE'S A CUP. DON'T TELL LUCKY THERE'S A CUP."` + (bad ? ` There's another line, in different ketchup. "WE'RE EVEN ABOUT THE CARS YOU WRECKED. MOSTLY. BRICK SAYS HI."` : "") + (hat ? ` Somebody's drawn a big hat, and crossed it out. "LOSE THE HAT, SQUARE."` : "") + " Under that there's a map to someplace called the Grease Pit. It's mostly a drawing of a burger.", opts: [["Fold it up", hat ? "The Grease Pit's on your map. They won't race anybody who's with the Patrol" : "The Grease Pit's on your map. Ask for Betty", () => ({ go: wd ? "world" : "play" })], ["Keep the comb", "", () => "It's a good comb. There's a hair in it, and the hair's got oil in it, and the oil's got sand in it. You put it in your pocket. You feel a bit taller."]] });
   }
   var SYPT = [10, 7, 5, 4, 3, 2, 1, 0];
   var SYF = ["betty", "brick", "swit", "rosco", "vera", "fats", "mona"];
