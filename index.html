@@ -33090,7 +33090,7 @@
         sv.workT = (sv.workT || 0) + dt;
         sv.walkAmt = 0;
         sv.face = sv.ang;
-        sv.swing = sv.cook && G.kit && G.kit.on ? 0.05 + Math.sin(sv.workT * 5) * 0.05 : 0;
+        sv.swing = sv.duty9 ? dutySw9(sv) : sv.cook && G.kit && G.kit.on ? 0.05 + Math.sin(sv.workT * 5) * 0.05 : 0;
         continue;
       }
       if (sv.state === "home") {
@@ -33926,6 +33926,7 @@
     playTick(G, dt);
     actTick(G, dt);
     chatTick9(G, dt);
+    dutyTick9(G, dt);
     dinTick(G, dt);
     guardTick9(G, dt);
     sbMailT(G, dt);
@@ -34169,6 +34170,10 @@
           G.boxT = null;
           if (!p.down && G.L.props.includes(b9) && b9.trk) lootPage(G, b9);
         }
+      }
+      if (p.id === 0) {
+        fltTick9(G, p);
+        if (c.use && p.human && fltUse9(G, p)) c.use = false;
       }
       if (p.human) digUse(G, p, c);
       if (c.use && p.door && !p.inCar) {
@@ -37444,6 +37449,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     let hit = null;
     for (const t of L.talks) {
+      if (t.id !== "up") continue;
       const d = Math.hypot(p.x - t.x, p.y - t.y) / T;
       if (d < t.r) hit = hit || t;
       else if (d > t.r + 0.7) t.used = 0;
@@ -37465,10 +37471,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function drawTalks(ctx, G) {
     drawRugs(ctx, G);
+    porchFlat9(ctx, G);
     if (G.ws9) return;
     const p = G.players[0];
     for (const v of G.survivors) ;
-    for (const t of G.L.talks || []) if (Math.hypot(t.x - p.x, t.y - p.y) < (t.ac ? G.L.talkOn === t ? 9 : 1.9 : 14) * T && !(t.ac && (p.ac9 || p.kart9))) groundRing(ctx, G, t.x, t.y, t.r * T, t.id === "up" || t.id === "cellar" || t.id.endsWith("!") ? "#ffb861" : "#a8c47a", G.L.talkOn === t && !t.used ? (G.L.talkT || 0) / 0.45 : 0, t.label);
+    for (const t of G.L.talks || []) if (t.id === "up" && Math.hypot(t.x - p.x, t.y - p.y) < (t.ac ? G.L.talkOn === t ? 9 : 1.9 : 14) * T && !(t.ac && (p.ac9 || p.kart9))) groundRing(ctx, G, t.x, t.y, t.r * T, t.id === "up" || t.id === "cellar" || t.id.endsWith("!") ? "#ffb861" : "#a8c47a", G.L.talkOn === t && !t.used ? (G.L.talkT || 0) / 0.45 : 0, t.label);
   }
   var cellarHint = (G, L) => {
     if (!L.cellars || L.inside) return null;
@@ -45435,6 +45442,11 @@ You say it's {N}.
     }
     if (ht9 && !hat && H) hatPut9(x, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
     if (id === "hj9" && !otMaskOn(x, c.width / 2, S.height - ART.troop_fit_hj9.height + 0.19 * ART.troop_fit_hj9.height, ART.troop_fit_hj9.width * 0.36 * sx)) return null;
+    if (isTall9(id)) {
+      const t9 = tipW9(c);
+      FIT_CACHE.set(key, t9);
+      return t9;
+    }
     FIT_CACHE.set(key, c);
     return c;
   }
@@ -47885,6 +47897,11 @@ You say it's {N}.
     if (isSw9(fit)) return swComp9(id, fit);
     const wv = COF9.has(id) && WV9.has(fit) ? "w" : "", ht9 = !bare && !FIT[fit][2] && ART[cHat9(G, id)] && ART[cHat9(G, id)].width ? cHat9(G, id) : "", key = id + "|" + fit + "|" + ht9;
     if (WORN.has(key)) return WORN.get(key);
+    if (isTall9(fit) && SWH9["co_" + id]) {
+      const c9 = coWear9(id, fit, wv, ht9);
+      if (c9) WORN.set(key, c9);
+      return c9;
+    }
     const B = ART["troop_fit_" + fit + wv], own = ART["coh_" + id], Hd = own && own.width ? own : ATLAS["art/coh_" + id + ".png"] ? null : COMP_RIDE[id] ? null : artHead("co_" + id), hat = FIT[fit][2], HT = hat && HATS[hat], hm = HT && ART["fit_hat_" + (HT[2] || hat)];
     if (!B || !B.width || !Hd || hat && (!hm || !hm.width)) return null;
     const hw = B.width * ({ dee: 0.72, basil: 0.5 }[id] || (own ? own.width / 228 : 0.42)), hh = hw * Hd.height / Hd.width, face = own ? hh * (id === "dee" ? 0.46 : 0.5) : hh * 0.5, neck = B.height * (NKY9[fit + wv] != null ? NKY9[fit + wv] : fit.startsWith("sb") ? 0.2 : fit === "hj9" || fit === "outs" ? 0.17 : 0.13), pad = Math.ceil(Math.max(0, face - neck)) + (hat ? 26 : ht9 ? 40 : 4), c = document.createElement("canvas");
@@ -47907,6 +47924,11 @@ You say it's {N}.
       x.drawImage(hm, c.width / 2 - w / 2, hy + (own ? hh * (id === "dee" ? 0.02 : 0.05) : 0) - h * 0.12, w, h);
     }
     if (fit === "hj9" && !otMaskOn(x, c.width / 2, pad + neck, hw * ({ dee: 0.5, basil: 0.8 }[id] || (own ? 0.86 : 0.8)))) return null;
+    if (isTall9(fit)) {
+      const t9 = tipW9(c);
+      WORN.set(key, t9);
+      return t9;
+    }
     c.worn = 1;
     c.tip = { h: c.height, hy: c.height, H1: c.height, hk: 1, H: c.height, sc: 1 };
     TIPS.set(c, c);
@@ -49577,6 +49599,7 @@ You say it's {N}.
       if (left <= 0 && B.fx.lights) for (const q of [[bx - 1, by + h], [bx + w + 1, by + h], [27, 39], [35, 39]]) L.lamps.push(q);
     }
     L.talks.push({ id: "hm:land", x: ((S.ln9 || [25])[0] + 0.5) * T, y: (S.ln9 ? S.ln9[1] + 0.5 : 30) * T, r: 1.1, label: "YOUR LAND" });
+    prchTk9(G, L);
     S.guns.forEach((lv2, k) => {
       if (!lv2) return;
       const q = HGUN[k];
@@ -51569,7 +51592,7 @@ You say it's {N}.
     return o;
   };
   function chk9(G, k, x, y, r9 = 0) {
-    const L = G.L, D = wsDef9(G, k, r9), H = L.yardH || L.H, W = L.W, bad = {};
+    const L = G.L, D = wsDef9(G, k, r9), H = L.yardH || L.H, W = L.W, bad = {}, jk9 = junkMap9(L);
     let why = "";
     const no = (t, a, b) => {
       why = why || t;
@@ -51592,7 +51615,7 @@ You say it's {N}.
             if (P && q.x < x + D.w && q.x + P[0] > x && q.y < y + D.h && q.y + P[1] > y) for (let b = Math.max(y, q.y); b < Math.min(y + D.h, q.y + P[1]); b++) for (let a = Math.max(x, q.x); a < Math.min(x + D.w, q.x + P[0]); a++) no("It needs that whole patch to itself", a, b);
           }
         }
-        for (let b = y; b < y + D.h; b++) for (let a = x; a < x + D.w; a++) if (a > 0 && b > 0 && a < W - 1 && b < H - 1 && L.g[b * W + a] !== FLOOR && !yb[a + "," + b]) no("It needs that whole patch to itself", a, b);
+        for (let b = y; b < y + D.h; b++) for (let a = x; a < x + D.w; a++) if (a > 0 && b > 0 && a < W - 1 && b < H - 1 && L.g[b * W + a] !== FLOOR && !yb[a + "," + b] && !jk9[a + "," + b]) no("It needs that whole patch to itself", a, b);
       }
       return { ok: !why, why, bad };
     }
@@ -51609,7 +51632,7 @@ You say it's {N}.
     for (const [a, b] of C) {
       const g = L.g[b * W + a], v = yd[a + "," + b];
       if (v === 2) no("There's a car parked there", a, b);
-      else if (g !== FLOOR && !v) no("Something's already there", a, b);
+      else if (g !== FLOOR && !v && !jk9[a + "," + b]) no("Something's already there", a, b);
     }
     for (const q of L.props) {
       if (!q.put) continue;
@@ -51656,7 +51679,7 @@ You say it's {N}.
     }
     if (big2 && !(D.lot && BUILDABLE[D.lot].field)) for (let a = x; a < x + w; a++) for (let b = y + h; b < y + h + 2; b++) {
       const v = yd[a + "," + b];
-      if (L.g[b * W + a] !== FLOOR && !v || v === 2) no("The door needs open ground in front of it", a, b);
+      if (L.g[b * W + a] !== FLOOR && !v && !jk9[a + "," + b] || v === 2) no("The door needs open ground in front of it", a, b);
     }
     return { ok: !why, why, bad };
   }
@@ -51776,6 +51799,7 @@ You say it's {N}.
       sfx("nope");
       return;
     }
+    junkCut9(G, junkUnder9(G));
     const D = H.D, x = W.gx, y = W.gy, k = H.k;
     if (W.own) {
       G.put = { k, L: G.L, own: W.own, fix: [x, y] };
@@ -51876,12 +51900,10 @@ You say it's {N}.
         const s = S.lots[P.id];
         if (s && x >= P.x - m && x < P.x + P.w + m && y >= P.y - m && y < P.y + P.h + m) return { t: "lot", id: P.id };
       }
-      if (!m) {
-        if (L.home) for (const q of L.props) {
-          if (q.put || q.yd || !q.solid || !NATCUT9.test(q.name)) continue;
-          const P = PROPS[q.name];
-          if (P && x >= q.x && x < q.x + P[0] && y >= q.y && y < q.y + P[1]) return { t: "nat", q };
-        }
+      if (L.home) for (const q of L.props) {
+        if (q.put || q.yd || !q.solid || !NATCUT9.test(q.name)) continue;
+        const P = PROPS[q.name], up92 = /tree/.test(q.name) ? 1.6 : 0.3;
+        if (P && x >= q.x - m && x < q.x + P[0] + m && y >= q.y - m - up92 && y < q.y + P[1] + m) return { t: "nat", q };
       }
       if (!m && !L.home) {
         let f = null;
@@ -52561,7 +52583,7 @@ You say it's {N}.
         pic(D.im, 44),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: D.nm }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: c.ok ? "#9dffb0" : "#ff9a86", lineHeight: 1.3 }, children: W.nt && performance.now() - W.nt[1] < 2500 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffd58a" }, children: W.nt[0] }) : c.ok ? W.pad ? "It fits" : "It fits. Drag it, or tap where you want it" : c.why })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: c.ok ? "#9dffb0" : "#ff9a86", lineHeight: 1.3 }, children: W.nt && performance.now() - W.nt[1] < 2500 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffd58a" }, children: W.nt[0] }) : c.ok ? W.pad ? "It fits" : junkUnder9(G).length ? "It fits. It'll clear " + junkNm9(junkUnder9(G)) : "It fits. Drag it, or tap where you want it" : c.why })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", "aria-label": "Turn it", style: { ...btn2("#8ab4ff", 0), padding: "0 12px", opacity: noTurn9(H.k) ? 0.45 : 1 }, onClick: () => {
           wsTurn9(G);
@@ -52606,7 +52628,8 @@ You say it's {N}.
           up();
         }, children: [
           pk("X"),
-          "SCRAP +",
+          nat ? "CLEAR IT" : "SCRAP",
+          " +",
           nat ? 1 : Math.floor((s.t === "lot" ? BUILDABLE[ST(G).lots[s.id].k].scrap : D.s) / 2)
         ] }),
         (s.t === "put" || s.t === "fur") && !noTurn9(s.t === "put" ? s.it.k : nat9(s.q.name)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-label": "Turn it", style: { ...btn2("#8ab4ff", 0), padding: "0 12px" }, onClick: () => {
@@ -52628,11 +52651,23 @@ You say it's {N}.
     } else {
       const L = wsList9(G, W.tab);
       foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: bar, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6, touchAction: "pan-x" }, children: tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(t === W.tab), minHeight: 34, flex: "none" }, onClick: () => {
-          W.tab = t;
-          sfx("tick9");
-          up();
-        }, children: WTAB9[t] || t }, t)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6, touchAction: "pan-x" }, children: [
+          home && G.L.props.some(jnk9x) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), minHeight: 34, flex: "none", border: "1.5px solid #ff8a70", color: W.cj ? "#fff" : "#ff9a86", background: W.cj ? "#8a3324" : "rgba(26,25,34,0.96)" }, onClick: () => {
+            if (!W.cj) {
+              W.cj = 1;
+              sfx("tick9");
+            } else {
+              W.cj = 0;
+              junkCut9(G, G.L.props.filter(jnk9x));
+            }
+            up();
+          }, children: W.cj ? "SURE? CLEAR " + junkNm9(G.L.props.filter(jnk9x)).toUpperCase() : "CLEAR ALL JUNK (" + G.L.props.filter(jnk9x).length + ")" }) : null,
+          tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(t === W.tab), minHeight: 34, flex: "none" }, onClick: () => {
+            W.tab = t;
+            sfx("tick9");
+            up();
+          }, children: WTAB9[t] || t }, t))
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, overflowX: "auto", touchAction: "pan-x", padding: W.pad ? "3px 3px" : 0 }, children: L.map((k, ni) => {
           const D = wsDef9(G, k), cur = W.pad && W.foc !== "g" && ni === (W.ti || 0), had = wsHad9(G, k), ok = !had && (G.scrap || 0) >= D.s && G.cash >= D.c, fav = D.e && D.e.home && myPeople(G).find((id) => "h_" + HOME_FAV[id] === k && !favHome(G, id, homeOf(G, id)));
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": cur ? "A" : void 0, "data-wsi": cur ? "" : void 0, disabled: !ok, title: D.say, onClick: () => {
@@ -53043,7 +53078,7 @@ You say it's {N}.
     for (const w of workList(G)) {
       if (!w.it) continue;
       const [x, y, ww, hh] = w.r, on = crewAt(G, w).length > 0;
-      L.talks.push({ id: "hm:tb:" + w.id, x: (w.inn ? x + doorU9(w.art) * ww < x + 1.75 ? x + ww - 0.55 : x + 0.6 : x + ww / 2) * T, y: (y + hh + 0.85) * T, r: w.inn ? 0.7 : 0.85, label: w.nm + (on ? "" : " \xB7 SHUT") });
+      L.talks.push({ id: "hm:tb:" + w.id, x: tbAt9(w, x, y, ww, hh)[0] * T, y: tbAt9(w, x, y, ww, hh)[1] * T, r: 0.8, label: w.nm + (on ? "" : " \xB7 SHUT") });
       if (w.inn) {
         const b9 = { x, y, w: ww, h: hh, sw: ww, sh: hh, rot: 0, side: "bottom", kind: "hs", sprite: "hs", ghost: 1, mine: 1, hs: w.id, inKind: w.inn };
         b9.door = { x: (x + doorU9(w.art) * ww) * T, y: (y + hh + 0.55) * T, ox: 0, oy: 1, kind: w.inn, b: b9 };
@@ -54346,6 +54381,7 @@ You say it's {N}.
       }
     }
     lvPairs(G, part);
+    dutyAll9(G, part, W, C, first);
     if (first) {
       for (const s of G.survivors) if (s.seat9) {
         s.x = s.seat9.x;
@@ -55871,7 +55907,7 @@ You say it's {N}.
     ] });
   }
   var townPage = (G, tab, at) => mePage(G, { big: 1, title: (townNm(G) || "YOUR LAND") + (ST(G).tw ? " \xB7 " + TOWN9[ST(G).tw].nm : ""), text: "", node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: g, redo, tab0: tab, at }), opts: [["Done", "", () => ({ go: "play" })]] });
-  function tbPage(G, id) {
+  function tbPage(G, id, only9, adm9) {
     const w = workList(G).find((q) => q.id === id), stay = () => ({ go: "play" });
     if (!w || !w.it) return;
     const S = ST(G), C = citizens(G), crew = crewAt(G, w, C), open9 = crew.length > 0, d = dayNo(G), opts = [], book = (t) => (g) => {
@@ -55879,6 +55915,10 @@ You say it's {N}.
       return agP(g);
     };
     if (w.k === "treasury") return townPage(G, "MONEY", "till");
+    if (!only9 && !adm9) {
+      const q9 = dutyFor9(G, id);
+      if (q9) return shopPg9(G, q9[0], q9[1]);
+    }
     const who = crew.length ? crew.map((c) => c.nm).join(" and ") : "";
     if (open9) {
       if (w.k === "pub") {
@@ -55956,6 +55996,7 @@ You say it's {N}.
         return '"' + (r ? (r === 1 ? "There's two people" : "There's a few people") + ` I'm keeping an eye on,"` : 'Quiet,"') + " says " + who + '. "' + (r ? "I've only got the two eyes." : "I don't trust it.") + '"';
       }]);
     }
+    if (only9) return opts;
     opts.push(["Who works here", crew.length + " of " + w.n + (crew.length ? ": " + crew.map((c) => c.nm).join(", ") : ". It's shut"), (g) => {
       mePage(g, { big: 1, title: w.nm, text: "", node: (h, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TownBook, { G: h, redo, tab0: "WORK", at: "here" }), opts: [["Done", "", stay]] });
       return agP(g);
@@ -93853,7 +93894,9 @@ You say it's {N}.
   var backSet = (G) => {
     if (G.wev) G.wev.back = G.area === "world" ? "world" : "play";
   };
-  function talkPage(G, W, text) {
+  function talkPage(G, W, text, pl9) {
+    const d9 = !pl9 && !text ? wOf9(G, W) : null;
+    if (d9) return shopPg9(G, W, d9);
     const K = comps(G), sv = W.sv, id = W.id, H = packOf(G, W), stay = () => ({ go: "play" }), say9 = (f) => (g) => {
       talkPage(g, W, f(g));
       return agP(g);
@@ -97379,7 +97422,7 @@ You say it's {N}.
     pvStroll9(G);
     const Q = L.props.filter((p) => ACT9[p.name] && spotFree9(G, p).length);
     if (!Q.length) return;
-    const C = citizens(G), F = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.asleep && !s.on9 && !s.post9 && !s.wk9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.ch9 && !s.own9 && !s.wdR && s.hp > 0 && G.time - (s.sw9t ?? -99) > (s.tj9 ? 3 : 14));
+    const C = citizens(G), F = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.asleep && !s.on9 && !s.post9 && !s.wk9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.ch9 && !s.own9 && !s.duty9 && !s.cust9 && !s.wdR && s.hp > 0 && G.time - (s.sw9t ?? -99) > (s.tj9 ? 3 : 14));
     if (!F.length) return;
     for (let n = 0; n < 5; n++) {
       const s = pick(F), c = citS9(s, C), W = c && c.j && c.j.startsWith("tr:") ? c.j.slice(3) : null;
@@ -118228,7 +118271,7 @@ You say it's {N}.
   function pvStroll9(G) {
     const L = G.L, A = L.pvA;
     if (!A || A.length < 8 || Math.random() < 0.55) return;
-    const part = dayPart(G), C = citizens(G), F = G.survivors.filter((s2) => s2.state === "home" && !s2.asleep && !s2.on9 && !s2.post9 && !s2.wk9 && !s2.seat9 && !s2.gd9 && !s2.gate9 && !s2.ch9 && !s2.own9 && !s2.wdR && s2.hp > 0 && G.time - (s2.sw9t ?? -99) > 12);
+    const part = dayPart(G), C = citizens(G), F = G.survivors.filter((s2) => s2.state === "home" && !s2.asleep && !s2.on9 && !s2.post9 && !s2.wk9 && !s2.seat9 && !s2.gd9 && !s2.gate9 && !s2.ch9 && !s2.own9 && !s2.duty9 && !s2.cust9 && !s2.wdR && s2.hp > 0 && G.time - (s2.sw9t ?? -99) > 12);
     if (!F.length) return;
     const s = pick(F), c = citS9(s, C);
     if (part === "work" && c && c.j) return;
@@ -119645,8 +119688,9 @@ You say it's {N}.
     x.drawImage(B, 0, pad, W, h);
     x.drawImage(H, W / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
     if (ht) hatPut9(x, W / 2, pad + cy - hh / 2, hw, hh, ht);
-    SWME9.set(key, c);
-    return c;
+    const t9 = tipW9(c);
+    SWME9.set(key, t9);
+    return t9;
   }
   var SWHK9 = 0.92;
   var SWHY9 = 0.16;
@@ -119981,7 +120025,7 @@ You say it's {N}.
   }
   var HATG9 = {};
   var OWNH9 = /* @__PURE__ */ new Map();
-  function ownHat9(art, G9, id, key) {
+  function ownHat9(art, G9, id, key, tip) {
     const k = key + "|" + id;
     if (OWNH9.has(k)) return OWNH9.get(k);
     const im = ART[id];
@@ -119994,15 +120038,16 @@ You say it's {N}.
     x.drawImage(art, 0, pad);
     hatPut9(x, G9[0] * art.width, pad + G9[1] * art.height, G9[2] * art.width, G9[3] * art.height, id);
     c.worn = 1;
-    OWNH9.set(k, c);
-    return c;
+    const t = tip ? tipW9(c) : c;
+    OWNH9.set(k, t);
+    return t;
   }
   function meHat9(G, p) {
     if (!G.hat9 || !meP(p) || fitNow(G)) return null;
     const a = personArt(G, p), k = p.agent || "red";
     if (!a || !a.width) return null;
     const q = isMe(p) ? ART.agent_orange_top || a : a;
-    return ownHat9(q, HATG9[k] || [0.5, 0.015, 0.29, 0.24], G.hat9, "me" + k + q.width);
+    return ownHat9(q, HATG9[k] || [0.5, 0.015, 0.29, 0.24], G.hat9, "me" + k + q.width, 1);
   }
   function coHat9(G, id) {
     const h = cHat9(G, id), a = ART["co_" + id], H = SWH9["co_" + id];
@@ -120164,6 +120209,876 @@ You say it's {N}.
     for (let k = 0; k < 3; k++) props.push({ x: ix1 - 6 + k, y: iy0 + 4, name: "rm_hel" + (k + 1), solid: 1, rot: 0 });
     work9(ix1 - 4.2, iy0 + 3.1);
     sit9(ix1 - 4.4, iy0 + 6.2);
+  }
+  function tipW9(c) {
+    if (!c || !c.width) return c;
+    const t = tipped(c, 0.6);
+    if (!t) return c;
+    t.worn = 1;
+    TIPS.set(t, t);
+    return t;
+  }
+  var isTall9 = (f) => NKY9[f] != null;
+  function coHead9(id, W) {
+    const H = SWH9["co_" + id], art = ART["co_" + id];
+    if (!H || !art || !art.width) return null;
+    const aw = art.width, ah = art.height, k0 = W * 0.98 / aw, X = H[0] * aw, ys = H[1] * ah, hw = H[2] * aw, ch = H[3] * ah, xr = H[4] ? H[4] * aw : Math.max(X, aw - X), c = document.createElement("canvas");
+    c.width = Math.ceil(xr * 2 * k0) + 2;
+    c.height = Math.ceil(ch * k0) + 2;
+    const x = c.getContext("2d");
+    x.imageSmoothingQuality = "high";
+    x.translate(c.width / 2 - X * k0, 0);
+    x.scale(k0, k0);
+    x.beginPath();
+    x.moveTo(X - xr, 0);
+    x.lineTo(X + xr, 0);
+    x.lineTo(X + xr, ys);
+    x.lineTo(X + hw, ys);
+    for (let n = 1; n <= 24; n++) {
+      const a = n / 24 * Math.PI, p = 2 / 2.3;
+      x.lineTo(X + Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), p) * hw, ys + Math.pow(Math.sin(a), p) * (ch - ys));
+    }
+    x.lineTo(X - xr, ys);
+    x.closePath();
+    x.clip();
+    x.drawImage(art, 0, 0);
+    const h = parseInt(H[5], 16);
+    return { im: c, hw: hw * k0, tone: [h >> 16, h >> 8 & 255, h & 255] };
+  }
+  function coWear9(id, fit, wv, ht) {
+    const B = ART["troop_fit_" + fit + wv];
+    if (!B || !B.width) return null;
+    const Q = coHead9(id, B.width);
+    if (!Q) return null;
+    const chin = NKY9[fit + wv] * B.height + B.width * (wv || LADY9.has(fit) ? 0.185 : 0.2), pad = Math.ceil(Math.max(0, Q.im.height - chin)) + (ht ? 34 : 3), c = document.createElement("canvas");
+    c.width = Math.max(B.width, Q.im.width);
+    c.height = B.height + pad;
+    const x = c.getContext("2d"), ox = (c.width - B.width) / 2;
+    x.imageSmoothingQuality = "high";
+    x.drawImage(B, ox, pad);
+    try {
+      const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] > 46 && d[i + 1] < d[i] * 0.3 && d[i + 2] < d[i] * 0.3) shadePix(d, i, Q.tone, 0.1, 0.36);
+      x.putImageData(im, 0, 0);
+    } catch (e) {
+    }
+    const hy = pad + chin - Q.im.height;
+    x.fillStyle = "rgba(10,6,8,0.34)";
+    x.globalCompositeOperation = "source-atop";
+    x.beginPath();
+    x.ellipse(c.width / 2 + 2, pad + chin - Q.hw * 0.55, Q.hw * 1.18, Q.hw * 0.95, 0, 0, 6.283);
+    x.fill();
+    x.globalCompositeOperation = "source-over";
+    x.drawImage(Q.im, c.width / 2 - Q.im.width / 2, hy);
+    if (ht) hatPut9(x, c.width / 2, pad + chin - Q.hw * 2.75, Q.hw * 2.1, Q.hw * 2.75, ht);
+    return tipW9(c);
+  }
+  var FLT9 = { home: "kp_key7", paint: "@paint", stash: "tni_box", build: "ic_hammer", car: "ic_wrench", ln: "ic_letter", land: "ic_map", fish: "fi_blue", stall: "tni_coins", own: "tni_shake", sale: "kp_key7", "sale!": "kp_key7", nb: "ic_news", wish: "ic_coins", pop: "tni_food", lot: "ic_hammer", hs: "ic_housekey" };
+  var FLS9 = { pub: "ic_beer", store: "ic_backpack", diner: "ic_hotmeal", rest: "ic_hotmeal", bakery: "tni_food", barber: "@pole", clothes: "troop_fit_arknight", gun: "w_revolver", market: "htpump", inn: "ic_sleepbag", movie: "kp_reel", bath: "tni_water", sheriff: "tni_star", school: "kp_hbell", pump: "tni_water", power: "ic_battery", chapel: "kp_bigbell", smoke: "ic_jerky", treasury: "tni_coins" };
+  var FLV9 = { home: "PORCH", paint: "PAINT", stash: "OPEN", ln: "MAIL", fish: "FISH", build: "BUILD", car: "WORK ON IT", land: "RUN IT", ac: "TRY IT" };
+  function fltIm9(G, t) {
+    if (t.fi9 && t.fi9[0] === G.L) return t.fi9[1];
+    let n = "";
+    if (t.id.startsWith("hm:")) {
+      const r = t.id.slice(3), k = r.split(":")[0];
+      if (k === "tb") {
+        const w = workList(G).find((q) => q.id === r.slice(3));
+        n = w ? FLS9[w.k] || "" : "tni_coins";
+      } else if (k === "lot") {
+        const s = ST(G).lots[r.slice(4)];
+        n = !s ? "ic_hammer" : /clinic/.test(s.k) ? "ic_firstaid" : /garden|green|corn|field/.test(s.k) ? "htpump" : /garage|work/.test(s.k) ? "ic_wrench" : "ic_hammer";
+      } else if (k !== "ac") n = FLT9[k] || "";
+    }
+    t.fi9 = [G.L, n];
+    return n;
+  }
+  var CODE9 = {};
+  function codeIm9(n) {
+    if (CODE9[n]) return CODE9[n];
+    const c = document.createElement("canvas");
+    c.width = 96;
+    c.height = 104;
+    const x = c.getContext("2d");
+    x.lineJoin = x.lineCap = "round";
+    x.strokeStyle = "#17110c";
+    x.lineWidth = 5;
+    if (n === "@paint") {
+      x.lineWidth = 4;
+      x.beginPath();
+      x.ellipse(46, 30, 33, 30, 0, Math.PI, 0);
+      x.strokeStyle = "#17110c";
+      x.lineWidth = 8;
+      x.stroke();
+      x.strokeStyle = "#b9b4aa";
+      x.lineWidth = 3.4;
+      x.stroke();
+      x.strokeStyle = "#17110c";
+      x.lineWidth = 5;
+      const g = x.createLinearGradient(12, 0, 80, 0);
+      g.addColorStop(0, "#8d8a84");
+      g.addColorStop(0.35, "#d9d5cb");
+      g.addColorStop(1, "#6f6b64");
+      x.fillStyle = g;
+      x.beginPath();
+      x.moveTo(13, 34);
+      x.lineTo(17, 90);
+      x.quadraticCurveTo(46, 102, 75, 90);
+      x.lineTo(79, 34);
+      x.closePath();
+      x.fill();
+      x.stroke();
+      x.fillStyle = "#c9402f";
+      x.beginPath();
+      x.moveTo(14, 48);
+      x.lineTo(16, 74);
+      x.quadraticCurveTo(46, 84, 76, 74);
+      x.lineTo(78, 48);
+      x.quadraticCurveTo(46, 58, 14, 48);
+      x.fill();
+      x.fillStyle = "#5f5b55";
+      x.beginPath();
+      x.ellipse(46, 34, 33, 12, 0, 0, 6.283);
+      x.fill();
+      x.stroke();
+      x.fillStyle = "#e0523d";
+      x.beginPath();
+      x.ellipse(46, 35, 27, 8.6, 0, 0, 6.283);
+      x.fill();
+      x.beginPath();
+      x.moveTo(22, 40);
+      x.lineTo(22, 62);
+      x.arc(26, 62, 4, Math.PI, 0, true);
+      x.lineTo(30, 44);
+      x.lineTo(33, 44);
+      x.lineTo(33, 53);
+      x.arc(36, 53, 3, Math.PI, 0, true);
+      x.lineTo(39, 43);
+      x.closePath();
+      x.fill();
+      x.fillStyle = "rgba(255,255,255,0.45)";
+      x.beginPath();
+      x.ellipse(36, 32, 9, 2.4, -0.1, 0, 6.283);
+      x.fill();
+      x.save();
+      x.translate(64, 26);
+      x.rotate(0.7);
+      x.fillStyle = "#9a6b3c";
+      x.fillRect(-5, -30, 10, 30);
+      x.strokeRect(-5, -30, 10, 30);
+      x.fillStyle = "#b9b4aa";
+      x.fillRect(-8, -4, 16, 8);
+      x.strokeRect(-8, -4, 16, 8);
+      x.restore();
+    } else if (n === "@pole") {
+      x.save();
+      x.beginPath();
+      x.rect(30, 16, 34, 70);
+      x.fillStyle = "#f1ece0";
+      x.fill();
+      x.clip();
+      x.lineWidth = 10;
+      for (let k = 0; k < 8; k++) {
+        x.strokeStyle = k % 2 ? "#2f5f96" : "#c23a30";
+        x.beginPath();
+        x.moveTo(20, 8 + k * 17);
+        x.lineTo(74, -16 + k * 17);
+        x.stroke();
+      }
+      x.restore();
+      x.lineWidth = 5;
+      x.strokeStyle = "#17110c";
+      x.strokeRect(30, 16, 34, 70);
+      x.fillStyle = "#c8a24a";
+      for (const y of [12, 90]) {
+        x.beginPath();
+        x.ellipse(47, y, 23, 8, 0, 0, 6.283);
+        x.fill();
+        x.stroke();
+      }
+    } else {
+      x.fillStyle = n === "@hot" ? "#ff9d3c" : "#ffd23f";
+      x.beginPath();
+      x.moveTo(20, 28);
+      x.lineTo(76, 28);
+      x.lineTo(76, 46);
+      x.lineTo(48, 84);
+      x.lineTo(20, 46);
+      x.closePath();
+      x.stroke();
+      x.fill();
+      x.fillStyle = "rgba(255,255,255,0.4)";
+      x.fillRect(25, 32, 46, 6);
+    }
+    return CODE9[n] = c;
+  }
+  function fltTick9(G, p) {
+    const L = G.L;
+    G.fl9 = null;
+    if (!L || !L.talks || p.inCar || p.down || p.roof || p.fsh || p.swm || p.ac9 || p.kart9 || G.ws9) return;
+    let b = 1e9;
+    for (const t of L.talks) {
+      if (t.id === "up") continue;
+      const d = Math.hypot(p.x - t.x, p.y - t.y) / T;
+      if (d < t.r + 0.15 && d < b) {
+        b = d;
+        G.fl9 = t;
+      }
+    }
+  }
+  function fltUse9(G, p) {
+    const t = G.fl9;
+    if (!t || G.wev || G.talk || !G.L.talks.includes(t)) return false;
+    sfx("pick");
+    webTalk(G, t.id, t.k);
+    return true;
+  }
+  var fltV9 = (G) => {
+    const t = G.fl9;
+    if (!t) return "USE";
+    const r = t.id.startsWith("hm:") ? t.id.slice(3).split(":")[0] : "";
+    return FLV9[r] || (r === "tb" ? "SHOP" : "USE");
+  };
+  function fltDraw9(ctx, G, S) {
+    const L = G.L, p = G.players[0];
+    if (!L || !L.talks || G.ws9 || G.raid) return;
+    const pad = !!(S && S.padOn), tch = !!(S && S.touchUsed);
+    for (const t of L.talks) {
+      if (t.id === "up") continue;
+      const d = Math.hypot(t.x - p.x, t.y - p.y) / T, on = G.fl9 === t;
+      if (d > (t.ac ? 2.7 : 15) || t.ac && (p.ac9 || p.kart9) || Math.abs(t.x - G.cam.x) > 1100 || Math.abs(t.y - G.cam.y) > 800) continue;
+      if ((p.fsh || p.swm) && t.id === "hm:fish") continue;
+      const n = fltIm9(G, t), im = n && n[0] !== "@" ? ART[n] : codeIm9(n || (t.id.endsWith("!") ? "@hot" : "@arr")), s = t.x * 0.013 + t.y * 0.021, w = Math.sin(G.time * 2.3 + s), z = 0.62 + 0.13 * w + (on ? 0.95 : 0), [X, Y, k] = u9(G.cam.x, G.cam.y, t.x / T, t.y / T, z), R = (n ? 40 : 22) * (on ? 1.18 : 1) * k;
+      ctx.save();
+      ctx.fillStyle = "rgba(6,6,10," + (0.36 - w * 0.07) + ")";
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y + 3, R * (0.36 - w * 0.035), R * (0.15 - w * 0.012), 0, 0, 6.283);
+      ctx.fill();
+      if (on) {
+        ctx.strokeStyle = "rgba(255,210,63," + (0.55 + 0.3 * Math.sin(G.time * 5)) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(t.x, t.y + 3, R * 0.56, R * 0.24, 0, 0, 6.283);
+        ctx.stroke();
+      }
+      if (im && im.width) {
+        const q = Math.min(R / im.width, R / im.height);
+        ctx.translate(X, Y);
+        ctx.rotate(Math.sin(G.time * 1.4 + s) * 0.1);
+        if (on) {
+          ctx.shadowColor = "rgba(255,214,90,0.95)";
+          ctx.shadowBlur = 14;
+        }
+        ctx.drawImage(im, -im.width * q / 2, -im.height * q / 2, im.width * q, im.height * q);
+      }
+      ctx.restore();
+      if (d < 8 && t.label) {
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        if (on) {
+          const tx = (pad ? "A" : tch ? "USE" : "E") + "  " + t.label;
+          ctx.font = "800 13px system-ui, sans-serif";
+          const tw = ctx.measureText(tx).width + 18;
+          ctx.fillStyle = "rgba(14,12,10,0.88)";
+          rr(ctx, t.x - tw / 2, t.y + 12, tw, 22, 11);
+          ctx.fill();
+          ctx.strokeStyle = "#ffd23f";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = "#ffd58a";
+          ctx.fillText(tx, t.x, t.y + 27.5);
+        } else {
+          ctx.globalAlpha = Math.min(1, (8 - d) / 2);
+          ctx.font = "bold 11.5px system-ui, sans-serif";
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = "rgba(0,0,0,0.75)";
+          ctx.strokeText(t.label, t.x, t.y + 22);
+          ctx.fillStyle = "#f0dcb4";
+          ctx.fillText(t.label, t.x, t.y + 22);
+        }
+        ctx.restore();
+      }
+    }
+  }
+  var prch9 = (G) => {
+    if (!G.L || !G.L.home || HM(G).st < 4 || HELD9 === "m:house") return null;
+    const b = G.L.buildings.find((q) => q.sprite === HOME_ST[4].spr && !q.dead && !q.ghost && !q.mine);
+    return b ? { x: b.x + 0.15, y: b.y + b.h - 0.1, w: b.w - 0.3, h: 2.5, sx: b.x + b.w / 2 - 1.1, b } : null;
+  };
+  var PRF9 = 1;
+  function porchC9(w, h) {
+    const k = "porch" + w + h;
+    if (CODE9[k]) return CODE9[k];
+    const im = ART.rt_dock, W = Math.round(w * T), H = Math.round(h * T), c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const x = c.getContext("2d"), pw = 13;
+    for (let i = 0; i * pw < W; i++) {
+      const v = strHash("p" + i) % 17 - 8;
+      x.fillStyle = "rgb(" + [138 + v, 112 + v, 84 + v].join(",") + ")";
+      x.fillRect(i * pw, 0, pw, H);
+      x.fillStyle = "rgba(30,20,12,0.6)";
+      x.fillRect(i * pw, 0, 1.6, H);
+      x.fillStyle = "rgba(255,235,200,0.12)";
+      x.fillRect(i * pw + 2, 0, 1.4, H);
+      x.strokeStyle = "rgba(50,34,20,0.28)";
+      x.lineWidth = 1;
+      for (let n = 0; n < 2; n++) {
+        const u = i * pw + 4 + strHash("g" + i + n) % 7;
+        x.beginPath();
+        x.moveTo(u, 0);
+        x.bezierCurveTo(u + 2, H * 0.3, u - 2, H * 0.6, u + 1, H);
+        x.stroke();
+      }
+      const j = 14 + strHash("j" + i) % (H - 28);
+      x.fillStyle = "rgba(24,16,10,0.55)";
+      x.fillRect(i * pw + 1, j, pw - 1, 1.6);
+      x.fillRect(i * pw + 4, j - 5, 1.8, 1.8);
+      x.fillRect(i * pw + 8, j + 5, 1.8, 1.8);
+    }
+    const g = x.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "rgba(0,0,0,0.5)");
+    g.addColorStop(0.3, "rgba(0,0,0,0.12)");
+    g.addColorStop(1, "rgba(255,240,210,0.06)");
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+    void im;
+    return CODE9[k] = c;
+  }
+  function porchFlat9(ctx, G) {
+    const P = prch9(G);
+    if (!P) return;
+    const X = P.x * T, Y = P.y * T, W = P.w * T, H = P.h * T;
+    ctx.save();
+    ctx.fillStyle = "rgba(6,5,8,0.45)";
+    ctx.fillRect(X + 5, Y + 6, W + 5, H + 9);
+    const sw = 2.2 * T, sx = P.sx * T;
+    ctx.fillRect(sx + 6, Y + H, sw, 0.95 * T);
+    ctx.drawImage(porchC9(P.w, P.h), X, Y);
+    ctx.fillStyle = "#5a432c";
+    ctx.fillRect(X - 2, Y + H - 3, W + 4, 12);
+    ctx.fillStyle = "rgba(255,230,190,0.2)";
+    ctx.fillRect(X - 2, Y + H - 3, W + 4, 2);
+    ctx.strokeStyle = "#1c130c";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(X - 1, Y, W + 2, H + 8);
+    for (let k = 0; k < 3; k++) {
+      const y = Y + H + 1 + k * 13;
+      ctx.fillStyle = ["#a08563", "#8e7453", "#7b6345"][k];
+      ctx.fillRect(sx, y, sw, 13);
+      ctx.fillStyle = "rgba(255,238,205,0.25)";
+      ctx.fillRect(sx, y, sw, 2);
+      ctx.fillStyle = "rgba(20,12,6,0.55)";
+      ctx.fillRect(sx, y + 11, sw, 2.4);
+    }
+    ctx.strokeRect(sx, Y + H + 1, sw, 39);
+    ctx.fillStyle = "#6b3a2c";
+    rr(ctx, sx + 22, Y + 12, sw - 44, 26, 3);
+    ctx.fill();
+    ctx.strokeStyle = "#d8b98a";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx + 27, Y + 17, sw - 54, 16);
+    const im = ART.ox_rockers;
+    if (im && im.width) {
+      const w = 2.35 * T, h = w * im.height / im.width;
+      ctx.drawImage(im, X + W - w - 0.1 * T, Y + 0.34 * T, w, h);
+    }
+    ctx.restore();
+  }
+  function porchUp9(ctx, G, dt) {
+    const P = prch9(G);
+    if (!P) return;
+    const p = G.players[0], u = p.x / T, v = p.y / T, under = !p.inCar && u > P.x - 0.3 && u < P.x + P.w + 0.3 && v > P.y - 0.3 && v < P.y + P.h + 0.45;
+    PRF9 += ((under ? 0 : 1) - PRF9) * 0.14;
+    const c = G.cam, at = (x, y, z2) => u9(c.x, c.y, x, y, z2), bar = (x02, y0, z0, x12, y1, z1, w, col) => {
+      const [a, b] = at(x02, y0, z0), [d, e] = at(x12, y1, z1);
+      ctx.lineCap = "butt";
+      ctx.strokeStyle = "#1c130c";
+      ctx.lineWidth = w + 3;
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(d, e);
+      ctx.stroke();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(d, e);
+      ctx.stroke();
+    };
+    const x0 = P.x + 0.14, x1 = P.x + P.w - 0.14, yf = P.y + P.h - 0.12, sx0 = P.sx, sx1 = P.sx + 2.2, z = 1.15;
+    ctx.save();
+    const rail = (a, b, y0, y1) => {
+      const n = Math.max(2, Math.round(Math.hypot(b - a, y1 - y0) / 0.42));
+      for (let i = 0; i <= n; i++) {
+        const X = a + (b - a) * i / n, Y = y0 + (y1 - y0) * i / n;
+        bar(X, Y, 0.02, X, Y, 0.34, 2.4, "#cfc7b6");
+      }
+      bar(a, y0, 0.36, b, y1, 0.36, 4.6, "#e9e2d2");
+    };
+    rail(x0, x0, P.y + 0.25, yf);
+    rail(x1, x1, P.y + 0.25, yf);
+    rail(x0, sx0, yf, yf);
+    rail(sx1, x1, yf, yf);
+    for (const X of [x0, sx0, sx1, x1]) {
+      bar(X, yf, 0, X, yf, z, 6.5, "#efe8d8");
+      const [a, b] = at(X, yf, 0.02);
+      ctx.fillStyle = "#1c130c";
+      ctx.fillRect(a - 6.5, b - 6, 13, 12);
+      ctx.fillStyle = "#d9d1bf";
+      ctx.fillRect(a - 5, b - 4.5, 10, 9);
+    }
+    if (PRF9 > 0.02) {
+      ctx.globalAlpha = 0.1 + 0.9 * PRF9;
+      const A = [x0 - 0.35, P.y - 0.1, 1.5], B = [x1 + 0.35, yf + 0.3, z], [ax, ay] = at(A[0], A[1], A[2]), [bx, by] = at(B[0], A[1], A[2]), [cx, cy] = at(B[0], B[1], B[2]), [dx, dy] = at(A[0], B[1], B[2]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(dx, dy);
+      ctx.closePath();
+      ctx.fillStyle = "#4b4640";
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const N = 6;
+      for (let r = 0; r < N; r++) {
+        const f0 = r / N, f1 = (r + 1) / N, y0 = ay + (dy - ay) * f0, y1 = ay + (dy - ay) * f1, l = ax + (dx - ax) * f1, rr9 = bx + (cx - bx) * f1;
+        for (let i = 0; i < 40; i++) {
+          const w = (rr9 - l) / 26, X = l + (i - (r % 2 ? 0.5 : 0)) * w, s = strHash("sh" + r + "," + i) % 22;
+          ctx.fillStyle = "rgb(" + [70 + s, 64 + s, 58 + s].join(",") + ")";
+          ctx.fillRect(X, y0, w - 1.2, y1 - y0 - 1.4);
+          if (X > rr9) break;
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.fillRect(Math.min(ax, dx), y1 - 2.4, Math.max(bx, cx) - Math.min(ax, dx), 2.4);
+      }
+      ctx.restore();
+      ctx.strokeStyle = "#17110c";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      bar(B[0], B[1], z - 0.02, A[0], B[1], z - 0.02, 6, "#e9e2d2");
+    }
+    {
+      const [a, b] = at(sx1 + 0.42, yf, 0.86), g = 0.75 + 0.25 * Math.sin(G.time * 7);
+      if (isDark(G)) {
+        const q = ctx.createRadialGradient(a, b, 2, a, b, 74);
+        q.addColorStop(0, "rgba(255,190,90," + 0.42 * g + ")");
+        q.addColorStop(1, "rgba(255,170,70,0)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = q;
+        ctx.beginPath();
+        ctx.arc(a, b, 74, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#1c130c";
+      rr(ctx, a - 7, b - 9, 14, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = isDark(G) ? "#ffce6b" : "#d8c48c";
+      rr(ctx, a - 4.4, b - 6, 8.8, 12, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  var jnk9x = (q) => !q.put && !q.yd && !q.hang && q.solid && NATCUT9.test(q.name) && !/garden|hm_box|mailbox/.test(q.name);
+  var junkAt9 = (L, x, y, w, h) => L.home ? L.props.filter((q) => {
+    const P = PROPS[q.name];
+    return P && jnk9x(q) && q.x < x + w && q.x + P[0] > x && q.y < y + h && q.y + P[1] > y;
+  }) : [];
+  function junkMap9(L) {
+    const o = {};
+    if (L.home) {
+      for (const q of L.props) if (jnk9x(q)) {
+        const P = PROPS[q.name];
+        for (let b = q.y; b < q.y + P[1]; b++) for (let a = q.x; a < q.x + P[0]; a++) o[a + "," + b] = 1;
+      }
+    }
+    return o;
+  }
+  function junkCut9(G, Q) {
+    if (!Q.length) return 0;
+    const S = ST(G);
+    for (const q of Q) {
+      (S.cut = S.cut || []).push([q.name, q.x, q.y]);
+      bits9(G.L, q.x + 0.5, q.y + 0.6, 0.1, ["#6b5a40", "#8d8069", "#5d6b45"], 10);
+    }
+    G.scrap = (G.scrap || 0) + Q.length;
+    cutNat9(G, G.L);
+    G.L.low = null;
+    G.L.nav = {};
+    const W = G.ws9;
+    if (W) {
+      W.dirty = 1;
+      W.ck = null;
+      wsV9(W);
+    }
+    sfx("kick");
+    return Q.length;
+  }
+  var junkUnder9 = (G) => {
+    const W = G.ws9;
+    return W && W.h && G.L.home ? junkAt9(G.L, W.gx, W.gy, W.h.D.w, W.h.D.h + (W.h.D.big ? 2 : 0)) : [];
+  };
+  var junkNm9 = (Q) => {
+    const t = Q.filter((q) => /tree|bush/.test(q.name)).length, o = Q.length - t;
+    return [t ? t + (t > 1 ? " trees" : " tree") : "", o ? o + (o > 1 ? " bits of junk" : " bit of junk") : ""].filter(Boolean).join(" and ");
+  };
+  var DEVE9 = /* @__PURE__ */ new Set(["pub", "rest", "movie", "diner", "inn"]);
+  var SELL9 = {
+    // tool, what's on the table, what they shout, what they say to you, what they sell
+    pub: [null, ["ic_beer", "ic_whiskey", "ic_beer"], "#7a3b2c", ["TWO KINDS. COLD, AND NOT", "WHO'S DRY?", "THE PIANO'S FREE", "LAST ORDERS IS WHEN I'M TIRED", "NO GUNS ON THE BAR"], ["What'll it be? It's beer. I'm being polite.", "You look like somebody who's had a day. Sit down.", "First one's five dollars. They're all five dollars.", "I've watered it down. I'll tell you that for free."], [["beer", 5], ["whiskey", 18], ["flask", 28], ["chips", 3]]],
+    store: [null, ["ic_backpack", "ic_beans", "ic_rope"], "#3f5f7a", ["ONE OF EVERYTHING", "IF I HAVEN'T GOT IT, YOU DON'T NEED IT", "FRESH BATTERIES. FRESH-ISH", "MIND THE STEP"], ["If you break it, you've bought it. If it's broken, it's half price.", "I've got tape. I've got so much tape.", "Take your time. Don't touch the jar."], [["tape", 9], ["rope", 7], ["batteries", 7], ["flashlight", 12], ["screwdrivers", 6], ["crowbar", 9], ["cutters", 14], ["water", 4]]],
+    diner: ["t_pan", ["ic_hotmeal", "ic_coffeetin"], "#a8443a", ["ORDER UP", "EGGS. IT'S EGGS", "WHO HAD THE EGGS?", "COFFEE'S HOT. THAT'S ALL I'LL SAY ABOUT IT"], ["Sit anywhere. Not there.", "How do you want your eggs? That's a joke. There's one way.", "You've lost weight. I don't mean it nicely."], [["@fill", 5, "PLATE OF EGGS", "Fills you up", "ic_hotmeal"], ["coffeetin", 7], ["beans", 4], ["mre", 10], ["cereal", 4]]],
+    rest: ["t_pan", ["ic_hotmeal", "tni_food"], "#a8443a", ["ORDER UP", "TABLE FOUR'S GOT NO LEGS", "HOT PLATE. HOT PLATE", "WHO ORDERED THE FISH?"], ["Kitchen's open. It's always open. There's no door.", "The special's what we've got.", "Wash your hands. I can see them from here."], [["mre", 10], ["jerky", 6], ["peaches", 5], ["soda", 4]]],
+    bakery: [null, ["tni_food", "ic_crackers", "tni_food"], "#c08a3c", ["IT'S STILL HOT", "BREAD. ACTUAL BREAD", "DON'T SQUEEZE IT", "THAT ONE'S SPOKEN FOR"], ["I've been up since three. Buy something.", "Smell that. That's a dollar, for the smell. I'm joking. It's five for the loaf.", "The burnt ones are for the mule."], [["@fill", 5, "HOT LOAF", "Fills you up", "tni_food"], ["crackers", 4], ["cereal", 4], ["candy", 3], ["peanut", 6]]],
+    clothes: [null, null, null, ["IT'S YOUR COLOR", "ARMOR ON THE LEFT, PANTS ON THE RIGHT", "EVERYTHING USED TO BE CURTAINS", "IT'S MEANT TO CLANK"], ["Arms up. I'm measuring. I'm not. I'm just tidying you.", "It'll stretch. The tin won't.", "You want it to fit, or you want it to stop a bullet?"], []],
+    gun: ["t_wrench", ["ic_ammobox", "ic_shells", "ic_rounds"], "#4c5648", ["POINT IT AT THE FLOOR", "CLEANED, OILED, AND LOUD", "THAT ONE PULLS LEFT", "EARPLUGS ARE EXTRA"], ["If it jams, bring it back. If you don't bring it back, I'll know it jammed.", "I've got a rule. I don't sell to anybody who's crying.", "How many are you up against? Take two boxes."], [["@ammo", 20, "FILL EVERYTHING", "Every gun you've got, full", "ic_ammobox"], ["@armor", 35, "PLATES", "+50 armor", "pu_armor"], ["molotov", 14], ["grenade", 24]]],
+    market: [null, ["htpump", "ic_seed_tomato", "htpump"], "#6b7d3a", ["SQUASH! SQUASH! SQUASH!", "FOUR KINDS OF SQUASH", "TWO FOR THE PRICE OF TWO", "IT'S MEANT TO LOOK LIKE THAT"], ["This one's a squash. This one's also a squash.", "It was in the ground this morning. So was I, nearly.", "You can have it cheaper if you say something nice about it."], [["@pantry", 18, "CRATE OF VEGETABLES", "+6 food for the town", "htpump"], ["rice", 6], ["peaches", 5], ["seed_tomato", 4], ["seed_potato", 4], ["seed_pumpkin", 5], ["seed_corn", 3]]],
+    smoke: ["t_ladle", ["ic_jerky", "ic_jerky"], "#6a4433", ["IT ISN'T WHAT IT LOOKS LIKE", "NINE HOURS. NINE", "SMOKE'S UP"], ["Try a bit. Go on. Don't ask.", "I smell like this at home, too."], [["jerky", 5], ["@pantry", 18, "SIDE OF SOMETHING", "+6 food for the town", "ic_jerky"]]],
+    inn: ["t_clipboard", null, null, ["WE'VE GOT A ROOM. WE'VE GOT SIX", "BREAKFAST'S AT SEVEN", "WIPE YOUR FEET"], ["You want the one with the window, or the one with the quiet?", "Sign here. Use whatever name you like. Everybody does."], [["@sleep", 10, "A ROOM TILL MORNING", "Eight hours. Everybody wakes up at full health", "ic_sleepbag"], ["water", 4], ["coffeetin", 7]]],
+    movie: [null, null, null, ["IT'S GOT A DOG IN IT", "STARTS WHEN I SAY", "NO TALKING. YES, EVEN THEN"], ["It's the same movie. You'll like it. You liked it last time.", "Bring a handkerchief."], [["candy", 3], ["soda", 4], ["chips", 3]]],
+    bath: [null, null, null, ["HOT WATER. ON PURPOSE", "TOWELS ARE A DOLLAR, OR DRIP", "NEXT"], ["I can tell how long it's been. Everybody can.", "Leave the boots outside. Leave them a long way outside."], [["bandage", 7], ["antiseptic", 7]]],
+    barber: [null, null, null, ["SHORT, OR SHORTER?", "HOLD STILL", "WHO CUT THIS LAST?"], ["Sit. Don't tell me what you want. I'll see it.", "I did a man yesterday who cried. It was a good haircut."], []],
+    sheriff: ["t_clipboard", null, null, ["MOVE ALONG", "I SAW THAT", "ALL QUIET. I DON'T LIKE IT"], ["I'm watching the door. You're in front of the door.", "One cell, one chair. Let's keep it that way."], []],
+    school: ["t_clipboard", null, null, ["SPIT THAT OUT", "SEVEN EIGHTS", "I'VE GOT EYES IN THE BACK OF MY HEAD"], ["They're doing long division. Some of them have started crying. It's normal.", "Do you know what eight sevens are? Don't tell me. Just know."], []],
+    pump: ["t_wrench", null, null, ["UP, AND DOWN. UP, AND DOWN", "FILL IT WHILE IT'S GOING", "DON'T DRINK THE FIRST BIT"], ["My right arm's twice the size of the other one.", "It's clean. It's cleaner than you."], [["water", 3]]],
+    power: ["t_wrench", null, null, ["DON'T TOUCH THAT", "IT'S SUPPOSED TO HUM", "WHO'S GOT A KETTLE ON?"], ["If your hair stands up, step back.", "It's four panels and a prayer."], [["batteries", 6], ["battery", 18], ["wire", 7]]],
+    chapel: [null, null, null, ["DOOR'S OPEN", "MIND THE PIGEON", "EVERYBODY'S WELCOME. EVEN YOU, DALE"], ["Come in, or don't. I'll be here.", "I've got a sermon about soup, if you've got an hour."], []],
+    clinic: ["t_medbag", null, null, ["NEXT", "DON'T SCRATCH IT", "DEEP BREATH"], ["Where does it hurt? No. Point.", "I've seen worse. I've seen it this morning."], [["bandage", 6], ["gauze", 5], ["firstaid", 28], ["painkillers", 9], ["antibiotics", 24], ["pills", 10]]],
+    garage: ["t_wrench", null, null, ["PASS ME THE OTHER ONE. NO. THE OTHER ONE", "THAT'S NOT SUPPOSED TO DRIP"], ["What's it doing? Don't do the noise. Fine. Do the noise."], [["plugs", 5], ["battery", 18], ["tape", 9]]]
+  };
+  var TOOLS9 = { garden: "t_hoe", greenhouse: "t_watering", coop: "t_rake", workshop: "t_wrench", generator: "t_wrench", fuel: "t_wrench", furnace: "t_shovel", kennel: "t_ladle", scrap: null, mast: "t_wrench" };
+  var dutyOn9 = (G, w) => {
+    const p = dayPart(G);
+    return p === "work" || p === "eve" && DEVE9.has(w.k);
+  };
+  var wOf9 = (G, W) => {
+    if (!W || W.k === "town" || W.k === "kid" || W.k === "color") return null;
+    const C = citizens(G), c = W.k === "comp" ? C.find((q) => q.id === W.id) : W.sv && W.sv.folk != null ? C.find((q) => q.f && q.i === W.sv.folk) : null, w = c && c.j && !c.kid && workList(G).find((q) => q.id === c.j);
+    return w && SELL9[w.k] && dutyOn9(G, w) ? { w, c } : null;
+  };
+  function shpFr9(w) {
+    const [x, y, ww, hh] = w.r, dx = x + doorU9(w.art) * ww, s = dx - x < ww / 2 + 0.01 ? 1 : -1, tx = clamp(dx + s * 1.75, x + 0.95, x + ww - 0.95), sel = SELL9[w.k];
+    return { dx, s, tx, y: y + hh, tbl: !!(sel && sel[1]) };
+  }
+  function dutyAll9(G, part, W, C, first) {
+    const L = G.L;
+    for (const s of G.survivors || []) {
+      const had = s.duty9;
+      s.duty9 = null;
+      if (had) {
+        s.still = 0;
+        if (s.tl9) {
+          s.tool = null;
+          s.tl9 = 0;
+        }
+      }
+      if (s.gate9 || s.kid || s.gd9 || s.vst) continue;
+      const c = s.mate ? C.find((q) => q.id === s.mate) : s.folk != null ? C.find((q) => q.f && q.i === s.folk) : null, w = c && c.j && !c.kid && W.find((q) => q.id === c.j);
+      if (!w || !dutyOn9(G, w)) continue;
+      const tl = SELL9[w.k] ? SELL9[w.k][0] : TOOLS9[w.k];
+      if (tl && !s.gun) {
+        s.tool = tl;
+        s.tl9 = 1;
+      }
+      if (!w.it || !SELL9[w.k] || w.k === "treasury") continue;
+      const F = shpFr9(w), n = crewAt(G, w, C).findIndex((q) => q.u === c.u), px = n === 0 ? F.tx : n === 1 ? F.dx - F.s * (F.tbl ? 1.25 : 1.5) : F.tx + F.s * 1.3, py = F.y + (n === 0 && F.tbl ? 0.52 : 0.9), [x, y] = putNear(L, px * T, py * T, 11);
+      s.post = { x, y };
+      s.post9 = null;
+      s.seat9 = null;
+      s.atWork = true;
+      s.duty9 = { w: w.id, k: w.k, x, y, n, t: 0 };
+      if (first) {
+        s.x = x;
+        s.y = y;
+        s.still = 1;
+        s.ang = s.face = Math.PI / 2;
+      }
+    }
+  }
+  var dutySw9 = (s) => s.tool ? Math.max(0, Math.sin((s.workT || 0) * 3.4 + (s.duty9.n || 0) * 2)) * 0.12 : 0;
+  function dutyTick9(G, dt) {
+    const L = G.L;
+    if (!L || !L.home || !dt || !G.survivors) return;
+    const p = G.players[0], stop = G.raid || G.siege || G.combatT > 0 || ST(G).wdg && L.wd9, on = [];
+    for (const s of G.survivors) {
+      const D = s.duty9;
+      if (!D) continue;
+      if (stop || s.hp <= 0 || s.on9 || s.ch9 || s.seat9 || s.asleep) {
+        s.still = 0;
+        continue;
+      }
+      const dx = D.x - s.x, dy = D.y - s.y, d = Math.hypot(dx, dy);
+      if (d > 0.22 * T) {
+        s.still = 0;
+        s.idle = false;
+        s.wander = 1;
+        D.t += dt;
+        if (D.lx != null && Math.hypot(s.x - D.lx, s.y - D.ly) < 12 * dt) D.st = (D.st || 0) + dt;
+        else D.st = Math.max(0, (D.st || 0) - dt);
+        D.lx = s.x;
+        D.ly = s.y;
+        s.ang = Math.atan2(dy, dx) + (D.st > 0.25 ? Math.sin(G.time * 1.7 + D.x) * 1.5 : 0);
+        const far = Math.hypot(s.x - p.x, s.y - p.y) > 13 * T;
+        if (far && D.t > 4 || D.t > 22) {
+          s.x = D.x;
+          s.y = D.y;
+          D.t = 0;
+        }
+        continue;
+      }
+      D.t = 0;
+      D.st = 0;
+      s.still = 1;
+      const q = Math.hypot(p.x - s.x, p.y - s.y) / T, f = q < 3.4 && p.y > s.y - 4 ? Math.atan2(p.y - s.y, p.x - s.x) : Math.PI / 2 + Math.sin(G.time * 0.35 + D.x) * 0.5;
+      s.ang = s.ang + angDiff(f, s.ang) * Math.min(1, dt * 5);
+      on.push([s, q]);
+      if (q < 3.2 && G.time - (s.hi9t ?? -99) > 45) {
+        s.hi9t = G.time;
+        sayB9(G, s, pick(SELL9[D.k][4]), 4);
+      }
+    }
+    if (stop) return;
+    L.db9 = (L.db9 ?? 2) - dt;
+    if (L.db9 <= 0) {
+      L.db9 = 3.5 + Math.random() * 5;
+      const F = on.filter((q) => q[1] < 10 && !(q[0].bb9 && q[0].bb9.t > G.time));
+      if (F.length) sayB9(G, pick(F)[0], pick(SELL9[pick(F)[0].duty9.k][3]), 3);
+    }
+    L.cu9 = (L.cu9 ?? 4) - dt;
+    if (L.cu9 <= 0) {
+      L.cu9 = 3 + Math.random() * 4;
+      const sh = on.filter((q) => q[0].duty9.n === 0 && q[0].duty9.k !== "sheriff" && !G.survivors.some((o) => o.cust9 && o.cust9.s === q[0])), V = G.survivors.filter((o) => (o.vst || o.folk != null && !o.duty9 && !o.kid) && o.state === "home" && !o.cust9 && !o.on9 && !o.ch9 && !o.seat9 && !o.wk9 && !o.gate9 && !o.gd9 && !o.asleep && G.time - (o.cu9t ?? -99) > 25);
+      if (sh.length && V.length) {
+        const s = pick(sh)[0], o = V.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[Math.floor(Math.random() * Math.min(3, V.length))], [x, y] = putNear(L, s.duty9.x + (Math.random() - 0.5) * 20, s.duty9.y + 1.62 * T, 11);
+        o.cust9 = { s, x, y, t: 0, a: 0, p: o.post };
+      }
+    }
+    for (const o of G.survivors) {
+      const Q = o.cust9;
+      if (!Q) continue;
+      Q.t += dt;
+      const end = () => {
+        o.cust9 = null;
+        o.still = 0;
+        o.cu9t = G.time;
+        if (Q.p) o.post = Q.p;
+      };
+      if (stop || !G.survivors.includes(Q.s) || !Q.s.duty9 || o.on9 || o.ch9 || Q.t > 26) {
+        end();
+        continue;
+      }
+      const d = Math.hypot(Q.x - o.x, Q.y - o.y);
+      if (d > 0.3 * T) {
+        o.still = 0;
+        o.idle = false;
+        o.wander = 1;
+        o.post = { x: Q.x, y: Q.y };
+        o.ang = Math.atan2(Q.y - o.y, Q.x - o.x);
+        continue;
+      }
+      o.still = 1;
+      o.ang = -Math.PI / 2;
+      Q.a += dt;
+      if (Q.a > 1 && !Q.h) {
+        Q.h = 1;
+        sayB9(G, o, pick(["ONE OF THOSE", "HOW MUCH?", "IS THAT THE GOOD ONE?", "TWO, PLEASE", "THE USUAL"]), 2);
+      }
+      if (Q.a > 3.4 && !Q.b) {
+        Q.b = 1;
+        sayB9(G, Q.s, pick(["THERE YOU GO", "MIND HOW YOU GO", "THAT'S THE LAST ONE", "YOU'LL BE BACK"]), 2.2);
+        addText(G, Q.s.x, Q.s.y - 46, "+$" + (2 + Math.floor(Math.random() * 7)), "#9dffb0");
+      }
+      if (Q.a > 5) end();
+    }
+  }
+  function dutyDraw9(ctx, G) {
+    const L = G.L;
+    if (!L || !L.home || G.ws9 || G.raid) return;
+    const c = G.cam, D = {};
+    for (const s of G.survivors || []) if (s.duty9 && s.duty9.n === 0) D[s.duty9.w] = 1;
+    for (const w of workList(G)) {
+      if (!w.it || !D[w.id]) continue;
+      const F = shpFr9(w);
+      if (!F.tbl) continue;
+      const S = SELL9[w.k], x0 = F.tx - 0.86, x1 = F.tx + 0.86, y0 = F.y + 0.92, y1 = F.y + 1.42, z = 0.36;
+      if (Math.abs(F.tx * T - c.x) > 1e3 || Math.abs(y0 * T - c.y) > 700) continue;
+      const P = (x, y, h) => u9(c.x, c.y, x, y, h), a = P(x0, y0, z), b = P(x1, y0, z), d = P(x1, y1, z), e = P(x0, y1, z);
+      ctx.save();
+      ctx.fillStyle = "rgba(6,6,10,0.42)";
+      ctx.fillRect(x0 * T + 6, y0 * T + 8, (x1 - x0) * T, (y1 - y0) * T + 4);
+      const quad = (q, f) => {
+        ctx.fillStyle = f;
+        ctx.beginPath();
+        q.forEach((v, i) => ctx[i ? "lineTo" : "moveTo"](v[0], v[1]));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      ctx.strokeStyle = "#17110c";
+      ctx.lineWidth = 2;
+      const g1 = [x1 * T, y1 * T], g0 = [x0 * T, y1 * T];
+      if (d[1] >= g1[1] - 40) quad([e, d, g1, g0], S[2]);
+      const cx = F.tx * T;
+      if (c.x > x1 * T) quad([b, d, g1, [x1 * T, y0 * T]], "#3a2a1c");
+      if (c.x < x0 * T) quad([a, e, g0, [x0 * T, y0 * T]], "#3a2a1c");
+      void cx;
+      quad([a, b, d, e], "#8b6a45");
+      ctx.strokeStyle = "rgba(40,26,14,0.55)";
+      ctx.lineWidth = 1.2;
+      for (const f of [0.34, 0.67]) {
+        ctx.beginPath();
+        ctx.moveTo(a[0] + (e[0] - a[0]) * f, a[1] + (e[1] - a[1]) * f);
+        ctx.lineTo(b[0] + (d[0] - b[0]) * f, b[1] + (d[1] - b[1]) * f);
+        ctx.stroke();
+      }
+      ctx.fillStyle = S[2];
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath();
+      const m = (u, v) => [a[0] + (b[0] - a[0]) * u + (e[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (e[1] - a[1]) * v];
+      [[0.38, 0], [0.62, 0], [0.62, 1], [0.38, 1]].forEach((q, i) => ctx[i ? "lineTo" : "moveTo"](...m(...q)));
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      S[1].forEach((n, i) => {
+        const im = ART[n];
+        if (!im || !im.width) return;
+        const [X, Y, k] = P(x0 + (x1 - x0) * (i + 0.5) / S[1].length, (y0 + y1) / 2, z + 0.12), r = 23 * k, q = Math.min(r / im.width, r / im.height);
+        ctx.fillStyle = "rgba(6,6,10,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(X + 2, Y + r * 0.36, r * 0.42, r * 0.18, 0, 0, 6.283);
+        ctx.fill();
+        ctx.drawImage(im, X - im.width * q / 2, Y - im.height * q / 2, im.width * q, im.height * q);
+      });
+      ctx.restore();
+    }
+  }
+  function shopPg9(G, W, D, text) {
+    const { w, c } = D, S = SELL9[w.k], H = packOf(G, W), off = (H.fr || 0) >= 2 || W.k === "comp" && moodOf(G, W.id) >= 6 ? 0.85 : 1, stay = () => ({ go: "play" }), svc = w.it ? tbPage(G, w.id, 1) || [] : [];
+    mePage(G, { chat: 1, pic: W.pic, title: W.nm.toUpperCase() + " \xB7 " + w.job, text: text || spoken(pick(S[4])), node: S[5].length ? (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WareRows9, { G: g, redo, S, off, W }) : (g) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TalkTop, { G: g, W }), opts: [...svc, ["How are you?", "Talk about something else", (g) => {
+      talkPage(g, W, spoken(hiLine(g, W)), 1);
+      return agP(g);
+    }], ...w.it ? [["About the place", "Who works here, moving it, taking it down", (g) => {
+      tbPage(g, w.id, 0, 1);
+      return agP(g);
+    }]] : [], ["See you later", "", stay]] });
+    backSet(G);
+    if (W.sv) W.sv.talkT = 12;
+    G.talk = null;
+    void c;
+  }
+  var DO9 = { fill: (G) => {
+    needFill(G);
+    for (const p of G.players) p.hp = Math.min(Math.max(p.hp, p.max || 100), p.hp + 30);
+    return "It goes down in about four bites.";
+  }, ammo: (G) => {
+    for (const p of G.players) {
+      for (const it of p.pack || []) {
+        const Q = it && WEAPONS[it.w];
+        if (Q && Q.ammo && it.ammo != null) it.ammo = Q.ammo;
+      }
+      if (p.prim && WEAPONS[p.prim] && WEAPONS[p.prim].ammo) p.ammo = WEAPONS[p.prim].ammo;
+    }
+    G.turretAmmo = TURRET.ammoMax;
+    return "Everything's full. It's a nice sound.";
+  }, armor: (G) => {
+    for (const p of G.players) if (!p.away) p.armor = Math.min(100, (p.armor || 0) + 50);
+    return "They slide in under whatever you've got on.";
+  }, pantry: (G) => {
+    ST(G).food = (ST(G).food || 0) + 6;
+    return "Somebody carries it round to the pantry for you.";
+  }, sleep: (G) => {
+    evHours(G, 8);
+    for (const p of G.players) if (!p.away) p.hp = Math.max(p.hp, p.max || 100);
+    needFill(G);
+    return "You sleep. There's a pillow. You'd forgotten about pillows.";
+  } };
+  function WareRows9({ G, redo, S, off, W }) {
+    const [note, setNote] = (0, import_react.useState)(""), [, tk] = (0, import_react.useState)(0);
+    (0, import_react.useEffect)(() => {
+      const t = setTimeout(() => tk(1), 500);
+      return () => clearTimeout(t);
+    }, []);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { clear: "both", margin: "6px 0 8px" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TalkTop, { G, W }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#c8bfae", marginBottom: 6 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#7dff8f" }, children: [
+          "$",
+          Math.floor(G.cash)
+        ] }),
+        off < 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#ffb8c8" }, children: [
+          " \xB7 15% off, because ",
+          W.nm,
+          " likes you"
+        ] }) : null,
+        note ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#ffd9a0" }, children: [
+          " \xB7 ",
+          note
+        ] }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 6 }, children: S[5].map(([id, n, nm, say2, ic]) => {
+        const I = ITEM[id], cost = Math.max(1, Math.round(n * off)), im = ART[ic || "ic_" + id], ok = G.cash >= cost;
+        if (!I && id[0] !== "@") return null;
+        const sub = say2 || [I.heal ? "+" + I.heal + " health" : "", I.food ? "Food" : I.meds ? "Medicine" : I.booze ? "It's a drink" : ""].filter(Boolean).join(" \xB7 ") || "For the bag";
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok, onClick: () => {
+          if (id[0] === "@") {
+            G.cash -= cost;
+            setNote(DO9[id.slice(1)](G));
+          } else {
+            if (bagAdd(G, id, 1) > 0) {
+              setNote("Your bag's full");
+              sfx("nope");
+              redo();
+              return;
+            }
+            G.cash -= cost;
+            setNote("One " + I.name.toLowerCase());
+          }
+          ST(G).till = (ST(G).till || 0) + cost * 0.25;
+          cashSound();
+          redo();
+        }, style: { display: "flex", alignItems: "center", gap: 8, minHeight: 50, padding: "5px 8px", borderRadius: 9, border: "1px solid " + (ok ? "#7a6a4a" : "#443c34"), background: "#26201a", color: ok ? "#f2ece2" : "#8a8078", textAlign: "left", fontFamily: "inherit" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 34, height: 36, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 34, maxHeight: 36 } }) : null }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12.5, lineHeight: 1.15, display: "block" }, children: nm || I.name }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, opacity: 0.8 }, children: sub })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: ok ? "#ffd23f" : "#8a8078", fontSize: 13.5 }, children: [
+            "$",
+            cost
+          ] })
+        ] }, id);
+      }) })
+    ] });
+  }
+  var tbAt9 = (w, x, y, ww, hh) => {
+    const f = SELL9[w.k] && SELL9[w.k][1] ? shpFr9(w) : null;
+    return f ? [f.tx, f.y + 2.1] : [w.inn ? x + doorU9(w.art) * ww < x + 1.75 ? x + ww - 0.55 : x + 0.6 : x + ww / 2, y + hh + 0.85];
+  };
+  function dutyFor9(G, id) {
+    const w = workList(G).find((q) => q.id === id);
+    if (!w || !SELL9[w.k] || !dutyOn9(G, w)) return null;
+    const C = citizens(G), c = crewAt(G, w, C)[0];
+    if (!c) return null;
+    const s = (G.survivors || []).find((q) => c.id ? q.mate === c.id || q.comp === c.id : q.folk === c.i);
+    if (!s) return null;
+    return [whoIs(G, s), { w, c }];
+  }
+  function prchTk9(G, L) {
+    if (HM(G).st < 4 || HELD9 === "m:house") return;
+    const b = L.buildings.find((q) => q.sprite === HOME_ST[4].spr && !q.dead && !q.ghost && !q.mine);
+    if (!b) return;
+    for (const t of L.talks) {
+      if (t.id === "hm:home") {
+        t.x = (b.x + 1.9) * T;
+        t.y = (b.y + b.h + 1.25) * T;
+        t.r = 0.95;
+      } else if (t.id === "hm:paint") {
+        t.x = (b.x + b.w + 1.15) * T;
+        t.y = (b.y + b.h + 1.35) * T;
+        t.r = 0.95;
+      }
+    }
   }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
@@ -120403,7 +121318,7 @@ You say it's {N}.
     L.cn9 = 1.6;
     const part = dayPart(G);
     if (part === "night" || H.length >= (part === "eve" ? 4 : 2)) return;
-    const C = citizens(G), free = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.vst && !s.own9 && !s.asleep && !s.on9 && !s.wk9 && !s.ch9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.wdR && s.hp > 0 && G.time - (s.cht9 ?? -99) > 16);
+    const C = citizens(G), free = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.vst && !s.own9 && !s.duty9 && !s.cust9 && !s.asleep && !s.on9 && !s.wk9 && !s.ch9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.wdR && s.hp > 0 && G.time - (s.cht9 ?? -99) > 16);
     if (free.length < 2) return;
     const co = free.filter((s) => s.mate), a = co.length && Math.random() < 0.65 ? pick(co) : pick(free), ca = citS9(a, C);
     if (!ca) return;
@@ -124005,6 +124920,9 @@ You say it's {N}.
       ctx.fillText(t, p.x, p.y - 46);
     }
     for (const p of G.players) if (p.keyc && p.human && !p.inCar && !p.act) keyMark9(ctx, G, p);
+    porchUp9(ctx, G);
+    dutyDraw9(ctx, G);
+    fltDraw9(ctx, G, S);
     for (const p of G.players) {
       if (p.fsh) fshDraw9(ctx, G, p);
       else if (p.swm) {
@@ -124032,7 +124950,7 @@ You say it's {N}.
     }
     {
       const p = G.players[0], t9 = p.talk, car9 = G.car && Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50;
-      if (t9 && !p.act && !p.inCar && !car9 && !G.talk && (p.walkAmt || 0) < 0.35) {
+      if (t9 && !G.fl9 && !p.act && !p.inCar && !car9 && !G.talk && (p.walkAmt || 0) < 0.35) {
         const t = "TALK: " + t9.nm.toUpperCase();
         ctx.font = "bold 11px system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -124715,7 +125633,7 @@ You say it's {N}.
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {
