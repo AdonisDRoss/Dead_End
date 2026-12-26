@@ -54194,6 +54194,7 @@ You say it's {N}.
       if (!it.id) it.id = S.hid = (S.hid || 0) + 1;
       const P = PROPS["tn_" + k];
       out.push({ id: "t" + it.id, k, nm: B[1], job: B[6][0], n: B[6][1], kind: B[7], earn: B[8], fx: B[9], inn: B[10], ...B[12] || {}, x: it.x + P[0] / 2, y: it.y + P[1], r: [it.x, it.y, P[0], P[1]], it, art: "tn_" + k });
+      if (k === "court") lawJobs9(G, out, it, P);
     }
     for (const P of LOTS) {
       const s = S.lots[P.id], j = s && LJ[s.k];
@@ -54220,7 +54221,7 @@ You say it's {N}.
     }
     return v;
   };
-  var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
+  var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : LAW9[w.k] ? 0.7 + 0.12 * lawN9(G, c, w.k) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
   var crewAt = (G, w, C = citizens(G)) => C.filter((c) => c.j === w.id);
   function workRate(G, w, C) {
     const L = crewAt(G, w, C);
@@ -55858,7 +55859,7 @@ You say it's {N}.
               " ",
               w.k === "guard" || w.k === "tower" ? "on it" : "working",
               " \xB7 ",
-              w.k === "scrap" ? crew.length ? "about " + Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " scrap a day" : "nobody's going out" : w.k === "mgr" ? crew.length ? "talk to them, any time" : "nobody's keeping count" : crew.length ? "running at " + rate(w) + "%" : w.k === "guard" || w.k === "tower" ? "nobody's watching" : "shut",
+              w.k === "scrap" ? crew.length ? "about " + Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " scrap a day" : "nobody's going out" : LAW9[w.k] ? crew.length ? lawSay9(lawN9(G, crew[0], w.k)).toLowerCase() : w.k === "judge" ? "it's you" : "nobody's doing it" : w.k === "mgr" ? crew.length ? "talk to them, any time" : "nobody's keeping count" : crew.length ? "running at " + rate(w) + "%" : w.k === "guard" || w.k === "tower" ? "nobody's watching" : "shut",
               teach9(w.k).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#9dffb0" }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                 "Teaches ",
@@ -56116,6 +56117,9 @@ You say it's {N}.
       }]);
       if (w.k === "court") opts.push([ctS(G).cell[0] ? "\u2605 Hold court" : "Sit on the bench", ctS(G).cell[0] ? "The town against " + ctS(G).cell[0].nm : "Nobody's in trouble", (g) => {
         ctTalk9(g, "bench");
+        return agP(g);
+      }], ["The lawyers, and the judge", "Who does what in there", (g) => {
+        lawPg9(g);
         return agP(g);
       }]);
       if (w.k === "sheriff") opts.push(["Ask how it's been", "", () => {
@@ -124556,7 +124560,7 @@ You say it's {N}.
       }
     }
   }
-  TNB.court = ["tnb_court", "COURTHOUSE", [7, 5], [6.9, 6.38], 26, 260, ["BAILIFF", 1], "guard", 0, { safe: 2, draw: 1 }, "court", "A judge's bench, a flag, and twelve chairs that don't match. You're the judge. Nobody else would do it."];
+  TNB.court = ["tnb_court", "COURTHOUSE", [7, 5], [6.9, 6.38], 26, 260, ["BAILIFF", 1], "guard", 0, { safe: 2, draw: 1 }, "court", "A judge's bench, a flag, and twelve chairs that don't match. You're the judge, until you find somebody better."];
   {
     const [, nm, sz, dr, sc9, cash] = TNB.court;
     PROPS.tn_court = [sz[0], sz[1], 1, dr[0], dr[1]];
@@ -124749,6 +124753,13 @@ You say it's {N}.
   }
   function crimeDay9(G, d) {
     const S = ST(G), M = ctS(G), n = shfL9(G);
+    {
+      const P = M.cell[0];
+      if (P && d - P.d >= 2 && ctOpen9(G) && lawC9(G, "judge")) {
+        ctJdg9(G, P, 1);
+        return;
+      }
+    }
     if (!n || M.cell.length || G.cuf9 || S.folk.length < 6 || d < (M.nx || 0) || Math.random() > 0.3) return;
     const C = citizens(G).filter((c2) => c2.f && !c2.kid && !c2.f.own && !c2.f.pa && !isRev(c2.f) && !c2.f.spy9 && !S.folk.some((k) => k.pa && k.pa.includes(c2.u)) && c2.j !== (shfW9(G) || {}).id);
     if (C.length < 3) return;
@@ -124784,7 +124795,8 @@ You say it's {N}.
       ctPage9(g, P, big2);
       return agP(g);
     }, sh = shfC9(G);
-    const jury = clamp(50 + P.ev.slice(0, h.includes("w") ? 2 : 1).reduce((a, e, i) => a + (h.includes(i ? "w" : "s") ? e[1] ? 24 : -14 : 0), 0) + (h.includes("a") ? P.g ? 6 : -8 : 0), 6, 96);
+    const J9 = big2 ? lawC9(G, "judge") : null, pro = big2 ? lawC9(G, "lawp") : null, dfn = big2 ? lawC9(G, "lawd") : null, room0 = 50 + P.ev.slice(0, h.includes("w") ? 2 : 1).reduce((a, e, i) => a + (h.includes(i ? "w" : "s") ? e[1] ? 24 : -14 : 0), 0) + (h.includes("a") ? P.g ? 6 : -8 : 0) + (h.includes("p") && P.lp ? P.lp[2] : 0) - (h.includes("d") && P.ld ? P.ld[2] : 0), jury = clamp(room0, 4, 97);
+    P.rm = big2 ? jury : null;
     mePage(G, {
       pic,
       title: big2 ? "THE TOWN AGAINST " + P.nm.toUpperCase() : P.nm.toUpperCase() + ", THROUGH THE BARS",
@@ -124804,13 +124816,25 @@ You say it's {N}.
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 8, borderRadius: 4, background: "linear-gradient(90deg,#4f8a5b,#8a7a4a,#a8392e)", position: "relative" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", left: "calc(" + jury + "% - 3px)", top: -3, width: 6, height: 14, borderRadius: 2, background: "#fff7e0", border: "1px solid #1a120a" } }) })
         ] }) : null
       ] }),
-      opts: [...h.includes("s") ? [] : [["Ask the sheriff", sh ? shfSay9(shfN9(G, sh)) : "There's nobody in the chair", say2("s", (sh ? sh.nm + " reads it off a card. " : "Somebody reads it off a card. ") + '"' + P.ev[0][0] + '"')]], ...!big2 || h.includes("w") ? [] : [["Call a witness", wit + "'s got a hand up", say2("w", wit + ' comes up, and swears on a phone book. "' + P.ev[1][0] + '"')]], ...h.includes("a") ? [] : [['"What do you say?"', "To " + P.nm, say2("a", ctSay9(P))]], ["Guilty", "", (g) => {
+      opts: [...h.includes("s") ? [] : [["Ask the sheriff", sh ? shfSay9(shfN9(G, sh)) : "There's nobody in the chair", say2("s", (sh ? sh.nm + " reads it off a card. " : "Somebody reads it off a card. ") + '"' + P.ev[0][0] + '"')]], ...!big2 || h.includes("w") ? [] : [["Call a witness", wit + "'s got a hand up", say2("w", wit + ' comes up, and swears on a phone book. "' + P.ev[1][0] + '"')]], ...pro && !h.includes("p") ? [["The prosecution", pro.nm + ". " + lawSay9(lawN9(G, pro, "lawp")), (g) => {
+        lawArg9(g, P, pro, "lawp");
+        return say2("p", P.lp[0])(g);
+      }]] : [], ...dfn && !h.includes("d") ? [["The defense", dfn.nm + ". " + lawSay9(lawN9(G, dfn, "lawd")), (g) => {
+        lawArg9(g, P, dfn, "lawd");
+        return say2("d", P.ld[0])(g);
+      }]] : [], ...J9 ? [["Let Judge " + J9.nm + " decide", lawSay9(lawN9(G, J9, "judge")) + ". And you'll have to live with it", (g) => {
+        ctJdg9(g, P);
+        return agP(g);
+      }]] : [], ...h.includes("a") ? [] : [['"What do you say?"', "To " + P.nm, say2("a", ctSay9(P))]], ["Guilty", "", (g) => {
         ctGuilty9(g, P, big2);
         return agP(g);
       }], ["Not guilty", big2 ? "Out through the front door" : "You unlock it", (g) => {
         ctFree9(g, P, big2);
         return agP(g);
-      }], ["Come back to it later", "", goP]]
+      }], ...big2 && (!pro || !dfn) ? [["Find a lawyer first", !pro && !dfn ? "There isn't one on either side" : !pro ? "Nobody's speaking for the town" : "Nobody's speaking for " + P.nm, (g) => {
+        lawPg9(g);
+        return agP(g);
+      }]] : [], ["Come back to it later", "", goP]]
     });
   }
   var survPic9 = (f) => f.s ? f.s.replace("sq_", "pq_") : "portrait_surv_" + (f.i ?? f.t ?? 0);
@@ -124828,6 +124852,7 @@ You say it's {N}.
         karmaAdd(g, -0.6);
         t += "\n\nThree days later, somebody finds the rest of it under " + (P.real || "somebody else") + "'s bed. Nobody says anything to you. They all don't say it at once.";
       }
+      t += lawEnd9(g, P, 1);
       TLOG(g, P.nm + " was found guilty." + (P.g ? "" : " It wasn't " + P.nm + "."));
       if (g.indie) indieSave(g);
       mePage(g, { title: P.g ? "THAT'S THAT" : "IT WASN'T " + s[1].toUpperCase(), text: t, opts: [["Go on", "", goP]] });
@@ -124875,6 +124900,7 @@ You say it's {N}.
       ST(G).food = Math.max(0, ST(G).food - 5);
       t = P.nm + " walks out whistling. There's something in " + s[0].replace("she", "her").replace(/^he$/, "his") + " pocket. It clinks.";
     }
+    t += lawEnd9(G, P, 0);
     TLOG(G, P.nm + " was let go.");
     if (G.indie) indieSave(G);
     mePage(G, { title: "NOT GUILTY", text: t, opts: [["Go on", "", goP]] });
@@ -124883,12 +124909,17 @@ You say it's {N}.
   function ctJury9(G, K, P) {
     const S = ST(G), P8 = [2, 7, 4, 9, 1, 6, 3, 10, 0, 8, 5, 11];
     let n = 0;
-    const LW = [["The prosecution's ready. The prosecution found a pen.", K.t[0][0] + 0.62], ["I've known my client for eleven minutes. They seem all right.", K.t[1][0] - 0.62]];
-    S.folk.forEach((f, i) => {
-      if (!LW.length || S.folk.length < 7 || isKid9(f) || f === P.f || G.survivors.some((s) => s.folk === i)) return;
-      const [ln, x] = LW.shift();
-      G.survivors.push(folkMk(f, i, x * T, (K.t[0][1] + 1) * T, { still: 1, face: -Math.PI / 2, ang: -Math.PI / 2, rot9: 1, ctj9: 1, law9: 2 - LW.length, line: ln }));
-    });
+    for (const [k, x, y, o] of [["lawp", K.t[0][0] + 0.62, K.t[0][1] + 1, { law9: 1, line: pick(["The prosecution's ready. The prosecution found a pen.", "I've got a very good feeling about this one. I had it about the last one."]) }], ["lawd", K.t[1][0] - 0.62, K.t[1][1] + 1, { law9: 2, line: pick(["I've known my client for eleven minutes. They seem all right.", "I'm going to need everybody to think about their mothers."]) }], ["judge", K.s[0], K.s[1] + 0.05, { jdg9: 1, line: pick(["Sit down. Not there.", "I've read all of it. Some of it was a menu."]) }]]) {
+      const c = lawC9(G, k);
+      if (!c || c.f && c.f === P.f) continue;
+      G.survivors = G.survivors.filter((s) => !(c.id ? s.mate === c.id : s.folk === c.i));
+      const a = o.jdg9 ? Math.PI / 2 : -Math.PI / 2, m = { still: 1, wander: 0, face: a, ang: a, ctj9: 1, rot9: o.jdg9 ? 0 : 1, ...o };
+      if (c.id) {
+        const s = mkComp(G, c.id, x * T, y * T);
+        Object.assign(s, { comp: null, mate: c.id, state: "home", home: 1, talkT: 2, gun: null }, m);
+        G.survivors.push(s);
+      } else G.survivors.push(folkMk(c.f, c.i, x * T, y * T, m));
+    }
     S.folk.forEach((f, i) => {
       if (n >= 12 || isKid9(f) || f === P.f || G.survivors.some((s) => s.folk === i)) return;
       const [x, y] = jSeat9(K, P8[n++]);
@@ -124927,7 +124958,7 @@ You say it's {N}.
   function ctTick9(G) {
     const L = G.L;
     if (!L || !L.inside || L.inside !== "jail" && L.inside !== "court" || !G.hm) return;
-    const M = ctS(G), P = M.cell[0], key = P ? P.u + P.d : "-";
+    const M = ctS(G), P = M.cell[0], key = (P ? P.u + P.d : "-") + "ox";
     if (L.ctX9 === key) return;
     L.ctX9 = key;
     L.talks = (L.talks || []).filter((t) => !/^ct:/.test(t.id));
@@ -124956,6 +124987,9 @@ You say it's {N}.
       if (!P) return mePage(G, { title: "NOBODY'S IN TROUBLE", text: "You sit in the big chair. It's quiet. The flag needs ironing. " + (M.n ? "You've had " + M.n + (M.n === 1 ? " case" : " cases") + " in here, and you got " + M.r + " of them right." : "Nobody's ever sat here before."), opts: [["Bang the gavel anyway", "", (g) => {
         sfx("door");
         return "A pigeon leaves.";
+      }], ["The lawyers, and the judge", "Who does what in here", (g) => {
+        lawPg9(g);
+        return agP(g);
       }], ["Get down", "", goP]] });
       return ctPage9(G, P, 1);
     }
@@ -126314,6 +126348,152 @@ You say it's {N}.
       o.gt = G.time;
       return { go: "play" };
     }]] });
+  }
+  var LAW9 = { lawp: ["THE PROSECUTION", "PROSECUTOR", "tni_case", "sneak", "Finds what the sheriff missed, and makes the room believe it"], lawd: ["THE DEFENSE", "DEFENSE LAWYER", "tni_case", "medic", "Finds out where they really were, and makes the room feel bad"], judge: ["THE JUDGE", "JUDGE", "tni_star", "tough", "Hears it if you don't. After two days in the cell, they'll do it without you"] };
+  TCH9.lawp = "talk sneak";
+  TCH9.lawd = "talk medic";
+  TCH9.judge = "talk tough";
+  function lawJobs9(G, out, it, P) {
+    for (const k of ["lawp", "lawd", "judge"]) {
+      const [nm, job, art] = LAW9[k];
+      out.push({ id: "t" + it.id + ":" + k, k, nm, wh: ", over at the courthouse", job, n: 1, au: k === "judge" ? 0 : 1, rn: 1, kind: "desk", earn: 0, fx: {}, x: it.x + P[0] / 2, y: it.y + P[1], art });
+    }
+  }
+  var lawW9 = (G, k) => workList(G).find((w) => w.k === k);
+  var lawC9 = (G, k) => {
+    const w = lawW9(G, k);
+    return w ? crewAt(G, w)[0] || null : null;
+  };
+  var lawN9 = (G, c, k) => clamp(skl9(G, c, "talk") * 0.95 + skl9(G, c, LAW9[k][3]) * 0.4 + ({ lawp: { sticky: 0.7, gossip: 0.7, hot: 0.4, shy: -1.5, lazy: -1, kind: -0.5 }, lawd: { kind: 0.9, funny: 0.6, gossip: 0.3, shy: -1.2, lazy: -1, hot: -0.6 }, judge: { honest: 1.4, kind: 0.4, grump: 0.3, hot: -1.4, gossip: -0.8, greedy: -1, lazy: -0.8 } }[k][c.tr[0]] || 0) + ({ lawp: { sticky: 0.7, gossip: 0.7, hot: 0.4, shy: -1.5, lazy: -1, kind: -0.5 }, lawd: { kind: 0.9, funny: 0.6, gossip: 0.3, shy: -1.2, lazy: -1, hot: -0.6 }, judge: { honest: 1.4, kind: 0.4, grump: 0.3, hot: -1.4, gossip: -0.8, greedy: -1, lazy: -0.8 } }[k][c.tr[1]] || 0), 0.3, 10);
+  var lawSay9 = (n) => n >= 8 ? "The best there is, for miles" : n >= 5.5 ? "Really good at this" : n >= 3 ? "Not bad. Reads ahead" : n >= 1.5 ? "Has seen it done on TV" : "Owns a tie";
+  var LWT9 = { spy: ["{L} puts the radio on the bench, and turns it on, and waits. It says {n}'s name.", ""], pantry: ["{L} has the spoon. It's got {n}'s initials scratched on the handle.", "{L} has the clinic book. {n} was in there all that night, about a toe."], till: ["{L} found the forty dollars. It was in {n}'s other boots.", "{L} brings up somebody who was playing cards with {n}, all night. They lost. They're still angry about it, and they remember everything."], fuel: ["{L} has a receipt. {n} gave the man with the cart a receipt.", "{L} puts {n}'s boots down next to a cast of the footprints. They're two sizes out, and one of the prints has a heel on."], fight: ["{L} fits the chair leg into the dent in {n}'s door. It goes in like a key.", "{L} asks {n} to lift a chair. {n} can't lift the chair."], fire: ["{L} has the can. It says PROPERTY OF on the bottom, and then it says {n}.", "{L} points out who rang the fire bell. People sign the bell. It's {n}, twice, and the second one's smudged from running."] };
+  var LWS9 = { lawp: ['{L} stands up, and drops the papers, and picks them up in a different order. "And in conclusion," says {L}.', "{L} says {n}'s name eleven times, and gets quieter every time. It sounded like there was something in it.", "{L} talks for ten minutes without any notes. Somebody at the back's crying. Afterwards you go back over it, and you can't find a single fact."], lawd: [`"My client," says {L}, and looks at {n}, and looks at the paper, "is called {n}." That's the whole of it.`, "{L} says {n}'s always been good to the chickens. Several people nod. Nobody had asked about the chickens.", "{L} asks everybody to think about the worst thing they've ever done, and waits. It's a long wait. Now nobody'll look at {n}. It isn't evidence."] };
+  function lawArg9(G, P, c, k) {
+    const at = k === "lawp" ? "lp" : "ld";
+    if (P[at]) return;
+    const n = lawN9(G, c, k), t = LWT9[P.ch][k === "lawp" ? 0 : 1], real = !!t && (k === "lawp" ? P.g : !P.g) && Math.random() < 0.16 + n * 0.075, tx = real ? t : LWS9[k][n >= 5.5 ? 2 : n >= 2.5 ? 1 : 0];
+    P[at] = [tx.replaceAll("{L}", c.nm).replaceAll("{n}", P.nm), real ? 1 : 0, Math.round((real ? 18 : 3) + n * 1.8)];
+    gain9(G, c, "talk", 40);
+    gain9(G, c, LAW9[k][3], 15);
+  }
+  function lawEnd9(G, P, guilty) {
+    if (P.rm == null) return "";
+    const v = guilty ? P.rm : 100 - P.rm;
+    if (v < 30) {
+      partyUp(G, -3);
+      return "\n\nThat isn't what the room thought. You can hear them thinking it, all the way out.";
+    }
+    if (v > 72) {
+      partyUp(G, 2);
+      return "\n\nIt's what everybody in the room would've said. Some of them say so.";
+    }
+    return "";
+  }
+  function ctJdg9(G, P, away) {
+    const J = lawC9(G, "judge");
+    if (!J) return;
+    const S = ST(G), V = TH9(G), B = V.b.find((b) => !b.dn), pro = lawC9(G, "lawp"), dfn = lawC9(G, "lawd"), side = P.g ? pro : dfn, q = clamp(0.44 + lawN9(G, J, "judge") * 0.042 + (side ? lawN9(G, side, P.g ? "lawp" : "lawd") * 0.02 : 0) + (P[P.g ? "lp" : "ld"] && P[P.g ? "lp" : "ld"][1] ? 0.12 : 0), 0.44, 0.97), ok = Math.random() < q, guilty = P.g ? ok : !ok, s = she9(P.f), hard = J.tr.some((t2) => /^(hot|hard|grump)$/.test(t2)), j = "Judge " + J.nm;
+    let t;
+    gain9(G, J, "talk", 40);
+    gain9(G, J, "tough", 15);
+    for (const [c, k] of [[pro, "lawp"], [dfn, "lawd"]]) if (c && !P[k === "lawp" ? "lp" : "ld"]) {
+      gain9(G, c, "talk", 40);
+      gain9(G, c, LAW9[k][3], 15);
+    }
+    ctOut9(G, P);
+    if (guilty) {
+      if (P.ch === "spy") {
+        P.gone = 1;
+        if (B) {
+          B.kn = 1;
+          thBases(G);
+        }
+        t = j + " says guilty, and asks for a map, and gets one. " + (B ? "The camp's at " + niceName(B.nm) + ", " + thDir(G, B) + "." : "There's a cow on it.");
+      } else if (hard) {
+        P.gone = 1;
+        t = j + " says guilty, and out of the gate, in one breath. " + P.nm + " doesn't get to finish " + (s[1] === "her" ? "her" : "his") + " sandwich.";
+      } else {
+        ctBack9(G, P);
+        if (J.tr.includes("greedy")) {
+          G.cash += 90;
+          t = j + " says guilty, and ninety dollars. " + j + " counts it. Then " + j + " counts it again, slower.";
+        } else {
+          G.scrap = (G.scrap || 0) + 30;
+          t = j + " says guilty, and a week with a broom. By Friday people are saying good morning to " + s[1] + ".";
+        }
+      }
+      if (P.g) {
+        ctS(G).r++;
+        partyUp(G, 4);
+        karmaAdd(G, 0.1);
+      } else {
+        partyUp(G, -4);
+        t += "\n\nThree days later, somebody finds the rest of it under " + (P.real || "somebody else") + "'s bed. " + j + " takes the sign off the door, and then puts it back.";
+      }
+    } else {
+      ctBack9(G, P);
+      if (!P.g) {
+        ctS(G).r++;
+        partyUp(G, 5);
+        karmaAdd(G, 0.3);
+        t = j + " says not guilty, and shakes " + (s[1] === "her" ? "her" : "his") + " hand. There's a pie on the courthouse step in the morning. It isn't for you." + (P.real ? " By supper, " + P.real + " has come in and said it was " + P.real + "." : "");
+      } else if (P.ch === "spy") {
+        P.f.spy9 = 1;
+        V.spy = { u: "f" + P.f.u, nm: P.nm, d: dayNo(G) - 1, end: dayNo(G) + 4, h: [], sn: [] };
+        partyUp(G, -3);
+        t = j + " says not guilty. " + P.nm + " thanks everybody. " + s[2] + "'s smiling when " + s[0] + " goes, and it's the same smile " + s[0] + " came in with.";
+      } else {
+        partyUp(G, -3);
+        S.food = Math.max(0, S.food - 5);
+        t = j + " says not guilty. " + P.nm + " walks out whistling, and clinking a bit.";
+      }
+    }
+    TLOG(G, j + " found " + P.nm + (guilty ? " guilty." : " not guilty."));
+    if (G.indie) indieSave(G);
+    if (away) G.news = [...G.news || [], { text: j.toUpperCase() + " SAYS " + (guilty ? "GUILTY" : "NOT GUILTY"), sub: P.nm + (guilty ? P.gone ? " won't be back" : "'s got a broom" : "'s been let go"), snd: "door" }];
+    else mePage(G, { pic: lawPic9(J), title: guilty ? "GUILTY" : "NOT GUILTY", text: t, opts: [["Go on", "", goP]] });
+  }
+  var lawPic9 = (c) => c.id ? "portrait_" + c.id : survPic9(c.f);
+  var lawSk9 = (G, c, k) => "Talking " + skl9(G, c, "talk") + ", " + SKN9[LAW9[k][3]].toLowerCase() + " " + skl9(G, c, LAW9[k][3]);
+  var lawSt9 = (n) => {
+    const f = Math.max(1, Math.round(n / 2));
+    return "\u2605".repeat(f) + "\u2606".repeat(5 - f);
+  };
+  function lawPg9(G) {
+    mePage(G, { title: "WHO DOES WHAT", text: "Two tables and a big chair. A good prosecutor finds things out about people who did it. A good defense finds things out about people who didn't. Either of them can talk a room into anything, so listen for the bit with a fact in it.", opts: [...["lawp", "lawd", "judge"].map((k) => {
+      const c = lawC9(G, k), n = c ? lawN9(G, c, k) : 0;
+      return [LAW9[k][1] + " \xB7 " + (c ? c.nm + " " + lawSt9(n) : k === "judge" ? "you" : "nobody"), c ? lawSay9(n) + ". " + lawSk9(G, c, k) : LAW9[k][4], (g) => {
+        lawPk9(g, k);
+        return agP(g);
+      }];
+    }), ["All right", "", goP]] });
+  }
+  function lawPk9(G, k, from = 0) {
+    const w = lawW9(G, k), cur = lawC9(G, k), W = workList(G);
+    if (!w) return goP(G);
+    const C = citizens(G).filter((c) => !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
+      lawPg9(g);
+      return agP(g);
+    };
+    mePage(G, { title: LAW9[k][0], text: LAW9[k][4] + "." + (cur ? " It's " + cur.nm + " at the moment." : k === "judge" ? " It's you at the moment." : ""), opts: [...k === "judge" && cur ? [["You", "You'll take the big chair back", (g) => {
+      const S = ST(g);
+      delete S.jb[cur.u];
+      if (S.jl) delete S.jl[cur.u];
+      jobsFill(g);
+      if (g.L) g.L.ctX9 = 0;
+      return back(g);
+    }]] : [], ...pg.map((c) => {
+      const n = lawN9(G, c, k), o = c.j && W.find((q) => q.id === c.j);
+      return [c.nm + " " + lawSt9(n), lawSk9(G, c, k) + ". " + (o ? "Now: " + o.job.toLowerCase() : "Not doing anything"), (g) => {
+        setJob(g, c.u, w.id);
+        if (g.L) g.L.ctX9 = 0;
+        sfx("pick");
+        return back(g);
+      }];
+    }), ...C.length > from + 6 ? [["More people", "", (g) => {
+      lawPk9(g, k, from + 6);
+      return agP(g);
+    }]] : [], ["Back", "", back]] });
   }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
