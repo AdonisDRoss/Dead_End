@@ -124946,7 +124946,7 @@ You say it's {N}.
       const q = L.props.find((p) => p.name === "po_cell");
       if (q && P) {
         L.talks.push({ id: "ct:cell", x: (q.x + 1.5) * T, y: (q.y + 2.7) * T, r: 0.9, label: P.nm.toUpperCase() + ", IN THE CELL" });
-        G.survivors.push(folkMk(P.f, null, (q.x + 1.4) * T, (q.y + 1.15) * T, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, ct9: P, cel9: 1, line: "Is it lunch?" }));
+        G.survivors.push(folkMk(P.f, null, (q.x + 1.02) * T, (q.y + 0.66) * T, { still: 1, face: Math.PI / 2, ang: Math.PI / 2, ct9: P, cel9: 1, line: "Is it lunch?" }));
       }
     }
   }
@@ -125073,7 +125073,7 @@ You say it's {N}.
   function ctTop9(ctx, G) {
     const L = G.L;
     if (L && (L.inside === "court" || L.inside === "jail")) {
-      for (const s of G.survivors) if (s.ct9 && s.folk == null) cuf8(ctx, G, s.x + (s.cel9 ? 34 : 0), s.y + (s.cel9 ? 62 : 0));
+      for (const s of G.survivors) if (s.ct9 && s.folk == null) cuf8(ctx, G, s.x + (s.cel9 ? -32 : 0), s.y + (s.cel9 ? 66 : 0));
     }
     if (!L || L.inside !== "court" || !L.k9 || !L.k9.ct) return;
     camSet7(G);
