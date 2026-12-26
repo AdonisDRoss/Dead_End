@@ -12774,6 +12774,12 @@
   // dead-ends.jsx
   var import_react = __toESM(require_react());
   var import_jsx_runtime = __toESM(require_jsx_runtime());
+  {
+    const hy = Math.hypot;
+    Math.hypot = function(a, b, c) {
+      return c === void 0 && b !== void 0 ? Math.sqrt(a * a + b * b) : hy.apply(Math, arguments);
+    };
+  }
   var DEFAULT_ART = {
     // dungeon tileset (Town 1)
     floor: "art/t_floor1.png",
@@ -13447,7 +13453,12 @@
       };
       return typeof createImageBitmap === "function" ? createImageBitmap(im, x, y, w, h).catch(byHand) : Promise.resolve(byHand());
     };
-    artOpen(P, url).then((im) => Promise.all(keys.map((k) => cut(im, ATLAS[ART_SRC[k]]).then((c) => artGot(k, c, epoch))))).then(() => {
+    artOpen(P, url).then((im) => GATE.up || keys.length < 5 ? Promise.all(keys.map((k) => cut(im, ATLAS[ART_SRC[k]]).then((c) => artGot(k, c, epoch)))) : (async () => {
+      for (let i = 0; i < keys.length; i += 4) {
+        await Promise.all(keys.slice(i, i + 4).map((k) => cut(im, ATLAS[ART_SRC[k]]).then((c) => artGot(k, c, epoch))));
+        if (i + 4 < keys.length && !GATE.up) await new Promise((ok) => setTimeout(ok, 14));
+      }
+    })()).then(() => {
       P.tries = 0;
     }, () => {
       if (epoch !== ART_EPOCH) return;
@@ -13504,7 +13515,7 @@
       const im = ART_GRAVE.shift()[1];
       if (im.close) im.close();
     }
-    if (++artTick.n % 6 === 0 && (artGone() || paintGone(G))) return artReset(G);
+    if ((++artTick.n % 40 === 0 || artTick.back && now - artTick.back > 300) && (artTick.back = 0, artGone() || paintGone(G))) return artReset(G);
     if (ART_PEND < 1 && ART_NEXT.length && ART_BUSY === 0) for (let n = 0; n < 2 && ART_NEXT.length; n++) {
       const pg = ART_NEXT.shift(), P = artPage(pg);
       if (typeof fetch === "function") artBlob(P, ATLAS_FILE[pg]).catch(() => {
@@ -13525,6 +13536,9 @@
   }
   artTick.n = 0;
   var ART_NEXT = [];
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) artTick.back = performance.now();
+  });
   function artPeek(im) {
     const c = artPeek.c || (artPeek.c = Object.assign(document.createElement("canvas"), { width: 1, height: 1 })), x = artPeek.x || (artPeek.x = c.getContext("2d", { willReadFrequently: true }));
     x.clearRect(0, 0, 1, 1);
@@ -14526,10 +14540,9 @@
   function passable(L, v) {
     return v === FLOOR || v === MANHOLE || v === SHOPDOOR || v === EXIT && L.exitOpen;
   }
-  function bfs(L, sources) {
-    const { W, H, g } = L;
-    const d = new Int16Array(W * H).fill(-1);
-    const q = new Int32Array(W * H);
+  var BFSQ = null;
+  function bfs(L, sources, into) {
+    const { W, H, g } = L, n = W * H, d = into && into.length === n && into instanceof Int16Array ? into.fill(-1) : new Int16Array(n).fill(-1), q = BFSQ && BFSQ.length >= n ? BFSQ : BFSQ = new Int32Array(n), ex = !!L.exitOpen;
     let qh = 0, qt = 0;
     for (const [x, y] of sources) {
       if (x < 0 || y < 0 || x >= W || y >= H) continue;
@@ -14540,11 +14553,13 @@
       }
     }
     while (qh < qt) {
-      const i = q[qh++];
-      const x = i % W, nd = d[i] + 1;
-      const nbrs = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W];
-      for (const j of nbrs) {
-        if (j < 0 || j >= W * H || d[j] !== -1 || !passable(L, g[j])) continue;
+      const i = q[qh++], x = i % W, nd = d[i] + 1;
+      for (let k = 0; k < 4; k++) {
+        if (k === 0 ? x === 0 : k === 1 && x === W - 1) continue;
+        const j = k === 0 ? i - 1 : k === 1 ? i + 1 : k === 2 ? i - W : i + W;
+        if (j < 0 || j >= n || d[j] !== -1) continue;
+        const v = g[j];
+        if (v !== FLOOR && v !== MANHOLE && v !== SHOPDOOR && !(v === EXIT && ex)) continue;
         d[j] = nd;
         q[qt++] = j;
       }
@@ -21889,15 +21904,15 @@
     }
     ctx.textAlign = "center";
     nightKnown(G);
+    const QM9 = qMarks9(G);
     for (const L0 of Wd.locs) {
       if (!L0.known) continue;
       const sx = ox + (L0.x + 0.5) * cell, sy = oy + (L0.y + 0.5) * cell, K = WLOC_KIND[L0.kind];
       if (L0.name === NIGHT && !L0.visited && (sx < 0 || sy < 0 || sx > w || sy > h)) nightWay(ctx, w, h, sx, sy);
       if (sx < -100 || sy < -40 || sx > w + 100 || sy > h + 40) continue;
       const icon = ART[mapIcon9(G, L0)];
-      for (const [qid, Q] of Object.entries(QUESTS)) {
-        const qs = qState(G, qid);
-        if (qs === "active" && qWhere(Q) === L0.name || qs === "return" && giverHome(Q.giver) === L0.name) {
+      {
+        if (QM9.star.has(L0.name)) {
           const pr = 1 + 0.15 * Math.sin(Date.now() / 250);
           ctx.strokeStyle = "#ffd23f";
           ctx.lineWidth = 3;
@@ -21907,10 +21922,9 @@
           ctx.fillStyle = "#ffd23f";
           ctx.font = "bold 16px system-ui, sans-serif";
           ctx.fillText("\u2605", sx, sy - 30 * pr);
-          break;
         }
       }
-      if ((L0.known || L0.visited) && (FRIEND_HOME[L0.name] || TOWNS[L0.name] || L0.name === "BURLINGTON" || L0.name === ORDER_DESK.home && (G.orderRep || 0) > -40) && !Object.entries(QUESTS).some(([id, Q]) => qState(G, id) === "return" && giverHome(Q.giver) === L0.name) && Object.entries(QUESTS).some(([id, Q]) => giverHome(Q.giver) === L0.name && qOpen(G, id)) && !(L0.name === "BURLINGTON" && web(G).met === 0)) L0.work = 1;
+      if ((L0.known || L0.visited) && (FRIEND_HOME[L0.name] || TOWNS[L0.name] || L0.name === "BURLINGTON" || L0.name === ORDER_DESK.home && (G.orderRep || 0) > -40) && !QM9.ret.has(L0.name) && QM9.open.has(L0.name) && !(L0.name === "BURLINGTON" && web(G).met === 0)) L0.work = 1;
       else L0.work = 0;
       if (icon && icon.width) {
         const iw = wIconW(L0, cell), ih = iw * icon.height / icon.width;
@@ -22334,7 +22348,7 @@
       ctx.fillText(t0, 20, 93);
       drawNeeds(ctx, 12, 104, G);
       {
-        const ql = Object.entries(QUESTS).filter(([id]) => qState(G, id) === "active" || qState(G, id) === "return").map(([id, Q]) => "\u2605 " + Q.title + ": " + (qState(G, id) === "return" ? Q.back : Q.goal));
+        const ql = QM9.on.map((id) => [id, QUESTS[id]]).map(([id, Q]) => "\u2605 " + Q.title + ": " + (qState(G, id) === "return" ? Q.back : Q.goal));
         if (G.left && G.left.stolen) ql.unshift("\u25C6 Steal back your " + leftName(G).toLowerCase() + " from " + G.left.stolen.name + (G.left.bare ? "" : " \xB7 " + Math.max(0, Math.round(HOLD - (ws.time - G.left.stolen.at) / 60)) + "h before they empty it"));
         for (const n of Object.keys(CITIES)) {
           const cq = (G.cityQ || {})[n];
@@ -29360,13 +29374,23 @@
       }
     }
     let z = null, zd = (d.range || 8) * T;
-    for (const o of G.enemies) {
-      if (o === e || ENEMY[o.type].order || !!o.roof !== !!e.roof) continue;
-      const dd2 = Math.hypot(o.x - e.x, o.y - e.y);
-      if (dd2 < zd && hasLOS(L, e.x, e.y, o.x, o.y)) {
-        zd = dd2;
+    if ((e.lk9 = (e.lk9 || 0) - edt) > 0) {
+      const o = e.zz9;
+      if (o && o.hp > 0 && !o.gone && Math.hypot(o.x - e.x, o.y - e.y) < zd) {
         z = o;
+        zd = Math.hypot(o.x - e.x, o.y - e.y);
       }
+    } else {
+      e.lk9 = 0.2 + Math.random() * 0.1;
+      for (const o of G.enemies) {
+        if (o === e || ENEMY[o.type].order || !!o.roof !== !!e.roof) continue;
+        const dd2 = Math.hypot(o.x - e.x, o.y - e.y);
+        if (dd2 < zd && hasLOS(L, e.x, e.y, o.x, o.y)) {
+          zd = dd2;
+          z = o;
+        }
+      }
+      e.zz9 = z;
     }
     if (z) {
       e.ang = Math.atan2(z.y - e.y, z.x - e.x);
@@ -31241,7 +31265,7 @@
     if (D9) thr = wheel9(G, C, D9, dt, top, drag, nk, onRoad);
     else if (thr) C.spd += clamp(thr * top - C.spd, -CAR.acc * HD.brake * dt, CAR.acc * drag * dt * (nk > 1 ? 2.2 : 1) * lineK(G, C));
     else C.spd *= Math.max(0, 1 - HD.coast * dt);
-    const wedged = carHitsWall(L, C, C.x, C.y, C.ang);
+    const idle9 = !drv && Math.abs(C.spd) < 0.5, wedged = !idle9 && carHitsWall(L, C, C.x, C.y, C.ang);
     if (want !== null) {
       const rate = CAR.turn * clamp(Math.abs(C.spd) / 130, 0.15, 1) * (1 - HD.under * clamp(Math.abs(C.spd) / CAR.maxSpd, 0, 1)) * dt;
       const na = C.ang + clamp(angDiff(want, C.ang), -rate, rate);
@@ -31250,7 +31274,7 @@
     }
     slide(G, C, dt, onRoad);
     const steps = 3, mv = C.spd > 60 ? C.mv : C.ang;
-    for (let k = 0; k < steps; k++) {
+    for (let k = 0; k < steps && !idle9; k++) {
       const nx = C.x + Math.cos(mv) * C.spd * dt / steps, ny = C.y + Math.sin(mv) * C.spd * dt / steps;
       if (!wedged && carHitsWall(L, C, nx, ny, C.ang)) {
         if (Math.abs(C.spd) > 220) {
@@ -33612,8 +33636,18 @@
         break;
       }
     }
-    const near2 = [...G.players.filter((p) => p.hp > 0), ...G.enemies, ...G.survivors || [], ...G.agents || []];
+    const near2 = [], cX = G.cam.x, cY = G.cam.y, add = (l) => {
+      for (const q of l || []) if (Math.abs(q.x - cX) < 1900 && Math.abs(q.y - cY) < 1700) near2.push(q);
+    };
+    for (const p of G.players) if (p.hp > 0) near2.push(p);
+    add(G.enemies);
+    add(G.survivors);
+    add(G.agents);
     for (const c of L.critters) {
+      if (!c.fly && (Math.abs(c.x - cX) > 1500 || Math.abs(c.y - cY) > 1300)) {
+        c.moving = false;
+        continue;
+      }
       const Wd0 = WILD[c.kind], P = c.pen, walk = Wd0 ? Wd0[1] : c.kind === "dog" ? 62 : 46, dash = Wd0 ? Wd0[2] : c.kind === "dog" ? 240 : 270;
       if (c.fly) {
         c.x += Math.cos(c.a) * 330 * dt;
@@ -33738,6 +33772,7 @@
     denStep9(G, dt);
     wxArea9(G, dt);
     zipTick9(G, dt);
+    mgrTick9(G);
     stashSync9(G);
     lvTick(G, dt);
     cookTick(G, dt);
@@ -33852,9 +33887,18 @@
     G.flowT -= dt;
     if (G.flowT <= 0) {
       G.flowT = 0.2;
-      const alive = G.players.filter((p) => !p.down);
-      G.flow = bfs(L, alive.map((p) => groundTile(L, p)));
-      G.flowP1 = bfs(L, [groundTile(L, G.players[0])]);
+      const src = G.players.filter((p) => !p.down).map((p) => groundTile(L, p)), one = groundTile(L, G.players[0]), F = G.fl9 || (G.fl9 = {}), key = src.join(";") + "|" + one.join();
+      if (F.L !== L || F.key !== key || F.a !== G.flow || !G.flow || G.time - F.t > 1 || G.time < F.t) {
+        const own = F.L === L && F.a === G.flow && F.b === G.flowP1;
+        F.L = L;
+        F.key = key;
+        F.t = G.time;
+        const solo = src.length === 1 && src[0][0] === one[0] && src[0][1] === one[1];
+        G.flow = bfs(L, src, own ? F.a : null);
+        G.flowP1 = solo ? G.flow : bfs(L, [one], own && F.b !== F.a ? F.b : null);
+        F.a = G.flow;
+        F.b = G.flowP1;
+      }
     }
     const s = G.view.s;
     const maxDX = G.view.w / s * 0.8, maxDY = G.view.h / s * 0.8;
@@ -34913,6 +34957,7 @@
   var ROAD_TEX = [null, "rt_brick", "rt_concrete", "rt_patched", "rt_gravel", "rt_ash", "rt_walk", "rt_herring", "rt_plank"];
   var ROAD_ID = { brick: 1, concrete: 2, patched: 3, gravel: 4, ash: 5, walk: 6, herring: 7, plank: 8 };
   for (const n of ROAD_TEX) if (n && true) DEFAULT_ART[n] = "art/" + n + ".png";
+  var TWK9 = {};
   function drawTownTile(ctx, L, x, y, v, time) {
     const i = y * L.W + x;
     let key = L.vis[i];
@@ -34993,7 +35038,21 @@
         return;
       }
     }
-    const img = ART["tw_" + key];
+    const img = ART[TWK9[key] || (TWK9[key] = "tw_" + key)];
+    if (img && v !== MANHOLE && v !== SHOPDOOR) {
+      const r = L.rot[i];
+      if (!r) {
+        ctx.drawImage(img, x * T - 0.25, y * T - 0.25, T + 0.5, T + 0.5);
+        return;
+      }
+      const a = (x + 0.5) * T, b = (y + 0.5) * T;
+      ctx.translate(a, b);
+      ctx.rotate(r);
+      ctx.drawImage(img, -T / 2 - 0.25, -T / 2 - 0.25, T + 0.5, T + 0.5);
+      ctx.rotate(-r);
+      ctx.translate(-a, -b);
+      return;
+    }
     ctx.save();
     ctx.translate((x + 0.5) * T, (y + 0.5) * T);
     if (L.rot[i]) ctx.rotate(L.rot[i]);
@@ -44484,6 +44543,65 @@ You say it's {N}.
     ctx.fillText("Something broke. Send a picture of this: " + OOPS.m, 8, h - 5, w - 16);
     ctx.restore();
   }
+  function miniOf9(G, L, ms, k) {
+    const M = L.mm9, now = performance.now(), cw = Math.max(1, Math.round(L.W * ms * k)), ch = Math.max(1, Math.round(L.H * ms * k));
+    if (M && M.w === cw && now - M.t < 700) return M.c;
+    let sig = 17;
+    const S = L.seen, g = L.g;
+    for (let i = 0; i < g.length; i++) if (S[i]) sig = sig * 31 + g[i] + 1 | 0;
+    if (M && M.w === cw && M.sig === sig) {
+      M.t = now;
+      return M.c;
+    }
+    const c = M ? M.c : document.createElement("canvas");
+    c.width = cw;
+    c.height = ch;
+    const x = c.getContext("2d"), a = cw / L.W, b = ch / L.H;
+    for (const [v, col] of [[FLOOR, "#3a3e70"], [LOCKED, "#ff4d4d"]]) {
+      x.fillStyle = col;
+      x.beginPath();
+      for (let ty = 0; ty < L.H; ty++) for (let tx = 0; tx < L.W; tx++) {
+        const i = ty * L.W + tx;
+        if (!S[i] || g[i] !== v) continue;
+        let n = 1;
+        while (tx + n < L.W && S[i + n] && g[i + n] === v) n++;
+        x.rect(tx * a, ty * b, n * a + 0.4, b + 0.4);
+        tx += n - 1;
+      }
+      x.fill();
+    }
+    L.mm9 = { c, w: cw, t: now, sig };
+    return c;
+  }
+  var QMARK9 = { t: -1e9, G: null };
+  function qMarks9(G) {
+    const now = performance.now(), M = QMARK9;
+    if (M.G === G && now - M.t < 450) return M;
+    M.G = G;
+    M.t = now;
+    M.star = /* @__PURE__ */ new Set();
+    M.ret = /* @__PURE__ */ new Set();
+    M.open = /* @__PURE__ */ new Set();
+    M.on = [];
+    for (const id in QUESTS) {
+      const Q = QUESTS[id], qs = qState(G, id);
+      if (qs === "active" || qs === "return") M.on.push(id);
+      if (qs === "active") {
+        const w = qWhere(Q);
+        if (w) M.star.add(w);
+      } else if (qs === "return") {
+        const h = giverHome(Q.giver);
+        if (h) {
+          M.star.add(h);
+          M.ret.add(h);
+        }
+      } else if (!qs && qOpen(G, id)) {
+        const h = giverHome(Q.giver);
+        if (h) M.open.add(h);
+      }
+    }
+    return M;
+  }
   function safeRender(ctx, dpr, draw) {
     try {
       draw();
@@ -45473,21 +45591,15 @@ You say it's {N}.
     return { ...cfg, shY: tipY(c, cfg.shY), handY: tipY(c, cfg.handY), legY: tipY(c, cfg.legY), armX: cfg.armX * 0.85, stride: 0.07, tip: 1 };
   }
   var LIMB_WORN = { armX: 0.25, shY: 0.4, handY: 0.84, legY: 0.77, legX: 0.22, stride: 0.07 };
+  function bit9(ctx, img, X, Y, W, H, x, y, w, h, sc2) {
+    const x0 = Math.max(x, X), x1 = Math.min(x + w, X + W), y0 = Math.max(y, Y), y1 = Math.min(y + h, Y + H);
+    if (x1 - x0 < 0.05 || y1 - y0 < 0.05) return;
+    const kx = img.width / W, ky = img.height / H;
+    ctx.drawImage(img, (x0 - X) * kx, (y0 - Y) * ky, (x1 - x0) * kx, (y1 - y0) * ky, x0, y + (y0 - y) * sc2, x1 - x0, (y1 - y0) * sc2);
+  }
   function drawFigure(ctx, img, dx, dy, dw, dh, cfg, walk, amt, gun) {
     const br = amt < 0.05 ? Math.sin(performance.now() / 640 + dw * 7 + walk * 3) : 0, s = Math.sin(walk * 2) * amt, stride = dh * (cfg.stride || 0.1), cx = dx + dw / 2, aX = cfg.armX * dw, shY = dy + cfg.shY * dh, hY = dy + cfg.handY * dh, lY = dy + cfg.legY * dh, lH = (cfg.legX || cfg.armX) * dw, off = cfg.off || {}, half = dw / 2, bob = Math.abs(s) * -1.2 - br * 0.6;
-    const part = (x, y, w, h, ox, oy, sc2) => {
-      ctx.save();
-      if (sc2) {
-        ctx.translate(0, y);
-        ctx.scale(1, sc2);
-        ctx.translate(0, -y);
-      }
-      ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      ctx.clip();
-      ctx.drawImage(img, dx + ox, dy + oy, dw, dh);
-      ctx.restore();
-    };
+    const part = (x, y, w, h, ox, oy, sc2) => bit9(ctx, img, dx + ox, dy + oy, dw, dh, x, y, w, h, sc2 || 1);
     if (!off.legL) part(cx - lH, lY - 1, lH, dy + dh - lY + 6, 0, s * stride, 1 + s * 0.12);
     if (!off.legR) part(cx, lY - 1, lH, dy + dh - lY + 6, 0, -s * stride, 1 - s * 0.12);
     const arm = (sd, to, sw) => {
@@ -45505,10 +45617,7 @@ You say it's {N}.
         ctx.scale(1, 1 + sw * 0.2);
       }
       ctx.translate(-px, -py);
-      ctx.beginPath();
-      ctx.rect(sd < 0 ? cx - half - 4 : cx + aX - (to ? 0 : 1.5), shY - (to ? dh * 0.09 : 1), half - aX + 5.5, hY - shY + (to ? dh * 0.09 + 4 : 5));
-      ctx.clip();
-      ctx.drawImage(img, dx, dy, dw, dh);
+      bit9(ctx, img, dx, dy, dw, dh, sd < 0 ? cx - half - 4 : cx + aX - (to ? 0 : 1.5), shY - (to ? dh * 0.09 : 1), half - aX + 5.5, hY - shY + (to ? dh * 0.09 + 4 : 5), 1);
       ctx.restore();
     };
     const two = gun && gun.two;
@@ -49922,7 +50031,7 @@ You say it's {N}.
       V.law = 1;
       return;
     }
-    if (d - P.d === 1 || Math.random() < (law ? 0.95 : 0.75)) spyHint(G, P, f);
+    if (d - P.d === 1 || Math.random() < (law || mgrU9(G) && mgrU9(G) !== P.u ? 0.95 : 0.75)) spyHint(G, P, f);
   }
   function spyHint(G, P, f) {
     const C = citizens(G), c = C.find((q2) => q2.u === P.u), o = C.filter((q2) => !q2.kid && q2.u !== P.u);
@@ -50732,6 +50841,16 @@ You say it's {N}.
       return { again: true };
     };
     const made = Object.entries(M).filter(([, v]) => v > 0).map(([k, v]) => v + " " + (k === "med" ? "medicine" : k));
+    if (S.fence && citizens(G).length) {
+      const M2 = mgrOf9(G);
+      opts.push(M2 ? ["\u2605 Ask " + M2.nm + " how it's going", ((h) => h.length ? cap9(h.slice(0, 2).map((x) => x[1]).join(", ")) : "Nothing to report")(mgrSum9(mgrLook9(G))), (g) => {
+        mgrPage(g);
+        return agP(g);
+      }] : ["Pick a town manager", "Somebody to tell you who needs a job, who needs a bed, and who's acting strange", (g) => {
+        mgrPick(g);
+        return agP(g);
+      }]);
+    }
     opts.push(["How it's all going", hapWord(hapOf(G)) + " \xB7 " + (S.vis || 0) + " visitors \xB7 $" + Math.floor(S.till || 0) + (hasTill(G) ? " in the treasury" : " in the coffee can"), (g) => {
       townPage(g, "TOWN", "can");
       return agP(g);
@@ -53582,6 +53701,7 @@ You say it's {N}.
     const S = ST(G), J = S.jb = S.jb || {}, out = S.folk.map((f, i) => {
       if (f.u == null) {
         f.u = S.uid = (S.uid || 0) + 1;
+        if (f.ad == null) f.ad = dayNo(G);
         if (f.i == null && !f.s) {
           const w = NAMES_F.includes(f.n), ks = Array.from({ length: 48 }, (_, k) => k).filter((k) => k !== 3 && !YOUNG9.has(k) && FEM9.has(k) === w);
           f.i = f.t = ks[strHash(f.n + f.u) % ks.length];
@@ -53612,7 +53732,7 @@ You say it's {N}.
     }
     if (S.fence && HM(G).st >= 1) {
       const g = G.L && G.L.home && G.L.gate, x = g ? g.x + g.w / 2 : 31.5, y = g ? (G.L.yardH || G.L.H) - 3 : 40, n = S.folk.length;
-      out.unshift({ id: "fence", k: "guard", nm: "FENCE", job: "GUARD", n: 8, au: n >= 12 ? 3 : n >= 5 ? 2 : 1, rn: 3, kind: "guard", earn: 0, fx: { safe: 5 }, x, y, art: "tni_star" }, { id: "scrap", k: "scrap", nm: "SCRAP RUN", wh: ", out on the road", job: "SCRAPPER", n: 6, au: 0, rn: 1, kind: "farm", earn: 0, fx: {}, x, y, art: "ic_scrap" });
+      out.unshift({ id: "fence", k: "guard", nm: "FENCE", job: "GUARD", n: 8, au: n >= 12 ? 3 : n >= 5 ? 2 : 1, rn: 3, kind: "guard", earn: 0, fx: { safe: 5 }, x, y, art: "tni_star" }, { id: "scrap", k: "scrap", nm: "SCRAP RUN", wh: ", out on the road", job: "SCRAPPER", n: 6, au: 0, rn: 1, kind: "farm", earn: 0, fx: {}, x, y, art: "ic_scrap" }, { id: "mgr", k: "mgr", nm: "TOWN MANAGER", wh: ", keeping count of everybody", job: "TOWN MANAGER", n: 1, au: 0, rn: 1, kind: "desk", earn: 0, fx: {}, x: 24.6, y: 30.2, art: "tni_case" });
       trWork9(G, out);
     }
     return out;
@@ -53629,7 +53749,7 @@ You say it's {N}.
     }
     return v;
   };
-  var fitJob = (G, c, w) => jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
+  var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
   var crewAt = (G, w, C = citizens(G)) => C.filter((c) => c.j === w.id);
   function workRate(G, w, C) {
     const L = crewAt(G, w, C);
@@ -55038,7 +55158,7 @@ You say it's {N}.
     ] });
   }
   function TownBook({ G, redo, tab0, at }) {
-    const S = ST(G), [tab, setTab] = (0, import_react.useState)(tab0 || "TOWN"), [sel, setSel] = (0, import_react.useState)(null), [note, setNote] = (0, import_react.useState)(""), C = citizens(G), W = workList(G), hv = hapOf(G), row = { ...menuRow, margin: 0, display: "flex", alignItems: "center", gap: 9, minHeight: 34, padding: "5px 9px" }, go = (t) => {
+    const S = ST(G), [tab, setTab] = (0, import_react.useState)((tab0 || "TOWN").split(":")[0]), [sel, setSel] = (0, import_react.useState)(tab0 && tab0.includes(":") ? "u:" + tab0.split(":")[1] : null), [note, setNote] = (0, import_react.useState)(""), C = citizens(G), W = workList(G), hv = hapOf(G), row = { ...menuRow, margin: 0, display: "flex", alignItems: "center", gap: 9, minHeight: 34, padding: "5px 9px" }, go = (t) => {
       setTab(t);
       setSel(null);
       setNote("");
@@ -55080,6 +55200,21 @@ You say it's {N}.
             ] })
           ] })
         ] }),
+        C.length && S.fence ? ((M) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...row, marginBottom: 7, minHeight: 48, borderColor: "rgba(255,213,138,0.5)" }, children: [
+          M ? hsImg(faceOf(G, M), 40) : hsImg(ART.tni_case, 34),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: M ? M.nm + ", town manager" : "Nobody's running this place" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: M ? ((h) => h.length ? cap9(h.slice(0, 3).map((x) => x[1]).join(", ")) + "." : "Nothing to report.")(mgrSum9(mgrLook9(G))) : "Pick a town manager, and they'll tell you who needs a job, who needs a bed, and who's acting strange." })
+          ] }),
+          at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(true), minHeight: 40 }, onClick: () => {
+            sfx("pick");
+            if (M) mgrPage(G);
+            else mgrPick(G);
+            G.wantWev = false;
+            redo();
+          }, children: M ? "Talk" : "Pick one" }) : !M ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: "At YOUR LAND" }) : null
+        ] }))(mgrOf9(G, C)) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(250), children: P.map(([nm, v, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
           hsImg(ART[v < -6 && nm === "Each other" ? "tni_fists" : ICO9[nm]], 30),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { width: 30, textAlign: "right", color: v > 0 ? "#7ddf8f" : v < 0 ? "#ff9a7a" : "#c8bfae", flex: "none" }, children: [
@@ -55175,7 +55310,13 @@ You say it's {N}.
               setJob(G, c.u, null);
               sfx("pick");
               redo();
-            }, children: "Let them rest" }) : null
+            }, children: "Let them rest" }) : null,
+            !c.kid && S.fence && c.j !== "mgr" && !(c.f && isRev(c.f)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+              mgrSet9(G, c.u);
+              sfx("pick");
+              setNote(c.nm + "'s got the clipboard now.");
+              redo();
+            }, children: "Make them town manager" }) : null
           ] }),
           !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SkBar9, { G, c, w: W.find((q) => q.id === c.j) }) : null,
           !c.kid && at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRow, { G, c, redo }) : null,
@@ -55239,7 +55380,7 @@ You say it's {N}.
               " ",
               w.k === "guard" || w.k === "tower" ? "on it" : "working",
               " \xB7 ",
-              w.k === "scrap" ? crew.length ? "about " + Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " scrap a day" : "nobody's going out" : crew.length ? "running at " + rate(w) + "%" : w.k === "guard" || w.k === "tower" ? "nobody's watching" : "shut",
+              w.k === "scrap" ? crew.length ? "about " + Math.round(crew.reduce((a, c) => a + scrapDay9(G, c), 0)) + " scrap a day" : "nobody's going out" : w.k === "mgr" ? crew.length ? "talk to them, any time" : "nobody's keeping count" : crew.length ? "running at " + rate(w) + "%" : w.k === "guard" || w.k === "tower" ? "nobody's watching" : "shut",
               teach9(w.k).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#9dffb0" }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                 "Teaches ",
@@ -55309,7 +55450,7 @@ You say it's {N}.
                 q.nm
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : q.k === "guard" || q.k === "tower" ? "Nobody's watching" : q.k === "scrap" ? "Nobody's going out" : "Nobody. It's shut" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : q.k === "guard" || q.k === "tower" ? "Nobody's watching" : q.k === "scrap" ? "Nobody's going out" : q.k === "mgr" ? "Nobody's keeping count" : "Nobody. It's shut" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#8a8276" }, children: [
                 crew.length,
@@ -61722,21 +61863,6 @@ You say it's {N}.
       }
       const s = k === 3 ? w * 551 / 518 : w, h = s * c.height / c.width * (k === 3 ? 1 + 0.03 * Math.sin(G.time * 17) : 1);
       ctx.drawImage(c, q.x - 17, q.y - h + 12, s, h);
-    }
-    if (N.town || qState(G, "in12") === "active" || G.indie && lnOpen(G, "indie")[0] === 11) {
-      const x = 26 * T, y = 41.8 * T, w = 214, h = w * 228 / 330, by = y - h + h * 0.31, bh = h * 0.51;
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.beginPath();
-      ctx.ellipse(x + 4, y - 2, w * 0.42, 8, 0, 0, 6.283);
-      ctx.fill();
-      at("sign", x, y, w);
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#2e4a34";
-      ctx.font = "bold 13px system-ui, sans-serif";
-      ctx.fillText("WELCOME TO", x, by + bh * 0.34);
-      ctx.fillStyle = "#8a2a18";
-      ctx.font = "400 25px 'Bungee', system-ui, sans-serif";
-      ctx.fillText(N.town || "", x, by + bh * 0.76, w * 0.54);
     }
   }
   function lnYard(G) {
@@ -93453,6 +93579,18 @@ You say it's {N}.
       recruitNear(g, g.players[0], true);
       return stay();
     }]);
+    if (G.L && G.L.home && ST(G).fence) {
+      const c9 = citizens(G).find((q) => W.k === "comp" ? q.id === id : q.f && sv && sv.folk != null && q.i === sv.folk), mu = mgrU9(G);
+      if (c9 && c9.u === mu) opts.unshift(["\u2605 How's the town?", ((h) => h.length ? cap9(h.slice(0, 2).map((x) => x[1]).join(", ")) : "Nothing to report")(mgrSum9(mgrLook9(G))), (g) => {
+        mgrPage(g);
+        return agP(g);
+      }]);
+      else if (c9 && !c9.kid && !(c9.f && isRev(c9.f))) opts.push(['"I want you to run this place"', mu ? "Instead of " + uName(G, mu) : "Town manager. They keep count, and they tell you who needs what", (g) => {
+        mgrSet9(g, c9.u);
+        mgrPage(g);
+        return agP(g);
+      }]);
+    }
     if (sv && sv.folk != null) spyTalk9(G, W, opts, say9);
     if (sv && sv.folk != null) {
       const c = citizens(G).find((q) => q.f && q.i === sv.folk), w = c && c.j && workList(G).find((q) => q.id === c.j), q9 = c && cpOf(G, c.u);
@@ -100394,6 +100532,392 @@ You say it's {N}.
     } catch (e) {
     }
   }
+  var mgrU9 = (G) => {
+    const J = ST(G).jb || {};
+    for (const u in J) if (J[u] === "mgr") return u;
+    return null;
+  };
+  var mgrOf9 = (G, C) => {
+    const u = mgrU9(G);
+    if (!u) return null;
+    const c = (C || citizens(G)).find((q) => q.u === u);
+    if (c) return c;
+    const id = u[0] === "c" ? u.slice(1) : "";
+    return id && COMP[id] ? { u, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["honest"], away: 1 } : null;
+  };
+  var MGRFIT9 = { honest: 0.35, gossip: 0.3, kind: 0.12, cheerful: 0.08, hard: 0.2, brave: 0.04, greedy: -0.08, handy: 0, grump: 0.02, funny: 0.03, shy: -0.3, lazy: -0.35, sticky: -0.3, hot: -0.22 };
+  var mgrFit9 = (G, c) => 1 + c.tr.reduce((a, t) => a + (MGRFIT9[t] || 0), 0) + 0.04 * skl9(G, c, "talk");
+  var daysHere9 = (G, c) => c.f && c.f.ad != null ? Math.max(0, dayNo(G) - c.f.ad) : null;
+  var names9 = (L, n = 4) => {
+    const a = L.slice(0, n).map((c) => c.nm || c), r = L.length - a.length;
+    return a.length ? r > 0 ? a.join(", ") + " and " + r + " more" : a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] : "";
+  };
+  function mgrFacts9(G) {
+    const S = ST(G), C = citizens(G), W = workList(G), M = mgrOf9(G, C), K = S.jl || {}, liar = M && spyOn(G) && spyOn(G).u === M.u, F = { S, C, W, M, liar };
+    F.idle = C.filter((c) => !c.kid && !c.j && K[c.u] !== "rest");
+    F.rest = C.filter((c) => !c.kid && !c.j && K[c.u] === "rest");
+    F.rough = C.filter((c) => !citHome(G, c));
+    F.beds = Math.max(0, freeBeds(G) - S.folk.length);
+    F.shut = W.filter((w) => !/^(mgr|scrap|chapel)$/.test(w.k) && !w.tr9 && !crewAt(G, w, C).length);
+    F.open = W.filter((w) => w.k !== "mgr" && w.k !== "chapel" && !w.tr9 && crewAt(G, w, C).length < w.n);
+    F.sad = C.map((c) => [c, citHap(G, c)]).filter((q) => q[1] < 38).sort((a, b) => a[1] - b[1]);
+    F.bad = [];
+    for (const k in S.rel || {}) {
+      if (S.rel[k] > -4) continue;
+      const [a, b] = k.split("|"), x = C.find((c) => c.u === a), y = C.find((c) => c.u === b);
+      if (x && y) F.bad.push([x, y, S.rel[k], x.j && x.j === y.j && x.j !== "fence" ? W.find((w) => w.id === x.j) : null]);
+    }
+    F.bad.sort((a, b) => !!b[3] - !!a[3] || a[2] - b[2]);
+    F.need = hapParts(G).filter((p) => p[1] < 0 && !/^(Work|Homes|Each other|Lately)$/.test(p[0])).sort((a, b) => a[1] - b[1]);
+    F.E = thNext(G);
+    const P = spyOn(G);
+    F.clues = P && !liar ? P.h : liar && P ? P.h.slice(0, 1) : [];
+    F.odd = mgrOdd9(G, F);
+    return F;
+  }
+  var CLUE9 = { new: "Hasn't been here long", sex: "It fits the voice on the radio", job: "Works where the map came from", home: "Sleeps where the lamp was", tr: "It's the type somebody described", two: "Somebody gave this name", seen: "You saw them at the fence" };
+  function mgrOdd9(G, F) {
+    const P = spyOn(G), S = F.S, last = S.folk.length - 3, fresh = (c) => {
+      const d = daysHere9(G, c);
+      return d != null ? d <= 9 : c.i >= last;
+    }, L = F.C.filter((c) => c.f && !c.kid && !c.f.own && !c.f.pa && !c.f.s && !isRev(c.f) && c.u !== (F.M || {}).u);
+    if (!P || !P.h.length) return L.filter((c) => {
+      const d = daysHere9(G, c);
+      return d != null && d <= 9;
+    }).map((c) => ({ c, why: [], n: 0 })).slice(-5).reverse();
+    const f = spyF(G, P), t = f && F.C.find((c) => c.f === f), k9 = (P.sn || []).filter((k) => k !== "gate"), txt = P.h.join(" ");
+    if (!t) return [];
+    const has = { new: fresh, sex: (c) => FEM9.has(c.f.i ?? c.f.t) === FEM9.has(f.i ?? f.t), job: (c) => (c.j || null) === (t.j || null), home: (c) => {
+      const a = citHome(G, c), b = citHome(G, t);
+      return (a ? a.id : 0) === (b ? b.id : 0);
+    }, tr: (c) => c.tr.includes(t.tr[0]), two: (c) => txt.includes(c.nm + " or ") || txt.includes("or " + c.nm + ".") || txt.includes("either " + c.nm) };
+    return L.map((c) => {
+      const why = k9.filter((k) => has[k] && has[k](c));
+      if (P.seen && c.u === t.u) why.unshift("seen");
+      return { c, why, n: k9.length + (P.seen ? 1 : 0) };
+    }).filter((q) => q.why.length || !k9.length).sort((a, b) => b.why.length - a.why.length || (daysHere9(G, a.c) ?? 99) - (daysHere9(G, b.c) ?? 99)).slice(0, 5);
+  }
+  var cnt9 = (n, a, b) => n + " " + (n === 1 ? a : b || a + "s");
+  function mgrSum9(F) {
+    const o = [];
+    if (F.E) o.push(["next", cap9(thLow(F.G9, F.E)) + " on the way"]);
+    if (F.clues.length) o.push(["odd", "somebody's acting strange"]);
+    if (F.rough.length) o.push(["homes", F.rough.length + " without a bed"]);
+    if (F.idle.length) o.push(["jobs", F.idle.length + " without work"]);
+    if (F.S.food <= 0 || F.need.some((p) => p[0] === "Food")) o.push(["need", "we're short of food"]);
+    else if (F.need.length) o.push(["need", F.need[0][0].toLowerCase() + " could be better"]);
+    if (F.bad.some((q) => q[3])) o.push(["feud", "two people who shouldn't work together"]);
+    if (F.sad.length) o.push(["sad", cnt9(F.sad.length, "unhappy person", "unhappy people")]);
+    return o;
+  }
+  var mgrLook9 = (G) => {
+    const F = mgrFacts9(G);
+    F.G9 = G;
+    return F;
+  };
+  function mgrSay9(G, F, q) {
+    const nm = names9, S = F.S;
+    if (q === "jobs") return F.idle.length ? nm(F.idle) + (F.idle.length === 1 ? " hasn't" : " haven't") + " got anything to do." + (F.open.length ? " There's room at " + names9(F.open.map((w) => "the " + w.nm.toLowerCase()), 3) + "." : " And there's nothing to give them. Every job in town's taken. Build something that needs hands.") : F.shut.length ? "Everybody's working. It's the other way round, if anything. There's nobody at " + names9(F.shut.map((w) => "the " + w.nm.toLowerCase()), 4) + "." : "Everybody who wants a job's got one." + (F.rest.length ? " " + nm(F.rest) + (F.rest.length === 1 ? "'s" : " are") + " resting, because you said so." : " I checked twice. It was nice, so I checked again.");
+    if (q === "homes") return F.rough.length ? nm(F.rough) + (F.rough.length === 1 ? " is" : " are") + " sleeping on the ground. We're " + cnt9(F.rough.length, "bed") + " short." : "Everybody's got a bed." + (F.beds ? " There's " + cnt9(F.beds, "bed") + " going spare, if you meet anybody." : " There isn't one to spare, though. The next person through that gate's on the ground.");
+    if (q === "odd") return F.clues.length ? F.odd.length && F.odd[0].why.length ? F.odd.length === 1 || F.odd[0].why.length > (F.odd[1] || { why: [] }).why.length ? "I'd start with " + F.odd[0].c.nm + ". I can't prove it. But it might be." : "It could be " + names9(F.odd.map((o) => o.c), 3).replace(" and ", " or ") + ". I can't get it down any further than that." : "Something's going on. I don't know who yet. Give me a day." : F.odd.length ? "Nobody's done anything. But " + names9(F.odd.map((o) => o.c), 3) + (F.odd.length === 1 ? " is" : " are") + " new, and you never know with new. I'll keep an eye out." : "No. Everybody's strange, but it's the regular kind.";
+    if (q === "need") return F.need.length ? cap9(names9(F.need.map((p) => p[0].toLowerCase()), 3)) + ". In that order." : "Nothing. Write it down. I have.";
+    if (q === "sad") return F.sad.length ? nm(F.sad.map((s) => s[0])) + (F.sad.length === 1 ? " isn't" : " aren't") + " happy. People who aren't happy pack." : "Nobody's packing. I looked in the windows.";
+    if (q === "feud") {
+      const w = F.bad.filter((b) => b[3])[0];
+      return F.bad.length ? w ? w[0].nm + " and " + w[1].nm + " can't stand each other, and we've got them both at the " + w[3].nm.toLowerCase() + ". Move one of them." : F.bad[0][0].nm + " and " + F.bad[0][1].nm + " aren't speaking. They're not working together, so it's quiet." : "They all get along. I don't like it.";
+    }
+    if (q === "next") return F.E ? thNm(G, F.E).toLowerCase().replace(/^./, (m) => m.toUpperCase()) + ". Here " + thWhen(G, F.E.at) + ". You'll want everybody up." : "Nothing on the road that anybody's seen." + (sight9(G).mi < 1 ? " We can't see very far, though. A lookout in a tower would help." : "");
+    const H = mgrSum9(F), v = hapOf(G);
+    return (H.length ? "Right. " + cap9(names9(H.slice(0, 3).map((h) => h[1]), 3)) + (H.length > 3 ? ". And that's not all of it." : ".") : "Honestly? It's fine. I don't know what to do with my hands.") + " " + cnt9(F.C.length, "person", "people") + ", and they're " + (v >= 68 ? "happy" : v >= 50 ? "all right" : v >= 35 ? "grumbling" : "about ready to walk") + "." + ((S.till || 0) >= 20 ? " There's $" + Math.floor(S.till) + " in the " + (hasTill(G) ? "treasury" : "coffee can") + ", by the way." : "");
+  }
+  function MgrRows({ G, q0, redo }) {
+    const [q, setQ] = (0, import_react.useState)(q0 || ""), F = mgrLook9(G), [note, setNote] = (0, import_react.useState)(""), at = G.L && G.L.home, small = { fontSize: 12, color: "#a89c8a" }, svOf2 = (c) => at && (G.survivors || []).find((s) => c.id ? s.mate === c.id : s.folk === c.i), leave = (f) => {
+      f();
+      G.wantWev = false;
+      redo();
+    };
+    const best = (c) => F.open.slice().sort((a, b) => fitJob(G, c, b) * (crewAt(G, b, F.C).length ? 1 : 1.25) - fitJob(G, c, a) * (crewAt(G, a, F.C).length ? 1 : 1.25))[0], who = (c, sub, btns, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: "0 0 5px", padding: "5px 8px", display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }, children: [
+      hsImg(faceOf(G, c), 40),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: "1 1 130px", minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 14 }, children: c.nm }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: sub })
+      ] }),
+      btns.map(([t, f, hot2], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+        sfx("pick");
+        f();
+        redo();
+      }, style: { ...chip(hot2), minHeight: 40 }, children: t }, i))
+    ] }, k || c.u);
+    const trs = (c) => c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase()), here = (c) => {
+      const d = daysHere9(G, c);
+      return d == null ? "" : d < 1 ? "Came today" : "Been here " + cnt9(d, "day");
+    }, job = (c) => {
+      const w = c.j && F.W.find((x) => x.id === c.j);
+      return w ? cap9(w.job.toLowerCase()) : c.kid ? "A kid" : "No work";
+    };
+    let body = null;
+    if (q === "jobs") body = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      F.idle.length > 1 && F.open.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+        let n = 0;
+        for (const c of F.idle) {
+          const G2 = mgrLook9(G), w = G2.open.slice().sort((a, b) => fitJob(G, c, b) * (crewAt(G, b, G2.C).length ? 1 : 1.25) - fitJob(G, c, a) * (crewAt(G, a, G2.C).length ? 1 : 1.25))[0];
+          if (!w) break;
+          setJob(G, c.u, w.id);
+          n++;
+        }
+        sfx("pick");
+        if (G.L) G.L.shift9 = null;
+        setNote(n + " of them have got somewhere to be tomorrow.");
+        redo();
+      }, style: { ...chip(true), minHeight: 42, marginBottom: 6 }, children: "Find them all something" }) : null,
+      F.idle.map((c) => {
+        const w = best(c);
+        return who(c, trs(c) + (w ? ". " + (fitJob(G, c, w) >= 1.2 ? "Good" : "Fine") + " at the " + w.nm.toLowerCase() : ""), [...w ? [["Put them on it", () => {
+          setJob(G, c.u, w.id);
+          if (G.L) G.L.shift9 = null;
+          setNote(c.nm + " starts at the " + w.nm.toLowerCase() + ".");
+        }, true]] : [], ["Pick a job", () => leave(() => townPage(G, "WORK:" + c.u, "here"))]]);
+      }),
+      F.shut.map((w) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: "0 0 5px", display: "flex", alignItems: "center", gap: 9 }, children: [
+        hsImg(ART[w.art], 36),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: w.nm }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: w.k === "guard" || w.k === "tower" ? "Nobody's watching" : "Nobody works there. It's shut" })
+        ] })
+      ] }, w.id))
+    ] });
+    if (q === "homes") body = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      F.rough.map((c) => who(c, (c.id ? "One of yours. " : "") + "Sleeps on the ground" + (c.kid ? ", and that's a kid" : ""), [])),
+      at ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+          sfx("pick");
+          leave(() => furnishPage2(G));
+        }, style: { ...chip(true), minHeight: 42 }, children: "Put down a home or a bed" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+          sfx("pick");
+          leave(() => housesPage(G));
+        }, style: { ...chip(false), minHeight: 42 }, children: "Who lives where" })
+      ] }) : null
+    ] });
+    if (q === "odd") body = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      F.odd.map((o) => who(o.c, [here(o.c), job(o.c), trs(o.c)].filter(Boolean).join(" \xB7 ") + (o.why.length ? ". " + o.why.map((k) => k === "job" && !o.c.j ? "Has all day free" : CLUE9[k]).join(". ") : ""), [...svOf2(o.c) ? [["Talk", () => leave(() => talkPage(G, whoIs(G, svOf2(o.c))))]] : [], ...F.clues.length && at ? [[`"It's you"`, () => leave(() => spyAsk(G, o.c, svOf2(o.c) ? whoIs(G, svOf2(o.c)) : null)), o.why.length > 0 && o.why.length === F.odd[0].why.length]] : []])),
+      F.clues.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: small, children: "Be sure. If you say it to the wrong person, nobody forgets it." }) : null,
+      F.clues.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 12, color: "#ffd58a", margin: "9px 0 4px" }, children: "WHAT WE'VE GOT" }) : null,
+      F.clues.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...menuRow, margin: "0 0 5px", fontSize: 13, borderColor: "rgba(200,160,255,0.45)" }, children: t }, "c" + i))
+    ] });
+    if (q === "need") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.need.map(([k, v, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: "0 0 5px", display: "flex", alignItems: "center", gap: 9 }, children: [
+      hsImg(ART[ICO9[k]], 34),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: k }),
+        " ",
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#ff9a7a" }, children: [
+          "\u2212",
+          Math.abs(v)
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: small, children: [
+          t,
+          "."
+        ] })
+      ] })
+    ] }, k)) });
+    if (q === "sad") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.sad.slice(0, 8).map(([c, v]) => who(c, hapWord(v) + ". " + [!citHome(G, c) ? "No bed" : "", !c.kid && !c.j ? "No work" : "", (F.S.hb || {})[c.u] ? "Heartbroken" : "", F.bad.some((b) => b[0].u === c.u || b[1].u === c.u) ? "Can't stand " + F.bad.filter((b) => b[0].u === c.u || b[1].u === c.u).map((b) => (b[0].u === c.u ? b[1] : b[0]).nm)[0] : ""].filter(Boolean).join(". "), svOf2(c) ? [["Talk", () => leave(() => talkPage(G, whoIs(G, svOf2(c))))]] : [])) });
+    if (q === "feud") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.bad.slice(0, 6).map(([a, b, v, w]) => who(a, "and " + b.nm + ": " + relWord(v) + (w ? ". They both work at the " + w.nm.toLowerCase() : ""), w && F.open.some((o) => o.id !== w.id) ? [["Move " + b.nm, () => {
+      const o = F.open.filter((x) => x.id !== w.id).sort((x, y) => fitJob(G, b, y) - fitJob(G, b, x))[0];
+      setJob(G, b.u, o.id);
+      if (G.L) G.L.shift9 = null;
+      setNote(b.nm + " starts at the " + o.nm.toLowerCase() + ". You can hear the quiet from here.");
+    }, true]] : [], a.u + b.u)) });
+    if (q === "next" && F.E && at) body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+      sfx("pick");
+      leave(() => thPage(G, F.E));
+    }, style: { ...chip(true), minHeight: 42 }, children: "Get ready" });
+    const TABS = [["", "HOW'S IT GOING", 0], ["jobs", "NO JOB", F.idle.length], ["homes", "NO HOME", F.rough.length], ["odd", "SPIES?", F.clues.length], ["need", "SHORT OF", F.need.length], ["sad", "UNHAPPY", F.sad.length], ["feud", "FEUDS", F.bad.length], ["next", "COMING", F.E ? 1 : 0]], hot = { jobs: 1, homes: 1, odd: 1, next: 1 };
+    if (!q) body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: mgrSum9(F).map(([k, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+      sfx("pick");
+      setQ(k);
+      setNote("");
+    }, style: { ...menuRow, width: "100%", textAlign: "left", margin: "0 0 5px", minHeight: 42, display: "flex", alignItems: "center", gap: 9, font: "600 14px system-ui, sans-serif" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: hot[k] ? "#ff9a7a" : "#ffd58a" }, children: "\u25CF" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1 }, children: cap9(t) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#a89c8a" }, children: "\u25B8" })
+    ] }, k + t)) });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 7 }, children: TABS.map(([k, t, n]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": q === k, onClick: () => {
+        sfx("pick");
+        setQ(k);
+        setNote("");
+      }, style: { ...chip(q === k), minHeight: 36, padding: "0 9px", fontSize: 11.5 }, children: [
+        t,
+        n ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { marginLeft: 5, padding: "1px 6px", borderRadius: 9, background: hot[k] ? "#b8402a" : "#5a4a2c", color: "#fff" }, children: n }) : null
+      ] }, k)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 14.5, lineHeight: 1.4, fontStyle: "italic", color: "#f0e6d2", margin: "0 0 8px" }, children: [
+        '"',
+        mgrSay9(G, F, q),
+        '"'
+      ] }),
+      note ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#9dffb0", margin: "0 0 6px" }, children: note }) : null,
+      body
+    ] });
+  }
+  function mgrPage(G, q) {
+    const M = mgrOf9(G), stay = () => ({ go: "play" });
+    if (!M) return mgrPick(G);
+    const pic = M.id ? "pq_co_" + M.id : /* @__PURE__ */ ((s) => typeof s === "string" ? s : null)(M.f.s ? M.f.s.replace("sq_", "pq_") : survPortrait(folkMk(M.f, M.i, 0, 0)));
+    mePage(G, { chat: 1, pic, title: M.nm.toUpperCase() + ", TOWN MANAGER", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MgrRows, { G: g, q0: q, redo }, q || "all"), opts: [["Carry on", "", stay], ["The whole book", "", (g) => {
+      townPage(g, "TOWN", "here");
+      return agP(g);
+    }], ["Give somebody else the job", "", (g) => {
+      mgrPick(g);
+      return agP(g);
+    }]] });
+    backSet(G);
+  }
+  function mgrPick(G) {
+    mePage(G, { chat: 1, title: "WHO'S RUNNING THIS PLACE?", text: "They'll keep count of everybody, and tell you who needs a job, who needs a bed, and who's acting strange. It's the only work they'll do.", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MgrPick, { G: g, redo }), opts: [["Not now", "", () => ({ go: "play" })]] });
+    backSet(G);
+  }
+  function MgrPick({ G, redo }) {
+    const C = citizens(G), W = workList(G), M = mgrU9(G), L = C.filter((c) => !c.kid && !(c.f && isRev(c.f))).map((c) => [c, mgrFit9(G, c)]).sort((a, b) => b[1] - a[1]);
+    if (!L.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody lives here yet. Bring somebody home first." });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 6 }, children: L.map(([c, v]) => {
+      const d = daysHere9(G, c), w = c.j && W.find((q) => q.id === c.j);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+        mgrSet9(G, c.u);
+        sfx("pick");
+        mgrPage(G);
+        G.wantWev = false;
+        redo();
+      }, style: hsBtn(c.u === M), children: [
+        hsImg(faceOf(G, c), 42),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 13 }, children: [
+            v >= 1.3 ? "\u2605 " : "",
+            c.nm
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: "#b8b8cc" }, children: [
+            c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase()),
+            " \xB7 ",
+            v >= 1.5 ? "born for it" : v >= 1.2 ? "good at it" : v >= 0.9 ? "fine at it" : "not really"
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#8a8276" }, children: [
+            w ? cap9(w.job.toLowerCase()) : "Nothing to do",
+            c.id ? " \xB7 One of yours" : d != null && d <= 9 ? " \xB7 Here " + (d < 1 ? "since today" : cnt9(d, "day")) : ""
+          ] })
+        ] })
+      ] }, c.u);
+    }) }) });
+  }
+  function mgrSet9(G, u) {
+    setJob(G, u, "mgr");
+    if (G.L) G.L.shift9 = null;
+    ST(G).mgD = dayNo(G);
+    const c = citOf(G, u);
+    if (c) TLOG(G, c.nm + "'s the town manager now. There's a clipboard.");
+    if (G.indie) try {
+      indieSave(G);
+    } catch (e) {
+    }
+  }
+  function mgrTick9(G) {
+    const L = G.L;
+    if (!L || !L.home || G.raid || G.siege || G.wev || G.banner || !(G.compT > 4) || dayPart(G) === "night") return;
+    const S = ST(G), d = dayNo(G);
+    if (S.mgD === d) return;
+    if ((mgrTick9.t || 0) > performance.now()) return;
+    mgrTick9.t = performance.now() + 1500;
+    const M = mgrU9(G) && mgrOf9(G);
+    if (!M || M.away) return;
+    S.mgD = d;
+    const F = mgrLook9(G), H = mgrSum9(F).slice(0, 3);
+    if (H.length) G.news = [...G.news || [], { text: M.nm.toUpperCase() + " WANTS A WORD", sub: cap9(H.map((h) => h[1]).join(", ")), snd: "open" }];
+  }
+  function mgrMark9(ctx, G) {
+    const L = G.L;
+    if (!L || !L.home || !mgrU9(G) || G.raid) return;
+    const u = mgrU9(G), M = MGK9;
+    if (M.u !== u || performance.now() - M.t > 900) {
+      M.u = u;
+      M.t = performance.now();
+      const c = mgrOf9(G);
+      M.s = c && !c.away ? (G.survivors || []).find((s2) => c.id ? s2.mate === c.id : s2.folk === c.i) : null;
+      M.hot = c && !c.away ? mgrSum9(mgrLook9(G)).length : 0;
+    }
+    const s = M.s;
+    if (!s || s.asleep || s.hp <= 0 || !(G.survivors || []).includes(s)) return;
+    const x = s.x, y = s.y - 52 + Math.sin(G.time * 2.6) * 2;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(0.06);
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(-8, -10, 20, 25);
+    ctx.fillStyle = "#7a5230";
+    ctx.fillRect(-10, -12, 20, 25);
+    ctx.fillStyle = "#f0e8d2";
+    ctx.fillRect(-8, -9, 16, 20);
+    ctx.fillStyle = "#9aa0ab";
+    ctx.fillRect(-5, -14, 10, 5);
+    ctx.fillStyle = "#6a6458";
+    for (let k = 0; k < 4; k++) ctx.fillRect(-6, -5 + k * 4, k === 3 ? 7 : 12, 1.5);
+    if (M.hot) {
+      ctx.fillStyle = "#d8402a";
+      ctx.beginPath();
+      ctx.arc(10, -11, 6.5, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "900 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(M.hot, 10, -7.8);
+    }
+    ctx.restore();
+  }
+  var MGK9 = { t: -1e9, u: null, s: null, hot: 0 };
+  var SGN9 = { nm: null, c: null };
+  var signOn9 = (G) => {
+    const N = G.ln || {};
+    return !!(N.town || qState(G, "in12") === "active" || G.indie && lnOpen(G, "indie")[0] === 11);
+  };
+  function signArt9(nm) {
+    const im = ART.ln_sign;
+    if (!im || !im.width) return null;
+    if (SGN9.c && SGN9.nm === nm && SGN9.im === im) return SGN9.c;
+    const c = document.createElement("canvas"), k = 2.4, w = 214, h = w * im.height / im.width;
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    const x = c.getContext("2d");
+    x.scale(k, k);
+    x.drawImage(im, 0, 0, w, h);
+    const by = h * 0.31, bh = h * 0.51;
+    x.textAlign = "center";
+    x.fillStyle = "#2e4a34";
+    x.font = "bold 13px system-ui, sans-serif";
+    x.fillText("WELCOME TO", w / 2, by + bh * 0.34);
+    x.fillStyle = "#8a2a18";
+    x.font = "400 25px 'Bungee', system-ui, sans-serif";
+    x.fillText(nm, w / 2, by + bh * 0.76, w * 0.54);
+    SGN9.c = c;
+    SGN9.nm = nm;
+    SGN9.im = im;
+    if (typeof document !== "undefined" && document.fonts && document.fonts.status !== "loaded") SGN9.nm = null;
+    return c;
+  }
+  var signAt9 = (L) => [L.gate.x - 3.9, (L.yardH || L.H) + 3.35];
+  function townSign9(ctx, G, cx, cy) {
+    const L = G.L, c = signArt9((G.ln || {}).town || "");
+    if (!c) return;
+    const [x, y] = signAt9(L), w = 4.3, h = w * c.height / c.width, H = 1.5, a = [(x - w / 2) * T, y * T], b = [(x + w / 2) * T, y * T], u = u9(cx, cy, x - w / 2, y, H), v = u9(cx, cy, x + w / 2, y, H);
+    u[1] -= h * 0.7 * T;
+    v[1] -= h * 0.7 * T;
+    ctx.fillStyle = "rgba(0,0,0,0.26)";
+    ctx.beginPath();
+    ctx.ellipse(x * T + 7, y * T - 1, w * 0.44 * T, 9, 0, 0, 6.283);
+    ctx.fill();
+    standUp(ctx, c, 0, 0, c.width, c.height, a, b, u, v);
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -102405,6 +102929,104 @@ You say it's {N}.
       }
     }
   }
+  var GSH9 = { c: null, L: null, key: "", n: 0, ok: false };
+  function groundSheet9(ctx, G, L, s, dpr, ox, oy, w, h) {
+    const A = GSH9;
+    if (!L.town || SNO.on || typeof document === "undefined") {
+      A.key = "";
+      return false;
+    }
+    const q = s * dpr, key = q.toFixed(6) + "|" + w + "|" + h;
+    if (A.key !== key || A.L !== L) {
+      A.key = key;
+      A.L = L;
+      A.n = 0;
+      A.ok = false;
+      return false;
+    }
+    if (++A.n < 3) return false;
+    const M = Math.round(2.6 * T * q), W = Math.round(w * dpr), H = Math.round(h * dpr), cw = W + M * 2, ch = H + M * 2, px = Math.round(ox * dpr), py = Math.round(oy * dpr), now = performance.now(), B = A.b;
+    let dx = px - A.kx, dy = py - A.ky, bad = !A.ok || dx > 0 || dy > 0 || dx + cw < W || dy + ch < H || A.pend && now - A.t > 110;
+    if (!bad && now - A.look > 260) {
+      A.look = now;
+      const K = /* @__PURE__ */ new Set();
+      for (let y = B[1], k = 0; y <= B[3] && !bad; y++) for (let x = B[0]; x <= B[2]; x++, k++) {
+        const i = y * L.W + x, v = L.vis[i];
+        if (v !== A.v[k] || L.g[i] !== A.g[k]) {
+          bad = A.dirt = true;
+          break;
+        }
+        K.add(v);
+      }
+      if (!bad) {
+        for (const v of K) if (v) {
+          void ART[v];
+          void ART["tw_" + v];
+        }
+      }
+      if (!bad && L.road) {
+        for (const n of ROAD_TEX) if (n && A.rt) void ART[n];
+      }
+    }
+    if (bad) {
+      try {
+        if (!A.c) {
+          A.c = document.createElement("canvas");
+          A.x = A.c.getContext("2d");
+        }
+        if (A.c.width !== cw || A.c.height !== ch) {
+          A.c.width = cw;
+          A.c.height = ch;
+        }
+        const X = A.x;
+        const same = A.ok && !A.pend && !A.dirt && A.kq === q && A.pw === cw && A.ph === ch, kx0 = A.kx, ky0 = A.ky;
+        A.kx = px + M;
+        A.ky = py + M;
+        A.kq = q;
+        A.pw = cw;
+        A.ph = ch;
+        X.setTransform(1, 0, 0, 1, 0, 0);
+        if (same) {
+          X.globalCompositeOperation = "copy";
+          X.drawImage(A.c, A.kx - kx0, A.ky - ky0);
+          X.globalCompositeOperation = "source-over";
+        } else X.clearRect(0, 0, cw, ch);
+        A.dirt = false;
+        const had = (x, y) => {
+          const a = kx0 + x * T * q, b2 = ky0 + y * T * q;
+          return same && a >= 1 && b2 >= 1 && a + T * q <= cw - 1 && b2 + T * q <= ch - 1;
+        };
+        X.setTransform(q, 0, 0, q, A.kx, A.ky);
+        X.imageSmoothingEnabled = true;
+        X.imageSmoothingQuality = ctx.imageSmoothingQuality;
+        const b = A.b = [Math.max(0, Math.floor(-A.kx / q / T)), Math.max(0, Math.floor(-A.ky / q / T)), Math.min(L.W - 1, Math.floor((cw - A.kx) / q / T)), Math.min(L.H - 1, Math.floor((ch - A.ky) / q / T))];
+        A.v = [];
+        A.g = [];
+        A.rt = !!L.road;
+        for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) {
+          const i = y * L.W + x;
+          A.v.push(L.vis[i]);
+          A.g.push(L.g[i]);
+          if (L.seen[i] && !had(x, y)) drawTile(X, L, x, y, L.g[i], G.time);
+        }
+        A.pend = ART_PEND > 0;
+        A.t = A.look = now;
+        A.ok = true;
+        dx = -M;
+        dy = -M;
+      } catch (e) {
+        A.ok = false;
+        A.key = "";
+        return false;
+      }
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(A.c, dx, dy);
+    ctx.restore();
+    for (const m of L.manholes || []) if (Math.abs(m.x * T - G.cam.x) < w / s / 2 + 2 * T && Math.abs(m.y * T - G.cam.y) < h / s / 2 + 2 * T && L.g[m.y * L.W + m.x] === MANHOLE) drawTile(ctx, L, m.x, m.y, MANHOLE, G.time);
+    return true;
+  }
   function drawTile(ctx, L, x, y, v, time) {
     if (L.town) {
       drawTownTile(ctx, L, x, y, v, time);
@@ -103411,7 +104033,7 @@ You say it's {N}.
     ctx.scale(s, s);
     const x0 = Math.max(0, Math.floor((camX - w / 2 / s) / T) - 1), x1 = Math.min(L.W - 1, Math.ceil((camX + w / 2 / s) / T) + 1);
     const y0 = Math.max(0, Math.floor((camY - h / 2 / s) / T) - 1), y1 = Math.min(L.H - 1, Math.ceil((camY + h / 2 / s) / T) + 1);
-    for (let y = y0; y <= y1; y++)
+    if (!groundSheet9(ctx, G, L, s, dpr, ox, oy, w, h)) for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const i = y * L.W + x;
         if (!L.seen[i]) continue;
@@ -103919,6 +104541,10 @@ You say it's {N}.
         const b = cabWall(L, pr);
         if (b) tall.push([Math.hypot((b.x + b.w / 2) * T - camX, (b.y + b.h / 2) * T - camY) - 1, pr]);
       }
+      if (L.home && L.gate && signOn9(G)) {
+        const [gx, gy] = signAt9(L);
+        if (inView(gx - 4, gy - 5, 9, 7)) tall.push([Math.hypot(gx * T - camX, gy * T - camY), { sgn9: 1 }]);
+      }
       if (L.base) {
         for (const pr of L.props) if (ST9[pr.name] && inView(pr.x - 3, pr.y - 4, PROPS[pr.name][0] + 6, PROPS[pr.name][1] + 8)) {
           const P = PROPS[pr.name];
@@ -103944,7 +104570,8 @@ You say it's {N}.
       for (const wr of L.wires || []) if (inView(Math.min(wr[0], wr[2]) - 2, Math.min(wr[1], wr[3]) - 2, Math.abs(wr[2] - wr[0]) + 5, Math.abs(wr[3] - wr[1]) + 5)) tall.push([Math.hypot(((wr[0] + wr[2]) / 2 + 0.5) * T - camX, ((wr[1] + wr[3]) / 2 + 0.5) * T - camY) - 1, { wire: wr }]);
       tall.sort((a, c) => c[0] - a[0]);
       for (const [, it] of tall) try {
-        if (it.st9) turned9(ctx, G, it.st9, camX, camY, (a, b) => up9d(ctx, G, it.st9, a, b));
+        if (it.sgn9) townSign9(ctx, G, camX, camY);
+        else if (it.st9) turned9(ctx, G, it.st9, camX, camY, (a, b) => up9d(ctx, G, it.st9, a, b));
         else if (it.in9) inUp9(ctx, L, it.in9, it.sd);
         else if (it.k9) inFx9(ctx, G, it.k9, camX, camY);
         else if (it.can9) canopy9(ctx, G, it.can9, camX, camY);
@@ -103970,6 +104597,7 @@ You say it's {N}.
       }
     }
     chatDraw9(ctx, G);
+    mgrMark9(ctx, G);
     sigDraw(ctx, G);
     digUpper(ctx, G, camX, camY);
     yardFlags(ctx, G, camX, camY);
@@ -104632,18 +105260,8 @@ You say it's {N}.
     ctx.fillStyle = "rgba(8,8,16,0.75)";
     ctx.fillRect(mx0 - 4, my0 - 4, L.W * ms + 8, L.H * ms + 8);
     ctx.fillStyle = "#3a3e70";
-    const mini = L.names && cityMini(L);
+    const mini = L.names && cityMini(L) || miniOf9(G, L, ms, ctx.getTransform().a || 1);
     if (mini) ctx.drawImage(mini, mx0, my0, L.W * ms, L.H * ms);
-    else for (let y = 0; y < L.H; y++)
-      for (let x = 0; x < L.W; x++) {
-        const i = y * L.W + x;
-        if (L.seen[i] && L.g[i] === FLOOR) ctx.fillRect(mx0 + x * ms, my0 + y * ms, ms + 0.3, ms + 0.3);
-      }
-    ctx.fillStyle = "#ff4d4d";
-    if (!mini) for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
-      const i = y * L.W + x;
-      if (L.seen[i] && L.g[i] === LOCKED) ctx.fillRect(mx0 + x * ms - 0.5, my0 + y * ms - 0.5, ms + 1, ms + 1);
-    }
     ctx.fillStyle = "#3a3e70";
     if (L.town) {
       for (const m of L.manholes) {
@@ -105046,7 +105664,17 @@ You say it's {N}.
     });
     (0, import_react.useEffect)(() => {
       S.current.sharp = sharp;
-      S.current.dprCap = 0;
+      {
+        let k = 0;
+        try {
+          const [a, b] = (localStorage.getItem("deadends_dpr") || "").split("|");
+          if (!S.current.shp9 && +a && Date.now() - b < 2 * 864e5) k = +a;
+          else localStorage.removeItem("deadends_dpr");
+        } catch (e) {
+        }
+        S.current.shp9 = 1;
+        S.current.dprCap = k;
+      }
       S.current.wantResize = true;
       try {
         localStorage.setItem("deadends_sharp", sharp ? "1" : "0");
@@ -105456,14 +106084,18 @@ You say it's {N}.
         const dt = Math.min(0.033, rawDt);
         last = now;
         if (rawDt < 0.25) st.fps = (st.fps || 0.016) * 0.95 + rawDt * 0.05;
-        if (dpr > 1.5 && rawDt < 0.25 && uiRef.current === "play") {
+        if (dpr > 1.5 && rawDt < 0.25 && (uiRef.current === "play" || uiRef.current === "world")) {
           st.ft = (st.ft || 0.016) * 0.97 + rawDt * 0.03;
           st.ftN = (st.ftN || 0) + 1;
           if (st.ftN > 150 && st.ft > 0.021) {
-            S.current.dprCap = dpr > 2 ? 2 : 1.5;
+            S.current.dprCap = dpr > 2.5 ? 2.5 : dpr > 2 ? 2 : 1.5;
             st.ftN = 0;
             st.ft = 0.016;
             resize();
+            try {
+              localStorage.setItem("deadends_dpr", S.current.dprCap + "|" + Date.now());
+            } catch (e) {
+            }
           }
         }
         if (HORN9.n && uiRef.current !== "play") hornSnd9(false);
