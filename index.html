@@ -18214,6 +18214,7 @@
     }
     const L = G.L, ang = -Math.PI / 2;
     const C = { x: 0, y: 0, ang, spd: 0, hp: CAR.hp, max: CAR.hp, alive: true, seats: { driver: null, passenger: null }, doors: { l: 0, r: 0 }, doorT: { l: 0, r: 0 }, sndT: 0, smokeT: 0 };
+    padPark9(G, C);
     const sx = L.start.x, sy = L.start.y;
     if (L.home) {
       for (const [hx, hy] of [[35.3, 36], [27.6, 37], [35.3, 31]]) if (!C.x && !carHitsWall(L, C, hx * T, hy * T, ang)) {
@@ -30088,6 +30089,7 @@
     if (e.roof && !e.tower && G.L.town) (G.roofKill = G.roofKill || []).push({ x: e.x, y: e.y, had: new Set(G.pickups) });
     G.enemies.splice(idx, 1);
     if (ENEMY[e.type].boss) snd("bosd", { key: "bosd", gap: 3, vol: 0.55 });
+    if (e.type === "hv_king") muS(G).kg = 1;
     if (e.type === "tb_guest") guDead(G, e);
     else if (e.type === "hv_king" && G.L.den) denWon9(G, e);
     else if (/^hv_/.test(e.type) && !(G.campSt && G.campSt.cleared && G.L.den)) hvDie9(G, e);
@@ -31197,6 +31199,14 @@
       if (p.human) heliLand(G, 1);
       return;
     }
+    if (!p.inCar && !!p.roof !== !!C.pad9) {
+      if (C.pad9) addText(G, p.x, p.y - 34, "IT'S UP ON THE PAD", "#c8c8e0");
+      return;
+    }
+    if (p.inCar && C.pad9) return padOut9(G, p);
+    if (!p.inCar && C.pad9) {
+      force = force || Math.hypot(p.x - C.x, p.y - C.y) <= CAR.len / 2 + 60;
+    }
     if (p.inCar) {
       const seat2 = p.inCar, side = seatSide(seat2);
       C.seats[seat2] = null;
@@ -31260,6 +31270,7 @@
     if (!seat) return;
     C.seats[seat] = p.id;
     p.inCar = seat;
+    p.roof = false;
     p.beam = null;
     C.doorT[seatSide(seat)] = 0.45;
     if (p.human && canDriveOut(G) && G.carHintL !== G.L) {
@@ -34269,12 +34280,12 @@
       } else if (c.use && p.gasAt && !p.act && bagHas(G, "siphon")) siphonStart(G, p, p.gasAt);
       else if (c.use && G.area === "base" && p.human && !(p.id === 0 && p.talk) && (recruitNear(G, p) || recruitSurvivor(G, p))) {
       } else if (c.use) {
-        const nearCar = G.car && !p.roof && (p.inCar || Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50);
+        const nearCar = G.car && !p.roof === !G.car.pad9 && (p.inCar || Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50);
         if (p.act && !nearCar) startClimb(G, p, p.act);
         else if (!nearCar && !p.roof && !(p.talk && G.area === "base") && tryVault(G, p, c)) {
         } else if (!nearCar && p.talk && !p.act) talkTo(G, p, p.talk);
         else if (!nearCar && p.gasAt && !p.roof) addText(G, p.x, p.y - 34, "YOU NEED A SIPHON KIT", "#c8c8e0");
-        else if (!p.roof) useCar(G, p);
+        else if (!p.roof || G.car && G.car.pad9) useCar(G, p);
       }
       const wId = wid(p), W = WEAPONS[wId];
       const slow = W.slow ? p.att.grip ? 1 - (1 - W.slow) * 0.5 : W.slow : 1;
@@ -37402,6 +37413,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     coyle: () => ({ t: `"It's quite interesting, from the inside," says Dr. Coyle. He's gray to the jaw. The suit's still very clean. "There's a tone. I'd noted it as a delusion. A hundred and four patients, and I wrote DELUSION every time." He holds on to the wall for a moment. "Do you hear it? No. You wouldn't."` })
   };
   function webTalk(G, id, k) {
+    if (id === "hp:pad") return padTalk9(G);
+    if (id.startsWith("mu:")) return muPage9(G, id.slice(3));
     if (id.startsWith("mu9:")) return musTalk9(G, id);
     if (id.startsWith("rc:")) return raceTalk(G, id.slice(3));
     if (id.startsWith("sb:")) return sbTalk(G, id.slice(3));
@@ -51442,7 +51455,7 @@ You say it's {N}.
       return false;
     }
     putList(G).push({ k: G.put.k, x: w.x, y: w.y, in: putHere(G), ...G.put.r ? { r: G.put.r } : {}, ...G.put.id ? { id: G.put.id } : bigE(PUT[G.put.k][4]) ? { id: ST(G).hid = (ST(G).hid || 0) + 1 } : {} });
-    const k = G.put.k, was9 = G.put.id, own9 = G.put.own;
+    const k = G.put.k, was9 = G.put.id, own92 = G.put.own;
     G.put = null;
     putSync(G, G.L, putHere(G));
     sfx("pick");
@@ -51455,10 +51468,10 @@ You say it's {N}.
       if (!was9) {
         const it = putList(G)[putList(G).length - 1];
         if (it.k === "t_treasury") ST(G).tax = ST(G).tax ?? 2;
-        if (own9) {
+        if (own92) {
           G.banner = null;
-          ownJoin(G, own9, "t" + it.id);
-          mePage(G, { pic: "pq_ow_" + own9, title: PUT[k][1] + " \xB7 OPEN", text: OWN_IN9[k.slice(2)] || "It's open.", opts: [["Go on", niceName(OWN9[own9][0]) + " lives here now", () => ({ go: "play" })]] });
+          ownJoin(G, own92, "t" + it.id);
+          mePage(G, { pic: "pq_ow_" + own92, title: PUT[k][1] + " \xB7 OPEN", text: OWN_IN9[k.slice(2)] || "It's open.", opts: [["Go on", niceName(OWN9[own92][0]) + " lives here now", () => ({ go: "play" })]] });
         } else tbPage(G, "t" + it.id);
       }
     }
@@ -59840,9 +59853,9 @@ You say it's {N}.
     if (C.down || C.fall) return;
     C.down = 1;
     C.out = out ? 1 : 0;
-    C.at = clearSpot(G, C) || [C.x, C.y, C.ang];
+    if (!padLand9(G, C)) C.at = clearSpot(G, C) || [C.x, C.y, C.ang];
     C.cancelT = 0;
-    if (Math.hypot(C.at[0] - C.x, C.at[1] - C.y) > 3 * T) addText(G, C.x, C.y - 80, "FINDING ROOM", "#ffd23f");
+    if (!C.toPad && Math.hypot(C.at[0] - C.x, C.at[1] - C.y) > 3 * T) addText(G, C.x, C.y - 80, "FINDING ROOM", "#ffd23f");
   }
   function heliGunner(G) {
     const C = G.car, d = C.seats.driver != null ? G.players[C.seats.driver] : null, m = C.seats.passenger != null ? G.players[C.seats.passenger] : null;
@@ -60050,6 +60063,8 @@ You say it's {N}.
     if (C.at && drop) {
       C.alt -= dt * (C.fall ? 1.5 : 0.7);
       if (C.alt <= 0) {
+        C.pad9 = C.toPad && !C.fall ? 1 : 0;
+        C.toPad = 0;
         C.alt = 0;
         C.up = 0;
         C.down = 0;
@@ -60089,7 +60104,7 @@ You say it's {N}.
         G.parts.push({ x: C.x + Math.cos(a) * r, y: C.y + Math.sin(a) * r, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, life: 0.6, max: 0.6, color: "rgba(165,145,112,0.4)", size: 5 + Math.random() * 6 });
       }
     }
-    if (C.alt < 0.3) for (let i = G.enemies.length - 1; i >= 0; i--) {
+    if (C.alt < 0.3 && !C.pad9) for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i];
       if (!e || e.roof) continue;
       for (const o of [-80, -10, 60, 120]) {
@@ -60106,7 +60121,7 @@ You say it's {N}.
       if (e.hp <= 0) killEnemy(G, e, i);
     }
     if (C.alt < 0.3) {
-      for (const p of G.players) if (!p.inCar && !p.down && !p.roof) for (const o of [-80, -10, 60, 120]) {
+      for (const p of G.players) if (!p.inCar && !p.down && !p.roof === !C.pad9) for (const o of [-80, -10, 60, 120]) {
         const dx = p.x - C.x - Math.cos(C.ang) * o, dy = p.y - C.y - Math.sin(C.ang) * o, d = Math.hypot(dx, dy) || 1;
         if (d < 46 + p.r) moveCircle(L, p, dx / d * (46 + p.r - d), dy / d * (46 + p.r - d));
       }
@@ -60272,10 +60287,23 @@ You say it's {N}.
     }
   }
   function drawHuey(ctx, G, top) {
-    const C = G.car, alt = C.alt || 0, len = HY.len, up = alt > 0.12;
+    const C = G.car, alt = C.alt || 0, len = HY.len, up = alt > 0.12, pz9 = padZ9(C), k9 = 1 + 0.14 * pz9;
+    if (!top && (C.pad9 || C.toPad && C.at && alt < 0.5) && !(alt > 0.5)) return;
     ctx.save();
-    ctx.globalAlpha = 1;
-    ctx.translate(C.x, C.y);
+    ctx.globalAlpha = pz9 > 0.5 ? G.padA9 ?? 1 : 1;
+    ctx.translate(G.cam.x + (C.x - G.cam.x) * k9, G.cam.y + (C.y - G.cam.y) * k9);
+    ctx.scale(k9, k9);
+    if (top && pz9 > 0.5) {
+      const s = hueyShade();
+      if (s) {
+        ctx.save();
+        ctx.globalAlpha *= 0.4;
+        ctx.translate(9 + 40 * alt, 13 + 50 * alt);
+        ctx.rotate(C.ang);
+        ctx.drawImage(s, -HY.hub * len, -len * 191 / 1200, len, len * 191 / 600);
+        ctx.restore();
+      }
+    }
     if (!top) {
       const s = hueyShade();
       if (s) {
@@ -60301,7 +60329,7 @@ You say it's {N}.
     ctx.rotate(C.ang);
     const k = 1 + 0.16 * alt;
     ctx.scale(k, k);
-    if (top ? up : true) {
+    if (top ? up || pz9 > 0.5 : true) {
       hueyBody(ctx, len, C.slide, !C.alive);
       const g = C.alive && C.manned && heliGunner(G), sl = (C.slide || {})[C.side > 0 ? "r" : "l"] || 0;
       if (g && sl > 0.5) {
@@ -108205,9 +108233,9 @@ You say it's {N}.
     for (const m of [C.me]) m.inv = Math.max(0, (m.inv || 0) - dt);
     if (C.wave < W9.length && u > W9[C.wave]) {
       const w = C.wave++, n = run ? w ? 1 + (w > 1 && C.lv > 1 ? 1 : 0) + (C.job && C.job.sy != null ? 2 : 0) : 0 : 1 + (w > 1 ? 1 : 0) + (C.lv > 2 && w > 0 ? 1 : 0);
-      const J9 = C.job || {}, own9 = J9.fac === "cobras", bk9 = !run && (own9 || J9.sy != null && (w % 2 === 1 || J9.sy === 3 && w > 2 || J9.sy === 4 && w > 0 && w !== 2) || J9.fac !== "patrol" && (otOf(G).j || 0) >= 1 && w % 2 === 1);
+      const J9 = C.job || {}, own92 = J9.fac === "cobras", bk9 = !run && (own92 || J9.sy != null && (w % 2 === 1 || J9.sy === 3 && w > 2 || J9.sy === 4 && w > 0 && w !== 2) || J9.fac !== "patrol" && (otOf(G).j || 0) >= 1 && w % 2 === 1);
       if (bk9) {
-        const m9 = n + 1 + ((own9 || J9.sy > 2) && w ? 1 : 0);
+        const m9 = n + 1 + ((own92 || J9.sy > 2) && w ? 1 : 0);
         for (let i = 0; i < m9; i++) otFoe(C, "biker", -1e3 - i * 210, i % 2 ? 120 : -120);
         C.say = C.rv ? "COBRAS" : w > 1 ? "MORE BIKES" : "WHO'S ON THE BIKES?";
         C.sayT = 1.6;
@@ -121595,6 +121623,8 @@ You say it's {N}.
     });
   }
   function floorLr9(ctx, G) {
+    muTick9(G);
+    muDraw9(ctx, G);
     if (G.hz9r) {
       camSet7(G);
       const h = G.hz9r;
@@ -123837,6 +123867,8 @@ You say it's {N}.
     }
   }
   function tbTick9(G) {
+    padSync9(G);
+    if (G.car && G.car.pad9 && (G.car.alt || 0) > 0.98) G.car.pad9 = 0;
     for (const e of G.enemies) if (e.dr9 && !e.awake) {
       e.dr9 = 0;
       sndAt(G, "blAway", e.x, e.y, { key: "tbaw", gap: 0.3, vol: 0.5 });
@@ -123880,6 +123912,605 @@ You say it's {N}.
     });
     ctx.restore();
   };
+  TNB.museum = ["tnb_treasury", "MUSEUM", [6, 4], [6.2, 4.6], 16, 120, ["CURATOR", 1], "serve", 14, { draw: 1, fun: 1 }, "museum", "Put what you've won behind glass, and people will pay to look at it. The more there is, the more of them come."];
+  {
+    const c = document.createElement("canvas");
+    c.width = 620;
+    c.height = 460;
+    const x = c.getContext("2d"), R = mulberry(414);
+    x.fillStyle = "#3a3530";
+    x.fillRect(0, 0, 620, 460);
+    x.fillStyle = "#b9ab8e";
+    x.fillRect(5, 5, 610, 450);
+    x.fillStyle = "#8d8069";
+    x.fillRect(22, 22, 576, 416);
+    for (let y = 0; y < 26; y++) for (let k = 0; k < 25; k++) {
+      const v = R() * 16 - 8, X = 24 + k * 24 + (y & 1 ? -12 : 0), Y = 24 + y * 16;
+      x.fillStyle = "rgb(" + [86 + v, 92 + v, 98 + v].join(",") + ")";
+      x.fillRect(clamp(X, 24, 596), Y, clamp(X + 23, 24, 596) - clamp(X, 24, 596), 15);
+    }
+    for (const [a, b] of [[0, "rgba(255,240,210,0.13)"], [1, "rgba(0,0,0,0.2)"]]) {
+      x.fillStyle = b;
+      x.fillRect(24, a ? 230 : 24, 572, 206);
+    }
+    for (const X of [116, 310, 504]) {
+      x.fillStyle = "#1c1a18";
+      x.fillRect(X - 58, 92, 116, 150);
+      x.fillStyle = "#a88c4c";
+      x.fillRect(X - 54, 96, 108, 142);
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const g = x.createLinearGradient(X - 50 + i * 34, 100 + j * 46, X - 18 + i * 34, 144 + j * 46);
+        g.addColorStop(0, "#cfe6ea");
+        g.addColorStop(0.5, "#7fa6b0");
+        g.addColorStop(1, "#4f7680");
+        x.fillStyle = g;
+        x.fillRect(X - 49 + i * 34, 101 + j * 46, 30, 41);
+      }
+    }
+    for (const [X, Y] of [[40, 40], [580, 40], [40, 420], [580, 420]]) {
+      x.fillStyle = "#1c1a18";
+      x.beginPath();
+      x.arc(X, Y, 13, 0, 6.283);
+      x.fill();
+      x.fillStyle = "#c9a85a";
+      x.beginPath();
+      x.arc(X, Y, 9.5, 0, 6.283);
+      x.fill();
+    }
+    x.fillStyle = "#241c14";
+    x.fillRect(120, 318, 380, 88);
+    x.fillStyle = "#6e2a22";
+    x.fillRect(126, 324, 368, 76);
+    x.strokeStyle = "#d8b45c";
+    x.lineWidth = 4;
+    x.strokeRect(134, 332, 352, 60);
+    x.fillStyle = "#f0d48a";
+    x.font = "900 48px Georgia, 'Times New Roman', serif";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText("MUSEUM", 310, 364);
+    ART_ALL.tn_museum = ART_ALL.bld_museum = ART_ALL.tnb_museum = c;
+  }
+  TNB.museum[0] = "tnb_museum";
+  {
+    const [, nm, sz, dr, sc9, cash] = TNB.museum;
+    PROPS.tn_museum = [sz[0], sz[1], 1, dr[0], dr[1]];
+    const ks = Object.keys(PUT), after = ks.slice(ks.indexOf("t_rest") + 1).map((k) => [k, PUT[k]]);
+    for (const [k] of after) delete PUT[k];
+    PUT.t_museum = ["tn_museum", nm, sc9, cash, { town: 1 }, "TOWN"];
+    for (const [k, v] of after) PUT[k] = v;
+  }
+  BL9.tn_museum = { b: [[0, 0, 1, 1, 1.35, "concrete", 1]], d: [0.5, "brass"] };
+  ST9.tn_museum = BL9.tn_museum;
+  TN_ONE.museum = 1;
+  TCH9.museum = "talk";
+  FRONT9.museum = "brass";
+  FLS9.museum = "rt_trophy";
+  IN_KIND.museum = { w: 22, h: 16, wall: ["brick", 1], inner: ["block"], name: "THE MUSEUM", z: [0, 0], cols: ["white", "red"], safe: 1 };
+  var MUX9 = {
+    // name, picture, how wide, when it's yours, what the card says, what the empty one says
+    belt: ["THE PILLAR BELT", "pl_belt", 1.5, (G) => !!(G.ns && nsOf(G).belt) && !beltHome9(G), `"Taken off Gus at the Night Shift, in front of everybody." There's still a bit of Gus on the buckle.`, "The belt from the Night Shift goes here. You'd have to win it, and you'd have to have it on you."],
+    saw: ["COMES BACK", "saw_g", 1, (G) => sawOwn(G), "It's gold, and it's got teeth. The case has a hole in the back. You've put it in there twice, and it's been home before you both times, so you've agreed it can come and go.", "There's a hook here, and a round clean patch behind it. Something with teeth. The Night Shift would know."],
+    gerald: ["GERALD", "sb_cup", 1.45, (G) => sbOf(G).cups > 0, "The Splatter Cup. The skull's called Gerald. Nobody knows if it always was.", "Reserved for the Splatter Cup. You win it at Bees Stadium."],
+    grease: ["THE GREASE CUP", "pod_t1", 0.95, (G) => (syOf(G).cup || 0) > 0, "Five roads, most points. The handles are exhaust pipe, and it smells it.", "There's an oil ring on the felt already. This one's for the Grease Cup."],
+    race: ["THE CHAMPION'S SHIELD", "rt_trophy", 1.4, (G) => !!(rcOf(G) || {}).cup, "Three races, and one of them was mud. There's mud on it. It's the right mud.", "This one's for the big race at the track. All three of them."],
+    iron: ["THE IRONCLAD", null, 1, (G) => !!(G.fits && G.fits.iron) && G.wear !== "iron" && suitSt(G).at !== "trunk", "Four hundred pounds of steel, standing up by itself. Children walk round it. Then they walk round it again, to see if it's looking.", "There's a round stand here, and it's a big one. It'd hold a suit of armor, if you had one, and you'd got out of it."],
+    whip: ["THE WHIP", "w_whip", 0.9, (G) => !!(otOf(G).lr || {}).wh, "Amos cut it. He gave you two, and he said this one was for looking at.", "Lantern Hill gives these out. Not to everybody."],
+    gold: ["FAIR WEIGHT", "w_lrgold", 0.95, (G) => !!(otOf(G).lr || {}).au, `A gold six-shooter. It's got a twin, and the twin's on your belt. "For fair weight," it says, down the barrel.`, "It's a small case, and it's a very good lock. The cowboys would know."],
+    mask: ["A PLACE SETTING", "tg_mask", 0.62, (G) => !!tbS(G).done, "It's a dinner plate with a face on it. It was one of theirs. Somebody's asked if it could be turned round.", "The card says THE TABLE. There isn't anything on it yet. You'd have to do something about the Guest."],
+    axe: ["THE VILLISCA AXE", "w_tbaxe", 0.36, (G) => !!tbS(G).ax, "It's from 1912. It's behind extra glass.", "The label says VILLISCA. Bring something back."],
+    cobra: ["THE DRY COUNTY'S SIGN", "lg_cobras", 1.05, (G) => (otOf(G).cbw || 0) > 0, "It used to be over the bar. There isn't a bar now.", "This one's waiting on the Cobra Cartel."],
+    star: ["A SKULL SPIDER", "sk_body", 0.56, (G) => syOf(G).s >= 8, "Out of the Star Hive. It's dead. You've checked, and the curator's checked, and there's a brick on the lid.", "There's a jar here with no lid. It's for something out of the Star Hive."],
+    king: ["WHAT'S LEFT OF THE KING", "hk_head", 1.05, (G) => !!muS(G).kg, "The Hive King. He's in vinegar. He looks like he's about to say something.", "It's the biggest jar in the building. Somebody wants the Hive King in it."],
+    raid: ["THEIR FLAG", "fft_raider", 0.95, (G) => (TH9(G).b || []).some((b) => b.dn) || !!muS(G).rd, "Off the raiders' own pole. They didn't want it anymore. They didn't want anything.", "A flagpole with nothing on it. Burn out a raider camp, and bring theirs back."]
+  };
+  var muS = (G) => {
+    const S = ST(G);
+    return S.mu = S.mu || { on: {} };
+  };
+  var muOn = (G, k) => !!muS(G).on[k] && MUX9[k][3](G) && !(k === "belt" && !G.ns.hung);
+  var muN = (G) => Object.keys(MUX9).filter((k) => muOn(G, k)).length;
+  TOWNIN9.museum = (h) => {
+    const { ix0, iy0, ix1, iy1, M9, put, rug, work9, K9, all, tint } = h, q = [], m = M9;
+    tint(all, "gt_frwood");
+    rug("wd_carpet", m, iy1 - 2);
+    rug("wd_carpet", m, iy1 - 5);
+    const at = (k, x, y, w = 2, d = 1) => {
+      q.push([k, x + w / 2, y + d / 2, w, d]);
+      for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) put("otx_s", x + a, y + b);
+    };
+    const W = ix1 - ix0 + 1, st = (W - 10) / 4;
+    ["gerald", "race", "belt", "grease", "cobra"].forEach((k, i) => at(k, Math.round(ix0 + i * (2 + st)), iy0));
+    at("iron", Math.round(m) - 1, iy0 + 4, 2, 2);
+    ["whip", "raid", "mask"].forEach((k, i) => at(k, ix0, iy0 + 3 + i * 3));
+    ["gold", "king", "axe"].forEach((k, i) => at(k, ix1 - 1, iy0 + 3 + i * 3));
+    at("saw", ix0 + 4, iy0 + 7);
+    at("star", ix1 - 5, iy0 + 7);
+    K9.mu = q;
+    put("rm_flowers", ix0, iy1);
+    put("rm_flowers", ix1, iy1);
+    work9(m + 3.5, iy1 - 1.2);
+  };
+  function muSet9(G, L) {
+    L.mu9 = 1;
+    L.talks = (L.talks || []).filter((t) => !/^mu:/.test(t.id));
+    for (const [k, x, y, , d] of (L.k9 || {}).mu || []) L.talks.push({ id: "mu:" + k, x: x * T, y: (y + d / 2 + 0.62) * T, r: 0.72, label: MUX9[k][0] });
+    if (G.banner) G.banner = { text: "THE MUSEUM", sub: muN(G) + " of " + Object.keys(MUX9).length + " things on show", t: 3 };
+  }
+  function muTick9(G) {
+    const L = G.L;
+    if (L && L.inside === "museum" && !L.mu9) muSet9(G, L);
+    if (!G.hm || (G.muT9 = (G.muT9 || 0) - 1) > 0) return;
+    G.muT9 = 90;
+    const n = G.hm.st >= 1 || G.area === "settle" ? muN(G) : 0;
+    TNB.museum[8] = 14 + n * 7;
+    TNB.museum[9].draw = 1 + Math.ceil(n / 3);
+    TNB.museum[9].fun = 1 + Math.floor(n / 4);
+  }
+  function muPic9(G, k) {
+    const q = MUX9[k];
+    if (q[1]) return ART[q[1]];
+    const S = suitSprite(suitCoat(G)[1], "helm_iron", null);
+    return S && S.img;
+  }
+  function muPage9(G, k) {
+    const q = MUX9[k], own = q[3](G), on = muOn(G, k), M = muS(G);
+    void ART[q[1] || "suit_rifle"];
+    if (!own) return mePage(G, { title: "AN EMPTY CASE", text: q[5], opts: [["Leave it", "It'll keep", goP]] });
+    const side = () => {
+      const im = muPic9(G, k);
+      return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxHeight: 150, maxWidth: 220, objectFit: "contain", display: "block", margin: "0 auto 8px" } }) : null;
+    };
+    return mePage(G, { title: q[0], side, text: on ? q[4] : "The case is open, and there's a card in it with the name written out already. You could put it in.", opts: [on ? ["Take it back out", k === "iron" ? "It's yours to wear again whenever you like" : k === "belt" ? "And put it on" : "It leaves a clean patch", (g) => {
+      delete muS(g).on[k];
+      if (k === "belt") g.ns.hung = 0;
+      sfx("open");
+      return goP();
+    }] : ["Put it in the case", k === "belt" ? "You'll have to take it off" : k === "iron" ? "It'll stand here till you want it" : "It's what it's for", (g) => {
+      muS(g).on[k] = 1;
+      if (k === "belt") g.ns.hung = 2;
+      g.muT9 = 0;
+      sfx("pick");
+      g.news = [...g.news || [], { text: q[0] + " IS ON SHOW", sub: muN(g) + " of " + Object.keys(MUX9).length + (muN(g) === 14 ? ". That's all of it. You did all of that" : ". People will come and look") }];
+      return goP();
+    }], ["Leave it", "", goP]] });
+  }
+  function muDraw9(ctx, G) {
+    const L = G.L;
+    if (!L || L.inside !== "museum" || !L.k9 || !L.k9.mu) return;
+    camSet7(G);
+    const t = G.time;
+    for (const [k, x, y, w, d] of L.k9.mu) {
+      const q = MUX9[k], on = muOn(G, k), im = on && muPic9(G, k), X = x * T, Y = y * T, tag = (z, W2) => lift7(ctx, z, () => {
+        ctx.fillStyle = "#3a2a10";
+        ctx.fillRect(X - W2 / 2 - 1.5, Y + d * T / 2 - 12.5, W2 + 3, 9);
+        ctx.fillStyle = own9(G, k) ? "#d8b45c" : "#8a8272";
+        ctx.fillRect(X - W2 / 2, Y + d * T / 2 - 11, W2, 6);
+        ctx.fillStyle = "rgba(40,24,8,0.7)";
+        ctx.fillRect(X - W2 / 2 + 3, Y + d * T / 2 - 9.5, W2 - 6, 1.2);
+        ctx.fillRect(X - W2 / 2 + 3, Y + d * T / 2 - 7.2, W2 * 0.6, 1.2);
+      });
+      if (k === "iron") {
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        ctx.ellipse(X + 7, Y + 10, 46, 44, 0, 0, 6.283);
+        ctx.fill();
+        for (let i = 0; i < 4; i++) lift7(ctx, 0.05 * i, () => {
+          ctx.fillStyle = i < 3 ? "#2c2019" : "#7a2a24";
+          ctx.beginPath();
+          ctx.arc(X, Y, 45, 0, 6.283);
+          ctx.fill();
+          ctx.strokeStyle = i < 3 ? "#120c08" : "#c9a85a";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        });
+        const S = on && suitSprite(suitCoat(G)[1], "helm_iron", null);
+        if (S && S.img && S.img.width) lift7(ctx, 0.18, () => {
+          const tp = tipped(S.img, 0.6) || S.img, [ww, hh] = fitBox(tp, 74, 100);
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.beginPath();
+          ctx.ellipse(X + 5, Y + 10, 26, 15, 0, 0, 6.283);
+          ctx.fill();
+          ctx.drawImage(tp, X - ww / 2, Y - hh * 0.48, ww, hh);
+        });
+        else lift7(ctx, 0.18, () => {
+          ctx.strokeStyle = "rgba(255,230,180,0.4)";
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(X, Y, 20, 26, 0, 0, 6.283);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+        const P = [0, 1, 2, 3].map((i) => [X + Math.cos(i * 1.571 + 0.785) * 58, Y + Math.sin(i * 1.571 + 0.785) * 58]);
+        for (const [a, b] of P) {
+          ctx.fillStyle = "rgba(0,0,0,0.3)";
+          ctx.beginPath();
+          ctx.arc(a + 3, b + 4, 6, 0, 6.283);
+          ctx.fill();
+          for (let i = 0; i < 5; i++) lift7(ctx, 0.11 * i, () => {
+            ctx.fillStyle = i < 4 ? "#7a5c22" : "#f0d48a";
+            ctx.beginPath();
+            ctx.arc(a, b, i < 4 ? 3 : 4.6, 0, 6.283);
+            ctx.fill();
+          });
+        }
+        lift7(ctx, 0.4, () => {
+          for (const [c, W2] of [["#2a0c0a", 6], ["#a8322a", 3.6]]) {
+            ctx.strokeStyle = c;
+            ctx.lineWidth = W2;
+            for (const i of [0, 1, 2, 3]) {
+              if (i === 0) continue;
+              const p = P[i], n = P[(i + 1) % 4], mx = (p[0] + n[0]) / 2, my = (p[1] + n[1]) / 2;
+              ctx.beginPath();
+              ctx.moveTo(p[0], p[1]);
+              ctx.quadraticCurveTo(mx + (X - mx) * 0.24, my + (Y - my) * 0.24 + 6, n[0], n[1]);
+              ctx.stroke();
+            }
+          }
+        });
+        continue;
+      }
+      const W = w * T - 10, D = d * T - 4;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(X - W / 2 + 7, Y - D / 2 + 9, W, D);
+      for (let i = 0; i < 5; i++) lift7(ctx, 0.09 * i, () => {
+        ctx.fillStyle = i === 4 ? "#17100b" : i & 1 ? "#4a3020" : "#553826";
+        ctx.fillRect(X - W / 2, Y - D / 2, W, D);
+      });
+      lift7(ctx, 0.37, () => {
+        ctx.fillStyle = "#6b4a30";
+        ctx.fillRect(X - W / 2 + 2, Y - D / 2 + 2, W - 4, D - 4);
+        ctx.fillStyle = "#33402f";
+        ctx.fillRect(X - W / 2 + 6, Y - D / 2 + 5, W - 12, D - 14);
+      });
+      if (im && im.width) {
+        const mw = Math.min(q[2] * T, W - 14), k0 = Math.min(mw / im.width, (D + 8) / im.height), ww = im.width * k0, hh = im.height * k0, turn = k === "axe";
+        lift7(ctx, 0.42, () => {
+          ctx.save();
+          ctx.translate(X, Y - 4);
+          if (turn) {
+            ctx.rotate(1.35);
+            ctx.scale(1.5, 1.5);
+          } else if (k === "saw") ctx.rotate(t * 0.5);
+          ctx.shadowColor = "rgba(0,0,0,0.6)";
+          ctx.shadowBlur = 5;
+          ctx.shadowOffsetX = 2;
+          ctx.shadowOffsetY = 3;
+          ctx.drawImage(im, -ww / 2, -hh / 2, ww, hh);
+          ctx.restore();
+        });
+      } else lift7(ctx, 0.4, () => {
+        ctx.strokeStyle = "rgba(255,230,180,0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(X - W / 2 + 14, Y - D / 2 + 10, W - 28, D - 24);
+        ctx.setLineDash([]);
+      });
+      tag(0.38, 30);
+      lift7(ctx, 0.72, () => {
+        ctx.fillStyle = "rgba(190,225,235,0.1)";
+        ctx.fillRect(X - W / 2, Y - D / 2, W, D);
+        ctx.strokeStyle = "rgba(214,236,242,0.6)";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(X - W / 2, Y - D / 2, W, D);
+        ctx.fillStyle = "rgba(255,255,255,0.13)";
+        ctx.beginPath();
+        ctx.moveTo(X - W * 0.34, Y - D / 2);
+        ctx.lineTo(X - W * 0.18, Y - D / 2);
+        ctx.lineTo(X - W * 0.34, Y + D / 2);
+        ctx.lineTo(X - W / 2, Y + D / 2);
+        ctx.lineTo(X - W / 2, Y);
+        ctx.closePath();
+        ctx.fill();
+        if (on) {
+          const u = (t * 0.35 + x * 0.17) % 3;
+          if (u < 1) {
+            ctx.fillStyle = "rgba(255,255,255," + 0.3 * Math.sin(u * 3.14) + ")";
+            ctx.fillRect(X - W / 2 + u * (W - 6), Y - D / 2, 6, D);
+          }
+        }
+      });
+    }
+  }
+  var own9 = (G, k) => MUX9[k][3](G);
+  var PDR9 = 4.35;
+  var PDC9 = document.createElement("canvas");
+  {
+    const S = 600, c = PDC9, x = c.getContext("2d"), m = S / 2, oct = (r) => {
+      x.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i + 0.5) * Math.PI / 4;
+        x[i ? "lineTo" : "moveTo"](m + Math.cos(a) * r, m + Math.sin(a) * r);
+      }
+      x.closePath();
+    }, R = mulberry(99);
+    c.width = c.height = S;
+    oct(298);
+    x.fillStyle = "#17181a";
+    x.fill();
+    oct(292);
+    x.fillStyle = "#5b5f63";
+    x.fill();
+    oct(280);
+    x.save();
+    x.clip();
+    x.fillStyle = "#43474b";
+    x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 10; i++) {
+      x.fillStyle = "rgba(20,22,24,0.55)";
+      x.fillRect(i * 62 - 6, 0, 3, S);
+      x.fillStyle = "rgba(255,255,255,0.06)";
+      x.fillRect(i * 62 - 3, 0, 2, S);
+      for (let j = 0; j < 20; j++) {
+        x.fillStyle = "rgba(16,18,20,0.6)";
+        x.beginPath();
+        x.arc(i * 62 + 2, j * 32 + 8, 2.2, 0, 6.283);
+        x.fill();
+      }
+    }
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = "rgba(" + (R() < 0.5 ? "20,18,16" : "200,190,170") + "," + R() * 0.1 + ")";
+      x.beginPath();
+      x.ellipse(R() * S, R() * S, 4 + R() * 26, 2 + R() * 9, R() * 3, 0, 6.283);
+      x.fill();
+    }
+    x.fillStyle = "rgba(120,66,34,0.16)";
+    for (let i = 0; i < 14; i++) {
+      x.beginPath();
+      x.ellipse(R() * S, R() * S, 10 + R() * 30, 6 + R() * 12, R() * 3, 0, 6.283);
+      x.fill();
+    }
+    x.restore();
+    x.strokeStyle = "#c9a227";
+    x.lineWidth = 13;
+    x.beginPath();
+    x.arc(m, m, 196, 0, 6.283);
+    x.stroke();
+    x.strokeStyle = "rgba(67,71,75,0.55)";
+    x.lineWidth = 3;
+    for (let i = 0; i < 16; i++) {
+      const a = R() * 6.283;
+      x.beginPath();
+      x.moveTo(m + Math.cos(a) * 186, m + Math.sin(a) * 186);
+      x.lineTo(m + Math.cos(a + 0.05) * 207, m + Math.sin(a + 0.05) * 207);
+      x.stroke();
+    }
+    x.fillStyle = "#e4dfcf";
+    x.fillRect(m - 84, m - 104, 36, 208);
+    x.fillRect(m + 48, m - 104, 36, 208);
+    x.fillRect(m - 50, m - 17, 100, 34);
+    x.fillStyle = "rgba(67,71,75,0.5)";
+    for (let i = 0; i < 34; i++) x.fillRect(m - 86 + R() * 172, m - 104 + R() * 208, 3 + R() * 12, 2 + R() * 5);
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * Math.PI / 4, X = m + Math.cos(a) * 268, Y = m + Math.sin(a) * 268;
+      x.fillStyle = "#17181a";
+      x.beginPath();
+      x.arc(X, Y, 11, 0, 6.283);
+      x.fill();
+      x.fillStyle = i & 1 ? "#d8503a" : "#e8b84a";
+      x.beginPath();
+      x.arc(X, Y, 7, 0, 6.283);
+      x.fill();
+    }
+    ART_ALL.hp_pad = c;
+  }
+  PROPS.hp_pad = [1, 1, 1, PDR9 * 2, PDR9 * 2];
+  ST9.hp_pad = { p: 1 };
+  UP9.hp_pad = () => {
+  };
+  PUT.helipad = ["hp_pad", "HELIPAD", 40, 300, { say: "The post takes one square. Everything else is overhead" }, "YARD"];
+  FLO9["hp:pad"] = "fx_car";
+  var padL9 = (G) => G.L && G.L.home && !G.L.inside ? putList(G).filter((q) => q.k === "helipad" && q.in === 0) : [];
+  var padH9 = 12 * (1 - 1 / 1.14);
+  var padIn9 = (q, x, y, r = PDR9) => {
+    const a = Math.abs(x / T - q.x - 0.5), b = Math.abs(y / T - q.y - 0.5);
+    return Math.max(a, b, (a + b) * 0.7071) < r * 0.924;
+  };
+  function padOf9(G, C) {
+    const f = padL9(G);
+    if (!C) return f[0] || null;
+    let b = null, bd = 6.5 * T;
+    for (const q of f) {
+      const d = Math.hypot((q.x + 0.5) * T - C.x, (q.y + 0.5) * T - C.y);
+      if (d < bd) {
+        bd = d;
+        b = q;
+      }
+    }
+    return b;
+  }
+  function padSync9(G) {
+    const L = G.L;
+    if (!L || !L.home || L.inside || !L.g) return;
+    const f = padL9(G), sg = f.map((q) => q.x + "," + q.y).join("|");
+    if (L.pdS9 === sg && (!sg || (L.ladders || []).some((l) => l.pad9))) return;
+    if (!sg && !L.pdS9) {
+      L.pdS9 = sg;
+      return;
+    }
+    L.pdS9 = sg;
+    if (!L.roof) L.roof = new Uint8Array(L.W * L.H);
+    if (!L.ladders) L.ladders = [];
+    for (const i of L.pdC9 || []) L.roof[i] = 0;
+    L.pdC9 = [];
+    L.ladders = L.ladders.filter((l) => !l.pad9);
+    if (L.talks) {
+      for (let i = L.talks.length - 1; i >= 0; i--) if (L.talks[i].id === "hp:pad") L.talks.splice(i, 1);
+    }
+    L.rgn9 = null;
+    for (const q of f) {
+      for (let y = q.y - 5; y <= q.y + 5; y++) for (let x = q.x - 5; x <= q.x + 5; x++) {
+        if (x < 1 || y < 1 || x >= L.W - 1 || y >= L.H - 1 || !padIn9(q, (x + 0.5) * T, (y + 0.5) * T, 4.6)) continue;
+        const i = y * L.W + x;
+        if (L.roof[i] !== 1) {
+          L.roof[i] = 1;
+          L.pdC9.push(i);
+        }
+      }
+      const D = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => {
+        const x = q.x + a * 5, y = q.y + b * 5;
+        return x > 1 && y > 1 && x < L.W - 2 && y < L.H - 2 && L.g[y * L.W + x] === FLOOR && L.roof[(q.y + b * 4) * L.W + q.x + a * 4] === 1;
+      }) || [0, 1];
+      q.ld9 = D;
+      L.ladders.push({ rx: q.x + D[0] * 4, ry: q.y + D[1] * 4, gx: q.x + D[0] * 5, gy: q.y + D[1] * 5, rot: 0, b: -1, hidden: true, pad9: 1 });
+      (L.talks = L.talks || []).push({ id: "hp:pad", x: (q.x + 0.5 + D[0] * 5 + Math.abs(D[1]) * 1.7) * T, y: (q.y + 0.5 + D[1] * 5 + Math.abs(D[0]) * 1.7) * T, r: 0.62, label: "THE HELIPAD" });
+    }
+    for (const p of G.players) if (p.roof && !p.climb && roofAt(L, p.x, p.y) !== 1 && !L.guns) p.roof = false;
+    if (G.car && G.car.pad9 && !padOf9(G, G.car)) G.car.pad9 = 0;
+  }
+  function padPark9(G, C) {
+    const q = VEH.heli && G.L && G.L.home && padOf9(G);
+    if (!q) return;
+    C.x = (q.x + 0.5) * T;
+    C.y = (q.y + 0.5) * T;
+    C.ang = -Math.PI / 2;
+    C.pad9 = 1;
+    C.set = 1;
+  }
+  function padOut9(G, p) {
+    const C = G.car, seat = p.inCar, sg = seatSide(seat) === "l" ? -1 : 1;
+    C.seats[seat] = null;
+    p.inCar = null;
+    C.doorT[seatSide(seat)] = 0.55;
+    const a = C.ang + sg * Math.PI / 2;
+    p.x = C.x + Math.cos(a) * 92;
+    p.y = C.y + Math.sin(a) * 92;
+    p.roof = true;
+    p.lastX = p.x;
+    p.lastY = p.y;
+    p.inv = 0.6;
+    sfx("door");
+    if (p.human && !G.padT9) {
+      G.padT9 = 1;
+      G.banner = { text: "ON THE PAD", sub: "The ladder's at the edge. Mind the other edges", t: 3 };
+    }
+  }
+  var padLand9 = (G, C) => {
+    const q = padOf9(G, C);
+    C.toPad = q ? 1 : 0;
+    if (q) {
+      const a = -Math.PI / 2;
+      C.at = [(q.x + 0.5) * T, (q.y + 0.5) * T, Math.abs(angDiff(a, C.ang)) < Math.PI / 2 ? a : a + Math.PI];
+    }
+    return !!q;
+  };
+  var padZ9 = (C) => C.pad9 || C.toPad && C.at ? 1 - (C.alt || 0) : 0;
+  var padUn9 = (G) => padL9(G).some((q) => G.players.some((p) => !p.away && !p.roof && !p.climb && !(p.inCar && VEH.heli) && padIn9(q, p.x, p.y, PDR9 + 0.35)));
+  var hueyHome9 = (G) => !!(G.garage && "huey" in G.garage) && (G.onFoot || G.vehicle !== "huey") && !(G.left && G.left.vehicle === "huey") && !(G.lostRides || {}).huey;
+  function padTalk9(G) {
+    const on = G.car && VEH.heli && G.car.pad9, h = hueyHome9(G);
+    return mePage(G, { title: "THE HELIPAD", text: on ? "The Huey's up there. The ladder's at the edge. It's a long ladder, and somebody's painted DON'T LOOK on the top rung." : h ? "Wade's Huey is up there with a cover over the engine. It'd take you where you're going. Your own ride would have to stay here." : "It's a very good place to put a helicopter. You'd need a helicopter.", opts: [...h && !G.onFoot ? [["Take the Huey", "Your " + VEHICLES[G.vehicle || "car"].name.toLowerCase() + " goes in the garage", (g) => {
+      rideSet(g, "huey");
+      parkCar(g);
+      sfx("engine");
+      return goP();
+    }]] : [], ["All right", "", goP]] });
+  }
+  function padUp9(ctx, G, cx, cy) {
+    const f = padL9(G);
+    if (!f.length) return;
+    const C = G.car, t = G.time, un = padUn9(G);
+    G.padA9 = (G.padA9 ?? 1) + ((un ? 0.3 : 1) - (G.padA9 ?? 1)) * 0.16;
+    for (const q of f) {
+      const x = q.x + 0.5, y = q.y + 0.5, H = padH9, D = q.ld9 || [0, 1];
+      if (Math.abs(x * T - cx) > 1500 || Math.abs(y * T - cy) > 1100) continue;
+      ctx.save();
+      {
+        ctx.fillStyle = "rgba(0,0,0," + 0.2 * (0.4 + 0.6 * G.padA9) + ")";
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i + 0.5) * Math.PI / 4;
+          ctx[i ? "lineTo" : "moveTo"](x * T + 26 + Math.cos(a) * PDR9 * T, y * T + 34 + Math.sin(a) * PDR9 * T);
+        }
+        ctx.fill();
+      }
+      ctx.fillStyle = "#1b1c1e";
+      ctx.fillRect(x * T - 23, y * T - 23, 46, 46);
+      ctx.fillStyle = "#6a6e70";
+      ctx.fillRect(x * T - 20, y * T - 20, 40, 40);
+      ctx.fillStyle = "#2a2c2e";
+      for (const [a, b] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) {
+        ctx.beginPath();
+        ctx.arc(x * T + a, y * T + b, 3.2, 0, 6.283);
+        ctx.fill();
+      }
+      pole9(ctx, cx, cy, x, y, H, 0.5, IRON9);
+      ctx.globalAlpha *= 0.35 + 0.65 * G.padA9;
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        const p = u9(cx, cy, x, y, H * 0.45), s = u9(cx, cy, x + a * 2.2, y + b * 2.2, H - 0.06);
+        shaft(ctx, p[0], p[1], s[0], s[1], 9, ...IRON9);
+      }
+      {
+        const a0 = [x + D[0] * 5.05, y + D[1] * 5.05], b0 = [x + D[0] * 4.02, y + D[1] * 4.02], px = -D[1] * 0.3, py = D[0] * 0.3;
+        for (const s of [-1, 1]) {
+          const a = u9(cx, cy, a0[0] + px * s, a0[1] + py * s, 0), b = u9(cx, cy, b0[0] + px * s, b0[1] + py * s, H + 0.12);
+          shaft(ctx, a[0], a[1], b[0], b[1], 5, "#17181a", "#c9a227", "rgba(255,240,180,0.35)");
+        }
+        for (let i = 1; i < 9; i++) {
+          const k = i / 9, a = u9(cx, cy, a0[0] + (b0[0] - a0[0]) * k - px, a0[1] + (b0[1] - a0[1]) * k - py, H * k), b = u9(cx, cy, a0[0] + (b0[0] - a0[0]) * k + px, a0[1] + (b0[1] - a0[1]) * k + py, H * k);
+          for (const [c, w] of [["#17181a", 5], ["#d8c27a", 2.6]]) {
+            ctx.strokeStyle = c;
+            ctx.lineWidth = w;
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]);
+            ctx.lineTo(b[0], b[1]);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = G.padA9;
+      const W = PDR9 * 2 * T, sl = (h, fn) => {
+        const k = 12 / (12 - h);
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(k, k);
+        ctx.translate(-cx, -cy);
+        fn();
+        ctx.restore();
+      };
+      for (const [h, col] of [[H - 0.2, "#1d1f21"], [H - 0.14, "#2c2f32"], [H - 0.07, "#383c40"]]) sl(h, () => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i + 0.5) * Math.PI / 4;
+          ctx[i ? "lineTo" : "moveTo"](x * T + Math.cos(a) * W / 2, y * T + Math.sin(a) * W / 2);
+        }
+        ctx.fill();
+      });
+      sl(H, () => {
+        ctx.drawImage(PDC9, x * T - W / 2, y * T - W / 2, W, W);
+        const on = Math.sin(t * 3) > 0;
+        if (on) for (let i = 1; i < 8; i += 2) {
+          const a = (i + 0.5) * Math.PI / 4;
+          halo9(ctx, x * T + Math.cos(a) * W * 0.447, y * T + Math.sin(a) * W * 0.447, 20, "255,90,60", 0.6);
+        }
+      });
+      ctx.restore();
+      if (hueyHome9(G) && f[0] === q && !(C && C.pad9)) {
+        ctx.save();
+        ctx.globalAlpha = G.padA9;
+        sl(H, () => {
+          ctx.translate(x * T, y * T);
+          const s = hueyShade();
+          if (s) {
+            ctx.save();
+            ctx.globalAlpha *= 0.4;
+            ctx.translate(9, 13);
+            ctx.rotate(-Math.PI / 2);
+            ctx.drawImage(s, -HY.hub * HY.len, -HY.len * 191 / 1200, HY.len, HY.len * 191 / 600);
+            ctx.restore();
+          }
+          ctx.rotate(-Math.PI / 2);
+          hueyBody(ctx, HY.len, null, false);
+          hueyRotor(ctx, HY.len, 0.6, 0);
+        });
+        ctx.restore();
+      }
+    }
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -127604,6 +128235,7 @@ You say it's {N}.
     drawNightWalls(ctx, G);
     denDark9(ctx, G);
     drawDecks(ctx, G, camX, camY, 0);
+    padUp9(ctx, G, camX, camY);
     if (L.guns) {
       for (const b of L.buildings) if (b.sprite === "base_tower") drawTowerDeck(ctx, G, b);
       for (const t of G.troops || []) if (t.mode === "tower") drawTroop(ctx, G, t);
