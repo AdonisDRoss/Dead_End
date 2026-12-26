@@ -26,6 +26,9 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | Music box | muyo5438 |
 | Banjo | claywh |
 | Fights with raiders, being chased | [Heavy rock loop 120 BPM](https://freesound.org/people/fnakez/sounds/848755/) by fnakez (CC0) |
+| The Table, at night and in the axe house | [Revulsion](https://freesound.org/people/Victor_Natas/sounds/746878/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
+| The Table, when they're after you, and the Guest | [Dangerous fields](https://freesound.org/people/Victor_Natas/sounds/614198/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
+| The Table, being caught | [Scary violins](https://freesound.org/people/Victor_Natas/sounds/587016/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), trimmed |
 | Raids and bosses | [155 BPM Dark Metal Combat Loop](https://freesound.org/people/hazarmavethrec/sounds/878064/) by hazarmavethrec, Hazarmaveth Records ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
 
 ## Sounds

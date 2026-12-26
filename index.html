@@ -28142,6 +28142,7 @@
       const P = PROPS[n] || [1, 1], fw = pr.fw || P[0], fh = pr.fh || P[1];
       for (let y = pr.y; y < pr.y + fh; y++) for (let x = pr.x; x < pr.x + fw; x++) if (x >= 0 && y >= 0 && x < L.W && y < L.H && L.g[y * L.W + x] === WALL) lo[y * L.W + x] = v;
     }
+    for (const pr of L.home ? L.props : []) if (pr.name === "tn_pond" || pr.name === "tn_lake") for (const [x, y] of CELL9[pr.name]) lo[(y + pr.y) * L.W + x + pr.x] = 2;
     L.lowN = (L.props || []).length;
     return L.low = lo;
   }
@@ -34093,6 +34094,7 @@
       }
       if ((p.kart9 || p.ac9) && youTick9(G, p, c, dt)) continue;
       if (p.dig9 && digTick(G, p, c, dt)) continue;
+      if (p.fsh && fshTick9(G, p, c, dt)) continue;
       if (p.vault) {
         const v = p.vault;
         v.t += dt / v.dur;
@@ -35959,8 +35961,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     gear: "grenade pipebomb molotov walkie binoculars compass map cleankit backpack duffel sleepbag ammobox rounds shells bullets magazine bolts".split(" ")
   };
   var pick = (a) => a[rnd(a.length)];
-  var BAG_LV = [12, 16, 20, 24];
-  var BAG_UP = [40, 70, 110];
+  var BAG_LV = [12, 16, 20, 24, 30, 38];
+  var BAG_UP = [40, 70, 110, 170, 260];
   var bagCap = (G) => BAG_LV[G.bagLv || 0] + (hasComp(G, "digger") ? 6 : 0) + (perk(G, "light") ? 3 : 0) + (palBig(G, "digger") ? 20 : 0) + 2 * Math.min(4, (G.survivors || []).filter((q) => q.state === "follow" && q.hp > 0 && !q.kid && !q.actor).length);
   function bagAdd(G, id, n = 1) {
     const I0 = ITEM[id];
@@ -47442,17 +47444,18 @@ You say it's {N}.
     const l = G.worldMap && G.worldMap.locs.find((q) => q.id === G.settleLoc);
     return l && HM(G).own[l.name] ? l.name : null;
   };
-  function genHome(st, car, wide = 0) {
-    const W = 64 + 24 * wide, H = 46, I = (x, y) => y * W + x, g = new Uint8Array(W * H), vis = new Array(W * H).fill("bs_dirt"), rot = new Uint8Array(W * H), R = mulberry(4417), S = HOME_ST[st], [bw, bh] = BUILDINGS[S.spr], bx = 27, by = 9, buildings = [], doors = [], props = [], gate = { x: 30, w: 3 };
+  function genHome(st, car, wide = 0, hs = null, mb = null) {
+    const W = 64 + 24 * wide, H = 46, I = (x, y) => y * W + x, g = new Uint8Array(W * H), vis = new Array(W * H).fill("bs_dirt"), rot = new Uint8Array(W * H), R = mulberry(4417), S = HOME_ST[st], [bw, bh] = BUILDINGS[S.spr], bx = 27 + (hs ? hs[0] : 0), by = 9 + (hs ? hs[1] : 0), up92 = HELD9 === "m:house", buildings = [], doors = [], props = [], gate = { x: 30, w: 3 };
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
       const lawn = Math.abs(x - 31) > 11 + 1.6 * Math.sin(y * 0.55) || y < 6;
       vis[I(x, y)] = lawn ? "gt_prairie" : "gt_farmyard";
     }
-    for (let y = by + bh; y < H; y++) for (let x = gate.x - 1; x < gate.x + gate.w + 1; x++) vis[I(x, y)] = "bs_gravel";
+    for (let y = 9 + bh; y < H; y++) for (let x = gate.x - 1; x < gate.x + gate.w + 1; x++) vis[I(x, y)] = "bs_gravel";
     if (wide) for (let y = 29; y < 31; y++) for (let x = gate.x + gate.w + 1; x < W - 3; x++) vis[I(x, y)] = "bs_gravel";
     const b = { x: bx, y: by, w: bw, h: bh, sw: bw, sh: bh, rot: 0, side: "bottom", kind: S.spr, sprite: S.spr, leanBase: st === 0 || st === 4 ? 1 : 0 };
-    buildings.push(b);
-    if (st !== 1) for (let y = by + 1; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) g[I(x, y)] = WALL;
+    if (hs && !up92) hsWalk9(vis, W, bx, by, bw, bh);
+    if (!up92) buildings.push(b);
+    if (st !== 1 && !up92) for (let y = by + 1; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) g[I(x, y)] = WALL;
     const put = (n, x, y) => {
       const P = PROPS[n];
       if (!P) return;
@@ -47476,9 +47479,9 @@ You say it's {N}.
     put("prop_tires", 11, 29);
     put("prop_barrel", 58, 18);
     put("prop_dumpster", 7, 20);
-    put("prop_mailbox", 35, 39);
+    if (HELD9 !== "m:mail") put("prop_mailbox", ...mb || [35, 39]);
     if (!car) {
-      put("dad_car", bx + 11, by + 9);
+      put("dad_car", 38, 18);
     }
     if (st < 2) {
       put("prop_bricks", bx - 6, by + 8);
@@ -47486,8 +47489,8 @@ You say it's {N}.
     } else if (st < 4) {
       put("prop_logs", bx - 6, by + 7);
     } else {
-      put("gr_garden", bx - 6, by + 6);
-      put("prop_barrel", bx - 2, by + 9);
+      put("gr_garden", 21, 15);
+      put("prop_barrel", 25, 18);
     }
     for (let x = 0; x < W; x++) {
       g[I(x, 0)] = WALL;
@@ -47500,9 +47503,9 @@ You say it's {N}.
     for (let x = gate.x; x < gate.x + gate.w; x++) g[I(x, H - 1)] = FLOOR;
     doors.push({ x: gate.x, y: H - 2, w: gate.w, kind: "leave", label: "LEAVE" });
     const L = { W, H, g, vis, rot, wide, town: true, base: true, settle: OLD, home: 1, leanBase: true, buildings, doors, props, decals: [], lots: [], gate, wires: [], manholes: [], shopDoor: [gate.x, H - 2], roof: new Uint8Array(W * H), ladders: [], lamps: [[bx - 1.5, by + 12], [bx + 10.5, by + 12]], fires: [], seen: new Uint8Array(W * H).fill(1), start: { x: (gate.x + 1.5) * T, y: (H - 5) * T }, talks: [] };
-    L.talks.push(st < 4 ? { id: "hm:build", x: (bx + bw / 2) * T, y: (by + bh + 1.6) * T, r: 1.3, label: HOME_ST[st].t } : { id: "hm:home", x: (bx + bw + 3) * T, y: (by + bh + 1.6) * T, r: 1.2, label: "PORCH" }, { id: "hm:stash", x: (bx - 3.5) * T, y: (by + 13.5) * T, r: 1.1, label: "STASH" });
-    if (!car) L.talks.push({ id: "hm:car", x: (bx + 13.5) * T, y: (by + 10) * T, r: 3, label: "DAD'S CAR" });
-    else L.talks.push({ id: "hm:paint", x: (bx + bw + 7) * T, y: (by + bh + 1.6) * T, r: 1.2, label: "PAINT" });
+    L.talks.push(st < 4 ? { id: "hm:build", x: (bx + bw / 2) * T, y: (by + bh + 1.6) * T, r: 1.3, label: HOME_ST[st].t } : { id: "hm:home", x: (hs ? bx + bw * 0.28 : bx + bw + 3) * T, y: (by + bh + (hs ? 1.3 : 1.6)) * T, r: hs ? 1 : 1.2, label: "PORCH" }, { id: "hm:stash", x: (bx - 3.5) * T, y: (by + 13.5) * T, r: 1.1, label: "STASH" });
+    if (!car) L.talks.push({ id: "hm:car", x: 40.5 * T, y: 19 * T, r: 3, label: "DAD'S CAR" });
+    else L.talks.push({ id: "hm:paint", x: (hs ? bx + bw * 0.78 : bx + bw + 7) * T, y: (by + bh + (hs ? 1.3 : 1.6)) * T, r: hs ? 1 : 1.2, label: "PAINT" });
     L.noFence = 1;
     gateYard(L);
     for (let y = H - 1; y < L.H; y++) for (let x = 0; x < W; x++) if (L.vis[y * W + x] === "bs_dirt") L.vis[y * W + x] = Math.abs(x - 31) > 11 + 1.6 * Math.sin(y * 0.55) ? "gt_prairie" : "gt_farmyard";
@@ -47516,7 +47519,7 @@ You say it's {N}.
       G.townCar = G.car;
       G.car = null;
     }
-    const K = HM(G), L = landMap(G, genHome(K.st, CAR0(G).done, ST(G).wide));
+    const K = HM(G), L = landMap(G, genHome(K.st, CAR0(G).done, ST(G).wide, ST(G).hs9, ST(G).mb9));
     G.area = "settle";
     G.settleLoc = loc.id;
     G.dungeon = null;
@@ -47570,7 +47573,7 @@ You say it's {N}.
     G.banner = { text: OLD, sub: HOME_ST[K.st].say, t: 2.8 };
   }
   function homeRedraw(G) {
-    const c = G.car, S = G.survivors, L = landMap(G, genHome(HM(G).st, CAR0(G).done, ST(G).wide));
+    const c = G.car, S = G.survivors, L = landMap(G, genHome(HM(G).st, CAR0(G).done, ST(G).wide, ST(G).hs9, ST(G).mb9));
     if (!G.L || G.L.W !== L.W) {
       G.flow = null;
       G.flowP1 = null;
@@ -47591,6 +47594,7 @@ You say it's {N}.
     if (id.startsWith("hs:")) return homePage(G, id.slice(3));
     if (id.startsWith("tb:")) return tbPage(G, id.slice(3));
     if (id === "own") return ownPage(G);
+    if (id === "fish") return fshGo9(G);
     if (id === "nb" || id === "pop" || id === "wish") return squarePage(G, id);
     if (id === "stall") {
       G.wantShop = 0;
@@ -49489,6 +49493,7 @@ You say it's {N}.
   var NAMES_M = "WALT CARL MARCUS HAROLD OSCAR RAY GLEN DARNELL OTIS CLYDE ROSCOE LEROY HANK VERN ALVIN CECIL MILO DUANE WENDELL LESTER BUCK ELI TRAVIS HECTOR LOU SIMON".split(" ");
   function landMap(G, L) {
     const S = ST(G), W = L.W, I = (x, y) => y * W + x, st = HM(G).st;
+    stepK9(G);
     L.fence = S.fence;
     L.noFence = 1;
     L.lotIds = {};
@@ -49532,7 +49537,7 @@ You say it's {N}.
       talk(left > 0 ? B.name + " \xB7 " + Math.max(1, Math.ceil(left / 60)) + " H" : B.name, 0.95);
       if (left <= 0 && B.fx.lights) for (const q of [[bx - 1, by + h], [bx + w + 1, by + h], [27, 39], [35, 39]]) L.lamps.push(q);
     }
-    L.talks.push({ id: "hm:land", x: 25.5 * T, y: 30 * T, r: 1.1, label: "YOUR LAND" });
+    L.talks.push({ id: "hm:land", x: ((S.ln9 || [25])[0] + 0.5) * T, y: (S.ln9 ? S.ln9[1] + 0.5 : 30) * T, r: 1.1, label: "YOUR LAND" });
     S.guns.forEach((lv2, k) => {
       if (!lv2) return;
       const q = HGUN[k];
@@ -49540,6 +49545,7 @@ You say it's {N}.
     });
     L.low = null;
     L.nav = {};
+    mvFix9(G, L);
     putSync(G, L, 0);
     return L;
   }
@@ -49893,7 +49899,7 @@ You say it's {N}.
       return true;
     }
     if (s.hideX == null) {
-      const h = s.folk != null ? folkPlan(G)[s.folk] : s.mate ? homeOf(G, s.mate) : null, q = h && h.r && h.at === OLD ? [h.x * T, (h.y + 0.9) * T] : [31.5 * T, 20.6 * T];
+      const h = s.folk != null ? folkPlan(G)[s.folk] : s.mate ? homeOf(G, s.mate) : null, q = h && h.r && h.at === OLD ? [h.x * T, (h.y + 0.9) * T] : [(31.5 + hsO9(G)[0]) * T, (20.6 + hsO9(G)[1]) * T];
       [s.hideX, s.hideY] = putNear(L, q[0], q[1], 12);
       s.hideT = 0;
     }
@@ -51410,6 +51416,8 @@ You say it's {N}.
     LOTS.n9 = (S.lx || []).length;
   };
   function wsDef9(G, k, r = 0) {
+    if (k.startsWith("m:")) return mvDef9(G, k);
+    if (k.startsWith("p:")) return pvDef9(k);
     if (k.startsWith("s:")) {
       const Q = SET9[k.slice(2)];
       let s2 = 0, c2 = 0;
@@ -51431,11 +51439,13 @@ You say it's {N}.
     return e && [e[0], e[4] || {}, e[5]];
   };
   function noTurn9(k) {
+    if (k.startsWith("m:")) return "It only faces the one way";
     if (k.startsWith("s:")) return "It's laid out so it works. Turn the pieces one at a time";
     if (k.startsWith("b:")) return "The door has to face the road";
     const [n, e, g] = HOLD1(k), P = PROPS[n];
     if (bigE(e)) return "The door has to face the road";
     if (ACT9[n]) return "It only works this way round";
+    if (/^tn_(pond|lake)$/.test(n)) return "It's a hole with water in it";
     if (n === "tn_swing" || n === "tn_band" || n === "tn_fount" || n === "tn_flag" || n === "tn_ltree") return "It looks the same from every side";
     if (/^(COURSE|FIGHT YARD)$/.test(g) && ST9[n]) return "It only works this way round";
     if (P[5] != null && !ST9[n] || TALL_PROPS.has(n)) return "It looks the same from every side";
@@ -51596,6 +51606,7 @@ You say it's {N}.
     if (hard) {
       for (const t of L.talks || []) {
         if (/^hm:lot:/.test(t.id) && !ST(G).lots[t.id.slice(7)] && !LOTS.some((P) => P.id === t.id.slice(7) && P.wreck && !ST(G).clear[P.id])) continue;
+        if (D.mv && mvTalk9[k].test(t.id)) continue;
         const a = Math.floor(t.x / T), b = Math.floor(t.y / T);
         if (C.some((c) => c[0] === a && c[1] === b)) no(t.ac ? "People stand there to use the thing next to it" : "That's in front of a door", a, b);
       }
@@ -51615,6 +51626,7 @@ You say it's {N}.
   };
   function wsOpen9(G, o = {}) {
     const p = G.players[0], L = G.L;
+    PRE9();
     if (putHere(G) < 0 || G.ws9 || G.enc || G.put || HM(G).st < 1) return false;
     if (G.raid || G.siege) {
       addText(G, p.x, p.y - 40, "NOT NOW", "#ffb08a");
@@ -51663,6 +51675,13 @@ You say it's {N}.
   };
   function wsTake9(G, k, free, at, r = 0) {
     const W = G.ws9, D = wsDef9(G, k, r);
+    if (D.pv) {
+      if (W.h) wsDrop9(G);
+      W.sel = null;
+      W.pv = { k: k.slice(2), w: W.pvw || 2, er: 0 };
+      wsV9(W);
+      return true;
+    }
     if (W.h) wsDrop9(G);
     if (!free && ((G.scrap || 0) < D.s || G.cash < D.c || wsHad9(G, k))) return false;
     if (!free) {
@@ -51687,7 +51706,11 @@ You say it's {N}.
     if (!H) return;
     W.h = null;
     W.ck = null;
-    if (H.from) {
+    if (H.own9) {
+      HELD9 = "";
+      homeRedraw(G);
+      stashSync9(G);
+    } else if (H.from) {
       putList(G).push(H.from);
       putSync(G, G.L, W.here);
       W.dirty = 1;
@@ -51725,7 +51748,8 @@ You say it's {N}.
     W.ck = null;
     W.dirty = 1;
     let it = null;
-    if (D.lot) {
+    if (D.mv) mvPut9(G, k, x, y);
+    else if (D.lot) {
       const id = "x" + (S.lxn = (S.lxn || 0) + 1), old = H.lot && H.lot.P.id;
       S.lx = [...S.lx || [], { id, x, y, w: D.w, h: D.h }];
       S.lots[id] = H.lot ? H.lot.s : { k: D.lot, due: wNow(G) + BUILDABLE[D.lot].days * 1440 };
@@ -51778,7 +51802,7 @@ You say it's {N}.
   var FURN9 = /^(fu_|rm_|ht_|st_|bar_|fr_|po_|fm_|kp_|bk_|as_|ox_|rb_|ro_|gr_|hh_)/;
   var nat9 = (n) => {
     const k = "n_" + n;
-    if (!PUT[k] && PROPS[n]) PUT[k] = [n, LOOT[n] && LOOT[n][1] || n.replace(/^[a-z]+_/, "").replace(/[0-9]/g, "").toUpperCase(), 1, 0, { say: "It came with the house" }, "NATIVE"];
+    if (!PUT[k] && PROPS[n]) PUT[k] = [n, LOOT[n] && LOOT[n][1] || n.replace(/^[a-z]+_/, "").replace(/[0-9]/g, "").toUpperCase(), 2, 0, { say: NATCUT9.test(n) && !FURN9.test(n) ? "It was here before you were" : "It came with the house" }, "NATIVE"];
     return k;
   };
   function cutIn9(G, L, inn) {
@@ -51791,9 +51815,13 @@ You say it's {N}.
       return false;
     });
   }
-  var NATCUT9 = /tree|bush|rock|stump|log|scrub|junk|debris|rubble|pile|barrel|crate|tire|hay|car_|wreck/;
+  var NATCUT9 = /garden|dumpster|bricks|trash|tree|bush|rock|stump|log|scrub|junk|debris|rubble|pile|barrel|crate|tire|hay|car_|wreck/;
   function wsPick9(G, x, y) {
     const W = G.ws9, S = ST(G), L = G.L;
+    {
+      const o = mvPick9(G, x, y);
+      if (o) return o;
+    }
     let b = null, bv = 1e9;
     for (const m of [0, 0.7]) {
       for (const it of putList(G)) {
@@ -51832,6 +51860,10 @@ You say it's {N}.
     return null;
   }
   function wsSelBox9(G, s) {
+    if (s.t === "own") {
+      const a = mvAt9(G, s.k), D = mvDef9(G, s.k);
+      return a && [...a, ...D.big ? [D.w, D.h] : [1, 1]];
+    }
     if (s.t === "put") return [s.it.x, s.it.y, ...dim9(PUT[s.it.k][0], s.it.r)];
     if (s.t === "nat" || s.t === "fur") {
       const P2 = PROPS[s.q.name];
@@ -51855,6 +51887,14 @@ You say it's {N}.
     const W = G.ws9, S = ST(G);
     let s = W.sel;
     if (!s) return;
+    if (s.t === "nat") {
+      const it = { k: nat9(s.q.name), x: s.q.x, y: s.q.y, in: 0, r: 0 };
+      (S.cut = S.cut || []).push([s.q.name, s.q.x, s.q.y]);
+      cutNat9(G, G.L);
+      putList(G).push(it);
+      s = { t: "put", it };
+    }
+    if (s.t === "own") mvLift9(G, s.k);
     if (s.t === "fur") {
       const it = { k: nat9(s.q.name), x: s.q.x, y: s.q.y, in: W.here, r: rOf9(s.q) };
       furOut9(G, s.q);
@@ -51887,7 +51927,7 @@ You say it's {N}.
   }
   function wsScrap9(G) {
     const W = G.ws9, s = W.sel, S = ST(G);
-    if (!s) return;
+    if (!s || s.t === "own") return;
     if (s.t === "fur") {
       furOut9(G, s.q);
       G.scrap = (G.scrap || 0) + 1;
@@ -51951,6 +51991,7 @@ You say it's {N}.
     const W = G.ws9;
     if (!W) return;
     if (W.h) wsDrop9(G);
+    HELD9 = "";
     if (W.dirty && G.L && G.L.home) {
       jobsFill(G);
       putSync(G, G.L, 0);
@@ -52016,6 +52057,9 @@ You say it's {N}.
       W.mv = 0;
       if (ks.length === 1) {
         W.drag = null;
+        W.grab = null;
+        W.nop = 0;
+        if (!W.pv && !W.h && W.sel && W.sel.t !== "wreck") mvGrab9(G, x, y);
         if (W.h) {
           const [wx2, wy2] = wsWorld9(G, x, y), D = W.h.D, a = wx2 / T, b = wy2 / T, m = 0.8;
           if (a > W.gx - m && a < W.gx + D.w + m && b > W.gy - m && b < W.gy + D.h + m) {
@@ -52026,6 +52070,8 @@ You say it's {N}.
         }
       } else {
         W.drag = null;
+        W.grab = null;
+        W.nop = 1;
         const [a, b] = ks.map((k) => P[k]);
         W.pin = [Math.hypot(a.x - b.x, a.y - b.y), W.z];
         W.mv = 99;
@@ -52039,6 +52085,14 @@ You say it's {N}.
       p.x = x;
       p.y = y;
       W.mv += Math.abs(dx) + Math.abs(dy);
+      if (W.pv && ks.length === 1) {
+        if (W.mv > 7 && !W.nop) pvLine9(G, x - dx, y - dy, x, y);
+        return;
+      }
+      if (W.grab && ks.length === 1) {
+        if (W.mv > 9) mvDrag9(G, x, y);
+        return;
+      }
       if (ks.length > 1 && W.pin) {
         const [a, b] = ks.map((k) => P[k]);
         W.z = clamp(W.pin[1] * Math.hypot(a.x - b.x, a.y - b.y) / Math.max(20, W.pin[0]), 0.3, 1.8);
@@ -52070,6 +52124,10 @@ You say it's {N}.
     W.pin = null;
     if (!tap || t === "c") return;
     const [wx, wy] = wsWorld9(G, x, y);
+    if (W.pv) {
+      pvAt9(G, wx / T, wy / T);
+      return;
+    }
     if (W.h) {
       if (was) return;
       const D = W.h.D;
@@ -52125,7 +52183,8 @@ You say it's {N}.
         ctx.fillRect(b[0] * T, b[1] * T, b[2] * T, b[3] * T);
       }
     }
-    wsCross9(ctx, G, px);
+    if (W.pv) pvCur9(ctx, G, px);
+    else wsCross9(ctx, G, px);
     if (W.pop) {
       const t = G.time - W.pop.t;
       if (t < 0.5) {
@@ -52181,7 +52240,8 @@ You say it's {N}.
             ctx.drawImage(im, -W0 * (P[5] ?? 0.5), -H0 * (P[6] ?? 0.5), W0, H0);
             ctx.restore();
           }
-        } else if (im && im.width) {
+        } else if (d.mv) mvDraw9(ctx, G, d, W.gx, W.gy);
+        else if (im && im.width) {
           const W0 = d.w * T, H0 = W0 * im.height / im.width;
           ctx.drawImage(im, W.gx * T, (W.gy + d.h) * T - H0, W0, H0);
         }
@@ -52214,15 +52274,15 @@ You say it's {N}.
     const c = PKC9[k];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: 19, height: 19, padding: c ? 0 : "0 5px", boxSizing: "border-box", borderRadius: 10, background: c || "#4a4a5c", color: c ? "#101010" : "#fff", font: "900 11px system-ui, sans-serif", marginRight: 5, verticalAlign: "middle", border: dark ? "1.5px solid #101010" : "none" }, children: k });
   }
-  var wsNm9 = (G, s) => !s ? "" : s.t === "put" ? PUT[s.it.k][1] : s.t === "lot" ? (BUILDABLE[(ST(G).lots[s.id] || {}).k] || {}).name || "THAT" : s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING";
+  var wsNm9 = (G, s) => !s ? "" : s.t === "own" ? MV9[s.k] : s.t === "put" ? PUT[s.it.k][1] : s.t === "lot" ? (BUILDABLE[(ST(G).lots[s.id] || {}).k] || {}).name || "THAT" : s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING";
   function wsHint9({ G }) {
     const W = G.ws9;
-    if (!W || !W.pad || W.sel) return null;
+    if (!W || !W.pad || W.sel || W.pv) return null;
     const b = (k, t2) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { whiteSpace: "nowrap", marginRight: 12 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }),
       t2
     ] }, k + t2);
-    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), ...noTurn9(W.h.k) ? [] : [b("X", "Turn it")], b("B", W.h.from || W.h.lot ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", "Take it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", "Done")];
+    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), ...noTurn9(W.h.k) ? [] : [b("X", "Turn it")], b("B", W.h.from || W.h.lot || W.h.own9 ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", "Take it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", "Done")];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, marginTop: 5, color: "#e8e4da" }, children: t });
   }
   function wsPad9(G, pad, st, dt, edge, A) {
@@ -52266,6 +52326,11 @@ You say it's {N}.
       }
       return false;
     };
+    if (W.pv) {
+      pvPad9(G, v, lx + rx, ly + ry, X, Y, sp);
+      W.pvw = W.pv.w;
+      return;
+    }
     if (W.h) {
       const D = W.h.D, nx = (dr ? 1 : 0) - (dl ? 1 : 0), ny = (dd ? 1 : 0) - (du ? 1 : 0);
       if (nx || ny) {
@@ -52410,9 +52475,10 @@ You say it's {N}.
     ctx.fillText("HOLD SELECT", x + r + 6, y);
     ctx.restore();
   }
-  var WTAB9 = { SETS: "HANDY SETS", BIG: "BIG STUFF", TOWN: "SHOPS" };
+  var WTAB9 = { PATHS: "SIDEWALKS", SETS: "HANDY SETS", BIG: "BIG STUFF", TOWN: "SHOPS" };
   function wsList9(G, tab) {
     const S = ST(G);
+    if (tab === "PATHS") return PVK9.map((k) => "p:" + k);
     if (tab === "SETS") return Object.keys(SET9).map((k) => "s:" + k);
     if (tab === "BIG") return Object.keys(SAYS).filter((k) => BUILDABLE[k]).map((k) => "b:" + k);
     void S;
@@ -52436,7 +52502,7 @@ You say it's {N}.
       return () => clearInterval(t);
     }, []);
     if (!W) return null;
-    const home = !!(G.L && G.L.home), tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", ...YTAB9] : [], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "NATIVE", ...YTAB9].includes(q)))], up = () => {
+    const home = !!(G.L && G.L.home), tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", "PATHS", ...YTAB9] : [], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "NATIVE", ...YTAB9].includes(q)))], up = () => {
       W.tabs = tabs;
       tick((n) => n + 1);
     }, btn2 = (bg, on = 1) => ({ minHeight: 46, padding: "0 16px", borderRadius: 11, border: "2px solid " + bg, background: on ? bg : "rgba(20,20,28,0.92)", color: on ? "#10130f" : "#fff", font: "800 14px system-ui, sans-serif", flex: "none", letterSpacing: 0.3 }), bar = { background: "rgba(14,13,18,0.93)", borderTop: "1px solid rgba(255,255,255,0.16)", pointerEvents: "auto", padding: "7px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))" }, H = W.h, s = W.sel, pk = (k) => W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k, dark: k === "A" }) : null, pic = (n, z) => {
@@ -52446,7 +52512,11 @@ You say it's {N}.
     W.tabs = tabs;
     const thin = typeof innerWidth === "number" && innerWidth < 600;
     let foot = null;
-    if (H) {
+    if (W.pv) foot = /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PvFoot9, { G, up: () => {
+      if (W.pv) W.pvw = W.pv.w;
+      up();
+    }, btn: btn2, bar, thin, pic });
+    else if (H) {
       const c = wsChk9(G), D = H.D;
       foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 10, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
         pic(D.im, 44),
@@ -52468,7 +52538,7 @@ You say it's {N}.
           up();
         }, children: [
           pk("B"),
-          H.from || H.lot ? "PUT IT BACK" : "CANCEL"
+          H.from || H.lot || H.own9 ? "PUT IT BACK" : "CANCEL"
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "A", style: { ...btn2("#7dff8f"), opacity: c.ok ? 1 : 0.4 }, onClick: () => {
           wsPlace9(G);
@@ -52479,7 +52549,7 @@ You say it's {N}.
         ] })
       ] });
     } else if (s) {
-      const nat = s.t === "nat" || s.t === "fur", D = s.t === "put" ? wsDef9(G, s.it.k) : s.t === "lot" && ST(G).lots[s.id] ? wsDef9(G, "b:" + ST(G).lots[s.id].k) : { nm: s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING", im: nat ? s.q.name : "ic_wrench", s: 0 }, e = s.t === "put" ? PUT[s.it.k][4] : {}, C = citizens(G), job = e.town || s.t === "lot" ? workList(G).find((w) => s.t === "lot" ? w.lot === s.id : w.it === s.it) : null, hm = e.home || s.t === "lot" ? homeList(G).find((q) => q.id === (s.t === "lot" ? "l:" + s.id : "h" + s.it.id)) : null, left = s.t === "lot" && ST(G).lots[s.id] ? ST(G).lots[s.id].due - wNow(G) : 0, plan = hm ? folkPlan(G) : null, names = job ? crewAt(G, job, C).map((q) => q.nm) : hm ? [...whoIn(G, hm.id).map((id) => niceName(COMP[id].name)), ...ST(G).folk.filter((f, i) => plan[i] === hm).map((f) => niceName(f.n))] : null;
+      const nat = s.t === "nat" || s.t === "fur", D = s.t === "own" ? wsDef9(G, s.k) : s.t === "put" ? wsDef9(G, s.it.k) : s.t === "lot" && ST(G).lots[s.id] ? wsDef9(G, "b:" + ST(G).lots[s.id].k) : { nm: s.t === "wreck" ? "THE NEIGHBORS' PLACE" : s.t === "fur" ? PUT[nat9(s.q.name)][1] : /tree|bush/.test(s.q.name) ? "A TREE" : "THIS OLD THING", im: nat ? s.q.name : "ic_wrench", s: 0 }, e = s.t === "put" ? PUT[s.it.k][4] : {}, C = citizens(G), job = e.town || s.t === "lot" ? workList(G).find((w) => s.t === "lot" ? w.lot === s.id : w.it === s.it) : null, hm = e.home || s.t === "lot" ? homeList(G).find((q) => q.id === (s.t === "lot" ? "l:" + s.id : "h" + s.it.id)) : null, left = s.t === "lot" && ST(G).lots[s.id] ? ST(G).lots[s.id].due - wNow(G) : 0, plan = hm ? folkPlan(G) : null, names = job ? crewAt(G, job, C).map((q) => q.nm) : hm ? [...whoIn(G, hm.id).map((id) => niceName(COMP[id].name)), ...ST(G).folk.filter((f, i) => plan[i] === hm).map((f) => niceName(f.n))] : null;
       foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 9, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
         pic(D.im, 44),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
@@ -52492,7 +52562,7 @@ You say it's {N}.
           pk("Y"),
           s.t === "wreck" ? "HAUL IT AWAY" : job ? "WHO WORKS HERE" : hm ? "WHO LIVES HERE" : "GO AND LOOK"
         ] }) : null,
-        s.t === "wreck" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", style: btn2("#ff8a70", 0), onClick: () => {
+        s.t === "wreck" || s.t === "own" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", style: btn2("#ff8a70", 0), onClick: () => {
           wsScrap9(G);
           up();
         }, children: [
@@ -52504,7 +52574,7 @@ You say it's {N}.
           wsTurn9(G);
           up();
         }, children: "\u21BB TURN" }) : null,
-        s.t === "put" || s.t === "lot" || s.t === "fur" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "A", style: btn2("#ffd23f"), onClick: () => {
+        s.t !== "wreck" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "A", style: btn2("#ffd23f"), onClick: () => {
           wsMove9(G);
           up();
         }, children: [
@@ -52537,7 +52607,7 @@ You say it's {N}.
         }) }, W.tab)
       ] });
     }
-    W.tray = H || s ? thin ? 118 : 66 : 150;
+    W.tray = H || s || W.pv ? thin ? 118 : 66 : 150;
     const beds = home && W.tab === "HOMES" && !H && !s ? noHome(G) : [];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", pointerEvents: "none", color: "#fff", font: "13px system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))" }, children: [
@@ -52558,6 +52628,10 @@ You say it's {N}.
               beds.slice(0, 3).map((id) => niceName(COMP[id].name)).join(", ")
             ] }) : null
           ] }),
+          !W.pad && !H && !s && !W.pv ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12.5, marginTop: 4, color: "#c8bfae" }, children: [
+            "Tap anything out there to move it",
+            home ? ". Even the house" : ""
+          ] }) : null,
           wsHint9({ G })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, pointerEvents: "auto" }, children: [
@@ -52658,7 +52732,7 @@ You say it's {N}.
         out.push({ id: "ov" + f.u, k: "yard", nm: "THE ROOM OVER THE " + PUT[it.k][1], beds: 1, at: OLD, x: it.x + P[0] / 2, y: it.y + P[1], folk: 1 });
       }
     }
-    if (K.st >= 4) out.push({ id: "house", k: "house", nm: "YOUR HOUSE", beds: 2 + loose, at: OLD, x: 31.5, y: 19.4 });
+    if (K.st >= 4) out.push({ id: "house", k: "house", nm: "YOUR HOUSE", beds: 2 + loose, at: OLD, x: 31.5 + hsO9(G)[0], y: 19.4 + hsO9(G)[1] });
     else if (loose) out.push({ id: "yard", k: "yard", nm: "A BED IN THE YARD", beds: loose, at: OLD, x: 36, y: 25, folk: 1 });
     for (const nm in K.own) out.push({ id: "o:" + nm, k: "room", nm: "YOUR ROOM IN " + nm, beds: 2, at: nm });
     if (inMilitia(G)) {
@@ -52898,7 +52972,7 @@ You say it's {N}.
     L.props = L.props.filter((q) => !q.yd);
     L.buildings = L.buildings.filter((b) => !b.ghost);
     L.lamps = (L.lamps || []).filter((q) => !q.yd);
-    for (let i = L.talks.length - 1; i >= 0; i--) if (/^hm:(hs:|tb:|stall|nb|pop|wish)/.test(L.talks[i].id)) L.talks.splice(i, 1);
+    for (let i = L.talks.length - 1; i >= 0; i--) if (/^hm:(hs:|tb:|stall|nb|pop|wish|fish)/.test(L.talks[i].id)) L.talks.splice(i, 1);
     for (let i = L.talks.length - 1; i >= 0; i--) if (L.talks[i].label === "BUILD HERE") L.talks.splice(i, 1);
     jobsFill(G);
     const plan = folkPlan(G);
@@ -52944,7 +53018,7 @@ You say it's {N}.
     }
     for (const it of putList(G)) if (it.in === 0 && RING9[it.k]) {
       const P = PROPS[PUT[it.k][0]];
-      L.talks.push({ id: "hm:" + RING9[it.k][0], x: (it.x + P[0] / 2) * T, y: (it.y + P[1] + 0.8) * T, r: 0.8, label: RING9[it.k][1] });
+      L.talks.push({ id: "hm:" + RING9[it.k][0], x: (it.x + P[0] / 2) * T, y: (RING9[it.k][2] ? it.y + PND9(PUT[it.k][0]).dy + 0.55 : it.y + P[1] + 0.8) * T, r: 0.8, label: RING9[it.k][1] });
     }
     const tw = S.tw || 0, near2 = (x, y, w, h) => {
       for (let r = 0; r < 12; r++) for (let k = 0; k < Math.max(1, r * 6); k++) {
@@ -54024,10 +54098,10 @@ You say it's {N}.
   }
   var sumFx = (G, k, C = citizens(G), W = workList(G)) => W.reduce((a, w) => a + (w.fx[k] ? w.fx[k] * Math.min(1.2, workRate(G, w, C)) : 0), 0);
   var powerOn = (G) => landHas(G, "generator") > 0 || workList(G).some((w) => w.k === "power" && workRate(G, w) > 0);
-  var pretty9 = (G) => putTot(G, "pretty");
+  var pretty9 = (G) => putTot(G, "pretty") + Math.min(8, Math.floor(Object.keys(ST(G).pv9 || {}).length / 12));
   var lightOf = (G) => putList(G).reduce((a, it) => a + (it.in === 0 && PUT[it.k] && PUT[it.k][4].light || 0), 0) + (landHas(G, "generator") ? 8 : 0) + (sumFx(G, "light") ? 8 : 0) + ((ST(G).tw || 0) >= 2 ? 6 : 0);
   var waterOf = (G) => 5 + (qState(G, "in7") === "done" ? 10 : 0) + landHas(G, "raincatch") * 6 + landHas(G, "watertower") * 10 + putList(G).filter((it) => it.k === "pump").length * 4 + ((ST(G).wide || 0) >= 3 ? 8 : 0) + Math.round(sumFx(G, "water"));
-  var funOf = (G) => sumFx(G, "fun") + Math.min(4, putTot(G, "cozy") / 12) + Math.min(5, pretty9(G) * 0.4);
+  var funOf = (G) => sumFx(G, "fun") + Math.min(16, putTot(G, "fun")) + Math.min(4, putTot(G, "cozy") / 12) + Math.min(5, pretty9(G) * 0.4);
   var taxOf = (G) => hasTill(G) ? ST(G).tax ?? 2 : 1;
   var hasTill = (G) => putList(G).some((it) => it.k === "t_treasury");
   var TAX_HAP = [8, 3, -2, -9, -18, -30];
@@ -56316,7 +56390,8 @@ You say it's {N}.
   function posts9(ctx, G, pr, cx, cy) {
     const n = pr.name, P = PROPS[n], t = G.time, x0 = pr.x + 0.5, x1 = pr.x + P[0] - 0.5, y = pr.y + 0.5, mx = pr.x + P[0] / 2, fl = 0.86 + 0.14 * Math.sin(t * 5 + pr.x * 3) * Math.sin(t * 2.3 + pr.y);
     ctx.save();
-    if (AX9[n] || UP9[n]) {
+    if (n === "tn_pond" || n === "tn_lake") pondUp9(ctx, G, pr, cx, cy);
+    else if (AX9[n] || UP9[n]) {
       if (UP9[n]) UP9[n](ctx, G, pr, cx, cy);
     } else if (n === "wd_arch") wdArch(ctx, G, pr, cx, cy);
     else if (n === "fm_line") wash9(ctx, G, pr, cx, cy);
@@ -57024,7 +57099,7 @@ You say it's {N}.
   }
   function stashSync9(G) {
     const L = G.L;
-    if (!L || L.stash9 || L.inside || !(L.home || G.area === "base")) return;
+    if (!L || L.stash9 || L.inside || !(L.home || G.area === "base") || L.home && HELD9 === "m:box") return;
     L.stash9 = 1;
     {
       const c = G.car, m = L.home && c && Math.abs(c.spd || 0) < 1 && L.props.find((q) => q.name === "prop_mailbox"), b = m && bumper9(c);
@@ -57050,7 +57125,8 @@ You say it's {N}.
       for (const p of G.players) if (Math.hypot(p.x / T - x2 - 0.5, p.y / T - y2 - 0.5) < 1.3) return false;
       return !(G.car && Math.hypot(G.car.x / T - x2 - 0.5, G.car.y / T - y2 - 1) < 3.2);
     };
-    let at = null;
+    const b9 = L.home && ST(G).bx9;
+    let at = b9 && L.g[I(b9[0], b9[1])] === FLOOR ? b9 : null;
     for (let d = 0; d < 18 && !at; d++) for (let k = 0; k < Math.max(1, d * 8) && !at; k++) {
       const a = k / Math.max(1, d * 8) * 6.283, x2 = Math.round(x0 + Math.cos(a) * d), y2 = Math.round(y0 + Math.sin(a) * d);
       if (ok(x2, y2)) at = [x2, y2];
@@ -61967,7 +62043,7 @@ You say it's {N}.
     }
     if (L.home) {
       if (!L.lnT || L.lnT !== L.talks) {
-        const x = 36.2, y = 39.9;
+        const m9 = ST(G).mb9 || [35, 39], x = m9[0] + 1.2, y = m9[1] + 0.9;
         L.talks = L.talks || [];
         if (G.indie || N.lock === "indie") lnTalk(G, "hm:ln", x, y, "MAILBOX");
         L.lnT = L.talks;
@@ -95505,7 +95581,7 @@ You say it's {N}.
     for (const pr of L.props) {
       const n = PLAY9[pr.name];
       if (!n) continue;
-      const S = pr.pl9 = pr.pl9 || { k: [], next: 2 + Math.random() * 6 }, P = PROPS[pr.name], stop = G.raid || G.siege || dayPart(G) === "night" || ST(G).wdg && L.wd9;
+      const S = pr.pl9 = pr.pl9 || { k: [], next: 2 + Math.random() * 6 }, P = PROPS[pr.name], stop = G.raid || G.siege || dayPart(G) === "night" || ST(G).wdg && L.wd9 || SNO.on && PNS9[pr.name];
       for (const q of [...S.k]) {
         q.t -= dt;
         q.a += dt;
@@ -95526,7 +95602,8 @@ You say it's {N}.
         } else if (pr.name === "fm_sand") {
           s2.x = (mx + (q.i ? 0.42 : -0.42)) * T;
           s2.y = (my + 0.05) * T;
-        } else {
+        } else if (PNS9[pr.name]) pnKid9(G, pr, q, s2);
+        else {
           const u = q.a * 0.42 % 2, k = u < 1 ? u : 2 - u;
           s2.x = mx * T;
           s2.y = (pr.y + 3.6 - k * 3.2) * T;
@@ -95567,6 +95644,10 @@ You say it's {N}.
     const L = G.L;
     if (!L || !L.home) return;
     for (const pr of L.props) if (pr.pl9) for (const q of pr.pl9.k) {
+      if (PNS9[pr.name]) {
+        pnKidD9(ctx, G, pr, q);
+        continue;
+      }
       const t = G.time, hz = pr.name === "fm_horse", hp = pr.name === "fm_hop", u = q.a * 0.42 % 2, st = q.a * 0.42 * 7, z = hz ? 0.52 : hp ? Math.abs(Math.sin(st * Math.PI)) * 0.3 : 0.12, rk = hz ? Math.sin(t * 4.4) : 0, [x, y, k] = u9(G.cam.x, G.cam.y, q.s.x / T + (hp ? Math.floor(st) % 2 ? 0.16 : -0.16 : 0), q.s.y / T + rk * 0.06, z), f = hz ? -Math.PI / 2 : hp ? u < 1 ? -Math.PI / 2 : Math.PI / 2 : q.i ? Math.PI - 0.4 + Math.sin(t * 2.2) * 0.2 : 0.4 + Math.sin(t * 2.6) * 0.2;
       ctx.save();
       if (hp) {
@@ -97136,7 +97217,7 @@ You say it's {N}.
   }
   var spotFree9 = (G, pr) => {
     const A = ACT9[pr.name], S = pr.ac9, out = [];
-    for (let i = 0; i < A.n; i++) if (!(S && S.k.some((q) => q.i === i)) && !(G.survivors || []).some((s) => s.wk9 && s.wk9.pr === pr && s.wk9.i === i)) out.push(i);
+    for (let i = 0; i < A.n; i++) if (!(A.no && A.no(G, i)) && !(S && S.k.some((q) => q.i === i)) && !(G.survivors || []).some((s) => s.wk9 && s.wk9.pr === pr && s.wk9.i === i)) out.push(i);
     return out;
   };
   function actTick(G, dt) {
@@ -97233,6 +97314,7 @@ You say it's {N}.
     L.an9 = (L.an9 ?? 1.5) - dt;
     if (L.an9 > 0) return;
     L.an9 = 0.7;
+    pvStroll9(G);
     const Q = L.props.filter((p) => ACT9[p.name] && spotFree9(G, p).length);
     if (!Q.length) return;
     const C = citizens(G), F = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.asleep && !s.on9 && !s.post9 && !s.wk9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.ch9 && !s.own9 && !s.wdR && s.hp > 0 && G.time - (s.sw9t ?? -99) > (s.tj9 ? 3 : 14));
@@ -97256,7 +97338,7 @@ You say it's {N}.
           b = p;
         }
       }
-      const i = spotFree9(G, b)[0], w = (ACT9[b.name].wk || ACT9[b.name].at)(b, i), [x, y] = putNear(L, w[0] * T, w[1] * T, 14);
+      const i = PNS9[b.name] ? pick(spotFree9(G, b)) : spotFree9(G, b)[0], w = (ACT9[b.name].wk || ACT9[b.name].at)(b, i), [x, y] = putNear(L, w[0] * T, w[1] * T, 14);
       s.post9 = s.post || { x: s.x, y: s.y };
       s.post = { x, y };
       s.atWork = true;
@@ -116100,6 +116182,7 @@ You say it's {N}.
     G.plate9 = 0;
     G.combatT = 5;
     sfx("alarm");
+    tbSting();
     G.banner = { text: "PLEASE SIT DOWN", sub: "They all say it at once", t: 3 };
   }
   function tbCone(ctx, G, x, y, a, R, hf, su) {
@@ -116181,6 +116264,7 @@ You say it's {N}.
   }
   function tbTaken(G) {
     const S = tbS(G);
+    tbSting(0.7);
     S.sus = 0;
     S.cap = (S.cap || 0) + 1;
     mePage(G, { pic: "pq_tb_1", title: '"SIT DOWN, HONEY"', side: tbIm("ta_pie", 90), text: `You don't remember deciding to sit down. There's a plate in front of you, and a fork in your hand, and somebody's tucking a napkin into your collar. "There," says Sister Plenty. "There, now. You eat that all up." It's delicious. The candles have got other candles behind them. "Clean plate," says everybody. It's the last thing you hear, and it's in harmony.`, opts: [["Wake up", "", (g) => {
@@ -117121,6 +117205,7 @@ You say it's {N}.
         e.awake = true;
         e.act = { k: "wake", t: 0 };
         e.lh = e.hp;
+        tbSting(0.85);
         L.talks = L.talks.filter((q) => q.id !== "gu:up");
       }
       return;
@@ -117703,10 +117788,15 @@ You say it's {N}.
   var tbSong = (G) => {
     const Y = tbYd(G);
     if (!Y) return "";
-    if (Y === "guest") return G.enemies.some((e) => e.gu && e.awake && e.hp > 0) ? "metal" : "dread";
-    if (G.L.al9 === 1) return "rock";
-    return tbS(G).done || Y === "axe" || tbNight(G) || tbSup(G) ? "dread" : "banjo";
+    songBytes("tbchase");
+    if (Y === "guest") return G.enemies.some((e) => e.gu && e.awake && e.hp > 0) ? "tbchase" : "tbdread";
+    if (G.L.al9 === 1) return "tbchase";
+    return tbS(G).done ? "dread" : Y === "axe" || tbNight(G) || tbSup(G) ? "tbdread" : "banjo";
   };
+  Object.assign(SONGS, { tbdread: { url: "art/snd/tb1.mp3", len: 48.05, vol: 0.78 }, tbchase: { url: "art/snd/tb2.mp3", len: 51.42857, vol: 0.9 } });
+  FIGHTS9.add("tbchase");
+  SND_POOLS.tbvio = ["tbv"];
+  var tbSting = (v = 0.8) => snd("tbvio", { flat: 1, gap: 7, vol: v });
   var tbWork = (G, l) => {
     const S = G.ot9 && G.ot9.tb;
     return !!(S && l.known && !S.done && (l.name === TBP && (S.gone || S.s && !S.kn) || l.name === AXP && S.kn && (tbSup(G) || S.gone)));
@@ -117804,6 +117894,1005 @@ You say it's {N}.
       return "They push the tables together. Somebody says grace, and it goes on a bit, and nobody minds.";
     }]];
   }
+  var HELD9 = "";
+  var MV9 = { "m:house": "YOUR HOUSE", "m:box": "YOUR STASH", "m:mail": "THE MAILBOX", "m:land": "THE YOUR LAND MARKER" };
+  var hsZ9 = (G) => BUILDINGS[HOME_ST[HM(G).st].spr] || [9, 10];
+  var hsO9 = (G) => ST(G).hs9 || [0, 0];
+  var PRE9 = () => {
+    for (const k of ["tn_pond", "fp_reeds", "gt_water", "bld_house_a", ...PVK9.map((q) => PV9[q][0])]) void ART[k];
+  };
+  function mvDef9(G, k) {
+    const [w, h] = k === "m:house" ? hsZ9(G) : k === "m:mail" ? [2, 1] : k === "m:box" ? [1, 2] : [1, 1];
+    return { k, mv: 1, n: null, nm: MV9[k], w, h, s: 0, c: 0, r: 0, big: k === "m:house" ? 1 : 0, solid: k !== "m:land", im: k === "m:house" ? "bld_" + HOME_ST[HM(G).st].spr : k === "m:box" ? "hm_box" : k === "m:mail" ? "prop_mailbox" : "ic_wrench", say: { "m:house": "The whole thing. You'd be amazed what comes up off a foundation", "m:box": "It goes where you go", "m:mail": "Nobody's delivered since 2031. You still look", "m:land": "Where you stand to run the place" }[k] };
+  }
+  function mvAt9(G, k) {
+    const S = ST(G), L = G.L;
+    if (k === "m:house") {
+      const o = hsO9(G);
+      return [27 + o[0], 9 + o[1]];
+    }
+    if (k === "m:mail") return S.mb9 || [35, 39];
+    if (k === "m:land") return S.ln9 || [25, 29];
+    const b = L.props.find((q) => q.name === "hm_box");
+    return b ? [b.x, b.y] : null;
+  }
+  function mvPick9(G, x, y) {
+    if (!G.L.home || G.ws9.own) return null;
+    for (const k of ["m:box", "m:mail", "m:land", "m:house"]) {
+      if (k === "m:house" && HM(G).st < 4) continue;
+      if (k === "m:mail" && !G.L.props.some((q) => q.name === "prop_mailbox")) continue;
+      const a = mvAt9(G, k);
+      if (!a) continue;
+      const D = mvDef9(G, k), [w, h] = k === "m:house" ? [D.w, D.h] : [1, 1];
+      if (x >= a[0] && x < a[0] + w && y >= a[1] && y < a[1] + h) return { t: "own", k };
+    }
+    return null;
+  }
+  var mvTalk9 = { "m:house": /^hm:(home|paint)$/, "m:box": /^hm:stash$/, "m:mail": /^hm:ln$/, "m:land": /^hm:land$/ };
+  function mvLift9(G, k) {
+    const W = G.ws9, at = mvAt9(G, k);
+    if (!at) return false;
+    HELD9 = k;
+    homeRedraw(G);
+    W.h = { k, D: mvDef9(G, k), own9: at };
+    W.gx = at[0];
+    W.gy = at[1];
+    return true;
+  }
+  function mvPut9(G, k, x, y) {
+    const S = ST(G);
+    HELD9 = "";
+    if (k === "m:house") S.hs9 = x === 27 && y === 9 ? null : [x - 27, y - 9];
+    else if (k === "m:mail") S.mb9 = [x, y];
+    else if (k === "m:land") S.ln9 = [x, y];
+    else S.bx9 = [x, y];
+    homeRedraw(G);
+    stashSync9(G);
+    G.ws9.sel = { t: "own", k };
+  }
+  function stepK9(G) {
+    const [ox, oy] = hsO9(G), Z = hsZ9(G), S = ST(G);
+    KEEP9[1] = HELD9 === "m:house" ? [-9, -9, 0, 0] : S.hs9 ? [27 + ox - 1, 9 + oy + Z[1], Z[0] + 2, 2] : [26, 18, 17, 3];
+  }
+  function mvFix9(G, L) {
+    const S = ST(G), I = (x, y) => y * L.W + x;
+    if (HELD9) {
+      for (let i = L.talks.length - 1; i >= 0; i--) if (mvTalk9[HELD9].test(L.talks[i].id)) L.talks.splice(i, 1);
+    }
+    if (HM(G).st !== 1 && HELD9 !== "m:house") {
+      const [ox, oy] = hsO9(G), [w, h] = hsZ9(G);
+      for (let y = 10 + oy; y < 9 + oy + h; y++) for (let x = 27 + ox; x < 27 + ox + w; x++) L.g[I(x, y)] = WALL;
+    }
+    if (HELD9 !== "m:mail" && !L.props.some((q) => q.name === "prop_mailbox")) {
+      const [x, y] = S.mb9 || [35, 39];
+      if (L.g[I(x, y)] === FLOOR) {
+        L.props.push({ x, y, name: "prop_mailbox", solid: 1, rot: 0, looted: true });
+        L.g[I(x, y)] = WALL;
+      }
+    }
+    pvLay9(G, L);
+  }
+  function hsWalk9(vis, W, bx, by, bw, bh) {
+    const m = Math.floor(bx + bw / 2) - 1, y0 = by + bh, Y = Math.max(19, y0 + 1), set = (x, y) => {
+      if (x > 0 && y > 0 && x < W - 1 && y < 45) vis[y * W + x] = "bs_gravel";
+    };
+    for (let y = y0; y <= Y; y++) for (let x = m; x < m + 2; x++) set(x, y);
+    for (let x = Math.min(m, 30); x <= Math.max(m + 1, 32); x++) for (let y = Y; y < Y + 2; y++) set(x, y);
+  }
+  function mvDraw9(ctx, G, D, x, y) {
+    const im = ART[D.im];
+    if (D.k === "m:land" || !im || !im.width) {
+      ctx.fillStyle = "rgba(255,210,63,0.9)";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(D.k === "m:land" ? "YOUR LAND" : D.nm, (x + D.w / 2) * T, (y + D.h / 2) * T);
+      return;
+    }
+    const w = (D.k === "m:house" ? D.w : D.k === "m:box" ? 1.25 : 0.8) * T, h = w * im.height / im.width, cx = (x + (D.k === "m:house" ? D.w / 2 : 0.5)) * T;
+    if (D.k === "m:house") ctx.drawImage(im, cx - w / 2, (y + D.h) * T - h, w, h);
+    else ctx.drawImage(im, cx - w / 2, (y + 0.5) * T - h / 2, w, h);
+  }
+  function mvGrab9(G, x, y) {
+    const W = G.ws9, b = wsSelBox9(G, W.sel);
+    if (!b) return;
+    const [wx, wy] = wsWorld9(G, x, y), a = wx / T, c = wy / T;
+    if (a >= b[0] - 0.3 && a <= b[0] + b[2] + 0.3 && c >= b[1] - 0.3 && c <= b[1] + b[3] + 0.3) W.grab = [a, c];
+  }
+  function mvDrag9(G, x, y) {
+    const W = G.ws9, g = W.grab;
+    W.grab = null;
+    wsMove9(G);
+    if (!W.h) return;
+    W.drag = [W.gx - g[0], W.gy - g[1]];
+    W.sx = x;
+    W.sy = y;
+    wsGhostTo9(G, x, y);
+  }
+  var PV9 = { walk: ["rt_walk", "SIDEWALK", 1, "#cfc9b8"], brick: ["rt_brick", "BRICK", 2, "#c98a6a"], herring: ["rt_herring", "FANCY BRICK", 3, "#c98a6a"], concrete: ["rt_concrete", "SMOOTH CONCRETE", 1, "#cfcbc0"], plank: ["rt_plank", "BOARDWALK", 2, "#c49a68"], gravel: ["bs_gravel", "GRAVEL", 0, null], road: ["rt_patched", "BLACKTOP", 2, null] };
+  var PVK9 = Object.keys(PV9);
+  var pvDef9 = (k) => {
+    const q = PV9[k.slice(2)];
+    return { k, pv: 1, nm: q[1], w: 1, h: 1, s: 0, c: q[2], im: q[0], say: "Draw it on with your finger. " + (q[2] ? "$" + q[2] + " a square" : "It's free. It's gravel") };
+  };
+  function pvLay9(G, L) {
+    const S = ST(G).pv9 || {}, o = L.pv0 = L.pv0 || {};
+    for (const i in o) L.vis[i] = o[i];
+    L.pv0 = {};
+    const A = [], H = L.yardH || L.H;
+    for (const k in S) {
+      const [x, y] = k.split(",").map(Number), q = PV9[PVK9[S[k]]];
+      if (!q || x < 1 || y < 1 || x >= L.W - 1 || y >= H) continue;
+      const i = y * L.W + x;
+      L.pv0[i] = L.vis[i];
+      L.vis[i] = q[0];
+      if (q[3]) A.push([x, y, (S[x + "," + (y - 1)] === S[k] ? 0 : 1) | (S[x + 1 + "," + y] === S[k] ? 0 : 2) | (S[x + "," + (y + 1)] === S[k] ? 0 : 4) | (S[x - 1 + "," + y] === S[k] ? 0 : 8), q[3]]);
+    }
+    L.pvA = A;
+  }
+  function pvDraw9(ctx, G) {
+    const L = G.L, V = G.view, x0 = (G.cam.x - V.w / 2 / V.s) / T - 1, x1 = (G.cam.x + V.w / 2 / V.s) / T, y0 = (G.cam.y - V.h / 2 / V.s) / T - 1, y1 = (G.cam.y + V.h / 2 / V.s) / T;
+    ctx.save();
+    for (const [x, y, m, c] of L.pvA) {
+      if (!m || x < x0 || x > x1 || y < y0 || y > y1) continue;
+      const X = x * T, Y = y * T, b = 5;
+      ctx.fillStyle = "rgba(0,0,0,0.36)";
+      if (m & 4) ctx.fillRect(X, Y + T, T, 6);
+      if (m & 2) ctx.fillRect(X + T, Y, 5, T + (m & 4 ? 6 : 0));
+      ctx.fillStyle = c;
+      if (m & 1) ctx.fillRect(X, Y, T, b);
+      if (m & 4) ctx.fillRect(X, Y + T - b, T, b);
+      if (m & 8) ctx.fillRect(X, Y, b, T);
+      if (m & 2) ctx.fillRect(X + T - b, Y, b, T);
+      ctx.fillStyle = "rgba(20,16,12,0.5)";
+      if (m & 1) ctx.fillRect(X, Y + b, T, 1.5);
+      if (m & 4) ctx.fillRect(X, Y + T - b - 1.5, T, 1.5);
+      if (m & 8) ctx.fillRect(X + b, Y, 1.5, T);
+      if (m & 2) ctx.fillRect(X + T - b - 1.5, Y, 1.5, T);
+    }
+    ctx.restore();
+  }
+  function pvAt9(G, x, y) {
+    const W = G.ws9, P = W.pv, L = G.L, S = ST(G), M = S.pv9 = S.pv9 || {}, q = PV9[P.k], n = PVK9.indexOf(P.k), H = L.yardH || L.H, a = Math.floor(x - (P.w - 1) / 2), b = Math.floor(y - (P.w - 1) / 2);
+    let did = 0;
+    for (let v = b; v < b + P.w; v++) for (let u = a; u < a + P.w; u++) {
+      const k = u + "," + v;
+      if (u < 1 || v < 1 || u >= L.W - 1 || v >= H - 1) continue;
+      if (P.er) {
+        if (M[k] != null) {
+          delete M[k];
+          did = 1;
+        }
+        continue;
+      }
+      if (M[k] === n) continue;
+      if (L.buildings.some((o) => !o.ghost && !o.dead && u >= o.x && u < o.x + o.w && v >= o.y && v < o.y + o.h) || L.props.some((o) => (o.name === "tn_pond" || o.name === "tn_lake") && overlap9(u, v, 1, 1, [o.x, o.y, PROPS[o.name][0], PROPS[o.name][1]])) || (L.crops || []).some((o) => u >= o.x && u < o.x + 2 && v >= o.y && v < o.y + 2)) continue;
+      if (G.cash < q[2]) {
+        W.nt = ["You're out of money", performance.now()];
+        if (!did) sfx("nope");
+        wsV9(W);
+        if (did) pvLay9(G, L);
+        return;
+      }
+      G.cash -= q[2];
+      M[k] = n;
+      did = 1;
+    }
+    if (did) {
+      pvLay9(G, L);
+      W.dirty = 1;
+      W.pvS = (W.pvS || 0) + 1;
+      if (W.pvS % 2) snd("thud", { key: "pv", gap: 0.07, vol: 0.24, rate: 1.4 });
+      wsV9(W);
+    }
+  }
+  function pvLine9(G, x0, y0, x1, y1) {
+    const [a, b] = wsWorld9(G, x0, y0), [c, d] = wsWorld9(G, x1, y1), n = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / T / 0.5));
+    for (let i = 0; i <= n; i++) pvAt9(G, (a + (c - a) * i / n) / T, (b + (d - b) * i / n) / T);
+  }
+  function pvPad9(G, v, lx, ly, X, Y, sp) {
+    const W = G.ws9;
+    if (lx || ly) {
+      W.x += lx * sp * 0.8;
+      W.y += ly * sp * 0.8;
+    }
+    if (v(0) > 0.5) {
+      const k = Math.floor(W.cx / T * 2) + "," + Math.floor(W.cy / T * 2);
+      if (W.pvk !== k) {
+        W.pvk = k;
+        pvAt9(G, W.cx / T, W.cy / T);
+      }
+    } else W.pvk = null;
+    if (X) {
+      W.pv.er = W.pv.er ? 0 : 1;
+      sfx("tick9");
+      wsV9(W);
+    }
+    if (Y) {
+      W.pv.w = W.pv.w % 4 + 1;
+      sfx("tick9");
+      wsV9(W);
+    }
+  }
+  function pvCur9(ctx, G, px) {
+    const W = G.ws9, P = W.pv;
+    if (!W.pad) return;
+    const a = Math.floor(W.cx / T - (P.w - 1) / 2), b = Math.floor(W.cy / T - (P.w - 1) / 2);
+    ctx.strokeStyle = P.er ? "#ff5a46" : "#7dff8f";
+    ctx.lineWidth = 3 * px;
+    ctx.strokeRect(a * T, b * T, P.w * T, P.w * T);
+    ctx.fillStyle = P.er ? "rgba(255,90,70,0.2)" : "rgba(125,255,143,0.2)";
+    ctx.fillRect(a * T, b * T, P.w * T, P.w * T);
+  }
+  function PvFoot9({ G, up, btn: btn2, bar, thin, pic }) {
+    const W = G.ws9, P = W.pv, q = PV9[P.k], nt = W.nt && performance.now() - W.nt[1] < 2500, pk = (k) => W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }) : null;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 10, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
+      pic(q[0], 44),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: P.er ? "TAKING IT UP" : q[1] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12.5, color: nt ? "#ff9a86" : "#c8bfae", lineHeight: 1.3 }, children: [
+          nt ? W.nt[0] : P.er ? "Rub out what you don't want" : W.pad ? "Hold A and walk it out" : "Draw it with one finger. Two fingers to look around",
+          !nt && !P.er && q[2] ? " \xB7 $" + q[2] + " a square" : ""
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "Y", style: btn2("#8ab4ff", 0), onClick: () => {
+        P.w = P.w % 4 + 1;
+        sfx("tick9");
+        up();
+      }, children: [
+        pk("Y"),
+        P.w,
+        " WIDE"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", style: btn2("#ff8a70", P.er), onClick: () => {
+        P.er = P.er ? 0 : 1;
+        sfx("tick9");
+        up();
+      }, children: [
+        pk("X"),
+        P.er ? "ERASING" : "ERASE"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "B", style: btn2("#ffd23f"), onClick: () => {
+        W.pv = null;
+        up();
+      }, children: [
+        pk("B"),
+        "BACK"
+      ] })
+    ] });
+  }
+  function pvStroll9(G) {
+    const L = G.L, A = L.pvA;
+    if (!A || A.length < 8 || Math.random() < 0.55) return;
+    const part = dayPart(G), C = citizens(G), F = G.survivors.filter((s2) => s2.state === "home" && !s2.asleep && !s2.on9 && !s2.post9 && !s2.wk9 && !s2.seat9 && !s2.gd9 && !s2.gate9 && !s2.ch9 && !s2.own9 && !s2.wdR && s2.hp > 0 && G.time - (s2.sw9t ?? -99) > 12);
+    if (!F.length) return;
+    const s = pick(F), c = citS9(s, C);
+    if (part === "work" && c && c.j) return;
+    const q = pick(A), [x, y] = putNear(L, (q[0] + 0.5) * T, (q[1] + 0.5) * T, 14);
+    if (Math.hypot(x - s.x, y - s.y) > 22 * T) return;
+    s.post = { x, y };
+    s.still = 0;
+    s.sw9t = G.time;
+  }
+  Object.assign(PROPS, { tn_pond: [12, 9, 0, 12, 9], tn_lake: [18, 13, 0, 18, 13] });
+  DEFAULT_ART.tn_pond = DEFAULT_ART.tn_lake = "art/fp_reeds.png";
+  for (const k of ["ro_fish", "fp_reeds", "kp_dock"]) DEFAULT_ART[k] = DEFAULT_ART[k] || "art/" + k + ".png";
+  var PND9 = (n) => {
+    const [w, h] = PROPS[n];
+    return { w, h, cx: w / 2, cy: h / 2 - 0.15, rx: w / 2 - 0.55, ry: h / 2 - 0.75, d0: w / 2 - 1, d1: w / 2 + 1, dy: Math.round(h * 0.55) };
+  };
+  var pnEdge9 = (a) => 1 + 0.045 * Math.sin(a * 3 + 1) + 0.035 * Math.sin(a * 5 + 2.2);
+  for (const n of ["tn_pond", "tn_lake"]) {
+    const Q = PND9(n), C = [];
+    for (let y = 0; y < Q.h; y++) for (let x = 0; x < Q.w; x++) if (Math.hypot((x + 0.5 - Q.cx) / Q.rx, (y + 0.5 - Q.cy) / Q.ry) < 1 && !(x >= Q.d0 && x < Q.d1 && y >= Q.dy)) C.push([x, y]);
+    CELL9[n] = C;
+    POST9[n] = 1;
+    FULL9[n] = 1;
+    ST9[n] = { p: 1 };
+  }
+  Object.assign(PUT, { pond: ["tn_pond", "FISHING POND", 14, 160, { pretty: 5, food: 10, fun: 5, say: "Fish off the dock, and swim after work. +10 food a day, +5 fun" }, "SQUARE"], lake: ["tn_lake", "BIG POND", 24, 300, { pretty: 8, food: 16, fun: 8, say: "There's something large in it. +16 food a day, +8 fun" }, "SQUARE"] });
+  RING9.pond = ["fish", "GO FISHING", 1];
+  RING9.lake = ["fish", "GO FISHING", 1];
+  var pnPath9 = (c, Q, k, s = T) => {
+    c.beginPath();
+    for (let i = 0; i <= 48; i++) {
+      const a = i / 48 * 6.2832, e = pnEdge9(a);
+      c[i ? "lineTo" : "moveTo"]((Q.cx + Math.cos(a) * (Q.rx * e + k)) * s, (Q.cy + Math.sin(a) * (Q.ry * e + k)) * s);
+    }
+    c.closePath();
+  };
+  var PNC9 = {};
+  function pnBase9(n) {
+    if (PNC9[n]) return PNC9[n];
+    const Q = PND9(n), m = ART.gt_ccstone, w = ART.gt_water;
+    if (!w || !w.width) return null;
+    return PNC9[n] = otCan(Q.w * T, Q.h * T, (c) => {
+      c.save();
+      c.filter = "blur(7px)";
+      c.fillStyle = "rgba(74,58,36,0.95)";
+      pnPath9(c, Q, 0.34);
+      c.fill();
+      c.restore();
+      void m;
+      for (let k = 0; k < Q.w * 9; k++) {
+        const a = k * 2.399, e = pnEdge9(a % 6.2832), r = 0.1 + hash01("pr" + n + k) * 0.32, x = (Q.cx + Math.cos(a) * (Q.rx * e + r)) * T, y = (Q.cy + Math.sin(a) * (Q.ry * e + r)) * T, z = 3 + hash01("ps" + k) * 7;
+        c.fillStyle = "rgba(0,0,0,0.4)";
+        c.beginPath();
+        c.ellipse(x + 2, y + 3, z, z * 0.8, a, 0, 6.283);
+        c.fill();
+        c.fillStyle = ["#8d8676", "#736c5e", "#a39b88", "#5f5a50"][k % 4];
+        c.beginPath();
+        c.ellipse(x, y, z, z * 0.78, a, 0, 6.283);
+        c.fill();
+        c.fillStyle = "rgba(255,250,230,0.22)";
+        c.beginPath();
+        c.ellipse(x - z * 0.25, y - z * 0.25, z * 0.5, z * 0.35, a, 0, 6.283);
+        c.fill();
+      }
+      c.save();
+      pnPath9(c, Q, 0);
+      c.clip();
+      c.fillStyle = "#2f5a5c";
+      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      c.globalAlpha = 0.55;
+      const s = 4 * T;
+      for (let y = 0; y < c.canvas.height; y += s) for (let x = 0; x < c.canvas.width; x += s) c.drawImage(w, x, y, s, s);
+      c.globalAlpha = 1;
+      const g = c.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+      g.addColorStop(0, "rgba(6,26,38,0.78)");
+      g.addColorStop(0.6, "rgba(10,38,48,0.45)");
+      g.addColorStop(1, "rgba(120,120,70,0.28)");
+      c.translate(Q.cx * T, Q.cy * T);
+      c.scale(Q.rx * 1.08 * T, Q.ry * 1.08 * T);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 1.1, 0, 6.283);
+      c.fill();
+      c.restore();
+      c.save();
+      pnPath9(c, Q, 0);
+      c.clip();
+      c.lineWidth = 16;
+      c.strokeStyle = "rgba(0,0,0,0.3)";
+      c.translate(4, 6);
+      pnPath9(c, Q, 0.05);
+      c.stroke();
+      c.restore();
+      c.lineWidth = 2.5;
+      c.strokeStyle = "rgba(20,24,20,0.7)";
+      pnPath9(c, Q, 0);
+      c.stroke();
+    });
+  }
+  function pond9(ctx, G, pr) {
+    const n = pr.name, Q = PND9(n), t = G.time, b = pnBase9(n);
+    ctx.save();
+    ctx.translate(pr.x * T, pr.y * T);
+    if (!b) {
+      ctx.fillStyle = "#2f5a5c";
+      pnPath9(ctx, Q, 0);
+      ctx.fill();
+    } else ctx.drawImage(b, 0, 0);
+    const day = dayK9(G), at = (u) => [Q.cx + Math.cos(u) * Q.rx * 0.62, Q.cy - 0.2 + Math.sin(u * 2) * Q.ry * 0.42];
+    ctx.save();
+    pnPath9(ctx, Q, -0.05);
+    ctx.clip();
+    const N = n === "tn_lake" ? 7 : 4;
+    for (let k = 0; k < N; k++) {
+      const u = t * (0.13 + 0.03 * (k % 3)) * (k % 2 ? 1 : -1) + k * 1.7, [x, y] = at(u), [x2, y2] = at(u + (k % 2 ? 0.02 : -0.02)), a = Math.atan2(y2 - y, x2 - x), z = n === "tn_lake" && !k ? 30 : 13 + k % 3 * 4, w = Math.sin(t * 7 + k * 2) * 0.35;
+      ctx.save();
+      ctx.translate(x * T, y * T);
+      ctx.rotate(a);
+      ctx.fillStyle = "rgba(4,14,20,0.42)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, z, z * 0.36, 0, 0, 6.283);
+      ctx.fill();
+      ctx.translate(-z * 0.9, 0);
+      ctx.rotate(w);
+      ctx.beginPath();
+      ctx.moveTo(4, 0);
+      ctx.lineTo(-z * 0.6, -z * 0.4);
+      ctx.lineTo(-z * 0.45, 0);
+      ctx.lineTo(-z * 0.6, z * 0.4);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.lineCap = "round";
+    for (let k = 0; k < Q.w * 2; k++) {
+      const h = hash01("pw" + k), v = hash01("pv" + k), x = (h * Q.w * T + t * (6 + 5 * v)) % (Q.w * T), y = v * Q.h * T + Math.sin(t * 0.8 + k) * 3, l = 9 + 16 * h, a = 0.05 + 0.15 * (0.5 + 0.5 * Math.sin(t * 1.3 + k * 2.1));
+      ctx.strokeStyle = "rgba(214,238,240," + a * (0.4 + 0.6 * day) + ")";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x - l, y);
+      ctx.quadraticCurveTo(x, y - 3.5, x + l, y);
+      ctx.stroke();
+    }
+    for (let k = 0; k < 3; k++) {
+      const p = 5 + k * 1.7, u = (t / p + k * 0.37) % 1, c = Math.floor(t / p + k * 0.37), a = hash01("rg" + k + c) * 6.283, r = hash01("rh" + k + c) * 0.7;
+      if (u < 0.35) for (const o of [0, 0.09]) {
+        const v = (u - o) / 0.35;
+        if (v <= 0) continue;
+        ctx.strokeStyle = "rgba(224,244,246," + 0.5 * (1 - v) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse((Q.cx + Math.cos(a) * Q.rx * r) * T, (Q.cy + Math.sin(a) * Q.ry * r) * T, 6 + v * 34, 4 + v * 25, 0, 0, 6.283);
+        ctx.stroke();
+      }
+    }
+    for (const [a, r, z] of [[3.6, 0.78, 15], [3.75, 0.66, 11], [3.45, 0.68, 12], [5.6, 0.8, 14], [5.75, 0.7, 10], [2.45, 0.8, 13], [2.3, 0.7, 10]]) {
+      const x = (Q.cx + Math.cos(a) * Q.rx * r) * T + Math.sin(t * 0.5 + a * 5) * 2, y = (Q.cy + Math.sin(a) * Q.ry * r) * T + Math.cos(t * 0.4 + a * 7) * 1.5, f = a * 9;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.arc(x + 3, y + 4, z, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#4c7a3a";
+      ctx.strokeStyle = "#1c2f16";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, z, f, f + 5.7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(190,220,140,0.4)";
+      ctx.lineWidth = 1;
+      for (let k = 1; k < 5; k++) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(f + k * 1.1) * z * 0.8, y + Math.sin(f + k * 1.1) * z * 0.8);
+        ctx.stroke();
+      }
+      if (z === 15 || z === 14) {
+        for (let k = 0; k < 7; k++) {
+          ctx.fillStyle = k % 2 ? "#f3d9e4" : "#e9b8cd";
+          ctx.beginPath();
+          ctx.ellipse(x + Math.cos(k * 0.9) * 3.6, y + Math.sin(k * 0.9) * 3.6, 4, 2, k * 0.9, 0, 6.283);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#e6b83a";
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+    const X0 = (Q.d0 + 0.06) * T, X1 = (Q.d1 - 0.06) * T, Y0 = (Q.dy - 0.1) * T, Y1 = (Q.h - 0.1) * T;
+    ctx.fillStyle = "rgba(0,0,0,0.42)";
+    ctx.fillRect(X0 + 9, Y0 + 11, X1 - X0, Y1 - Y0 - 8);
+    ctx.fillStyle = "#3b2716";
+    ctx.fillRect(X0, Y0 + 5, X1 - X0, Y1 - Y0);
+    for (let y = Y0, k = 0; y < Y1 - 2; y += 12, k++) {
+      ctx.fillStyle = ["#8d6b47", "#7d5d3c", "#967350", "#846341"][k * 7 % 4];
+      const j = (hash01("dk" + k) - 0.5) * 5;
+      ctx.fillRect(X0 + j, y, X1 - X0, 11);
+      ctx.fillStyle = "rgba(255,232,190,0.16)";
+      ctx.fillRect(X0 + j, y, X1 - X0, 2);
+      ctx.fillStyle = "rgba(24,14,6,0.85)";
+      ctx.fillRect(X0 + j, y + 10.4, X1 - X0, 1.6);
+      ctx.fillStyle = "#2a1a0e";
+      for (const x of [X0 + 8, X1 - 9]) ctx.fillRect(x + j, y + 4, 2, 2);
+    }
+    ctx.restore();
+  }
+  var dayK9 = (G) => {
+    const p = dayPart(G);
+    return p === "night" ? 0.2 : p === "eve" ? 0.6 : 1;
+  };
+  function pondUp9(ctx, G, pr, cx, cy) {
+    const Q = PND9(pr.name);
+    for (const [x, y] of [[Q.d0 + 0.02, Q.dy], [Q.d1 - 0.02, Q.dy], [Q.d0 + 0.02, Q.h - 1.1], [Q.d1 - 0.02, Q.h - 1.1]]) {
+      const a = pole9(ctx, cx, cy, pr.x + x, pr.y + y, 0.62, 0.26);
+      ctx.fillStyle = "#a9835a";
+      ctx.strokeStyle = "#1e140c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a[0], a[1], 0.15 * T, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const im = ART.fp_reeds;
+    if (im && im.width) for (const a of [2, 2.75, 3.3, 3.95, 4.5, 5.3, 5.95, 0.42, 1.12]) {
+      const e = pnEdge9(a), x = pr.x + Q.cx + Math.cos(a) * (Q.rx * e + 0.05), y = pr.y + Q.cy + Math.sin(a) * (Q.ry * e + 0.05), z = 0.75 + hash01("rd" + a) * 0.35, h = z * T * 1.3, w = h * im.width / im.height, k = u9(cx, cy, x, y, 0.8), sw = Math.sin(G.time * 1.1 + a * 6) * 0.05;
+      ctx.fillStyle = "rgba(0,0,0,0.25)";
+      ctx.beginPath();
+      ctx.ellipse(x * T + 6, y * T + 4, w * 0.45, 7, 0, 0, 6.283);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(x * T, y * T);
+      ctx.transform(1, 0, -(k[0] - x * T) / h - sw, 1 - (k[1] - y * T) / h * 0.6, 0, 0);
+      ctx.drawImage(im, -w / 2, -h, w, h);
+      ctx.restore();
+    }
+  }
+  FLAT9.tn_pond = FLAT9.tn_lake = pond9;
+  var rod9 = (g, u, t, len = 62) => {
+    g.lineCap = "round";
+    g.strokeStyle = "#17100a";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(0, 12);
+    g.quadraticCurveTo(0, 40, u, len);
+    g.stroke();
+    g.strokeStyle = "#b9824a";
+    g.lineWidth = 2;
+    g.stroke();
+    g.fillStyle = "#3a3d42";
+    g.beginPath();
+    g.arc(3, 21, 4, 0, 6.283);
+    g.fill();
+    const y = len + 46 + Math.sin(t * 2.1) * 2;
+    g.strokeStyle = "rgba(240,244,246,0.6)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(u, len);
+    g.quadraticCurveTo(u + 4, len + 26, 0, y);
+    g.stroke();
+    bob9(g, 0, y, 4);
+  };
+  var bob9 = (g, x, y, r) => {
+    g.fillStyle = "#f2efe6";
+    g.strokeStyle = "#17100a";
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(x, y, r, 0, 6.283);
+    g.fill();
+    g.stroke();
+    g.fillStyle = "#d23a2a";
+    g.beginPath();
+    g.arc(x, y, r, 3.14, 6.283);
+    g.fill();
+  };
+  var pnSpot9 = (n) => {
+    const Q = PND9(n), w = Q.w, h = Q.h, o = [[0.3, Q.cy], [w - 0.3, Q.cy], [w * 0.19, h - 1.1], [w * 0.81, h - 1.1]];
+    if (n === "tn_lake") o.push([w * 0.13, 1.6], [w * 0.87, 1.6]);
+    return o.map(([x, y]) => [x, y, Math.atan2(Q.cy - y, Q.cx - x)]);
+  };
+  var PNS9 = { tn_pond: pnSpot9("tn_pond"), tn_lake: pnSpot9("tn_lake") };
+  var pnLap9 = (p, i, a) => {
+    const Q = PND9(p.name), k = i % 3, d = i % 2 ? -1 : 1, u = d * a * (k === 1 ? 0.09 : 0.3) + i * 1.9, X = Q.rx * (0.42 + 0.14 * k), Y = Q.ry * (0.24 + 0.07 * k);
+    return [p.x + Q.cx + Math.cos(u) * X, p.y + Q.cy - 0.95 + Math.sin(u) * Y, Math.atan2(Math.cos(u) * Y * d, -Math.sin(u) * X * d), 0];
+  };
+  var SWS9 = ["IT'S WARM ONCE YOU'RE IN", "IT ISN'T WARM", "SOMETHING TOUCHED MY FOOT", "CANNONBALL", "DID YOU PEE? YOU PEED", "NO RUNNING ON THE DOCK", "I CAN'T FEEL THE BOTTOM"];
+  var splash9 = (G, x, y, n = 12) => {
+    bits9(G.L, x, y, 0.15, ["#e2f4f6", "#b7dce0", "#8fc2c8"], n, 1.4);
+    if (Math.hypot(x * T - G.cam.x, y * T - G.cam.y) < 9 * T) sndAt(G, "splat", x * T, y * T, { key: "spl", gap: 0.4, vol: 0.18, rate: 1.7 });
+  };
+  function pnSwimT9(G, p, q, dt) {
+    if (!q.wet) {
+      q.wet = 1;
+      splash9(G, q.x, q.y, 16);
+    }
+    const [x, y, f] = pnLap9(p, q.i, q.a);
+    q.x = x;
+    q.y = y;
+    q.f = f;
+    q.pn = (q.pn ?? 2) - dt;
+    if (q.pn <= 0) {
+      q.pn = 3 + Math.random() * 6;
+      bits9(G.L, x, y, 0.1, ["#cfe8ea", "#9cc8cc"], 3, 0.7);
+      if (Math.random() < 0.22) sayB9(G, q.s, pick(SWS9));
+    }
+    return 0;
+  }
+  function pnSwim9(c, G, s, x, y, f, i, a) {
+    const t = G.time + i * 1.3, X = x * T, Y = y * T, fl = i % 3 === 1, b = Math.sin(t * 2.2) * 1.5, r = s.kid ? 0.72 : 1;
+    c.save();
+    for (let k = 0; k < 2; k++) {
+      const v = (t * 0.55 + k / 2) % 1;
+      c.strokeStyle = "rgba(226,246,248," + 0.5 * (1 - v) + ")";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(X, Y, (17 + v * 20) * r, (14 + v * 16) * r, 0, 0, 6.283);
+      c.stroke();
+    }
+    c.fillStyle = "rgba(5,22,30,0.45)";
+    c.beginPath();
+    c.ellipse(X - Math.cos(f) * 12 * r, Y - Math.sin(f) * 12 * r + 4, 21 * r, 12 * r, f, 0, 6.283);
+    c.fill();
+    const st = Math.sin(t * 4.6), pose = fl ? hnd9([-19, 4], [19, 4]) : hnd9([-13 - st * 3, 9 + st * 13], [13 - st * 3, 9 - st * 13]);
+    man9(c, G, s, x, y + b / T, 0, f, pose, { k: s.kid ? 1 : 0.94, nm: 1 });
+    const out = (r0, r1) => {
+      c.beginPath();
+      c.ellipse(X, Y + b, r1, r1 * 0.92, 0, 0, 6.2832);
+      c.moveTo(X + r0, Y + b);
+      c.ellipse(X, Y + b, r0, r0 * 0.92, 0, 6.2832, 0, true);
+    };
+    if (fl) {
+      const col = ["#e2563f", "#f0b63a", "#4f9bd0", "#e58fb4"][(strHash(s.name || "x") + i) % 4], R = 19 * r, w = 8 * r;
+      out(R - w, R + 4);
+      c.fillStyle = "rgba(0,0,0,0.25)";
+      c.translate(3, 5);
+      c.fill();
+      c.translate(-3, -5);
+      out(R - w, R + 3);
+      c.fillStyle = col;
+      c.fill();
+      c.strokeStyle = "#17100a";
+      c.lineWidth = 2;
+      c.stroke();
+      c.lineWidth = w + 1;
+      c.strokeStyle = "rgba(255,248,232,0.85)";
+      for (let k = 0; k < 4; k++) {
+        const g = k * 1.571 + t * 0.25;
+        c.beginPath();
+        c.ellipse(X, Y + b, R - 0.5, (R - 0.5) * 0.92, 0, g, g + 0.42);
+        c.stroke();
+      }
+      c.lineWidth = 2;
+      c.strokeStyle = "rgba(255,255,255,0.5)";
+      c.beginPath();
+      c.ellipse(X, Y + b, R + 0.5, R * 0.92, 0, 3.5, 4.6);
+      c.stroke();
+    } else {
+      out(13 * r, 26 * r);
+      c.fillStyle = "rgba(38,92,102,0.55)";
+      c.fill();
+      c.strokeStyle = "rgba(232,248,250,0.6)";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(X, Y + b, 19 * r, 16 * r, 0, t % 6.283, t % 6.283 + 2.2);
+      c.stroke();
+    }
+    c.restore();
+  }
+  for (const n of ["tn_pond", "tn_lake"]) {
+    PLAY9[n] = n === "tn_lake" ? 5 : 3;
+    PLAYSAY9[n] = ["MARCO", "POLO", "WATCH THIS", "YOU'RE NOT WATCHING", "I'M A SHARK", "I DIDN'T PEE", "FIVE MORE MINUTES"];
+  }
+  function pnKid9(G, pr, q, s) {
+    const Q = PND9(pr.name);
+    if (q.sd == null) {
+      const S = pr.pl9.k.filter((o) => o !== q).map((o) => o.sd);
+      q.sd = [0, 1, 2, 3, 4].find((k) => !S.includes(k)) ?? 0;
+      q.ox = s.x;
+      q.oy = s.y;
+      q.t = 22 + Math.random() * 24;
+    }
+    const u = clamp((q.a - 0.7) / 0.6, 0, 1), R = clamp(q.a / 0.7, 0, 1), sd = q.sd % 2 ? 1 : -1, g = (q.a * 0.5 + q.sd * 1.7) * (q.sd % 3 ? 1 : -1), X = pr.x + Q.cx + sd * Q.rx * (q.sd > 1 ? 0.62 : 0.44) + Math.cos(g) * 0.75, Y = pr.y + Q.cy + (q.sd > 1 ? 0.2 : 1.1) + Math.sin(g) * 0.55, dx = pr.x + Q.cx, dy = pr.y + Q.dy + 0.3;
+    q.z = Math.sin(u * 3.1416) * 1.1;
+    if (u <= 0) {
+      s.x = q.ox + (dx * T - q.ox) * R;
+      s.y = q.oy + (dy * T - q.oy) * R;
+      q.f = -Math.PI / 2;
+    } else {
+      const e = u;
+      s.x = (dx + (X - dx) * e) * T;
+      s.y = (dy + (Y - dy) * e) * T;
+      q.f = u < 1 ? Math.atan2(Y - dy, X - dx) : Math.atan2(Math.cos(g), -Math.sin(g)) + (q.sd % 3 ? 0 : Math.PI);
+      if (u >= 1 && !q.wet) {
+        q.wet = 1;
+        splash9(G, X, Y, 18);
+      }
+      if (q.wet && Math.random() < 0.02) bits9(G.L, X, Y, 0.1, ["#e2f4f6", "#b7dce0"], 4, 1);
+    }
+  }
+  function pnKidD9(ctx, G, pr, q) {
+    if (!q.wet) man9(ctx, G, q.s, q.s.x / T, q.s.y / T, q.z || 0, q.f || 0, q.z > 0.05 ? hnd9([-18, -6], [18, -6]) : null, { walk: q.a * 9, amt: q.z > 0.05 ? 0 : 0.8 });
+    else pnSwim9(ctx, G, q.s, q.s.x / T, q.s.y / T, q.f, q.sd, q.a);
+  }
+  for (const n of ["tn_pond", "tn_lake"]) ACT9[n] = { g: "eve", n: PNS9[n].length + (n === "tn_lake" ? 8 : 5), no: (G, i) => i >= PNS9[n].length && (dayPart(G) !== "eve" || SNO.on), at: (p, i) => {
+    const q = PNS9[n][i];
+    if (!q) return pnLap9(p, i, 0);
+    return [p.x + q[0], p.y + q[1], q[2], 0];
+  }, wk: (p, i) => {
+    const q = PNS9[n][i], Q = PND9(n);
+    if (!q) return [p.x + Q.cx + (i % 2 ? 0.45 : -0.45), p.y + Q.dy + 0.7];
+    return [p.x + q[0] - Math.cos(q[2]) * 0.7, p.y + q[1] - Math.sin(q[2]) * 0.7];
+  }, tm: [30, 70], say: ["SHH", "THAT WAS A BITE. THAT WAS THE WIND", "IT WAS THIS BIG", "HE LOOKED RIGHT AT ME", "MY GRANDPA CAUGHT NOTHING HERE FOR YEARS", "THEY'RE NOT HUNGRY. I'M HUNGRY"], step(G, p, q, dt) {
+    if (q.i >= PNS9[n].length) return pnSwimT9(G, p, q, dt);
+    q.pn = (q.pn ?? 6 + Math.random() * 14) - dt;
+    if (q.pn <= 0) {
+      q.pn = 12 + Math.random() * 20;
+      q.gt = 1.6;
+      const d = 2.6;
+      bits9(G.L, q.x + Math.cos(q.f) * d, q.y + Math.sin(q.f) * d, 0.1, ["#cfe8ea", "#9cc8cc"], 7);
+      near9s(G, q.x, q.y, "tick9");
+      if (Math.random() < 0.6) addText(G, q.x * T, q.y * T - 42, pick(["GOT ONE", "GOT ONE!", "IT'S A BOOT", "HE GOT AWAY"]), "#9dffb0");
+    }
+    q.gt = Math.max(0, (q.gt || 0) - dt);
+  }, draw(c, G, p, q) {
+    if (q.i >= PNS9[n].length) {
+      pnSwim9(c, G, q.s, q.x, q.y, q.f, q.i, q.a);
+      return;
+    }
+    const u = q.gt > 0 ? Math.sin(G.time * 22) * 6 : Math.sin(G.time * 0.9 + q.i) * 2;
+    man9(c, G, q.s, q.x, q.y, 0, q.f, hnd9([-4, 24], [3, 17], (g) => rod9(g, u, G.time + q.i, q.gt > 0 ? 54 : 62)));
+  } };
+  var FISH9 = [["BLUEGILL", 0.3, 0.9, 28, 1, 3, "It's about the size of your hand, and it's furious."], ["CRAPPIE", 0.5, 2, 22, 2, 6, "It's pronounced croppy. You've had this argument before."], ["BULLHEAD", 0.8, 2.5, 13, 2, 5, "It's got whiskers, and it stings you with one, and you deserve it."], ["CHANNEL CATFISH", 3, 18, 12, 5, 18, "It makes a noise at you. It's nearly a word."], ["LARGEMOUTH BASS", 1.5, 7, 11, 3, 20, "You could fit your fist in there. You don't, but you think about it."], ["WALLEYE", 1.5, 9, 7, 4, 28, "It looks at you with those eyes, like you owe it money."], ["CARP", 4, 25, 8, 3, 6, "It's huge, and nobody wants it, and it knows."]];
+  var JUNKF9 = [["A BOOT", "It's a left. You've got a left."], ["A LICENSE PLATE", "Iowa, 2031. Somebody drove a long way to get into this pond."], ["A TOASTER", "It isn't plugged in. You check."], ["A TROMBONE", "It gives you one note, and a minnow."]];
+  var pnStock9 = (G) => {
+    const S = ST(G), d = dayNo(G), F = S.fs9 = S.fs9 || { n: 14, d };
+    if (d > F.d) {
+      F.n = Math.min(14, F.n + 6 * (d - F.d));
+      F.d = d;
+    }
+    return F;
+  };
+  function fshGo9(G) {
+    const p = G.players[0], pr = G.L.props.filter((q) => q.name === "tn_pond" || q.name === "tn_lake").sort((a, b) => Math.hypot(a.x + PROPS[a.name][0] / 2 - p.x / T, a.y + PROPS[a.name][1] * 0.6 - p.y / T) - Math.hypot(b.x + PROPS[b.name][0] / 2 - p.x / T, b.y + PROPS[b.name][1] * 0.6 - p.y / T))[0];
+    if (!pr) return;
+    const Q = PND9(pr.name);
+    p.x = (pr.x + Q.cx) * T;
+    p.y = (pr.y + Q.dy + 0.55) * T;
+    p.fsh = { pr, hp: p.hp, e: 0 };
+    fshCast9(G, p);
+  }
+  function fshCast9(G, p) {
+    const F = p.fsh, Q = PND9(F.pr.name), a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, d = Q.dy * (0.42 + Math.random() * 0.22);
+    F.st = "cast";
+    F.t = 0;
+    F.a = a;
+    F.tx = p.x + Math.cos(a) * d * T;
+    F.ty = p.y + Math.sin(a) * d * T;
+    F.w = 2.6 + Math.random() * 5.5 + (pnStock9(G).n < 4 ? 5 : 0);
+    F.nb = F.w * (0.35 + Math.random() * 0.3);
+    sfx("swish");
+  }
+  function fshEnd9(G, p, t) {
+    p.fsh = null;
+    if (t) addText(G, p.x, p.y - 46, t, "#ffb08a");
+  }
+  function fshHook9(G, F) {
+    const big2 = F.pr.name === "tn_lake", S = ST(G);
+    if (big2 && !S.deac && Math.random() < 0.05) return { nm: "THE DEACON", lb: 61, food: 14, cash: 90, say: "It's the biggest catfish you've ever seen. There are four other hooks in its lip. It's been waiting for somebody to be worth it.", deac: 1 };
+    if (Math.random() < 0.09) {
+      const j = pick(JUNKF9);
+      return { nm: j[0], lb: 2.5, junk: 1, say: j[1] };
+    }
+    let r = Math.random() * 101;
+    const q = FISH9.find((f) => (r -= f[3]) < 0) || FISH9[0], u = Math.pow(Math.random(), big2 ? 1.1 : 1.7), lb = q[1] + (q[2] - q[1]) * u;
+    return { nm: q[0], lb, food: Math.max(1, Math.round(q[4] * (0.6 + 0.8 * u))), cash: Math.max(1, Math.round(q[5] * (0.6 + 0.9 * u))), say: q[6] };
+  }
+  function fshTick9(G, p, c, dt) {
+    const F = p.fsh;
+    if (!F) return false;
+    F.e += dt;
+    F.t += dt;
+    if (p.down || p.hp < F.hp - 1 || p.inCar || !G.L.props.includes(F.pr) || F.e > 0.7 && Math.hypot(c.mx, c.my) > 0.55) {
+      fshEnd9(G, p, "");
+      return false;
+    }
+    const f = Math.hypot(c.ax, c.ay) > 0.4 || !!c.auto, hit = c.use || c.bomb || f && !F.f0;
+    F.f0 = f;
+    c.use = c.bomb = c.auto = false;
+    c.ax = c.ay = 0;
+    p.talk = p.door = p.loot = p.act = p.stab = p.parked = null;
+    p.walkAmt = 0;
+    p.vx = p.vy = 0;
+    p.ang = p.face = F.a;
+    F.hit = Math.max(0, (F.hit || 0) - dt * 5);
+    if (hit) F.hit = 1;
+    if (F.st === "cast") {
+      if (F.t > 0.55) {
+        F.st = "wait";
+        F.t = 0;
+        bits9(G.L, F.tx / T, F.ty / T, 0.05, ["#cfe8ea"], 5);
+        sfx("tick9");
+      }
+      return true;
+    }
+    if (F.st === "wait") {
+      if (hit && F.t > 0.4) {
+        addText(G, p.x, p.y - 46, "TOO SOON", "#ffb08a");
+        sfx("nope");
+        fshCast9(G, p);
+        return true;
+      }
+      if (F.t > F.w) {
+        if (pnStock9(G).n <= 0) {
+          fshEnd9(G, p, "NOTHING LEFT IN THERE TODAY");
+          return true;
+        }
+        F.st = "bite";
+        F.t = 0;
+        sfx("thump9");
+        bits9(G.L, F.tx / T, F.ty / T, 0.05, ["#cfe8ea", "#9cc8cc"], 8);
+        padBuzz9(0.6, 220);
+      }
+      return true;
+    }
+    if (F.st === "bite") {
+      if (hit) {
+        F.fish = fshHook9(G, F);
+        F.st = "reel";
+        F.t = 0;
+        F.d = 1;
+        F.sn = 0;
+        F.rn = 0;
+        F.nx = 1 + Math.random();
+        sfx("swish");
+        addText(G, p.x, p.y - 46, F.fish.lb > 9 ? "IT'S A BIG ONE" : "GOT HIM", "#9dffb0");
+      } else if (F.t > 1.25) {
+        addText(G, p.x, p.y - 46, "HE TOOK THE WORM", "#ffb08a");
+        sfx("nope");
+        fshCast9(G, p);
+      }
+      return true;
+    }
+    const Z = F.fish, hv = Math.min(1, Z.lb / 20);
+    F.nx -= dt;
+    if (F.nx <= 0) {
+      if (F.rn) {
+        F.rn = 0;
+        F.nx = 1.1 + Math.random() * 1.5 - hv * 0.5;
+      } else if (Z.junk) F.nx = 9;
+      else {
+        F.rn = 1;
+        F.nx = 0.55 + Math.random() * 0.6 + hv * 0.5;
+        padBuzz9(0.4, 180);
+      }
+    }
+    if (hit) {
+      if (F.rn) {
+        F.sn += 0.3 + hv * 0.12;
+        sfx("ting9");
+      } else {
+        F.d -= 0.17 - hv * 0.1;
+        F.sn += 0.05;
+        sfx("tick9");
+      }
+    }
+    if (F.rn) F.d = Math.min(1.15, F.d + dt * (0.07 + hv * 0.09));
+    F.sn = Math.max(0, F.sn - dt * (F.rn ? 0.1 : 0.3));
+    if (F.sn >= 1) {
+      fshEnd9(G, p, "THE LINE SNAPPED");
+      sfx("nope");
+      pnStock9(G);
+      return true;
+    }
+    if (F.t > 45) {
+      fshEnd9(G, p, "IT GOT BORED AND LEFT");
+      return true;
+    }
+    if (F.d <= 0) {
+      p.fsh = null;
+      fshLand9(G, Z);
+    }
+    return true;
+  }
+  var padBuzz9 = (s, ms) => {
+    try {
+      for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && g.vibrationActuator) g.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: s, weakMagnitude: s }).catch(() => {
+      });
+    } catch (e) {
+    }
+  };
+  function fshLand9(G, Z) {
+    const S = ST(G), K = pnStock9(G), lb = Z.lb >= 10 ? Math.round(Z.lb) : Math.round(Z.lb * 10) / 10, rec = !Z.junk && Z.lb > (S.fb9 ? S.fb9[1] : 0);
+    sfx("pick");
+    if (Z.junk) {
+      G.scrap = (G.scrap || 0) + 3;
+      return mePage(G, { pic: "ro_fish", title: Z.nm, text: Z.say + " (+3 scrap)", opts: [["Cast again", "", (g) => {
+        fshGo9(g);
+        return { go: "play" };
+      }], ["Put the rod down", "", () => ({ go: "play" })]] });
+    }
+    K.n--;
+    if (rec) S.fb9 = [Z.nm, lb];
+    if (Z.deac) S.deac = 1;
+    return mePage(G, { pic: "ro_fish", title: Z.nm + " \xB7 " + lb + " LB", text: Z.say + (rec ? " It's the biggest one yet." : S.fb9 ? " (Biggest so far: " + S.fb9[0].toLowerCase() + ", " + S.fb9[1] + " lb.)" : ""), opts: [["Put it in the pantry \xB7 +" + Z.food + " food", "Everybody gets a bit", (g) => {
+      ST(g).food = (ST(g).food || 0) + Z.food;
+      fshGo9(g);
+      return { go: "play" };
+    }], ["Cook it right here", "Fills you up, and patches you up", (g) => {
+      needFill(g);
+      for (const p of g.players) p.hp = Math.min(Math.max(p.hp, p.max || 100), p.hp + 20 + Z.food * 6);
+      return pick(["You eat it off a shovel. It's the best thing you've had on a shovel.", "It tastes like the pond, in a good way.", "There are bones. You find most of them."]);
+    }], ["Sell it \xB7 $" + Z.cash, "", (g) => {
+      g.cash += Z.cash;
+      cashSound();
+      fshGo9(g);
+      return { go: "play" };
+    }], ["Let it go", "", (g) => {
+      pnStock9(g).n++;
+      partyUp(g, 1);
+      return Z.deac ? "It hangs there in the shallow bit for a second, next to the dock. Then the whole pond moves, and it's gone. You'll tell people. They won't believe you." : pick(["It doesn't say thank you.", "It goes about a foot, and turns round, and looks at you.", "You feel better. You're still hungry, but you feel better."]);
+    }]] });
+  }
+  var fshBtn9 = (p) => ({ cast: "...", wait: "WAIT", bite: "HOOK!", reel: p.fsh.rn ? "WAIT" : "REEL" })[p.fsh.st];
+  function fshDraw9(ctx, G, p) {
+    const F = p.fsh, t = G.time, a = F.a, S = F.st, u = S === "cast" ? Math.min(1, F.t / 0.55) : 1, bend = S === "reel" ? (F.rn ? 0.9 : 0.35) + (F.hit || 0) * 0.3 : S === "bite" ? 0.5 : 0, hx = p.x + Math.cos(a) * 16, hy = p.y + Math.sin(a) * 16, L9 = 60 - bend * 14, wb = S === "reel" ? Math.sin(t * 24) * (F.rn ? 5 : 2) : 0, ex = hx + Math.cos(a + bend * 0.3) * L9 + wb, ey = hy + Math.sin(a + bend * 0.3) * L9;
+    let bx, by;
+    if (S === "cast") {
+      bx = ex + (F.tx - ex) * u;
+      by = ey + (F.ty - ey) * u - Math.sin(u * 3.14) * 46;
+    } else if (S === "reel") {
+      const d = clamp(F.d, 0, 1.1), w = (1 - d) * 0.2 + 0.8;
+      bx = p.x + (F.tx - p.x) * d + Math.sin(t * 2.6) * 26 * w * (F.rn ? 1.7 : 0.8);
+      by = p.y + (F.ty - p.y) * d - 12 * (1 - d);
+    } else {
+      bx = F.tx;
+      by = F.ty + Math.sin(t * 2.4) * 2 + (S === "wait" && Math.abs(F.t - F.nb) < 0.18 ? 5 : 0);
+    }
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#17100a";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.quadraticCurveTo(hx + Math.cos(a) * L9 * 0.55, hy + Math.sin(a) * L9 * 0.55, ex, ey);
+    ctx.stroke();
+    ctx.strokeStyle = "#b9824a";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.strokeStyle = S === "reel" && F.sn > 0.6 ? "rgba(255,120,100,0.95)" : "rgba(240,244,246,0.8)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(ex, ey);
+    ctx.quadraticCurveTo((ex + bx) / 2, (ey + by) / 2 + (S === "reel" ? 2 : 12), bx, by);
+    ctx.stroke();
+    if (S === "reel") {
+      const z = 10 + Math.min(26, F.fish.lb * 1.1), an = Math.atan2(by - p.y, bx - p.x) + (F.rn ? 0 : Math.PI) + Math.sin(t * 14) * 0.25;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(an);
+      ctx.fillStyle = "rgba(4,14,20,0.6)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, z, z * 0.38, 0, 0, 6.283);
+      ctx.moveTo(-z * 0.8, 0);
+      ctx.lineTo(-z * 1.5, -z * 0.45);
+      ctx.lineTo(-z * 1.5, z * 0.45);
+      ctx.fill();
+      ctx.restore();
+      for (let k = 0; k < (F.rn ? 3 : 1); k++) {
+        const v = (t * 1.8 + k / 3) % 1;
+        ctx.strokeStyle = "rgba(226,246,248," + 0.7 * (1 - v) + ")";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 8 + v * z * 1.8, 6 + v * z * 1.3, 0, 0, 6.283);
+        ctx.stroke();
+      }
+    } else if (S === "bite") {
+      for (let k = 0; k < 2; k++) {
+        const v = (F.t * 2 + k / 2) % 1;
+        ctx.strokeStyle = "rgba(226,246,248," + (1 - v) + ")";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 5 + v * 30, 4 + v * 22, 0, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.5;
+      bob9(ctx, bx, by + 3, 4);
+      ctx.globalAlpha = 1;
+    } else bob9(ctx, bx, by, S === "cast" ? 6 : 5);
+    const say2 = S === "wait" ? "WAIT FOR THE BOBBER" : S === "bite" ? "NOW!" : S === "reel" ? F.rn ? "IT'S PULLING. WAIT" : "REEL! REEL!" : "", col = S === "bite" ? "#ffd23f" : S === "reel" ? F.rn ? "#ff8a70" : "#9dffb0" : "#e8e4da", Y = p.y + 74;
+    if (say2) {
+      ctx.font = (S === "bite" ? "900 22px" : "800 13px") + " system-ui, sans-serif";
+      ctx.textAlign = "center";
+      const w = ctx.measureText(say2).width;
+      ctx.fillStyle = "rgba(10,10,14,0.78)";
+      ctx.beginPath();
+      ctx.roundRect(p.x - w / 2 - 10, Y - 17, w + 20, S === "bite" ? 28 : 23, 7);
+      ctx.fill();
+      ctx.fillStyle = col;
+      ctx.fillText(say2, p.x, Y + (S === "bite" ? 5 : 0));
+    }
+    if (S === "reel") {
+      const w = 116, x = p.x - w / 2, bar = (y, k, c, l) => {
+        ctx.fillStyle = "rgba(10,10,14,0.85)";
+        ctx.fillRect(x - 2, y - 2, w + 4, 11);
+        ctx.fillStyle = c;
+        ctx.fillRect(x, y, w * clamp(k, 0, 1), 7);
+        ctx.font = "800 9px system-ui, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#e8e4da";
+        ctx.fillText(l, x - 6, y + 7);
+      };
+      bar(Y + 14, 1 - F.d, "#7dff8f", "FISH");
+      bar(Y + 28, F.sn, F.sn > 0.6 ? "#ff5a46" : "#ffb347", "LINE");
+    }
+    ctx.restore();
+  }
+  var BAGN9 = ["", "CANVAS RUCKSACK", "ARMY PACK", "FRAME PACK", "HUNTER'S HAULER", "THE WHOLE CLOSET"];
+  var BAGD9 = [0, 60, 130, 240, 420, 700];
+  var BAGS9 = ["", "It smells like somebody's summer", "Pockets on the pockets", "It's got a frame, and a bedroll, and an opinion", "Made for carrying half an elk", "It's got wheels, straps, and a door"];
+  var bagShop9 = (G) => {
+    const lv2 = (G.bagLv || 0) + 1;
+    void ART.ic_duffel;
+    void ART.bag_1;
+    void ART.bag_2;
+    void ART.bag_3;
+    return lv2 < BAG_LV.length ? [{ id: "bag9_" + lv2, bag9: lv2, name: BAGN9[lv2][0] + BAGN9[lv2].slice(1).toLowerCase(), desc: "A bigger bag: " + BAG_LV[lv2] + " slots. Yours has " + BAG_LV[lv2 - 1] + ". " + BAGS9[lv2], price: BAGD9[lv2], icon: lv2 < 4 ? "bag_" + lv2 : lv2 === 4 ? "ic_duffel" : "bag_3" }] : [];
+  };
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -121154,8 +122243,9 @@ You say it's {N}.
     }
     if (cityMap(G)) drawCityRings(ctx, G);
     if (G.sos) sosRings(ctx, G);
+    if (L.pvA && L.pvA.length) pvDraw9(ctx, G);
     if (L.bay9) drawBays(ctx, L);
-    if (L.talks) drawTalks(ctx, G);
+    if (L.talks && !G.players[0].fsh) drawTalks(ctx, G);
     drawBump9(ctx, G);
     if (G.bells && G.bells.length) drawBells(ctx, G);
     if (L.town) for (const b of L.buildings) {
@@ -121642,7 +122732,8 @@ You say it's {N}.
     }
     for (const p of G.players) if (p.keyc && p.human && !p.inCar && !p.act) keyMark9(ctx, G, p);
     for (const p of G.players) {
-      if (p.siph) drawSiphon(ctx, G, p);
+      if (p.fsh) fshDraw9(ctx, G, p);
+      else if (p.siph) drawSiphon(ctx, G, p);
       else if ((p.theirs || p.parked || p.gasAt && bagHas(G, "siphon")) && !p.stab && !p.act && p.human && !p.inCar) {
         const t = p.theirs ? p.theirs.kind === "box" ? "USE: YOUR STUFF" : "USE: TAKE YOUR CAR BACK" : p.parked ? "USE: " + rideName(p.parked) : "USE: SIPHON " + gasName(p.gasAt);
         ctx.font = "bold 11px system-ui, sans-serif";
@@ -122349,7 +123440,7 @@ You say it's {N}.
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : pl.fsh ? fshBtn9(pl) : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {
@@ -122447,7 +123538,10 @@ You say it's {N}.
     if (G.cash < it.price) return "Not enough cash";
     const p = G.players[pid] || G.players[0];
     const both = G.players;
-    if (it.id === "heal") {
+    if (it.bag9) {
+      if ((G.bagLv || 0) >= it.bag9) return "Yours is bigger";
+      G.bagLv = it.bag9;
+    } else if (it.id === "heal") {
       if (both.every((q) => q.hp >= q.max && !q.down)) return "You're both already at full health";
       both.forEach((q) => {
         q.down = false;
@@ -123097,7 +124191,12 @@ You say it's {N}.
               (st.padU2 = st.padU2 || [])[i] = dn(2);
               st.padMapPrev[i] = dn(3);
             }
-            if (B && ui2 === "work" && G.current && G.current.ws9) {
+            if (B && ui2 === "work" && G.current && G.current.ws9 && G.current.ws9.pv) {
+              G.current.ws9.pv = null;
+              wsV9(G.current.ws9);
+              sfx("tick9");
+              B = false;
+            } else if (B && ui2 === "work" && G.current && G.current.ws9) {
               st.wantPause = true;
               B = false;
             } else if (B && ui2 !== "play" && ui2 !== "world" && ui2 !== "aim" && ui2 !== "hero" && padBack()) B = false;
@@ -125014,7 +126113,7 @@ You say it's {N}.
             })
           ] });
         })(),
-        (shop.tab !== "sell" || G.current.area === "base") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8 }, children: SHOP_ITEMS.filter((q) => shopShows(G.current, q)).map((it0) => {
+        (shop.tab !== "sell" || G.current.area === "base") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8 }, children: [...bagShop9(G.current), ...SHOP_ITEMS.filter((q) => shopShows(G.current, q))].map((it0) => {
           const it = { ...it0, price: priceOf(G.current, it0) }, can = G.current.cash >= it.price;
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
             "button",
@@ -125762,7 +126861,7 @@ You say it's {N}.
                   trade ? " \xB7 TRADER HERE" : "",
                   tr ? " \xB7 CAR TRUNK OPEN" : ""
                 ] }),
-                g.area === "base" && lv2 < BAG_UP.length && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...mini, borderColor: "#ffd23f", color: "#ffd23f" }, onClick: () => invDo(() => {
+                (g.area === "base" || g.L && g.L.home) && lv2 < BAG_UP.length && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...mini, borderColor: "#ffd23f", color: "#ffd23f" }, onClick: () => invDo(() => {
                   if ((g.scrap || 0) >= BAG_UP[lv2]) {
                     g.scrap -= BAG_UP[lv2];
                     g.bagLv = lv2 + 1;
