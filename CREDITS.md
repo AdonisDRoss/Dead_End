@@ -60,5 +60,13 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Steps on wood | [02-WoodFloorSound.wav](https://freesound.org/people/cazadordoblekatana/sounds/429142/) | cazadordoblekatana | CC0 |
 | Pianos, all 37 notes | [Piano Chromatic Scale.mp3](https://freesound.org/people/tesabob2001/sounds/203494/) | Tesabob2001 | CC0 |
 | Car key | [Jeep Wrangler Key Fob Door Lock Horn](https://freesound.org/people/filmscore/sounds/830110/) | Filmscore | CC0 |
+| Splatterball organ | [WALLA_Ballpark Organ Cheering Charge](https://freesound.org/people/AshFox/sounds/191928/) | AshFox | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Splatterball bat, clean hit | [Baseball Hitting Bat.wav](https://freesound.org/people/SocializedArtist45/sounds/266595/) | SocializedArtist45 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Song at the ballpark | [Take me Out to the Ball Game](https://freesound.org/people/stomachache/sounds/274515/) | stomachache | CC0 |
+| Ballpark booing | [Boo 8 with cursing.wav](https://freesound.org/people/jayfrosting/sounds/333406/) | jayfrosting | CC0 |
+| Splatterball catches | [baseball in mit.WAV](https://freesound.org/people/Josherman4/sounds/469189/) | Josherman4 | CC0 |
+| Ballpark cheering | [Crowd Cheer 5](https://freesound.org/people/Krizin/sounds/651646/) | Krizin | CC0 |
+| Ballpark crowd | [AF Crowd Cheer Loop.wav](https://freesound.org/people/mglennsound/sounds/678545/) | mglennsound | CC0 |
+| Splatterball bat, metal hit | [Hit by metal baseball bat](https://freesound.org/people/trader_one/sounds/684607/) | trader_one | CC0 |
 
 > **The car alarm, the boss explosion, the Hive King's roar and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
