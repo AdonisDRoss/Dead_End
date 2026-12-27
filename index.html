@@ -14896,8 +14896,7 @@
     { vid: "news_2.mp4", once: true, tag: "LIVE", kick: "NOVEMBER 25, 2030 \xB7 MIDDLETOWN, IOWA", title: "The Blowdown", body: "Sixty-eight barrels of rotting explosive had sat at the Iowa Army Ammunition Plant for decades. Too unstable to move, so the Army blew them in place and called it the only safe option.", img: ["wm_ammoplant"] },
     { vid: "news_3.mp4", tag: "EXCLUSIVE", kick: "WHAT THE LABELS DIDN'T SAY", title: "Compound ASH", body: "Four of those barrels were never explosive. They held a Cold War agent filed under the wrong name. The blast lifted it into the plume, and the wind carried it east over Burlington and the river valley.", img: ["fp_crater_l"] },
     { vid: "news_4.mp4", tag: "BULLETIN", kick: "THE WEEK AFTER", title: "Ash sickness", body: "Fever in two days. Rage in four. By the weekend after Thanksgiving, the people downwind weren't people anymore. Low ground still holds pockets of it. Wear your mask.", img: ["pd_horde"] },
-    { vid: "news_5.mp4", tag: "BULLETIN", kick: "WHO WAS LEFT", title: "Four ways to survive", body: "Gulfport firefighters went in on air packs and became the Valley Militia. Soldiers sealed in the plant's bunkers, with everything the Army was saving, became the Order of the Eagle. Farm families out in the corn became the Reapers. Everyone else became raiders.", img: ["wm_firehouse", "pd_order", "pd_reaper", "pd_raider"] },
-    { vid: "news_6.mp4", once: true, then: "intro_cover.jpg", kick: "IOWA \xB7 2035", title: "Five years later", body: "The Firehouse still stands. Six colors, one roof. Find the survivors, bring them home, and find out who mislabeled those barrels.", img: ["intro_cover.jpg"] }
+    { vid: "news_6.mp4", once: true, then: "intro_cover.jpg", kick: "IOWA \xB7 2035", title: "Five years later", body: "Soldiers took the bunkers. Farmers took the corn. Raiders took everything else. Four miles out of Middletown, there's a house, and it's yours.", img: ["intro_cover.jpg"] }
   ];
   var BACK9 = /^(back(?: to .{1,28})?|close|done|cancel|never mind|leave it|not now|go back|give up|skip)$/i;
   var EXIT9 = /^[\\"“]*(go on|leave (it|them|her|him)( be)?|leave them to it|not (yet|today|now|tonight)|another time|keep (going|driving)|done|walk (away|on)|never ?mind|no,? thanks|close the door|shut the lid|get (up|back to it)|that's enough|i'm going|i'll walk|nothing|let it be|stay (here|down here)|good to know|see you later|have another look round)[.,"”\\]*$/i;
@@ -15146,6 +15145,7 @@
     return d;
   }
   function saveGame(G, hid) {
+    if (G && G.pro9) return false;
     try {
       const d = saveData9(G);
       if (hid) {
@@ -15545,9 +15545,12 @@
     }
     enterBase(G);
     if (ME && ME.indie) {
+      const pro = ME.pro9;
       delete ME.indie;
+      delete ME.pro9;
       G.indie = 1;
       indieHome(G, 1);
+      if (pro) proStart(G);
       return G;
     }
     if (hero === "orange" && mode === "ai") {
@@ -34083,6 +34086,10 @@
     }
   }
   function update(G, dt, inp) {
+    if (G.pro9) {
+      proTick(G, dt, inp);
+      return;
+    }
     if (G.sp9) {
       sbTick(G, dt, inp);
       return;
@@ -35160,6 +35167,7 @@
   }
   function touchButtons(w, h, mode, touch, town, pad, drive) {
     if (pad) return [];
+    if (HUD_G && HUD_G.pro9) return [{ id: "pause", x: w - 34, y: 34, r: 20 }, { id: "skip9", x: w - 86, y: 34, r: 23 }, ...touch && HUD_G.pro9.k === "sneak" ? [{ id: "crouch0", x: w - 66, y: h > w ? h * 0.72 : h * 0.6, r: 38 }] : []];
     if (HUD_G && HUD_G.sp9) return [{ id: "pause", x: w - 34, y: 32, r: 20 }, ...touch ? sbBtns(HUD_G.sp9, w, h).map((q) => ({ id: q[0], x: q[1], y: q[2], r: q[3] })) : []];
     if (HUD_G && HUD_G.o9) return [{ id: "pause", x: w - 34 - (h > w ? 0 : 0), y: 32, r: 20 }, ...touch ? [{ id: "car0", x: w - 66, y: h > w ? h * 0.7 : h * 0.6, r: 42 }, { id: "bomb0", x: h > w ? w - 66 : w - 162, y: h > w ? h * 0.7 + 96 : h * 0.6 + 52, r: 37 }, ...HUD_G.o9.kind !== "race" ? [{ id: "crouch0", x: h > w ? w - 158 : w - 158, y: h > w ? h * 0.7 + 46 : h * 0.6 - 42, r: 33 }] : []] : []];
     if (HUD_G && HUD_G.rd9) return [{ id: "pause", x: w - 34, y: 32, r: 20 }, ...touch ? [{ id: "car0", x: w - 72, y: h > w ? h * 0.72 : h * 0.64, r: 48 }] : []];
@@ -40551,11 +40559,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (K.armor && !(p.armor > 0)) p.armor = K.armor;
   }
   var fitOf = (m) => {
-    const A = m.f ? FITS_W : FITS_M;
+    const A = m.own9 ? m.f ? PLAIN_W : PLAIN_M : m.f ? FITS_W : FITS_M;
     return A[(m.fit || 0) % A.length];
   };
-  var FIT_N = (m) => (m.f ? FITS_W : FITS_M).length;
-  var lookKey = (m) => [m.f ? 1 : 0, m.head, m.skin, m.hair, m.rank, m.coat, m.mentor, m.fit].join("|");
+  var FIT_N = (m) => (m.own9 ? m.f ? PLAIN_W : PLAIN_M : m.f ? FITS_W : FITS_M).length;
+  var lookKey = (m) => [m.own9 ? 1 : 0, m.f ? 1 : 0, m.head, m.skin, m.hair, m.rank, m.coat, m.mentor, m.fit].join("|");
   var LOOKS = /* @__PURE__ */ new Map();
   function makeLook(me) {
     const key = lookKey(me);
@@ -40605,7 +40613,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             d[i + 1] = Math.min(255, 112 * s);
             d[i + 2] = Math.min(255, 34 * s);
           }
-        } else if (pad2 && py > 158 && py < 172 && l > 0.12) {
+        } else if (!me.own9 && pad2 && py > 158 && py < 172 && l > 0.12) {
           const s = 0.45 + l;
           d[i] = Math.min(255, rgb[0] * s);
           d[i + 1] = Math.min(255, rgb[1] * s);
@@ -40905,19 +40913,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     p.x = G.players[0].x + 30;
     p.y = G.players[0].y;
   }
-  var RESCUE = [
-    // [when, title, what happens, what's in the picture]
-    ["NOVEMBER 25, 2030 \xB7 FOUR MILES OUT OF MIDDLETOWN", "Supper", "Your dad says it's snowing early. Your mom says snow doesn't smell like that.\n\nYou're fourteen, and it's your turn to do the dishes.", "A family eating supper, seen through the kitchen window while ash falls"],
-    ["SIX DAYS LATER", "The door", "The neighbors came back. They aren't knocking.\n\nYour dad tells you to get in the closet and count to a thousand, and not to come out for anybody, and he means anybody.", "Somebody in a hood sits in a dark hallway, watching the front door shake"],
-    ["", "Six hundred and twelve", "That's how far you get.\n\nThen it's quiet, and you don't want to count anymore. There's a light moving around in the kitchen.", "Inside a closet, a flashlight beam coming through the slats"],
-    ["", "The coat", `"Hey. Hey, you're all right. What's your name?"
-
-You say it's {N}.
-
-"That's a good one. Hang on to my coat, {N}, and don't let go of it."`, "A masked firefighter kneels in the doorway and holds out a hand, with engine lights behind"],
-    ["", "Engine 4", "The woman driving gives you half a sandwich. It's years before you find out it was the last one she had.\n\nYou ask where the one with the coat went. She turns the radio up.", "Inside the engine, the driver at the wheel and somebody small wrapped in a blanket"],
-    ["FIVE YEARS", "The doorframe", "They measure you every spring.\n\nThere's an orange coat on the hook by the door. Nobody wears it, and nobody moves it, and nobody will tell you whose it was.", "Pencil marks on a wooden doorframe, and an orange coat on a hook"]
-  ];
   var MENTOR_SAY = { yellow: `"Feet off the dash. We'll get along fine."`, red: `"You can hold the flashlight. That's a real job. I'm serious."`, green: `"Wash your hands. Good. That's the first half of medicine."`, black: `"You can come. You can't talk."`, blue: `"Up at five. Not because I'm mean. Because that's when it's quiet."`, white: "She doesn't take probies. She's the one you're trying to impress." };
   var tcName = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bUs-/g, "US-");
   var FOLK_NAMES = [["DALE", "LYLE", "VERN", "HANK", "RUSS", "CURT", "MERLE", "GENE"], ["PEGGY", "NORMA", "DOTTIE", "MAVIS", "IRENE", "BEV", "OPAL", "LORNA"]];
@@ -47213,21 +47208,22 @@ You say it's {N}.
     const C = COMP[id], K = comps(G), full = K.with.length >= COMP_MAX;
     K.met[id] = 1;
     void ART["co_" + id];
-    mePage(G, { pic: "pq_co_" + id, title: C.name, text: C.meet, side: id === "wade" ? () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Loretta, { w: 92 }) : null, opts: [...id === "wade" && !full ? [[`"Let's go up"`, "Fly out in it now. Somebody he knows drives your car home", (g) => hueyGo(g) || "He's already got the blades turning."]] : [], ...full ? [] : [['"Get in"', C.perk, (g) => {
+    mePage(G, { pic: "pq_co_" + id, title: C.name, text: C.meet, side: id === "wade" ? () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Loretta, { w: 92 }) : null, opts: [...id === "wade" && !full ? [[`"Let's go up"`, "Fly out in it now. Somebody he knows drives your car home", (g) => hueyGo(g) || "He's already got the blades turning."]] : [], ...full ? [] : [[id === "dee" && G.hm && G.hm.dee9 ? '"Come with me"' : '"Get in"', C.perk, (g) => {
+      const hers = id === "dee" && g.hm && g.hm.dee9;
       compJoin(g, id);
       comps(g).mood[id] = id === "champ" ? 0 : 1;
       indieSave(g);
-      return C.name + " gets in the car like it might be taken back.";
+      return hers ? `She thinks about it, and does the other foot first. "Okay," says D. "But we're taking my car. And we're talking about those boots."` : C.name + " gets in the car like it might be taken back.";
     }]], [G.indie ? '"Stay at my place"' : '"Go to the Firehouse"', full ? "You've already got two people with you" : "They'll be there when you want them", (g) => {
       const k = comps(g);
       k.home[id] = 1;
       k.mood[id] = 0;
       indieSave(g);
       return g.indie && g.L && g.L.home ? C.name + ` looks at what's left of the roof. "Which half is mine?"` : "You draw a map. " + C.name + " folds it very small.";
-    }], ['"No"', "That's the end of it", (g) => {
+    }], ...id === "dee" && G.hm && G.hm.dee9 ? [] : [['"No"', "That's the end of it", (g) => {
       comps(g).gone[id] = 1;
       return "That's fair, apparently. You don't see which way they go.";
-    }]] });
+    }]]] });
   }
   var MEET = {
     // where each of them turns up
@@ -48240,6 +48236,7 @@ You say it's {N}.
   var SQUAD = { patrol: ["f_ip_trooper", "f_ip_rifle"], guard: ["f_gg_rifle", "f_gg_officer"], grange: ["f_gr_guard", "f_gr_farmer"], haulers: ["f_hl_rider", "f_hl_scout"], mercy: ["f_mc_guard"], owls: ["f_no_lookout", "f_no_runner"], river: ["f_rk_gunner", "f_rk_hook"], order: ["o_talon", "o_armor"] };
   var SQUAD_SAY = { patrol: "There's a warrant. We brought it with us.", guard: "By order of the Governor, and also personally.", grange: "You know what you did. June knows what you did.", haulers: "Funny thing about roads. We're on all of them.", mercy: "We took an oath. We're on our break.", owls: "You're live on the air. Say goodbye.", river: "You owe the river. It's collecting.", order: "Target acquired. That's you." };
   function homeTick(G) {
+    if (G.hm && G.hm.dee9) dee9(G);
     if (G.paintNext && !G.wev && !G.wantWev && G.area !== "world") {
       G.paintNext = 0;
       paintPage(G);
@@ -48256,6 +48253,7 @@ You say it's {N}.
     for (const s of G.survivors || []) if (s.comp || s.mate) compDress(G, s);
   }
   var homeHint = (G) => {
+    if (G.hm && G.hm.dee9) return "There's somebody in what's left of your kitchen";
     const th = thHint(G);
     if (th) return th;
     const lh = G.indie && !G.raid && lnHint(G);
@@ -59020,24 +59018,500 @@ You say it's {N}.
   var MENU_THIN = () => typeof window !== "undefined" && window.innerWidth < 600;
   var MENU_LOW = () => typeof window !== "undefined" && window.innerHeight < 480;
   var MENU_BACK = { v: "play" };
+  var PRO_C = {
+    // the black cards in between: when, what, the rest of it
+    a: ["NOVEMBER 25, 2030 \xB7 FOUR MILES OUT OF MIDDLETOWN", "Dad's car", "Your dad's been fixing this car since before you were born. He says it's nearly done.\n\nYou're fourteen. You hold the light."],
+    b: ["SIX DAYS LATER", "The neighbors came back", "They aren't knocking. Your dad goes up to talk to them.\n\nHe tells you to count to a thousand, and not to come out for anybody. You get to six hundred and twelve."],
+    x: ["", "They heard you", "You get back down, and you pull the door shut. You count to twenty.\n\nThen you try it again, lower."],
+    c: ["", "The road", "You look back once, and the kitchen's on fire. Somebody left the stove on, or somebody didn't.\n\nA stranger carries you some of the way. You never get a name."],
+    d: ["FIVE YEARS LATER", "Home", "You're nineteen. It's a long walk back, and the mailbox still has your name on it.\n\nThere's a blue car in the driveway. It isn't yours."]
+  };
+  var PRO_AT = { hatch: [24, 15.4], light: [39.9, 21.6], gate: [31.5, 43.2] };
+  PROPS.dee_car9 = [5, 2, 1, 4.46, 1.38];
+  DEFAULT_ART.dee_car9 = DEFAULT_ART.car_roadster;
+  function proLay(G, night) {
+    const L = genHome(4, 0), I = (x, y) => y * L.W + x, clr = (x, y, w, h, v) => {
+      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) L.g[I(xx, yy)] = v;
+    };
+    L.props = L.props.filter((pr) => {
+      if (!/^(wreck_|gr_garden|prop_dumpster|prop_tires|prop_barrel)/.test(pr.name)) return true;
+      const P = PROPS[pr.name];
+      clr(pr.x, pr.y, P[0], P[1], FLOOR);
+      return false;
+    });
+    for (const b of L.buildings) if (b.sprite === "burned_house") {
+      clr(b.x, b.y, b.w, b.h, FLOOR);
+      b.kind = b.sprite = "house_a";
+      [b.w, b.h] = BUILDINGS.house_a;
+      b.sw = b.w;
+      b.sh = b.h;
+      b.leanBase = 1;
+      b.dead = 0;
+      clr(b.x, b.y + 1, b.w, b.h - 1, WALL);
+    }
+    L.props.push({ x: 23, y: 14, name: "sos_hatch", solid: 0, rot: 0, looted: true });
+    L.doors = [];
+    L.talks = [];
+    L.pro9 = 1;
+    L.lamps = night ? [[31.5, 20.5]] : [[31.5, 20.5], [11.5, 18], [52.5, 17]];
+    for (let x = L.gate.x - 1; x < L.gate.x + L.gate.w + 1; x++) for (let y = 45; y < L.H; y++) L.g[I(x, y)] = WALL;
+    return L;
+  }
+  var proWho = (G, nm, look, x, y) => {
+    const s = mkSurvivor(x * T, y * T, false);
+    Object.assign(s, { look, nameSet: nm, state: "home", home: 1, still: 1, wander: 0, story: true, vip: true, kid: false, face: Math.PI / 2, ang: Math.PI / 2, pro9: nm });
+    G.survivors.push(s);
+    return s;
+  };
+  function proStart(G) {
+    const p = G.players[0];
+    G.pro9 = { k: "a", card: "a", ct: 0, t: 0, t0: G.wstate.time, d0: Math.floor(G.wstate.time / 1440) * 1440, n: 0, tries: 0, said: {} };
+    G.banner = null;
+    G.news = [];
+    G.talk = null;
+    G.wev = null;
+    G.wantWev = false;
+    p.fst9 = (p.prim || "") + "|" + p.side;
+    proSet(G, "a");
+  }
+  function proSet(G, k) {
+    const P = G.pro9, p = G.players[0], L = G.L = proLay(G, k === "b"), me = ME || { skin: 2 };
+    Object.assign(G, { enemies: [], survivors: [], pickups: [], bullets: [], parts: [], fx: [], texts: [], splats: [], troops: [], agents: [], hazards: [], car: null, flow: null, flowP1: null, snowAll: 2 });
+    G.snowSaid = dayNo(G);
+    P.t = 0;
+    P.n = 0;
+    P.said = {};
+    p.crouch = false;
+    p.stam = 100;
+    p.winded = false;
+    p.hp = p.max;
+    p.down = false;
+    p.inCar = null;
+    p.roof = false;
+    p.walkAmt = 0;
+    if (k === "a") {
+      G.wstate.time = P.d0 + 20.55 * 60;
+      p.x = 31.5 * T;
+      p.y = 22 * T;
+      p.face = p.ang = 0;
+      P.k = "walk";
+      P.dad = proWho(G, "DAD", { body: "male_mil4", head: 5, skin: me.skin, hair: 0 }, 42.1, 20.8);
+      P.dad.face = P.dad.ang = -Math.PI / 2;
+      P.mom = proWho(G, "MOM", { body: "female_mil2", head: 24, skin: me.skin, hair: me.hair || 0 }, 30, 20.6);
+      G.batt = G.batt || {};
+      if (G.batt.flashlight == null) G.batt.flashlight = 1;
+      G.light = "flashlight";
+    } else {
+      G.wstate.time = P.d0 + 2.4 * 60;
+      P.ash = 1;
+      p.x = PRO_AT.hatch[0] * T;
+      p.y = (PRO_AT.hatch[1] + 1) * T;
+      p.face = p.ang = Math.PI / 2;
+      P.k = "sneak";
+      G.light = null;
+      P.nb = [];
+      for (const [way, sp] of [[[[27.5, 21.5], [36.5, 21.5]], 40], [[[23, 26], [23, 33]], 34], [[[33.5, 27], [27.5, 30.5]], 36], [[[28.5, 38.5], [35, 38]], 34]]) {
+        const e = mkFoe(G, "grunt", way[0][0] * T, way[0][1] * T, {});
+        Object.assign(e, { pro9: 1, awake: false, hp: 99, max: 99, sus: 0, way, at: 0, wait: Math.random() * 2, sp9: sp, face: Math.PI / 2 });
+        G.enemies.push(e);
+      }
+    }
+    G.cam.x = p.x;
+    G.cam.y = p.y;
+  }
+  function proCard(G, k) {
+    const P = G.pro9;
+    P.card = k;
+    P.ct = 0;
+    P.tap = 0;
+    G.talk = null;
+    G.players[0].walkAmt = 0;
+  }
+  function proNext(G) {
+    const P = G.pro9, k = P.card;
+    P.card = null;
+    P.inT = 1;
+    if (k === "x") proSet(G, "b");
+    else if (k === "c") proCard(G, "d");
+    else if (k === "d") proEnd(G);
+  }
+  function proEnd(G) {
+    const P = G.pro9, p = G.players[0];
+    G.pro9 = null;
+    G.snowAll = null;
+    G.light = null;
+    p.fst9 = null;
+    p.crouch = false;
+    p.walkAmt = 0;
+    p.stam = 100;
+    G.wstate.time = P ? P.t0 : G.wstate.time;
+    const l = G.worldMap.locs.find((q) => q.name === OLD);
+    G.talk = null;
+    G.wev = null;
+    G.wantWev = false;
+    HM(G).dee9 = 1;
+    HM(G).calm = dayNo(G) + 1;
+    enterHome(G, l);
+    G.area = "settle";
+    G.enemies = [];
+    G.cam.x = p.x;
+    G.cam.y = p.y;
+    G.banner = { text: "YOUR OLD HOUSE", sub: "What's left of it. Somebody's in the kitchen", t: 4 };
+    dee9(G);
+    setTimeout(() => {
+      try {
+        if (G.saveOn && !G.over && !G.pro9) saveGame(G);
+      } catch (e) {
+      }
+    }, 1500);
+  }
+  var proSay = (G, s, id, text, t) => {
+    const P = G.pro9;
+    if (P.said[id]) return;
+    P.said[id] = 1;
+    say(G, survPortrait(s), s.nameSet, text, s === P.dad ? "#ffb066" : "#9ed8ff");
+    G.talk.t = t || 3.6;
+  };
+  function proGo(G, s, x, y, sp, dt) {
+    const dx = x * T - s.x, dy = y * T - s.y, d = Math.hypot(dx, dy);
+    if (d < 7) {
+      s.walkAmt = Math.max(0, (s.walkAmt || 0) - dt * 5);
+      return true;
+    }
+    const st = Math.min(d, sp * dt);
+    moveCircle(G.L, s, dx / d * st, dy / d * st);
+    s.face += angDiff(Math.atan2(dy, dx), s.face) * Math.min(1, dt * 8);
+    s.ang = s.face;
+    s.walk = (s.walk || 0) + dt * sp / 19;
+    s.walkAmt = Math.min(1, (s.walkAmt || 0) + dt * 5);
+    return false;
+  }
+  function proTick(G, dt, inp) {
+    const P = G.pro9, p = G.players[0], c = inp && inp[0] || {}, L = G.L;
+    dt = Math.min(0.05, dt);
+    meArt(G);
+    G.time += dt;
+    G.shake = Math.max(0, G.shake - dt);
+    if (G.talk) {
+      G.talk.t -= dt;
+      if (G.talk.t <= 0) G.talk = null;
+    }
+    P.flash = Math.max(0, (P.flash || 0) - dt * 0.7);
+    P.inT = Math.max(0, (P.inT || 0) - dt * 1.3);
+    if (c.map || P.skip) {
+      P.card = null;
+      proEnd(G);
+      return;
+    }
+    if (P.card) {
+      P.ct += dt;
+      if ((P.tap || c.use || c.bomb) && P.ct > 0.7) {
+        sfx("pick");
+        proNext(G);
+      }
+      P.tap = 0;
+      return;
+    }
+    P.tap = 0;
+    P.t += dt;
+    snowTick(G);
+    {
+      const m = Math.hypot(c.mx || 0, c.my || 0);
+      if (c.crouch) p.crouch = !p.crouch;
+      p.run = !!c.run && m > 0.5 && !p.winded;
+      if (p.run) {
+        p.crouch = false;
+        p.stam = Math.max(0, p.stam - 16 * dt);
+        if (p.stam <= 0) p.winded = true;
+      } else {
+        p.stam = Math.min(100, p.stam + 26 * dt);
+        if (p.stam > 35) p.winded = false;
+      }
+      const sp = 178 * (p.run ? 1.55 : p.crouch ? 0.5 : 1);
+      if (m > 0.08) {
+        moveCircle(L, p, c.mx * sp * dt, c.my * sp * dt);
+        p.face += angDiff(Math.atan2(c.my, c.mx), p.face) * Math.min(1, dt * 12);
+        p.walk += dt * (p.run ? 13 : p.crouch ? 5.5 : 9) * m;
+        p.walkAmt = Math.min(1, (p.walkAmt || 0) + dt * 8);
+      } else p.walkAmt = Math.max(0, (p.walkAmt || 0) - dt * 8);
+      p.ang = p.face;
+    }
+    const near2 = (k, r) => Math.hypot(p.x - PRO_AT[k][0] * T, p.y - PRO_AT[k][1] * T) < r * T, D = P.dad, M = P.mom;
+    if (P.k === "walk") {
+      if (near2("light", 1)) {
+        P.k = "hold";
+        sfx("pick");
+      }
+    } else if (P.k === "hold") {
+      if (near2("light", 1.25)) {
+        P.n += dt;
+        if ((p.walkAmt || 0) < 0.2) p.face += angDiff(Math.atan2(19 * T - p.y, 42.2 * T - p.x), p.face) * Math.min(1, dt * 6);
+      } else proSay(G, D, "back", "Hey. Light.");
+      p.ang = p.face;
+      if (P.n > 0.5) proSay(G, D, 1, "Left a bit. Your other left.");
+      if (P.n > 4.4) proSay(G, D, 2, "That's it. Hold it there. She's nearly done.");
+      if (P.n > 8.3) proSay(G, M, 3, "Supper! And it's snowing. It's early for it.");
+      if (P.n > 12) {
+        P.k = "boom";
+        P.t = 0;
+        P.flash = 1;
+        G.shake = 1.5;
+        sfx("bigboom");
+        G.talk = null;
+      }
+    } else if (P.k === "boom") {
+      P.ash = Math.min(1, P.t / 3);
+      if (P.t > 0.5) D.face += angDiff(Math.PI, D.face) * Math.min(1, dt * 5);
+      if (P.t > 1.6) proSay(G, M, 4, "Snow doesn't smell like that.");
+      if (P.t > 4.4) {
+        P.k = "run";
+        P.t = 0;
+        proSay(G, D, 5, "Cellar. Go on. Run.", 4.5);
+      }
+    }
+    if (P.k === "boom" || P.k === "run") {
+      P.sir = (P.sir || 0) - dt;
+      if (P.t > 0.9 && P.sir <= 0) {
+        P.sir = 4.6;
+        snd("wail", { key: "siren", gap: 4.4, vol: 0.4 });
+      }
+    }
+    if (P.k === "run") {
+      if (P.t > 0.8) {
+        proGo(G, M, 25.6, 18.6, 205, dt);
+        if (D.y < 23 * T && D.x > 38 * T && !D.r9) proGo(G, D, 37, 23, 215, dt) || D.x < 38 * T && (D.r9 = 1);
+        else {
+          D.r9 = 1;
+          if (!D.r8 && proGo(G, D, 26.4, 22.4, 215, dt)) D.r8 = 1;
+          if (D.r8) proGo(G, D, 24.6, 17.8, 215, dt);
+        }
+      }
+      if (near2("hatch", 1.15)) {
+        sfx("door");
+        proCard(G, "b");
+        proSet(G, "b");
+      }
+    } else if (P.k !== "sneak") {
+      for (const s of [D, M]) if (s) s.walkAmt = Math.max(0, (s.walkAmt || 0) - dt * 4);
+    }
+    if (P.k === "sneak") {
+      const ez = Math.max(0.45, 1 - 0.18 * P.tries), mv = (p.walkAmt || 0) > 0.25, hear = (p.run ? 8 : p.crouch ? mv ? 1.2 : 0.95 : mv ? 4.6 : 2.8) * ez;
+      for (const e of G.enemies) {
+        const d = Math.hypot(p.x - e.x, p.y - e.y) / T;
+        const sees = d < (p.crouch ? 2.3 : 5) * ez && Math.abs(angDiff(Math.atan2(p.y - e.y, p.x - e.x), e.face)) < 0.6;
+        if (d < hear || sees) {
+          e.sus += dt * (d < hear * 0.6 ? 2 : p.crouch ? 0.75 : 1.2);
+          e.face += angDiff(Math.atan2(p.y - e.y, p.x - e.x), e.face) * Math.min(1, dt * 4);
+          e.ang = e.face;
+          e.walkAmt = Math.max(0, (e.walkAmt || 0) - dt * 5);
+          if (!e.moan) {
+            e.moan = 1;
+            snd("zidle", { key: "zi", gap: 0.8, vol: 0.5 });
+          }
+        } else {
+          e.sus = Math.max(0, e.sus - dt * 0.7);
+          if (!e.sus) e.moan = 0;
+          if (e.wait > 0) {
+            e.wait -= dt;
+            e.walkAmt = Math.max(0, (e.walkAmt || 0) - dt * 4);
+          } else {
+            const [x, y] = e.way[e.at];
+            if (proGo(G, e, x, y, e.sp9 * (e.sus > 0 ? 0.4 : 1), dt)) {
+              e.at = 1 - e.at;
+              e.wait = 1.4 + Math.random() * 1.8;
+            }
+          }
+        }
+        e.awake = e.sus > 0.15;
+        if (e.sus >= 1) {
+          P.tries++;
+          snd("zbite", { key: "zb", gap: 0.3, vol: 0.6 });
+          G.shake = 0.4;
+          proCard(G, "x");
+          return;
+        }
+      }
+      if (near2("gate", 1.4)) proCard(G, "c");
+    }
+  }
+  var proGoal = (G) => {
+    const P = G.pro9, t = P.k, touch = typeof window !== "undefined" && "ontouchstart" in window;
+    return t === "walk" ? ["Go and hold the light for your dad", touch ? "Left thumb moves you" : "WASD or the left stick", "light", "HOLD THE LIGHT"] : t === "hold" ? ["Hold the light", "Stay in the circle", "light", ""] : t === "run" ? ["Get to the cellar", touch ? "Push the stick all the way out to run" : "Hold Shift, or LT, to run", "hatch", "CELLAR"] : t === "sneak" ? ["Get to the road", G.players[0].crouch ? "Go slow, and stay out of their sight" : touch ? "Tap CROUCH and stay low" : "Press C, or LB, to crouch. Stay low", "gate", "THE ROAD"] : null;
+  };
+  function proGround9(ctx, G) {
+    const P = G.pro9;
+    if (!P || P.card) return;
+    const g = proGoal(G);
+    if (g) {
+      const [x, y] = PRO_AT[g[2]];
+      groundRing(ctx, G, x * T, y * T, (P.k === "sneak" ? 1.4 : 1) * T, "#ffd23f", P.k === "hold" ? P.n / 12 : 0, g[3]);
+    }
+  }
+  function proWrap(ctx, text, x, y, mw, lh) {
+    for (const para of text.split("\n")) {
+      let line = "";
+      if (!para) {
+        y += lh * 0.55;
+        continue;
+      }
+      for (const wd of para.split(" ")) {
+        const t = line ? line + " " + wd : wd;
+        if (ctx.measureText(t).width > mw && line) {
+          ctx.fillText(line, x, y);
+          y += lh;
+          line = wd;
+        } else line = t;
+      }
+      if (line) {
+        ctx.fillText(line, x, y);
+        y += lh;
+      }
+    }
+    return y;
+  }
+  function proHud9(ctx, G, w, h, S, toS) {
+    HUD_G = G;
+    const P = G.pro9, g = P.card ? null : proGoal(G);
+    ctx.save();
+    ctx.textBaseline = "alphabetic";
+    if (P.ash && !P.card) {
+      ctx.fillStyle = "rgba(96,70,44," + 0.2 * P.ash + ")";
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (P.k === "sneak" && !P.card) {
+      const [x, y] = toS(G.players[0].x, G.players[0].y), q = ctx.createRadialGradient(x, y, 40, x, y, Math.max(w, h) * 0.55);
+      q.addColorStop(0, "rgba(5,7,20,0)");
+      q.addColorStop(1, "rgba(5,7,20,0.62)");
+      ctx.fillStyle = q;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (P.flash > 0) {
+      ctx.fillStyle = "rgba(255,238,205," + Math.min(1, P.flash * 1.3) + ")";
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (!P.card) {
+      for (const e of G.enemies) if (e.sus > 0.05) {
+        const [x, y] = toS(e.x, e.y);
+        ctx.textAlign = "center";
+        ctx.font = "900 24px system-ui, sans-serif";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "rgba(0,0,0,0.8)";
+        const q = e.sus > 0.55 ? "!" : "?";
+        ctx.strokeText(q, x, y - 36);
+        ctx.fillStyle = e.sus > 0.55 ? "#ff5a3c" : "#ffb03a";
+        ctx.fillText(q, x, y - 36);
+      }
+      if (g) {
+        const gy = w < 700 ? 68 : 14, [x, y] = toS(PRO_AT[g[2]][0] * T, PRO_AT[g[2]][1] * T);
+        drawArrow(ctx, w, h, x, y, "#ffd23f", g[3]);
+        ctx.textAlign = "center";
+        ctx.font = "14px system-ui, sans-serif";
+        const w2 = ctx.measureText(g[1]).width;
+        ctx.font = "800 19px system-ui, sans-serif";
+        const W = Math.max(ctx.measureText(g[0]).width, w2, 160) + 36;
+        ctx.fillStyle = "rgba(10,9,8,0.72)";
+        rr(ctx, w / 2 - W / 2, gy, W, 52, 10);
+        ctx.fill();
+        ctx.fillStyle = "#ffe2a0";
+        ctx.fillText(g[0], w / 2, gy + 23);
+        ctx.font = "14px system-ui, sans-serif";
+        ctx.fillStyle = "#e8e0d2";
+        ctx.fillText(g[1], w / 2, gy + 42);
+      }
+      drawTalk(ctx, G, w, h);
+      if (P.inT > 0) {
+        ctx.fillStyle = "rgba(4,4,5," + Math.min(1, P.inT) + ")";
+        ctx.fillRect(0, 0, w, h);
+      }
+    } else {
+      const C = PRO_C[P.card], a = Math.min(1, P.ct * 2.2), tx = Math.min(1, Math.max(0, P.ct - 0.25) * 2), mw = Math.min(520, w - 48), x = w / 2 - mw / 2, y0 = Math.max(56, h * 0.27);
+      ctx.fillStyle = "rgba(5,4,4," + (P.card === "c" || P.card === "x" ? Math.max(a, 0.5) : 1) + ")";
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = tx;
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ff9a52";
+      ctx.font = "800 13px system-ui, sans-serif";
+      let y = y0;
+      if (C[0]) {
+        y = proWrap(ctx, C[0], x, y, mw, 18) + 12;
+      }
+      ctx.fillStyle = "#f6e2be";
+      ctx.font = "900 28px system-ui, sans-serif";
+      ctx.fillText(C[1], x, y + 14);
+      y += 46;
+      ctx.fillStyle = "#e6ddd0";
+      ctx.font = "17px system-ui, sans-serif";
+      y = proWrap(ctx, C[2], x, y, mw, 25);
+      if (P.ct > 1.4) {
+        ctx.globalAlpha = 0.55 + 0.3 * Math.sin(P.ct * 3);
+        ctx.fillStyle = "#c8bca8";
+        ctx.font = "bold 14px system-ui, sans-serif";
+        ctx.fillText(S.padOn ? "Press A" : S.touchUsed || "ontouchstart" in window ? "Tap to go on" : "Click, or press E", x, Math.min(h - 18, y + 14));
+      }
+      ctx.globalAlpha = 1;
+    }
+    for (const b of touchButtons(w, h, G.mode, S.touchUsed, true, S.padOn, null)) {
+      if (P.card && b.id === "crouch0") continue;
+      ctx.fillStyle = "rgba(10,10,20,0.6)";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, 6.283);
+      ctx.fill();
+      const c = b.id === "crouch0" ? G.players[0].crouch ? "#7dffb0" : "#ffd23f" : "#aab";
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = c;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (b.id === "pause") {
+        ctx.fillRect(b.x - 6, b.y - 7, 4, 14);
+        ctx.fillRect(b.x + 2, b.y - 7, 4, 14);
+      } else {
+        ctx.font = "bold 12px system-ui, sans-serif";
+        ctx.fillText(b.id === "skip9" ? "SKIP" : "CROUCH", b.x, b.y);
+      }
+    }
+    if (!P.card) {
+      if (S.sticks.L) drawStick(ctx, S.sticks.L, G.players[0].color);
+      if (S.sticks.R) drawStick(ctx, S.sticks.R, "#ffffff");
+    }
+    ctx.restore();
+  }
+  function dee9(G) {
+    const K = G.hm, L = G.L;
+    if (!K || !K.dee9 || !L || !L.home || L.homeIn || L.inside || L.pro9 || G.area !== "settle") return;
+    const C = comps(G), I = (x, y) => y * L.W + x;
+    if (C.met.dee || C.gone.dee) {
+      if (G.wev || G.wantWev) return;
+      K.dee9 = 0;
+      C.next = Math.max(C.next || 0, wNow(G) + MEET_GAP);
+      G.survivors = G.survivors.filter((s2) => !s2.dee9);
+      homeRedraw(G);
+      return;
+    }
+    if (!L.dee9) {
+      L.dee9 = 1;
+      L.talks = (L.talks || []).filter((t) => t.id !== "hm:build");
+      L.props.push({ x: 36, y: 24, name: "dee_car9", solid: 1, rot: 0, looted: true });
+      for (let y = 24; y < 26; y++) for (let x = 36; x < 41; x++) L.g[I(x, y)] = WALL;
+    }
+    if (!G.survivors.some((s2) => s2.dee9)) {
+      const s2 = mkComp(G, "dee", 31.5 * T, 20.5 * T);
+      Object.assign(s2, { comp: null, state: "home", home: 1, still: 1, wander: 0, story: true, vip: true, dee9: 1, gun: null, line: "", mute9: 1, talkT: 1e9, face: Math.PI / 2, ang: Math.PI / 2 });
+      G.survivors.push(s2);
+    }
+    const p = G.players[0], s = G.survivors.find((q) => q.dee9);
+    if (s && !G.wev && !G.wantWev && !p.inCar && Math.hypot(p.x - s.x, p.y - s.y) < 2.3 * T) {
+      G.banner = null;
+      G.talk = null;
+      p.crouch = false;
+      meetPage(G, "dee");
+    }
+  }
   DEFAULT_ART.me_car = "art/me_car.png";
   DEFAULT_ART.me_fire = "art/me_fire.png";
   DEFAULT_ART.me_ask = "art/me_ask.png";
   DEFAULT_ART.me_road = "art/mbg_house.jpg";
-  var STORY = [
-    ["me_car", ["NOVEMBER 24, 2030 \xB7 FOUR MILES OUT OF MIDDLETOWN", "Dad's car", "Your dad's been fixing this car since before you were born. He says it's nearly done.\n\nHe's said that before. You hold the light.", "A garage in the snow. Somebody in a hood holds a flashlight while their dad leans into an old car on cinder blocks"]],
-    ["me_1", RESCUE[0]],
-    ["me_2", RESCUE[1]],
-    ["me_3", RESCUE[2]],
-    ["me_4", RESCUE[3]],
-    ["me_fire", ["", "The fire", "Somebody left the stove on, or somebody didn't.\n\nYou watch it out the back window until the road turns.", "A house burning a long way down the road, seen from the back of a fire engine by somebody in a blanket"]],
-    ["me_5", RESCUE[4]],
-    ["me_6", RESCUE[5]],
-    ["me_ask", ["NINETEEN", "The question", "There's a brown coat on the table, folded, in your size. Somebody's been guessing your size.\n\nNobody says you have to.", "A folded brown coat on a kitchen table, and six people standing back in the dark, waiting"], 1],
-    ["me_road", ["", "Eleven miles", "You leave the coat where it is. Somebody's packed you a lunch anyway.\n\nIt's eleven miles. The mailbox still has your name on it.", "A burned house at dusk with one light on, and an old blue car on blocks in the yard"], 2]
-  ];
-  RESCUE[0][0] = "THE NEXT DAY";
-  var ASK_AT = STORY.findIndex((s) => s[2] === 1);
   var lunch = (G) => {
     for (const [k, n] of [["beans", 2], ["peanut", 1], ["water", 2], ["bandage", 2]]) bagAdd(G, k, n);
   };
@@ -59077,6 +59551,7 @@ You say it's {N}.
   }
   function coatOn(G, id) {
     G.indie = 0;
+    delete ME.own9;
     ME.rank = "probie";
     ME.mentor = id;
     ME.ab = id === "red" ? "turret" : id === "green" ? "heal" : "bomb";
@@ -59116,7 +59591,7 @@ You say it's {N}.
       g.wev.back = "world";
       return { again: true };
     };
-    mePage(G, { pic: "me_ask", title: "THE FIREHOUSE", text: "The bay doors are open and somebody's cooking. The brown coat's still on the table. Nobody's put it away, and nobody mentions it.", opts: [["Put the coat on", "Join the Valley Militia. Your house stays yours", (g) => {
+    mePage(G, { pic: "me_ask", title: "THE FIREHOUSE", text: "The bay doors are open and somebody's cooking. They look you over, and then somebody gets down another plate. There's a brown coat folded up on the table. It's about your size.", opts: [["Put the coat on", "Join the Valley Militia. Your house stays yours", (g) => {
       mePage(g, { pic: "me_6", title: "WHO DO YOU RIDE WITH?", text: "You'll carry their gear and wear their armband until you've earned a color of your own.", opts: [...["red", "blue", "yellow", "green", "black"].map((id) => [colorName(id), MENTOR_SAY[id].replace(/^"|"$/g, ""), (h) => {
         coatOn(h, id);
         return { go: "play" };
@@ -61771,7 +62246,7 @@ You say it's {N}.
     } else lnTell(G, "THEY WENT HOME TO SLEEP", "They'll be back. Tell Black when you're ready", "alarm");
   }
   var iL = LINE.indie = [
-    { id: "@walk", t: "Eleven miles", goal: "Walk home", quiet: 1, fin: () => true },
+    { id: "@walk", t: "Home", goal: "Walk home", quiet: 1, fin: () => true },
     { id: "in2", t: "Dad's car", goal: "Find a spark plug, a fuel pump and some gas, and try the key", quiet: 1, fin: (G) => !!CAR0(G).tried || !!CAR0(G).done },
     { id: "in3", t: "Clear the street", redo: 1, goal: "The neighbors are still walking around. See to it", yesL: "Go and do it", start: (G) => {
       qSet(G, "in3", "active");
@@ -70762,8 +71237,8 @@ You say it's {N}.
     const w = 1e3, h = 620;
     ctx.save();
     for (let k = 0; k < 150 * SNO.fall; k++) {
-      const z = 0.5 + k % 5 * 0.2, sp = 46 + z * 60, x = ((k * 197.3 + G.time * -22 * z + Math.sin(G.time * 0.8 + k) * 16 - camX * (z * 0.35)) % (w * 2) + w * 2) % (w * 2) - w, y = ((k * 131.7 + G.time * sp - camY * (z * 0.35)) % (h * 2) + h * 2) % (h * 2) - h;
-      ctx.fillStyle = "rgba(240,247,252," + (0.45 + z * 0.35) + ")";
+      const z = 0.5 + k % 5 * 0.2, ashy = G.pro9 && G.pro9.ash > k % 10 / 10, sp = 46 + z * 60, x = ((k * 197.3 + G.time * -22 * z + Math.sin(G.time * 0.8 + k) * 16 - camX * (z * 0.35)) % (w * 2) + w * 2) % (w * 2) - w, y = ((k * 131.7 + G.time * sp - camY * (z * 0.35)) % (h * 2) + h * 2) % (h * 2) - h;
+      ctx.fillStyle = (ashy ? "rgba(74,68,62," : "rgba(240,247,252,") + (0.45 + z * 0.35) + ")";
       ctx.beginPath();
       ctx.arc(camX + x, camY + y, 1.2 + z * 2, 0, 6.283);
       ctx.fill();
@@ -129167,7 +129642,7 @@ You say it's {N}.
     }
   }
   function autoTick9(G, ui, now) {
-    if (!AUTO9.on || !G || !G.saveOn || G.over) return;
+    if (!AUTO9.on || !G || G.pro9 || !G.saveOn || G.over) return;
     if (AUTO9.G !== G) {
       AUTO9.G = G;
       AUTO9.nx = now + 45e3;
@@ -129323,6 +129798,9 @@ You say it's {N}.
       }
     });
     go(() => {
+      if (G.hm && G.hm.dee9) add({ id: "dee9", k: "THE STORY", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
+    });
+    go(() => {
       if (G.hm && HM(G).car && !HM(G).car.done) add({ id: "dad", k: "AT HOME", t: "Dad's car", g: dadNext(G), w: qPlace9(G, OLD) });
     });
     go(() => {
@@ -129415,6 +129893,10 @@ You say it's {N}.
   function trkHere9(G, e) {
     const L = G.L;
     if (!L || !e.w) return null;
+    if (e.id === "dee9") {
+      const s2 = (G.survivors || []).find((q) => q.dee9);
+      return s2 ? [s2.x, s2.y, "HER"] : null;
+    }
     if (e.jail || e.door) {
       if (!L.home || L.inside) return null;
       const w = e.jail ? shfW9(G) : null;
@@ -135307,6 +135789,21 @@ You say it's {N}.
     };
   }
   function drawPlayer(ctx, G, p, label) {
+    if (G.pro9 && !p.small9) {
+      if (p.away) return;
+      p.small9 = 1;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(0.84, 0.84);
+      ctx.translate(-p.x, -p.y);
+      try {
+        drawPlayer(ctx, G, p, "");
+      } finally {
+        p.small9 = 0;
+        ctx.restore();
+      }
+      return;
+    }
     if (p.swm) return swDraw9(ctx, G, p);
     if (p.away || p.abed || G.sos && G.sos.cab) return;
     if (G.dogP) {
@@ -136319,6 +136816,7 @@ You say it's {N}.
     if (G.sos) sosRings(ctx, G);
     if (L.pvA && L.pvA.length) pvDraw9(ctx, G);
     if (L.bay9) drawBays(ctx, L);
+    if (G.pro9) proGround9(ctx, G);
     if (L.talks && !G.players[0].fsh) drawTalks(ctx, G);
     bugDraw9(ctx, G);
     drawBump9(ctx, G);
@@ -137049,6 +137547,10 @@ You say it's {N}.
     tbDark(ctx, G, toScreen, s, w, h);
     tbPlates(ctx, G, toScreen, s);
     nlGlow9(ctx, G, toScreen, s);
+    if (G.pro9) {
+      proHud9(ctx, G, w, h, S, toScreen);
+      return;
+    }
     if (G.slowT > 0 && !(G.dustT > 0)) {
       ctx.fillStyle = `rgba(120,170,255,${Math.min(0.14, G.slowT * 0.05)})`;
       ctx.fillRect(0, 0, w, h);
@@ -138056,7 +138558,7 @@ You say it's {N}.
         if (e.code === "KeyR" && !e.repeat && uiRef.current === "work" && G.current && G.current.ws9) wsTurn9(G.current);
         if (e.code === "Space") st.pendingBomb[0] = true;
         if (e.code === "KeyX" && !e.repeat && playing) st.sawTap9 = 1;
-        if (e.code === "KeyE") st.pendingUse[0] = true;
+        if (e.code === "KeyE" || e.code === "Enter" && !e.repeat && playing && G.current && G.current.pro9) st.pendingUse[0] = true;
         if (e.code === "KeyM") st.pendingMap[0] = true;
         if (e.code === "KeyQ" && !e.repeat && playing && G.current) swapGun(G.current, G.current.players[0]);
         if (e.code === "Comma" && !e.repeat && playing && G.current && G.current.mode === "local") swapGun(G.current, G.current.players[1]);
@@ -138115,8 +138617,14 @@ You say it's {N}.
         const x = e.clientX, y = e.clientY;
         if (e.pointerType !== "mouse") st.touchUsed = true;
         const b = btnHit(x, y);
+        if (!b && G.current && G.current.pro9 && G.current.pro9.card) {
+          G.current.pro9.tap = 1;
+          return;
+        }
         if (b) {
-          if (b.id === "pause") st.wantPause = true;
+          if (b.id === "skip9") {
+            if (G.current && G.current.pro9) G.current.pro9.skip = 1;
+          } else if (b.id === "pause") st.wantPause = true;
           else if (b.id.startsWith("crouch")) (st.pendingCrouch = st.pendingCrouch || [])[b.id === "crouch1" ? 1 : 0] = true;
           else if (b.id === "saw0") st.sawTap9 = 1;
           else if (b.id.startsWith("swap")) {
@@ -139696,7 +140204,7 @@ You say it's {N}.
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "fixed", inset: 0, background: "#05050a", overflow: "hidden", userSelect: "none", WebkitUserSelect: "none" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: cvs, style: { width: "100%", height: "100%", display: "block", touchAction: "none" } }),
       ui === "maker" && (() => {
-        const edit = !!(G.current && G.current.makerEdit), M = edit ? ME : ME_NEXT = ME_NEXT || meNew(), redo = () => setEncTick((t) => t + 1), L = makeLook(M), set = (o) => {
+        const edit = !!(G.current && G.current.makerEdit), M = edit ? ME : ME_NEXT = Object.assign(ME_NEXT || meNew(), { rank: "solo", mentor: "blue", own9: 1 }), redo = () => setEncTick((t) => t + 1), L = makeLook(M), set = (o) => {
           Object.assign(M, o);
           redo();
         }, step = (k, d, n) => set({ [k]: (M[k] + d + n) % n });
@@ -139709,8 +140217,9 @@ You say it's {N}.
             S.current.sticks = { L: null, R: null };
             setUi("play");
           } else {
-            setIntroK(0);
-            setUi("rescue");
+            Object.assign(ME_NEXT, { rank: "solo", mentor: "blue", ab: "bomb", les: {}, n: {}, indie: 1, own9: 1, pro9: 1 });
+            setHeroMode("ai");
+            start("ai", null, "orange");
           }
         };
         return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...overlay, background: "#0d0a08" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: "min(780px, 100%)", margin: "auto", display: "flex", gap: 18, flexWrap: "wrap", justifyContent: "center", alignItems: "center", color: "#eee", fontFamily: "system-ui, sans-serif" }, children: [
@@ -139765,79 +140274,6 @@ You say it's {N}.
           ] })
         ] }) });
       })(),
-      ui === "rescue" && (() => {
-        const P = STORY, k = Math.max(0, Math.min(introK, P.length - 1)), C = P[k][1], how = P[k][2], nm = ME_NEXT && ME_NEXT.name || "CASEY", cap = nm[0] + nm.slice(1).toLowerCase(), solo = () => {
-          Object.assign(ME_NEXT, { rank: "solo", mentor: "blue", ab: "bomb", les: {}, n: {}, indie: 1 });
-          setHeroMode("ai");
-          start("ai", null, "orange");
-        }, next = () => how === 2 ? solo() : how === 1 ? null : setIntroK(k + 1), im = ART[P[k][0]];
-        if (P[k + 1]) void ART[P[k + 1][0]];
-        if (how === 1) void ART.me_road;
-        if (!im) setTimeout(() => setEncTick((t) => t + 1), 200);
-        const b0 = { minHeight: 44, padding: "6px 18px", borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" };
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onClick: next, style: { position: "absolute", inset: 0, zIndex: 40, background: "#050404", color: "#eee", fontFamily: "system-ui, sans-serif", overflow: "hidden", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "2vw", padding: "10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("style", { children: "@keyframes meIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}@keyframes meTx{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.meI,.meT{animation:none!important}}" }),
-          im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { className: "meI", alt: C[3], src: artSrc(im), style: { maxHeight: "92vh", maxWidth: "min(52vw, 640px)", minWidth: "min(280px, 80vw)", borderRadius: 4, animation: "meIn 1.6s ease both", boxShadow: "0 0 60px rgba(0,0,0,0.9)" } }, k) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { width: "min(52vw, 440px)" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "meT", style: { flex: "1 1 260px", maxWidth: 400, animation: "meTx 1.4s ease 0.5s both" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ff8c42", letterSpacing: 1.5, fontSize: 12, fontWeight: 800 }, children: C[0] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 25, fontWeight: 900, margin: "4px 0 8px", color: "#f6e2be" }, children: C[1] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 16, lineHeight: 1.5, color: "#e6ddd0", whiteSpace: "pre-line" }, children: C[2].replace(/\{N\}/g, cap) }),
-            how === 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8, marginTop: 14 }, children: [["Put it on", "Join the Valley Militia. Free meals, a team, and orders", () => setUi("mentor")], ["Leave it there", "Go home and start with nothing. It's all yours, and you can change your mind", () => setIntroK(k + 1)]].map(([t, s, f], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: (e) => {
-              e.stopPropagation();
-              f();
-            }, style: { ...b0, textAlign: "left", padding: "9px 14px", background: i ? "rgba(255,255,255,0.07)" : "#6b4526", color: "#f6e2be", border: "1px solid " + (i ? "#6a5e50" : "#b07a45") }, children: [
-              t,
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontWeight: 400, fontSize: 13, color: "#d8cebe" }, children: s })
-            ] }, t)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: how === 1 ? "none" : "flex", gap: 10, marginTop: 16, alignItems: "center" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: (e) => {
-                e.stopPropagation();
-                next();
-              }, style: { ...b0, background: "#ff6a3d", color: "#1a0d06", border: "none" }, children: how === 2 ? "Go home" : "Next" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: (e) => {
-                e.stopPropagation();
-                how === 2 ? setIntroK(ASK_AT) : setIntroK(ASK_AT);
-              }, style: { ...b0, background: "transparent", color: "#d8cebe", border: "1px solid #6a5e50" }, children: how === 2 ? "Go back" : "Skip" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#a89c8a", fontSize: 13 }, children: how === 2 ? "" : k + 1 + " / " + (ASK_AT + 1) })
-            ] })
-          ] }, "t" + k)
-        ] });
-      })(),
-      ui === "mentor" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...overlay, background: "#0d0a08" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: "min(780px, 100%)", margin: "auto", color: "#eee", fontFamily: "system-ui, sans-serif" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px 'Bungee', system-ui, sans-serif", color: "#ffb066" }, children: "Who do you ride with?" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "4px 0 10px", color: "#d0c4b4", fontSize: 14, lineHeight: 1.4 }, children: "You're nineteen, and you're a probie. You'll carry their gear, wear their armband, and start with a gun like theirs. You can learn from the others later." }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 8 }, children: AGENTS.map((a) => {
-          const no = a.id === "white", K = AGENT_KIT[a.id];
-          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-            "button",
-            {
-              disabled: no,
-              onClick: () => {
-                ME_NEXT.mentor = a.id;
-                ME_NEXT.ab = a.id === "red" ? "turret" : a.id === "green" ? "heal" : "bomb";
-                ME_NEXT.les = { [a.id]: 1 };
-                ME_NEXT.n = { [a.id]: 0 };
-                ME_NEXT.rank = "probie";
-                setHeroMode("ai");
-                start("ai", null, "orange");
-              },
-              style: { display: "flex", gap: 10, alignItems: "center", textAlign: "left", padding: 8, borderRadius: 10, cursor: no ? "default" : "pointer", opacity: no ? 0.5 : 1, background: "rgba(255,255,255,0.05)", border: "2px solid " + K.ui + "88", color: "#eee", fontFamily: "inherit" },
-              children: [
-                ART["portrait_" + a.id] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART["portrait_" + a.id]), alt: "", style: { width: 54, height: 54, borderRadius: 6, objectFit: "cover", border: "2px solid " + K.ui, flex: "none" } }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: K.ui }, children: a.name }),
-                  " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#a89c8a" }, children: a.role }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12.5, lineHeight: 1.35 }, children: MENTOR_SAY[a.id] })
-                ] })
-              ]
-            },
-            a.id
-          );
-        }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...btnDim, marginTop: 10 }, onClick: () => setUi("maker"), children: "Back" })
-      ] }) }),
       ui === "slots" && (() => {
         const M = slotMode, cur = M === "pause" && G.current ? G.current.slot || 1 : 0, back = () => {
           setSlotArm("");
@@ -139999,7 +140435,7 @@ You say it's {N}.
             setHeroMode("ai");
             ME_NEXT = meNew();
             newRun("maker");
-          } }, { t: "Play as a Color", s: "Skip the coat. Start as one of the six", fn: () => {
+          } }, { t: "Play as a Color", s: "Start as one of the six", fn: () => {
             unlockAudio();
             startMusic();
             setHeroMode("ai");
