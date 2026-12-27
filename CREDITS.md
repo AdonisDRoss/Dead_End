@@ -98,5 +98,7 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Ironclad running out of gas (`art/snd/mch.mp3`) | [sputter.wav](https://freesound.org/s/31329/) | mchladil | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Ironclad hydraulics (`art/snd/mchn.mp3`) | [Hydraulic decompress](https://freesound.org/s/408184/) | 170084 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Ironclad walking, the drop pod coming in (`art/snd/mcht.mp3`) | Truck, big diesel engine, work up a hill (Freesound 637914) | kyles | Not checked: its page wouldn't load. Treated as non-commercial until it is |
+| War machines firing (`art/snd/bat.mp3`) | [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) | qubodup | CC0 |
+| Shells landing (`art/snd/bat.mp3`) | [Experimental explosion 8](https://freesound.org/people/signaturesoundsorg/sounds/869468/) | signaturesoundsorg | CC0 |
 
 > **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics and (until somebody checks them) the snarls and the Ironclad walking engine are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
