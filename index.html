@@ -15032,6 +15032,7 @@
       hm: G.hm || null,
       stash: G.stash || [],
       dug9: G.dug9 || {},
+      trk9: G.trk9 || null,
       ring: G.ring || null,
       palCar: G.palCar || null,
       fuelOf: G.fuelOf || {},
@@ -15440,7 +15441,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -21601,7 +21602,9 @@
         else if (b.id === "menu") {
           MENU_BACK.v = "world";
           return "pause";
-        } else if (b.id === "car") {
+        } else if (b.id === "trk") trkGo9(G);
+        else if (b.id === "trkn") trkNext9(G);
+        else if (b.id === "car") {
           ws.cam = { x: ws.x, y: ws.y };
         } else if (b.id === "talk") {
           const L0 = worldLocAt(G), hf = L0 && FRIEND_HOME[L0.name];
@@ -22349,6 +22352,7 @@
       }
     }
     mapGs(ctx, G, ox, oy, cell, w, h);
+    trkMap9(ctx, G, ox, oy, cell, w, h);
     for (const j of G.jobs || []) {
       const p = j.pid && G.parties.find((q) => q.id === j.pid), jx = p ? p.x : j.x + 0.5, jy = p ? p.y : j.y + 0.5, sx = ox + jx * cell, sy = oy + jy * cell;
       if (sx < -40 || sy < -40 || sx > w + 40 || sy > h + 40) continue;
@@ -22502,14 +22506,16 @@
       ctx.fillText(t0, 20, 93);
       drawNeeds(ctx, 12, 104, G);
       {
-        const ql = QM9.on.map((id) => [id, QUESTS[id]]).map(([id, Q]) => "\u2605 " + Q.title + ": " + (qState(G, id) === "return" ? Q.back : Q.goal));
+        const up92 = trkBox9(ctx, G, w, btn2), fe9 = trk9(G), ql = QM9.on.filter((id) => !fe9 || id !== fe9.id && !(fe9.fam === "mh" && /^mh[c123]$/.test(id))).map((id) => [id, QUESTS[id]]).map(([id, Q]) => "\u2605 " + Q.title + ": " + (qState(G, id) === "return" ? Q.back : Q.goal));
         if (G.left && G.left.stolen) ql.unshift("\u25C6 Steal back your " + leftName(G).toLowerCase() + " from " + G.left.stolen.name + (G.left.bare ? "" : " \xB7 " + Math.max(0, Math.round(HOLD - (ws.time - G.left.stolen.at) / 60)) + "h before they empty it"));
         for (const n of Object.keys(CITIES)) {
           const cq = (G.cityQ || {})[n];
           if (cq && cq.seen && !cq.done) ql.push("\u2605 " + n + ": " + cityStep(G, n).text);
         }
         for (const j of G.jobs || []) if (j.kind !== "op") ql.push("\u25C6 " + j.title + " \xB7 " + Math.max(0, Math.round((j.until - ws.time) / 60)) + "h left");
-        ql.slice(0, 4).forEach((t, k) => {
+        ql.slice(0, up92 ? 2 : 4).forEach((t, k9) => {
+          ctx.textAlign = "left";
+          const k = k9 + up92 / 24 + 22 / 24;
           ctx.font = "bold 11px system-ui, sans-serif";
           const qw = Math.min(w * 0.55, ctx.measureText(t).width + 20);
           ctx.fillStyle = "rgba(40,32,6,0.85)";
@@ -58646,32 +58652,6 @@ You say it's {N}.
     ] });
   }
   var menuRow = { padding: "8px 10px", margin: "0 0 6px", borderRadius: 8, background: "rgba(0,0,0,0.42)", border: "1px solid rgba(255,220,160,0.14)", fontSize: 13, lineHeight: 1.35, color: "#e4dccd" };
-  function MenuJobs({ G }) {
-    const L = Object.keys(QUESTS).filter((id) => qState(G, id) && qState(G, id) !== "done" && QUESTS[id].title && !QUESTS[id].ln && !(lnE(id) && (lnShown(G).includes(lnE(id)[0]) || id === "mq5" && LNS(G).lock))), rows = [];
-    if (G.hm && HM(G).car && !HM(G).car.done) rows.push(["Dad's car", dadNext(G), "YOUR OLD HOUSE"]);
-    if (G.sos) rows.push([G.sos.title || "Somebody's in trouble", "They're still waiting", "NOW"]);
-    for (const id of L) {
-      const Q = QUESTS[id], s = qState(G, id);
-      rows.push([Q.title, s === "ready" || s === "back" ? Q.back || Q.goal : Q.goal || Q.back || "", Q.who || ""]);
-    }
-    const n = Object.values(G.quests || {}).filter((v) => v === "done").length;
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      G.pit ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LineView, { G }),
-      rows.length ? rows.map((r, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a", fontSize: 14 }, children: r[0] }),
-        r[2] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#9a9184" }, children: [
-          " \xB7 ",
-          r[2]
-        ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-        r[1]
-      ] }, i)) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody else is waiting on you. Drive somewhere and somebody will be." }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12, color: "#9a9184" }, children: [
-        n,
-        " finished so far."
-      ] })
-    ] });
-  }
   function mapOver(Wd) {
     if (Wd.overview) return Wd.overview;
     const o = document.createElement("canvas");
@@ -58898,7 +58878,7 @@ You say it's {N}.
           dayNo(G) + 1
         ] })
       ] }),
-      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuJobs, { G }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G, redo, go }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
+      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QLog9, { G, redo, go }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G, redo, go }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
         "Your bag opens when you're out of the car and off the map. You're carrying ",
         (G.loot || []).length,
         " of ",
@@ -128831,6 +128811,459 @@ You say it's {N}.
     otOf(G).call = 1;
     return true;
   }
+  var qPlace9 = (G, n) => {
+    const l = n && G.worldMap && G.worldMap.locs.find((q) => q.name === n);
+    return l ? { x: l.x + 0.5, y: l.y + 0.5, id: l.id, n: n === OLD ? "Home" : n === "THE FIREHOUSE" ? "The Firehouse" : low8(n), raw: n } : null;
+  };
+  var qSpot9 = (x, y, n) => ({ x, y, id: -1, n: n || "Marked on your map" });
+  var qFoes9 = (G, fac) => {
+    const ws = G.wstate, P = (G.parties || []).filter((p) => p.fac === fac && partyVisible(G, p)).sort((a, b) => Math.hypot(a.x - ws.x, a.y - ws.y) - Math.hypot(b.x - ws.x, b.y - ws.y))[0];
+    if (P) return { ...qSpot9(P.x, P.y, "Spotted on the road"), mv: 1 };
+    const h = Object.keys(GANG_HOME).find((k) => GANG_HOME[k] === fac) || FRIEND[fac] && FRIEND[fac].home;
+    const l = qPlace9(G, h);
+    return l ? { ...l, n: "On the roads near " + l.n } : null;
+  };
+  function qWhere9(G, id, Q, s) {
+    const j = (G.jobs || []).find((q) => q.q === id);
+    if (s === "active") {
+      if (j) return qSpot9(j.x + (j.kind === "op" ? 0.5 : 0), j.y + (j.kind === "op" ? 0.5 : 0), j.kind === "race" ? "Hurry" : "");
+      const w = qWhere(Q), wl = w && qPlace9(G, w);
+      if (wl) return wl;
+      const f = Q.beat || Q.deliver || w;
+      if (f) return qFoes9(G, f);
+      const o = Q.op && opSpot(G, id), e2 = lnE(id);
+      return o ? qSpot9(o[0] + 0.5, o[1] + 0.5) : e2 ? qPlace9(G, e2[0] === "indie" ? OLD : giverHome(e2[0])) : Q.giver === "ln" ? null : qPlace9(G, giverHome(Q.giver));
+    }
+    if (/^hy/.test(id) || Q.who === "LLOYD") return qPlace9(G, HLOT);
+    if (id === "vlx") return qPlace9(G, VALET);
+    if (id === "rmx") return qPlace9(G, OLD);
+    if (CQE[id]) return null;
+    const e = lnE(id);
+    if (e) return qPlace9(G, e[0] === "indie" ? OLD : giverHome(e[0]));
+    return Q.giver === "ln" ? null : qPlace9(G, giverHome(Q.giver));
+  }
+  var QKO9 = ["RIGHT NOW", "THE SHERIFF", "THE HUNTERS", "THE STORY", "ASKED FOR A HAND", "YOUR PEOPLE", "THE OUTSIDERS", "LANTERN HILL", "WORK", "CITIES", "ON THE RADIO", "AT HOME"];
+  function qAll9(G) {
+    const out = [], add = (e) => {
+      if (e && e.t) out.push(e);
+    }, go = (f) => {
+      try {
+        f();
+      } catch (e) {
+      }
+    }, ws = G.wstate;
+    go(() => {
+      if (G.sos && !G.sos.done && SOS[G.sos.kind]) {
+        const S = sosStep(G);
+        add({ id: "sos", k: "RIGHT NOW", t: G.sos.title || SOS[G.sos.kind].who || "Somebody's in trouble", g: S && S.text || "They're still waiting", now: 1 });
+      }
+    });
+    const H = G.mh, cur = H && H.cur, dep = (b) => b && b.dep ? "THE SHERIFF" : "THE HUNTERS", nm = (b) => low8(b.nm.toLowerCase());
+    go(() => {
+      const b = H && H.have;
+      if (b) add({ id: "mh:have", fam: "mh", k: dep(b), t: nm(b), g: (b.dead ? "They're dead. " : "Cuffed, and in the back. ") + (b.dep ? "Take them home, and walk them to your jail" : "Take them down to the Hunters' Fort"), w: qPlace9(G, b.dep ? OLD : HFORT), pic: b.pic, jail: b.dep ? 1 : 0, pay: b.pay });
+    });
+    for (const id of Object.keys(G.quests || {})) go(() => {
+      const s = qState(G, id), Q = QUESTS[id];
+      if (!Q || s !== "active" && s !== "return" || !Q.title || id === "gas7") return;
+      const mh = /^mh[c123]$/.test(id);
+      if (mh && !cur) return;
+      const e = lnE(id), g0 = s === "return" ? Q.back || Q.goal : Q.goal || Q.back || "They're waiting on an answer from you", k = mh ? dep(cur) : CQE[id] || id === "rmx" ? "YOUR PEOPLE" : Q.who === "LLOYD" || id === "vlx" ? "WORK" : e || Q.main || OS.some((o) => o.id === id) ? "THE STORY" : "ASKED FOR A HAND";
+      add({ id, fam: mh ? "mh" : "", k, gs: mh && id !== "mhc" ? "Clue: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : "", t: mh ? id === "mhc" ? nm(cur) : nm(cur) + ", maybe: " + low8(Q.title.toLowerCase()) : Q.title, who: mh ? "" : Q.who, g: mh && id !== "mhc" ? "They're in one of three places. The clue was: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : g0, w: qWhere9(G, id, Q, s), pic: mh ? cur.pic : Q.pic, back: s === "return", pay: mh ? cur.pay : 0, fr: s === "return" && giverHome(Q.giver) ? 1 : 0 });
+    });
+    go(() => {
+      for (const j of G.jobs || []) {
+        if (j.q || j.kind === "op") continue;
+        const p = j.pid && (G.parties || []).find((q) => q.id === j.pid), h = ws ? sosLeft(G, j) : 0;
+        if (j.pid && !p) continue;
+        add({ id: "job:" + j.id, k: "ON THE RADIO", t: j.title, g: j.sub + ". " + h + (h === 1 ? " hour" : " hours") + " left", w: p ? { ...qSpot9(p.x, p.y, "They're moving"), mv: 1 } : qSpot9(j.x + 0.5, j.y + 0.5) });
+      }
+    });
+    go(() => {
+      if (G.left && G.left.stolen) add({ id: "stolen", k: "RIGHT NOW", t: "Your " + leftName(G).toLowerCase(), g: "They took it to " + low8(G.left.stolen.name.toLowerCase()) + ". Go and steal it back", w: qPlace9(G, G.left.stolen.name) });
+    });
+    go(() => {
+      for (const n of Object.keys(CITIES)) {
+        const q = (G.cityQ || {})[n];
+        if (q && q.seen && !q.done) add({ id: "city:" + n, k: "CITIES", t: CITIES[n].title || low8(n), g: cityStep(G, n).text, w: qPlace9(G, n), city: n });
+      }
+    });
+    go(() => {
+      if (G.hm && HM(G).car && !HM(G).car.done) add({ id: "dad", k: "AT HOME", t: "Dad's car", g: dadNext(G), w: qPlace9(G, OLD) });
+    });
+    go(() => {
+      const n = G.hm && G.hm.land ? ctS(G).cell.filter((c) => c && !c.done).length : 0;
+      if (n) add({ id: "court", k: "AT HOME", t: n > 1 ? n + " trials" : "A trial", g: "There's somebody in your jail. Go to the courthouse, and stand at the bench", w: qPlace9(G, OLD), door: "court" });
+    });
+    go(() => {
+      const S = G.ot9 && G.ot9.sy;
+      if (!S || !S.s || S.s >= 8 || S.old && S.s < 6) return;
+      const w = qPlace9(G, OTP);
+      add({ id: "ot", k: "THE OUTSIDERS", t: S.s < 3 ? "The Grease Pit" : S.s === 3 ? "Lucky wants to see you" : S.s < 6 ? "The hijack crew" : S.s === 6 ? "What it's all for" : "Burn it", who: S.s < 3 ? "BETTY CRASH" : "LUCKY", g: S.s < 3 ? (S.T ? "Road " + (S.T.r + 1) + " of 5. " : "Race for Betty Crash. ") + "Come in third or better, and Lucky'll have a job for you" : S.s === 3 ? "He's got a truck he's thinking about" : S.s < 6 ? "There's always another truck. It's on the map table" : S.s === 6 ? "Ask Lucky what the hose was for" : "Tell Lucky you're ready", w });
+    });
+    go(() => {
+      const S = G.ot9 && G.ot9.lr;
+      if (!S || !(S.s > 0) || S.s >= 9) return;
+      const T9 = [["", LHN], ["Rope some steers with Jo Holland. She's by the corral", LHN, "JO"], ["There's one steer left, and he's called the Senator. See Jo", LHN, "JO"], S.h0 != null ? ["Somebody's selling beef in Bloomfield for a dollar a pound. Buy some, and see", TBP] : ["Amos wants a word about the price of beef", LHN, "AMOS"], ["There's a meat wagon. Talk to Amos", LHN, "AMOS"], S.told ? ["Bloomfield, in the daylight, with your hats on", TBP] : ["Tell Amos what you found", LHN, "AMOS"], ["Villisca, on the night of the supper. It's " + tbIn(G), AXP], ["Something's wrong with the cows. Talk to Amos", LHN, "AMOS"], ["Go and see Amos", LHN, "AMOS"]][S.s];
+      if (T9) add({ id: "lr", k: "LANTERN HILL", t: S.s < 3 ? "The Hollands" : S.s === 7 ? "Purple cows" : "The price of beef", who: T9[2] === "JO" ? "JO HOLLAND" : "AMOS HOLLAND", g: T9[0], w: qPlace9(G, T9[1]) });
+    });
+    return out.sort((a, b) => QKO9.indexOf(a.k) - QKO9.indexOf(b.k));
+  }
+  var WIND9 = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
+  var qDist9 = (G, w) => {
+    const ws = G.wstate;
+    if (!w || !ws) return null;
+    const dx = w.x - ws.x, dy = w.y - ws.y, d = Math.hypot(dx, dy);
+    return { d, a: Math.atan2(dy, dx), dir: WIND9[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8] };
+  };
+  var qWayTxt9 = (G, e) => {
+    const w = e.w, q = qDist9(G, w);
+    if (e.now) return "You're in the middle of it";
+    if (!w) {
+      const Q = QUESTS[e.id];
+      return CQE[e.id] ? "Talk to them. They're usually around" : Q && !e.back && (Q.beat || Q.deliver || Q.target) ? "Keep an eye on the roads. They're out there somewhere" : "";
+    }
+    return q.d < 1.6 && !w.mv ? w.n + " \xB7 you're here" : w.n + " \xB7 " + Math.max(1, Math.round(q.d)) + (Math.round(q.d) <= 1 ? " mile " : " miles ") + q.dir;
+  };
+  var TRKC9 = { t: -1e9, G: null, e: null, L: [] };
+  function trk9(G, now) {
+    const n = performance.now();
+    if (!now && TRKC9.G === G && n - TRKC9.t < 600) return TRKC9.e;
+    TRKC9.t = n;
+    TRKC9.G = G;
+    TRKC9.e = null;
+    if (!G.wstate || !G.worldMap) return null;
+    const L = TRKC9.L = qAll9(G), S = G.trk9 = G.trk9 || { id: "", man: 0, off: 0, seen: null, fam: "" }, ids = L.map((q) => q.id), fresh = S.seen ? L.filter((q) => !S.seen.includes(q.id) && q.id !== "sos") : [];
+    S.seen = ids;
+    if (S.off) return null;
+    let e = L.find((q) => q.id === S.id);
+    if (!e && S.fam) e = L.filter((q) => q.fam === S.fam).sort((a, b) => (qDist9(G, a.w) || { d: 1e9 }).d - (qDist9(G, b.w) || { d: 1e9 }).d)[0];
+    if (!e) S.man = 0;
+    if (fresh.length && !S.man) e = fresh.slice().sort((a, b) => (qDist9(G, a.w) || { d: 1e9 }).d - (qDist9(G, b.w) || { d: 1e9 }).d)[0];
+    if (!e) e = L.find((q) => q.w && q.id !== "sos") || null;
+    if (e && e.id !== S.id) {
+      S.id = e.id;
+      S.fam = e.fam || "";
+    }
+    return TRKC9.e = e || null;
+  }
+  function trkSet9(G, e) {
+    const S = G.trk9 = G.trk9 || { seen: null };
+    if (!e) {
+      S.off = 1;
+      S.id = "";
+      S.fam = "";
+      S.man = 0;
+    } else {
+      S.off = 0;
+      S.id = e.id;
+      S.fam = e.fam || "";
+      S.man = 1;
+    }
+    trk9(G, 1);
+  }
+  function trkGo9(G) {
+    const ws = G.wstate, e = trk9(G), w = e && e.w, Wd = G.worldMap;
+    if (!w || !Wd) return;
+    const x = Math.floor(w.x), y = Math.floor(w.y);
+    Wd.wade = boatOk(G) ? 1 : 0;
+    const r = wPath(Wd, Math.floor(ws.x), Math.floor(ws.y), x, y, VEHICLES[G.vehicle || "car"].world[3] && !G.onFoot);
+    Wd.wade = 0;
+    ws.waiting = false;
+    ws.follow = null;
+    if (r) {
+      ws.path = r.path;
+      ws.eta = r.minutes;
+      ws.goal = [x, y];
+      sfx("pick");
+    } else ws.msg = { text: "NO ROUTE THERE", t: 1.5 };
+  }
+  function trkHere9(G, e) {
+    const L = G.L;
+    if (!L || !e.w) return null;
+    if (e.jail || e.door) {
+      if (!L.home || L.inside) return null;
+      const w = e.jail ? shfW9(G) : null;
+      if (w) return [(w.x + 0.5) * T, (w.y + 1) * T, "JAIL"];
+      const b = (L.buildings || []).find((q) => q.inKind === (e.jail ? "jail" : "court")), d = b && bDoor(b);
+      return d ? [d.x, d.y, e.jail ? "JAIL" : "COURTHOUSE"] : null;
+    }
+    const W = String(e.who || "").toUpperCase();
+    if (!W || W.length < 3) return null;
+    const f = W.split(" ")[0], hit = (n) => {
+      const N = String(n || "").toUpperCase();
+      return N && (N === W || N.includes(W) || f.length > 3 && !/^(AUNT|BIG|THE|DR\.|MAMA)$/.test(f) && N.includes(f));
+    };
+    const t = (L.talks || []).find((q) => hit(q.label) || hit(q.name));
+    if (t) return [t.x, t.y, W];
+    const s = (G.survivors || []).find((q) => q.hp !== 0 && hit(q.name));
+    return s ? [s.x, s.y, W] : null;
+  }
+  var clip9t = (ctx, t, w) => {
+    if (ctx.measureText(t).width <= w) return t;
+    while (t.length > 4 && ctx.measureText(t + "\u2026").width > w) t = t.slice(0, -1);
+    return t.trimEnd() + "\u2026";
+  };
+  function trkHud9(ctx, G, w, h, toS, ui) {
+    if (ui !== "play" || G.siege || G.raid && G.raid.wave >= 0 || G.o9 || G.pit || G.sp9 || G.cuf9 || G.gl9) return;
+    const e = trk9(G);
+    if (!e || G.sos && !G.sos.done) return;
+    const at = e.w && e.w.id >= 0 && hereId(G) === e.w.id && G.area !== "world", q = qDist9(G, e.w);
+    let loc = null;
+    if (at) {
+      try {
+        loc = trkHere9(G, e);
+      } catch (x) {
+        loc = null;
+      }
+      if (loc) {
+        const [sx, sy] = toS(loc[0], loc[1]);
+        drawArrow(ctx, w, h, sx, sy, "#ffd23f", "\u2605 " + loc[2]);
+        if (Math.abs(sx - w / 2) < w / 2 - 30 && Math.abs(sy - h / 2) < h / 2 - 30) {
+          const b = Math.sin(performance.now() / 220) * 4;
+          ctx.save();
+          ctx.fillStyle = "#ffd23f";
+          ctx.strokeStyle = "rgba(0,0,0,0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy - 44 + b);
+          ctx.lineTo(sx - 9, sy - 58 + b);
+          ctx.lineTo(sx + 9, sy - 58 + b);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    } else if (q && !G.L.inside && q.d > 0.4) {
+      const tl = w < 600, y0 = (tl ? 134 : 68) + 50 + 34, y1 = h - (tl ? 190 : 80), x0 = 46, x1 = w - 46, cx2 = w / 2, cy = (y0 + y1) / 2, c = Math.cos(q.a), s = Math.sin(q.a), k = Math.min(Math.abs(c) < 1e-6 ? 1e9 : (x1 - x0) / 2 / Math.abs(c), Math.abs(s) < 1e-6 ? 1e9 : (y1 - y0) / 2 / Math.abs(s)), X = cx2 + c * k, Y = cy + s * k;
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(q.a);
+      ctx.fillStyle = "#ffd23f";
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(-11, -13);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-11, 13);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.rotate(-q.a);
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3.5;
+      const t = "\u2605 " + Math.max(1, Math.round(q.d)) + " MI";
+      ctx.strokeText(t, 0, 28);
+      ctx.fillText(t, 0, 28);
+      ctx.restore();
+    }
+    if (G.banner || G.wev) return;
+    const tall = w < 600, mw = Math.min(tall ? w - 96 : 430, w - 40);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.shadowBlur = 0;
+    ctx.font = "bold 12px system-ui, sans-serif";
+    const a = clip9t(ctx, "\u2605 " + e.t.toUpperCase(), mw - 20);
+    ctx.font = "11.5px system-ui, sans-serif";
+    const way = !e.w ? qWayTxt9(G, e) : at ? loc ? "It's right here. Follow the arrow" : "You're here" : (e.w.id < 0 && !e.w.mv ? "" : e.w.n + ", ") + Math.max(1, Math.round(q.d)) + " mi " + q.dir + (G.L.inside ? "" : G.car && !G.players[0].inCar ? ". Get in your car" : G.car && G.players[0].inCar ? ". Drive out" : ""), t1 = clip9t(ctx, e.gs || e.g, mw - 20), t2 = clip9t(ctx, way, mw - 20), y = tall ? 134 : 68;
+    let W = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
+    ctx.font = "bold 12px system-ui, sans-serif";
+    W = Math.max(W, ctx.measureText(a).width) + 22;
+    const cx = tall ? w / 2 + 14 : w / 2;
+    ctx.fillStyle = "rgba(8,8,14,0.58)";
+    rr(ctx, cx - W / 2, y, W, 50, 9);
+    ctx.fill();
+    ctx.fillStyle = "#ffd23f";
+    ctx.fillText(a, cx, y + 15);
+    ctx.font = "11.5px system-ui, sans-serif";
+    ctx.fillStyle = "#f0ead8";
+    ctx.fillText(t1, cx, y + 29.5);
+    ctx.fillStyle = "#ffe29a";
+    ctx.fillText(t2, cx, y + 43.5);
+    ctx.restore();
+  }
+  function trkMap9(ctx, G, ox, oy, cell, w, h) {
+    const e = trk9(G), W = e && e.w, ws = G.wstate;
+    if (!W) return;
+    const x = ox + W.x * cell, y = oy + W.y * cell, mx = ox + ws.x * cell, my = oy + ws.y * cell, n = performance.now(), pu = 1 + 0.16 * Math.sin(n / 210), d = Math.hypot(W.x - ws.x, W.y - ws.y);
+    ctx.save();
+    if (d > 1.5 && !(ws.path && ws.path.length)) {
+      ctx.setLineDash([3, 11]);
+      ctx.lineDashOffset = -n / 45;
+      ctx.lineCap = "round";
+      for (const [c, l] of [["rgba(0,0,0,0.55)", 6], ["rgba(255,210,63,0.9)", 3]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = l;
+        ctx.beginPath();
+        ctx.moveTo(mx, my);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    const on = x > 24 && x < w - 24 && y > 24 && y < h - 24;
+    if (on) {
+      for (const [c, l] of [["rgba(0,0,0,0.7)", 7], ["#ffd23f", 3.5]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = l;
+        ctx.beginPath();
+        ctx.arc(x, y, 25 * pu, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#ffd23f";
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.lineWidth = 3;
+      const b = Math.sin(n / 210) * 4 - 32;
+      ctx.beginPath();
+      ctx.moveTo(x, y + b);
+      ctx.lineTo(x - 11, y + b - 17);
+      ctx.lineTo(x + 11, y + b - 17);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      const t = "\u2605 " + e.t.toUpperCase();
+      ctx.lineWidth = 4;
+      ctx.strokeText(t, x, y + b - 24);
+      ctx.fillText(t, x, y + b - 24);
+    } else {
+      const a = Math.atan2(y - h / 2, x - w / 2), k = Math.min((w / 2 - 44) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 64) / Math.abs(Math.sin(a) || 1e-6)), X = w / 2 + Math.cos(a) * k, Y = h / 2 + Math.sin(a) * k;
+      ctx.translate(X, Y);
+      ctx.rotate(a);
+      ctx.fillStyle = "#ffd23f";
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.lineTo(-11, -13);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-11, 13);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.rotate(-a);
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = X < 90 ? "left" : X > w - 90 ? "right" : "center";
+      const t = Math.round(d) + " MI", lx = X < 90 ? 22 : X > w - 90 ? -22 : 0, ly = X < 90 || X > w - 90 ? 4 : Y < h / 2 ? 30 : -20;
+      ctx.lineWidth = 4;
+      ctx.strokeText(t, lx, ly);
+      ctx.fillText(t, lx, ly);
+    }
+    ctx.restore();
+  }
+  function trkBox9(ctx, G, w, btn2) {
+    const e = trk9(G), ws = G.wstate;
+    if (!e) return 0;
+    const mw = Math.min(w < 600 ? w - 96 : 380, w - 20);
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    const a = clip9t(ctx, "\u2605 " + e.t.toUpperCase(), mw - 20);
+    let W = ctx.measureText(a).width;
+    ctx.font = "11.5px system-ui, sans-serif";
+    const t1 = clip9t(ctx, e.gs || e.g, mw - 20), t2 = clip9t(ctx, qWayTxt9(G, e), mw - 20);
+    W = Math.max(W, ctx.measureText(t1).width, ctx.measureText(t2).width) + 20;
+    ctx.fillStyle = "rgba(40,32,6,0.9)";
+    rr(ctx, 10, 126, W, 52, 7);
+    ctx.fill();
+    ctx.strokeStyle = "#ffd23f";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = "#ffd23f";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.fillText(a, 20, 142);
+    ctx.font = "11.5px system-ui, sans-serif";
+    ctx.fillStyle = "#f0ead8";
+    ctx.fillText(t1, 20, 156.5);
+    ctx.fillStyle = "#ffe29a";
+    ctx.fillText(t2, 20, 171);
+    ctx.restore();
+    const q = qDist9(G, e.w);
+    if (q && q.d > 1.6 && !ws.travelling) {
+      btn2("trk", 10, 183, 118, 40, G.onFoot ? "WALK THERE" : isHz9(G) ? "RIDE THERE" : "DRIVE THERE", "#ffd23f");
+      btn2("trkn", 134, 183, 78, 40, "NEXT", "#e2b854");
+      return 104;
+    }
+    btn2("trkn", 10, 183, 78, 40, "NEXT", "#e2b854");
+    return 104;
+  }
+  function trkNext9(G) {
+    trk9(G, 1);
+    const L = TRKC9.L.filter((q) => q.w || q.now);
+    if (!L.length) return;
+    const i = L.findIndex((q) => q.id === (G.trk9 || {}).id), e = L[(i + 1) % L.length];
+    trkSet9(G, e);
+    if (e.w && G.wstate) G.wstate.path = null;
+    sfx("pick");
+  }
+  function QLog9({ G, redo, go }) {
+    const [f, setF] = (0, import_react.useState)("ALL"), cur = trk9(G, 1), [top] = (0, import_react.useState)(() => cur && cur.id), all = TRKC9.L.slice().sort((a, b) => (b.id === top) - (a.id === top)), ks = QKO9.filter((k) => all.some((q) => q.k === k)), L = f === "ALL" || !ks.includes(f) ? all : all.filter((q) => q.k === f), done = Object.values(G.quests || {}).filter((v) => v === "done").length, bt = (on) => ({ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (on ? "#ffd23f" : "#6a5b40"), background: on ? "#ffd23f" : "rgba(30,24,14,0.95)", color: on ? "#231a08" : "#ffe29a", font: "bold 13.5px system-ui, sans-serif", cursor: "pointer", flex: "none" });
+    const row = (e) => {
+      const on = cur && cur.id === e.id, im = e.pic && ART[e.pic];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, padding: 10, border: on ? "2px solid #ffd23f" : menuRow.border, background: on ? "rgba(60,46,8,0.6)" : menuRow.background }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10 }, children: [
+          im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(im), alt: "", style: { width: 46, height: 46, borderRadius: 7, objectFit: "cover", objectPosition: "top", border: "1px solid #6a5b40", flex: "none" } }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 11, letterSpacing: 0.6, fontWeight: 700, color: "#9a9184" }, children: [
+              e.k,
+              e.who ? " \xB7 " + e.who : "",
+              e.pay ? " \xB7 $" + e.pay : ""
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#ffd58a", fontSize: 15 }, children: [
+              e.back ? "\u2713 " : "",
+              e.t
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { margin: "2px 0" }, children: e.g }),
+            qWayTxt9(G, e) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { color: "#ffe29a", fontWeight: 600 }, children: [
+              "\u27A4 ",
+              qWayTxt9(G, e)
+            ] }) : null
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-pressed": !!on, style: bt(on), onClick: () => {
+            trkSet9(G, on ? null : e);
+            sfx("pick");
+            redo();
+          }, children: on ? "\u2605 Following" : "Follow this one" }),
+          G.area === "world" && e.w && qDist9(G, e.w).d > 1.6 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: bt(0), onClick: () => {
+            trkSet9(G, e);
+            trkGo9(G);
+            go("play");
+          }, children: G.onFoot ? "Walk there" : "Drive there" }) : null
+        ] })
+      ] }, e.id);
+    };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#cfc6b6", margin: "0 2px 8px" }, children: [
+        all.length ? cur ? "You're following " : "You're not following anything. " : "Nobody's waiting on you. Drive somewhere, and somebody will be.",
+        all.length && cur ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: cur.t }) : null,
+        all.length && cur ? ". The gold arrow points at it, here and on the map." : all.length ? "Pick one, and a gold arrow points the way." : ""
+      ] }),
+      ks.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: ["ALL", ...ks].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": f === k, onClick: () => {
+        setF(k);
+        sfx("pick");
+      }, style: { minHeight: 38, padding: "0 11px", borderRadius: 19, border: "1px solid " + (f === k ? "#ffd23f" : "#5a4e3a"), background: f === k ? "rgba(90,70,14,0.95)" : "rgba(0,0,0,0.5)", color: f === k ? "#ffe29a" : "#cfc6b6", font: "bold 11.5px system-ui, sans-serif", cursor: "pointer" }, children: [
+        k,
+        " ",
+        k === "ALL" ? all.length : all.filter((q) => q.k === k).length
+      ] }, k)) }),
+      L.map(row),
+      G.pit ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "700 12px system-ui, sans-serif", letterSpacing: 0.8, color: "#9a9184", margin: "14px 2px 6px" }, children: "THE BIG STORIES" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LineView, { G })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12, color: "#9a9184" }, children: [
+        done,
+        " finished so far."
+      ] })
+    ] });
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -133128,6 +133561,11 @@ You say it's {N}.
       if (!L.camp && !L.city && !L.home && !L.yard8) {
         const [sx, sy] = toScreen((L.shopDoor[0] + 0.5) * T, (L.shopDoor[1] + 0.5) * T);
         drawArrow(ctx, w, h, sx, sy, L.inside ? "#7dffb0" : "#ffd23f", L.floor ? "STAIRS" : L.inside ? "EXIT" : L.settle ? "TRADE" : L.base ? "ARMORY" : "SHOP");
+      }
+      try {
+        trkHud9(ctx, G, w, h, toScreen, ui);
+      } catch (e) {
+        oops(e);
       }
       for (const [x9, y9, c9, t9] of syArrow(G)) {
         const [sx, sy] = toScreen(x9, y9);
