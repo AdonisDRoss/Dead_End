@@ -29897,6 +29897,11 @@
       G.lobs = G.lobs.filter((m) => m.L === G.L);
       for (const m of G.lobs) {
         m.t += dt;
+        if (m.t >= m.dur && m.mine9) {
+          m.done = true;
+          explode(G, m.x1, m.y1, 1.8 * T, 6);
+          continue;
+        }
         if (m.t >= m.dur && m.gas) {
           addHazard(G, "gas", m.x1, m.y1, 2 * T, 5);
           sfx("hum");
@@ -29953,7 +29958,7 @@
           }
         }
       }
-      for (const sv of G.survivors || []) if (!sv.roof && !sv.riding && !(sv.recruit && !fire2) && Math.hypot(sv.x - h.x, sv.y - h.y) < h.r * k) {
+      for (const sv of G.survivors || []) if (!sv.roof && !sv.riding && !((sv.recruit || sv.lv9 >= 4) && !fire2) && Math.hypot(sv.x - h.x, sv.y - h.y) < h.r * k) {
         sv.hp -= (fire2 ? 14 : 8) * dt;
         sv.hurt = 0.1;
       }
@@ -33001,7 +33006,7 @@
       sv.gun = null;
       return;
     }
-    const per = personOf(G, sv), gk = gunSkill(W), C = sv.comp || null, lv2 = C ? Math.min(10, 3 + palLv(G, C, W.cls === "melee" ? "melee" : "shoot") * 0.7) : skLv(per, gk);
+    const per = personOf(G, sv), gk = gunSkill(W), C = sv.comp || null, lv2 = C ? Math.min(10, 3 + palLv(G, C, W.cls === "melee" ? "melee" : "shoot") * 0.7) : sv.lv9 ? Math.min(10, 2 + sv.lv9 * 0.7 + (sv.lv9 > 1 ? 1 : 0)) : skLv(per, gk);
     sv.gcool = (sv.gcool || 0) - dt;
     sv.recoil = Math.max(0, (sv.recoil || 0) - dt * 6);
     sv.swing = Math.max(0, (sv.swing || 0) - dt);
@@ -33044,7 +33049,7 @@
         vx: Math.cos(ang) * sp,
         vy: Math.sin(ang) * sp,
         life: W.life || 0.9,
-        dmg: (W.beam ? 1.6 : W.dmg) * (0.7 + 0.05 * lv2) * ck * (1 + ((G.tech || {}).ballistics || 0)),
+        dmg: (W.beam ? 1.6 : W.dmg) * (0.7 + 0.05 * lv2) * ck * (sv.w9 && G.w9f && G.w9f.cd9 ? 1.15 : 1) * (1 + ((G.tech || {}).ballistics || 0)),
         dmgK: 1,
         cls: W.cls,
         from: "p",
@@ -33117,6 +33122,11 @@
         burst(G, sv.x, sv.y, "#b02020", 10, 120);
         addText(G, sv.x, sv.y - 30, sv.name + " IS DOWN: THE MEDICS WILL PULL THEM OUT", "#ffd23f");
         sfx("hurt");
+        continue;
+      }
+      if (sv.hp <= 0 && sv.w9) {
+        list.splice(i, 1);
+        rkDown9(G, sv);
         continue;
       }
       if (sv.hp <= 0) {
@@ -131514,6 +131524,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const cm = wFree9(G, f).find((c) => c.i === ci) || wFree9(G, f)[0];
     if (!cm) return null;
     cm.st = "out";
+    if (cm.lv) n = Math.min(n, rkCap9(cm.lv));
     n = Math.round(n);
     W.pow[f] = Math.max(0, W.pow[f] - n);
     const q = { id: W.id++, f, e, n, to, k, c: cm.i, x: s.x + 0.5, y: s.y + 0.5, a: 0 };
@@ -131578,6 +131589,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function wDay9(G) {
     wSpyDay9(G);
+    rkDay9(G);
     const W = G.war9, d = dayNo(G), F = Object.keys(WPOW9).filter((f) => !wGone9(G, f));
     for (const f of Object.keys(WPOW9)) if (wGone9(G, f)) {
       for (const n of wHeld9(G, f)) W.own[n] = "raider";
@@ -131706,7 +131718,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const la = am(b.b) * cr(b.cb) * b.nb * k * (0.6 + Math.random() * 0.8) * 1.12, lb = am(b.a) * cr(b.ca) * b.na * k * (0.6 + Math.random() * 0.8);
       b.na -= la;
       b.nb -= lb;
-      if (b.na < b.na0 * 0.3 || b.nb < b.nb0 * 0.3) wEnd9(G, b, b.na / b.na0 >= b.nb / b.nb0 ? "a" : "b");
+      if (b.na < b.na0 * wBrk9(G, b.ca) || b.nb < b.nb0 * wBrk9(G, b.cb)) wEnd9(G, b, b.na / b.na0 >= b.nb / b.nb0 ? "a" : "b");
     }
   }
   function wTick9(G) {
@@ -131920,24 +131932,33 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wPlate9(ctx, (b.n ? (b.k === "raid" ? "RAID ON " : "BATTLE FOR ") + mapNm9(G, wLoc9(G, b.n)) : "FIGHT ON THE ROAD") + " \xB7 TAP", x, y + 30, "#ff9a6a");
     }
   }
-  var wNode9 = (G, E, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 6, maxHeight: "44vh", overflowY: "auto", margin: "8px 0" }, children: E.list.map(([l, sub, fn], k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
-    sfx("pick");
-    const r = fn(G);
-    if (typeof r === "string") {
-      const N = WEVENTS.nb;
-      N.text = r;
-    }
-    redo();
-  }, style: { textAlign: "left", padding: "9px 11px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.22)", background: "#26201a", color: "#fff", minHeight: 44, font: "bold 14px system-ui, sans-serif", cursor: "pointer" }, children: [
-    l,
-    sub ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "12px system-ui, sans-serif", color: "#c8bfae", marginTop: 2 }, children: sub }) : null
-  ] }, k + l)) });
+  var wNode9 = (G, E, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 6, maxHeight: "44vh", overflowY: "auto", margin: "8px 0" }, children: E.list.map((it, k) => {
+    const [l, sub, fn] = it, im = it.im && it.im();
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+      sfx("pick");
+      const r = fn(G);
+      if (typeof r === "string") {
+        const N = WEVENTS.nb;
+        N.text = r;
+      }
+      redo();
+    }, style: { textAlign: "left", padding: "9px 11px", borderRadius: 9, border: "1px solid rgba(255,255,255,0.22)", background: "#26201a", color: "#fff", minHeight: 44, font: "bold 14px system-ui, sans-serif", cursor: "pointer", ...it.im ? { display: "flex", alignItems: "center", gap: 10 } : null }, children: [
+      it.im ? im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 58, width: 42, objectFit: "contain", flex: "none" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 42, height: 58, flex: "none" } }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        l,
+        sub ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "12px system-ui, sans-serif", color: "#c8bfae", marginTop: 2 }, children: sub }) : null
+      ] })
+    ] }, k + l);
+  }) }, E.title);
   var wPg9 = (G, E) => {
     if (E.low && !E.node && E.opts.length > 2) {
       const back = E.opts[E.opts.length - 1];
       E = { ...E, list: E.opts.slice(0, -1), opts: [back] };
-      E.node = (g, redo) => wNode9(g, E, redo || (() => {
-      }));
+      E.node = (g, redo) => {
+        if (redo && E.list.some((q) => q.im && !q.im())) setTimeout(redo, 300);
+        return wNode9(g, E, redo || (() => {
+        }));
+      };
     }
     mePage(G, E);
     G.wantWev = false;
@@ -132080,7 +132101,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var wMid9 = (A) => [A.reduce((s, o) => s + o.x, 0) / A.length, A.reduce((s, o) => s + o.y, 0) / A.length];
   var WCRY9 = { fl: ["GOING ROUND!", "ON THE LEFT!", "TAKE THE SIDE!"], mv: ["COVER ME!", "MOVING!", "GO, GO!"], bk: ["FALL BACK!", "GET BACK!"] };
   function wPost9(G, u, M, F, S) {
-    const L = G.L, T1 = u.t9 || (u.t9 = { r: Math.random() < 0.34 ? "fl" : "ln", sd: Math.random() < 0.5 ? 1 : -1, leg: 0, p: 0 }), C = wMid9(F), O = wMid9(M), k = M.length / F.length, st = k > 1.3 ? "push" : k < 0.55 ? "back" : "hold", dx = O[0] - C[0], dy = O[1] - C[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+    const L = G.L, T1 = u.t9 || (u.t9 = { r: Math.random() < 0.34 ? "fl" : "ln", sd: Math.random() < 0.5 ? 1 : -1, leg: 0, p: 0 }), C = wMid9(F), O = wMid9(M), k = M.length / F.length, st = k > 1.3 ? "push" : k < 0.55 && !(S.nr9 && u.w9) ? "back" : "hold", dx = O[0] - C[0], dy = O[1] - C[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
     let near2 = F[0], nd = 1e9;
     for (const f of F) {
       const d = Math.hypot(f.x - u.x, f.y - u.y);
@@ -132317,11 +132338,215 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     o.flash = 0.1;
     burst(G, o.x, o.y, "#7a2020", 5, 90);
   }
+  var RKN9 = ["", "RECRUIT", "PRIVATE", "PRIVATE FIRST CLASS", "CORPORAL", "SERGEANT", "STAFF SERGEANT", "LIEUTENANT", "CAPTAIN", "MAJOR", "COMMANDER"];
+  var RKA9 = ["", "RCT.", "PVT.", "PFC.", "CPL.", "SGT.", "SSGT.", "LT.", "CAPT.", "MAJ.", "CMDR."];
+  var RKW9 = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4];
+  var RKP9 = ["", "Knows which end to hold", "Steadier aim", "Carries a bandage, and uses it", "Has a gas mask, and keeps it on", "Leads 12, and throws grenades", "Goes round the side", "Armor. The first hit doesn't count", "Leads 25, and calls for backup once a fight", "Nobody they lead gives up early", "Leads everybody, and everybody hits harder"];
+  var RKX9 = /^(RCT|PVT|PFC|CPL|SGT|SSGT|LT|CAPT|MAJ|COL|CMDR)\. /;
+  var rkR9 = (lv2) => lv2 >= 10 ? 5 : lv2 >= 9 ? 4 : lv2 >= 8 ? 3 : lv2 >= 7 ? 2 : 1;
+  var rkCap9 = (lv2) => lv2 < 5 ? 0 : lv2 < 8 ? 12 : lv2 < 10 ? 25 : 999;
+  var rkUni9 = (lv2) => lv2 >= 10 ? "mu3" : lv2 >= 7 ? MU9.mu5 ? "mu5" : "mu2" : lv2 >= 4 ? "mu2" : "mu1";
+  function rkSet9(c, lv2) {
+    c.lv = lv2;
+    c.r = rkR9(lv2);
+    c.n = RKA9[lv2] + " " + String(c.n).replace(RKX9, "");
+    return c;
+  }
+  function rkFix9(f, L) {
+    if (f === "me") {
+      for (const c of L) if (!c.lv) {
+        c.x = 0;
+        rkSet9(c, [5, 5, 7, 8, 9, 10][c.r] || 5);
+      }
+    }
+    return L;
+  }
+  function rkUp9(G, c, n) {
+    c.x = (c.x || 0) + n;
+    let up = 0;
+    while (c.lv < 10 && c.x >= RKW9[c.lv]) {
+      c.x -= RKW9[c.lv];
+      rkSet9(c, c.lv + 1);
+      up = 1;
+    }
+    if (c.lv >= 10) c.x = 0;
+    if (up) {
+      G.jf9 = null;
+      wSay9(G, c.n + " IS PROMOTED", RKN9[c.lv].charAt(0) + RKN9[c.lv].slice(1).toLowerCase() + ", level " + c.lv + ". " + RKP9[c.lv], 1);
+    }
+  }
+  function rkWin9(G, b, lead) {
+    const L = wCos9(G, "me"), H = L.filter((c) => c.i !== lead && c.st === "home"), was = b.fd9 ? L.filter((c) => c.i !== lead && b.fd9.includes(c.i)) : H.sort(() => Math.random() - 0.5).slice(0, 4);
+    for (const c of was) rkUp9(G, c, 1);
+    if (b.fd9 && lead) {
+      const q = L.find((c) => c.i === lead);
+      if (q) rkUp9(G, q, 1);
+    }
+  }
+  function rkHurt9(G, c) {
+    if (c && c.st === "home") {
+      c.st = "hurt";
+      c.hd = dayNo(G) + 2;
+      G.jf9 = null;
+    }
+  }
+  function rkDay9(G) {
+    for (const c of wCos9(G, "me")) if (c.st === "hurt" && dayNo(G) >= (c.hd || 0)) {
+      c.st = "home";
+      c.hd = null;
+    }
+  }
+  var wBrk9 = (G, ci) => {
+    const q = ci && wCom9(G, ci);
+    return q && q[0].lv >= 9 ? 0.15 : 0.3;
+  };
+  function rkDress9(G, v, c) {
+    v.rk9 = c.i;
+    v.lv9 = c.lv;
+    v.uni9 = rkUni9(c.lv);
+    v.nameSet = c.n;
+    if (c.cid) {
+      v.spr = "co_" + c.cid;
+      v.mate9 = c.cid;
+    } else if (c.tn != null && SWH9["surv_" + c.tn]) v.tint = v.type = c.tn;
+    v.hp = v.max = Math.round(v.max * (1 + 0.07 * c.lv));
+  }
+  function rkField9(G) {
+    const S = G.w9f;
+    if (!S) return;
+    S.fd = S.fd || [];
+    const L = wCos9(G, "me").filter((c) => c.st === "home" && !S.fd.includes(c.i) && !G.survivors.some((v) => v.cm9 === c.i)).sort((a, b) => b.lv - a.lv);
+    for (const v of G.survivors) {
+      if (!v.w9 || !v.uni9 || v.cm9 || v.rk9 || v.lv9) continue;
+      const c = L.shift();
+      if (c) {
+        S.fd.push(c.i);
+        rkDress9(G, v, c);
+      } else v.lv9 = 1;
+    }
+  }
+  function rkDown9(G, v) {
+    const c = wCos9(G, "me").find((q) => q.i === v.rk9), S = G.w9f;
+    if (c && S) {
+      (S.dn = S.dn || []).push(c.i);
+      rkHurt9(G, c);
+    }
+    addText(G, v.x, v.y - 34, v.name + " IS DOWN", "#ffb03a");
+    burst(G, v.x, v.y, "#b02020", 9, 110);
+    sfx("hurt");
+  }
+  function rkTick9(G, dt, S) {
+    const V = G.survivors.filter((v) => v.w9 && v.lv9 && v.hp > 0), F = G.enemies.filter((e) => e.hp > 0), pal = [...V, ...wLive9(G)];
+    S.nr9 = V.some((v) => v.lv9 >= 9);
+    S.cd9 = V.some((v) => v.lv9 >= 10);
+    for (const v of V) {
+      const lv2 = v.lv9;
+      if (lv2 >= 7 && !v.sh9 && v.hw9 != null && v.hp < v.hw9 - 0.5) {
+        v.hp = v.hw9;
+        v.sh9 = 1;
+        addText(G, v.x, v.y - 34, "CLANG", "#d8dde4");
+        burst(G, v.x, v.y, "#d8dde4", 6, 120);
+      }
+      v.hw9 = v.hp;
+      if (lv2 >= 3 && !v.bd9 && v.hp < v.max * 0.35) {
+        v.bd9 = 1;
+        v.hp = v.hw9 = Math.min(v.max, v.hp + v.max * 0.45);
+        addText(G, v.x, v.y - 34, "BANDAGE", "#9dffb0");
+      }
+      if (lv2 >= 6 && !v.cm9 && v.t9) v.t9.r = "fl";
+      if (lv2 >= 5) {
+        v.gr9 = (v.gr9 ?? 3 + Math.random() * 5) - dt;
+        if (v.gr9 <= 0) {
+          let t = null, bn = 0;
+          for (const e of F) {
+            const d = Math.hypot(e.x - v.x, e.y - v.y) / T;
+            if (d < 3.4 || d > 8.5 || !hasLOS(G.L, v.x, v.y, e.x, e.y, true) || pal.some((q) => Math.hypot(q.x - e.x, q.y - e.y) < 2.7 * T)) continue;
+            const n = F.filter((q) => Math.hypot(q.x - e.x, q.y - e.y) < 1.8 * T).length;
+            if (n > bn) {
+              bn = n;
+              t = e;
+            }
+          }
+          if (t) {
+            v.gr9 = 11 + Math.random() * 6;
+            (G.lobs = G.lobs || []).push({ x0: v.x, y0: v.y, x1: t.x, y1: t.y, t: 0, dur: 0.7, L: G.L, gas: true, mine9: 1 });
+            addText(G, v.x, v.y - 34, "GRENADE!", "#ffd23f");
+          } else v.gr9 = 1.2;
+        }
+      }
+    }
+    if (!S.bk9 && V.length && V.length <= 2 && V.some((v) => v.lv9 >= 8) && F.length > 2) {
+      S.bk9 = 1;
+      S.mates = (S.mates || 0) + 4;
+      G.banner = { text: "BACKUP'S COMING", sub: "Somebody got on the radio", t: 3 };
+    }
+  }
+  var rkPic9 = (c) => c.held ? null : uniOn9(c.cid ? { mate: c.cid } : { tint: c.tn != null && SWH9["surv_" + c.tn] ? c.tn : uniFc9(0, c.i) }, rkUni9(c.lv));
+  var rkSt9 = (G, c) => c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at : c.st === "out" ? "Leading the others" : c.st === "hurt" ? "In bed till day " + c.hd : "At home";
+  function wRanks9(G) {
+    const row = (lv2) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 9, padding: "7px 9px", borderRadius: 8, background: "rgba(255,255,255,0.06)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 26, textAlign: "center", fontSize: 18, color: "#ffd23f", flex: "none" }, children: lv2 }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 14 }, children: RKN9[lv2].charAt(0) + RKN9[lv2].slice(1).toLowerCase() }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#cfc6b6" }, children: RKP9[lv2] })
+      ] })
+    ] }, lv2), LK = [["mu1", "1 TO 3", 0], ["mu2", MU9.mu5 ? "4 TO 6" : "4 TO 9", 1], ...MU9.mu5 ? [["mu5", "7 TO 9", 0]] : [], ["mu3", "10", 1], ["mu4", "YOU", 0]];
+    return { low: 1, title: "THE RANKS", text: "They keep what they've learned on the way up. A win's worth one, and two for whoever's in front if you're there to see it.", node: (g, redo) => {
+      const P = LK.map(([k, n, f], i) => [k, n, uniOn9({ tint: uniFc9(f, i) }, k)]);
+      if (P.some((q) => !q[2])) setTimeout(redo || (() => {
+      }), 300);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxHeight: "50vh", overflowY: "auto", margin: "8px 0" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", justifyContent: "space-around", background: "rgba(255,255,255,0.07)", borderRadius: 9, padding: 6, marginBottom: 7 }, children: P.map(([k, n, im]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { textAlign: "center", font: "bold 11px system-ui, sans-serif", color: "#c8bfae" }, children: [
+          im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 84, maxWidth: 66, objectFit: "contain", display: "block", margin: "0 auto 3px" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 87 } }),
+          n
+        ] }, k)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(215px, 1fr))", gap: 5 }, children: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(row) })
+      ] }, "ranks9");
+    }, opts: [["Back", "", (g) => wTo9(g, wMyCo9(g))]] };
+  }
+  var wCoN9 = (G) => [2, 3, 5, 8, 12][Math.min(4, wLv9(G))];
+  function wMyCo9(G) {
+    const L = wCos9(G, "me").slice().sort((a, b) => b.lv - a.lv), n = wCoN9(G);
+    return wPg(G, "YOUR SOLDIERS \xB7 " + L.length + " OF " + n, "Everybody else is a number. These ones have got names. Win, and they move up. It takes a sergeant to lead anybody anywhere.", [...L.map((c) => Object.assign([c.n, "Level " + c.lv + (c.lv < 10 ? " \xB7 " + (c.x || 0) + " of " + RKW9[c.lv] + (RKW9[c.lv] === 1 ? " win" : " wins") : "") + " \xB7 " + rkSt9(G, c), (g) => wTo9(g, wOneCo9(g, c.i))], { im: () => rkPic9(c) })), L.length < n ? ["\u2605 Sign somebody up \xB7 $60", "Anybody who lives in your town", (g) => wTo9(g, wPickCo9(g))] : ["No room for another", "A bigger town can have more", () => "Everybody'd be giving orders and nobody'd be doing them. Grow the town, and you can have more."], ["The ranks", "All ten, and what each one's good for", (g) => wTo9(g, wRanks9(g))]], null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
+  }
+  function wOneCo9(G, i) {
+    const [c] = wCom9(G, i), cap = rkCap9(c.lv);
+    return { pic: cmPic9(c), title: c.n + " \xB7 LEVEL " + c.lv, text: (c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at + ". They're good at waiting." : c.st === "out" ? "They're out with the others." : c.st === "hurt" ? "They're in bed till day " + c.hd + ". They've asked for the paper." : cap ? "At home, telling somebody to tuck their shirt in." : "At home, tucking their shirt in.") + " " + (cap ? "Can lead " + (cap > 99 ? "everybody you've got" : "up to " + cap) + ". " : "Can't lead anybody yet. That starts at sergeant. ") + (c.lv < 10 ? (RKW9[c.lv] - (c.x || 0) === 1 ? "One more win" : RKW9[c.lv] - (c.x || 0) + " more wins") + " to " + RKN9[c.lv + 1].toLowerCase() + ": " + RKP9[c.lv + 1].charAt(0).toLowerCase() + RKP9[c.lv + 1].slice(1) + "." : "There's nowhere left to promote them to."), node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", margin: "8px 0", maxHeight: "34vh", overflowY: "auto" }, children: [
+      (() => {
+        const im = rkPic9(c);
+        return im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 116, width: 82, objectFit: "contain", flex: "none" } }) : null;
+      })(),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13.5, lineHeight: 1.45 }, children: RKP9.slice(1, c.lv + 1).map((t, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: k + 1 }),
+        " ",
+        t
+      ] }, k)) })
+    ] }), opts: [...c.st === "home" ? [["Send them back to work", "They go back to their old job, and they lose the rank", (g) => {
+      g.war9.co.me = g.war9.co.me.filter((q) => q !== c);
+      g.jf9 = null;
+      return "They hand the hat over. They've polished it.";
+    }]] : [], ["Back", "", (g) => wTo9(g, wMyCo9(g))]] };
+  }
+  function wPickCo9(G, from = 0) {
+    const W = G.war9, L = wCos9(G, "me"), lead = !L.some((q) => q.lv >= 5), C = citizens(G).filter((c) => !c.kid && !L.some((q) => q.u === c.u)).sort((a, b) => skl9(G, b, "shoot") - skl9(G, a, "shoot")), lv2 = (g, c) => {
+      const s = skl9(g, c, "shoot");
+      return lead ? 5 : s >= 6 ? 3 : s >= 3 ? 2 : 1;
+    }, pg = C.slice(from, from + 8);
+    return wPg(G, "WHO SIGNS UP?", C.length ? "You look down the line. Two of them stand up straighter. One of them hides." + (lead ? " You haven't got a sergeant, so whoever it is, they're it." : "") : "There's nobody left to ask.", [...pg.map((c) => [c.nm, "Shooting " + skl9(G, c, "shoot") + " \xB7 starts as a " + RKN9[lv2(G, c)].toLowerCase(), (g) => {
+      if (g.cash < 60) return "The uniform alone is $60.";
+      if (wCos9(g, "me").length >= wCoN9(g)) return "That's as many as a town this size can keep in socks.";
+      g.cash -= 60;
+      const q = rkSet9({ i: W.ci++, u: c.u, tn: c.f ? c.f.i ?? c.f.t : null, cid: c.id || null, n: String(c.nm).toUpperCase(), p: lawPic9(c), r: 1, x: 0, st: "home" }, lv2(g, c));
+      wCos9(g, "me").push(q);
+      g.jf9 = null;
+      return c.nm + " signs up. The boots are somebody else's. They say they fit.";
+    }]), ...C.length > from + 8 ? [["More people", "", (g) => wTo9(g, wPickCo9(g, from + 8))]] : []], null, ["Back", "", (g) => wTo9(g, wMyCo9(g))]);
+  }
   var COM9 = { order: [["WARDEN STAHL", 0], ["CAPT. IRONS", 1]], guard: [["MAJ. PRITCHARD", 1], ["LT. OAKES", 2]], patrol: [["LT. MARSH", 1], ["CAPT. BRANDT", 2]], river: [["CAPT. SULLY", 1], ["ONE-OAR ANNIE", 2]], haulers: [["TOLLWAY RAY", 1], ["BIG CHERYL", 2]], mercy: [["SISTER IRENE", 1], ["ORDERLY KNOX", 2]], owls: [["STATIC JACK", 1], ["LOW-BAND LOU", 2]], grange: [["WIDOW PELZER", 1], ["MR. TILLMAN", 2]], militia: [["CAPT. HARGROVE", 12], ["SGT. BELL", 22]], company: [["MR. PRUDHOMME", 1], ["FOREMAN PIKE", 2]], saints: [["CHAIN PAUL", 1], ["DIESEL MARY", 2]], diggers: [["THE SEXTON", 1], ["OLD SHOVEL", 2]], asheaters: [["MOTHER CINDER", 0], ["THE COUGHER", 2]], reaper: [["THE TALL ONE", 1], ["ROW WALKER", 2]], raider: [["KNUCKLES", 1], ["A WOMAN NAMED DEB", 2]] };
   var SUR9 = ["HOLT", "VEGA", "PIERCE", "NOVAK", "DUNN", "REYES", "ABBOTT", "LINDQVIST", "MERCER", "TATUM", "OKORO", "SHAW", "BRIGGS", "HANSEN", "COLE", "WU", "FARRIS", "KOWALSKI", "GRADY", "SOTO", "YODER", "BLYTHE", "CASH", "DEVLIN"];
   var RK9 = ["", "SGT.", "LT.", "CAPT.", "MAJ.", "COL."];
   var SPY9 = { militia: 0.55, owls: 0.4, river: 0.34, order: 0.34, guard: 0.3, patrol: 0.22, company: 0.24, haulers: 0.22, mercy: 0.15, grange: 0.15, saints: 0.12, diggers: 0.14, asheaters: 0.12, reaper: 0.1, raider: 0.16, me: 0.2 };
-  var wStar9 = (c) => "\u2605".repeat(c.r);
+  var wStar9 = (c) => c.lv ? "(LEVEL " + c.lv + ")" : "\u2605".repeat(c.r);
   var wFace9 = (f, i) => f === "militia" || f === "me" ? "portrait_surv_" + i : PFAC[f].pics[i % PFAC[f].pics.length];
   var wCos9 = (G, f) => {
     const W = G.war9;
@@ -132331,9 +132556,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const k in COM9) W.co[k] = COM9[k].map(([n, p], j) => ({ i: W.ci++, n, p: wFace9(k, p), r: j ? 2 : 3, x: 0, st: "home" }));
       W.co.me = [];
     }
-    return W.co[f] || (W.co[f] = []);
+    return rkFix9(f, W.co[f] || (W.co[f] = []));
   };
-  var wFree9 = (G, f) => wCos9(G, f).filter((c) => c.st === "home").sort((a, b) => b.r - a.r);
+  var wFree9 = (G, f) => wCos9(G, f).filter((c) => c.st === "home" && !(c.lv < 5)).sort((a, b) => (b.lv || b.r) - (a.lv || a.r));
   var wCom9 = (G, i) => {
     wCos9(G, "me");
     for (const f in G.war9.co) {
@@ -132350,16 +132575,21 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   function wRise9(G, f, quiet) {
     const W = G.war9, L = wCos9(G, f);
-    if (L.length >= 4) return null;
+    if (L.length >= (f === "me" ? wCoN9(G) : 4)) return null;
     const n = SUR9[rnd(SUR9.length)], c = { i: W.ci++, n: "SGT. " + n, p: wFace9(f, f === "militia" || f === "me" ? [10, 12, 20, 22, 25, 33, 40, 44, 47][rnd(9)] : rnd(5)), r: 1, x: 0, st: "home" };
+    if (f === "me") {
+      c.tn = uniTn9();
+      rkSet9(c, quiet ? 5 : 1);
+    }
     L.push(c);
-    if (!quiet) wSay9(G, c.n + " GETS A STAR", wNm9(G, f) + " were short of somebody to stand at the front", f === "me");
+    if (!quiet) wSay9(G, c.n + (f === "me" ? " SIGNS UP" : " GETS A STAR"), f === "me" ? "They were standing nearby. It counts" : wNm9(G, f) + " were short of somebody to stand at the front", f === "me");
     return c;
   }
   function wUp9(G, i, n) {
     const q = wCom9(G, i);
     if (!q) return;
     const [c, f] = q;
+    if (c.lv) return rkUp9(G, c, n);
     c.x += n;
     if (c.r < 5 && c.x >= c.r * 3) {
       c.x = 0;
@@ -132398,6 +132628,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     } else if (Math.random() < 0.4) wRise9(G, f);
     if (cl) wCap9b(G, cl, f, b.n, b.sure === f);
     b.sure = null;
+    if (f === "me") rkWin9(G, b, cw);
+    else if (l === "me" && !b.fd9 && Math.random() < 0.6) {
+      const H = wCos9(G, "me").filter((c) => c.st === "home" && c.i !== cl);
+      if (H.length) {
+        const c = H[rnd(H.length)];
+        rkHurt9(G, c);
+        wSay9(G, c.n + " IS HURT", "Two days in bed, and nobody's to make them laugh", 1);
+      }
+    }
     if (b.n) {
       for (const [c, k] of wHeldBy9(G, l)) if (c.at === b.n && won === "a") {
         if (k === f || wAt9(W, k, l)) wLet9(G, c, k, wNm9(G, f) + " kicked the door in at " + b.n);
@@ -132489,10 +132728,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return "They don't believe you till they're at the gate. Then they run.";
     }]]));
   }
-  function wMyCo9(G) {
-    const L = wCos9(G, "me"), n = wCoN9(G);
-    return wPg(G, "YOUR COMMANDERS \xB7 " + L.length + " OF " + n, "Nobody marches without somebody at the front. Win, and they get a star. Lose, and they might not come home.", [...L.map((c) => [c.n + "  " + wStar9(c), c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at : c.st === "out" ? "Out with the others" : "At home", (g) => wTo9(g, wOneCo9(g, c.i))]), L.length < n ? ["\u2605 Give somebody a star \xB7 $60", "Pick anybody who lives in your town", (g) => wTo9(g, wPickCo9(g))] : ["No room for another", "A bigger town can have more", () => "Everybody'd be giving orders and nobody'd be doing them. Grow the town, and you can have more."]], null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
-  }
   function wBadge9(ctx, G, w, h, toScreen, ui) {
     const S = G.w9f;
     if (!S || ui !== "play" || !G.L || !G.L.field) return;
@@ -132506,7 +132741,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.textAlign = "center";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#000";
-      const t = wStar9(q[0]) + " " + q[0].n;
+      const t = (q[0].lv ? "LV " + q[0].lv : wStar9(q[0])) + " " + q[0].n;
       ctx.strokeText(t, x, y - 40);
       ctx.fillStyle = "#ffd23f";
       ctx.fillText(t, x, y - 40);
@@ -132530,7 +132765,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const c = q[0], f = q[1], a = cmOf9(c);
     if (f === "me") {
       if (o.uni9) {
-        o.uni9 = uniRk9(c.r);
+        o.uni9 = rkUni9(c.lv);
+        o.lv9 = c.lv;
         o.nameSet = c.n;
         if (c.cid) o.spr = "co_" + c.cid;
         else if (c.tn != null && SWH9["surv_" + c.tn]) o.tint = c.tn;
@@ -132585,6 +132821,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
     v.hp = v.max = 170;
+    v.tough = 0;
     v.w9 = 1;
     return v;
   }
@@ -132602,6 +132839,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wPut9(G, G.enemies[0], ce);
       wPut9(G, G.survivors.find((v) => v.w9), cf);
       G.w9f.ce = ce;
+      if (f === "me") rkField9(G);
     }
     G.banner = { text: "WITH " + wNm9(G, f), sub: "Against " + wNm9(G, e) + ". Win it for them, or get in your car and leave them to it", t: 4 };
     return { go: "play" };
@@ -132655,8 +132893,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (S.mates > 0 && G.survivors.filter((v) => v.w9 && v.hp > 0).length < 3) {
         S.mates--;
         const W2 = G.war9, b2 = W2.bt.find((q) => q.id === S.b);
-        if (b2) wAlly9(G, S.s === "a" ? b2.a : b2.b, 3 * T, (L.H / 2 + (Math.random() - 0.5) * 5) * T, S.mates);
+        if (b2) {
+          const f = S.s === "a" ? b2.a : b2.b;
+          wAlly9(G, f, 3 * T, (L.H / 2 + (Math.random() - 0.5) * 5) * T, S.mates);
+          if (f === "me") rkField9(G);
+        }
       }
+      rkTick9(G, dt, S);
       return;
     }
     const W = G.war9, b = W.bt.find((q) => q.id === S.b);
@@ -132718,6 +132961,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!wFt9(f) && f !== "me") W.pal[f] = wNow(G) + 2880;
     G.cash += pay;
     b.sure = f;
+    b.fd9 = f === "me" ? (S.fd || []).filter((i) => !(S.dn || []).includes(i)) : null;
     wEnd9(G, b, S.s);
     G.banner = { text: wNm9(G, f) + " WON IT", sub: (pay ? "+$" + pay + " \xB7 " : "") + [wRepTx9(f, 18), wRepTx9(e, -14)].filter(Boolean).join(" \xB7 "), t: 5 };
   }
@@ -132816,7 +133060,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ["Send them somewhere", at.length ? "Take a place, or raid it" : "You'd have to be at war first", (g) => {
         if (!at.length) return "You can't just turn up. Well, you can. Declare war first, though. People like to be told.";
         if (out >= Math.max(1, wLv9(g) - 1)) return "They're already out. You've only got the one map.";
-        if (!wFree9(g, "me").length) return "Nobody's free to lead them. Make somebody a commander first, or get one back.";
+        if (!wFree9(g, "me").length) return "Nobody's free to lead them. You need a sergeant or better, at home and on their feet.";
         if (W.pow.me < 6) return "That's not a force. That's a carpool. Hire some more.";
         const T1 = at.flatMap((q) => [...wHeld9(g, foe(q)), WH9[foe(q)]].map((m) => [m, foe(q)])).map(([m, e]) => [m, e, Math.hypot(wLoc9(g, m).x - wLoc9(g, OLD).x, wLoc9(g, m).y - wLoc9(g, OLD).y)]).sort((a, b) => a[2] - b[2]).slice(0, 7);
         return wTo9(g, wPg(g, "WHERE TO?", "Everybody's looking at the map. Somebody's put a cup on it.", T1.map(([m, e, d]) => [m, wNm9(g, e) + " \xB7 " + Math.round(d) + " miles" + (m === WH9[e] ? " \xB7 you can only raid this" : ""), (h) => wTo9(h, wPg(h, m, "How many go is up to you. They've all said they'll drive.", [...m === WH9[e] ? [] : [["Take it", "Most of them go", (z) => {
@@ -132833,9 +133077,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }]]))])));
       }],
       ["Your army's colors", "Cloth and trim, for everybody", (g) => wTo9(g, wCol9P(g))],
-      ["Your commanders", (() => {
+      ["\u2605 Your soldiers", (() => {
         const L = wCos9(G, "me");
-        return L.length ? L.map((c) => c.n).join(", ") : "You haven't got one. You'll need one to send anybody";
+        return L.length ? L.map((c) => c.n).join(", ") : "You haven't got any. You'll need a sergeant to send anybody";
       })(), (g) => wTo9(g, wMyCo9(g))],
       ["Who you're holding", wHeldBy9(G, "me").length + " in your jail", (g) => wTo9(g, wJail9(g))],
       ["Declare war", "They'll remember who started it", (g) => wTo9(g, wPg(g, "ON WHOM?", "You say a name out loud. Everybody writes it down.", Object.keys(WPOW9).filter((f) => !wGone9(g, f) && !wAt9(W, "me", f) && !(f === "militia" && !g.indie) && (W.tr[wKey9("me", f)] || 0) <= dayNo(g)).map((f) => [wNm9(g, f), Math.round(W.pow[f]) + " fighters \xB7 " + wHeld9(g, f).length + " places" + (wFt9(f) ? " \xB7 -15 with them" : ""), (h) => {
@@ -132978,7 +133222,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return c;
   }
   var LONG9u = /* @__PURE__ */ new Set();
-  var uniRk9 = (r) => r >= 3 ? "mu3" : "mu2";
   var uniTn9 = () => {
     for (let k = 0; k < 40; k++) {
       const t = rnd(48);
@@ -132994,7 +133237,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     for (const q of wCos9(G, "me")) {
       const c = q.st === "home" && q.u && C.find((z) => z.u === q.u);
-      if (c) m[key(c)] = [uniRk9(q.r), "h" + uniRk9(q.r)];
+      if (c) m[key(c)] = [rkUni9(q.lv), "h" + rkUni9(q.lv)];
     }
   }
   var uniFc9 = (f, i) => {
@@ -133033,29 +133276,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ] });
     }, opts: [["That's the one", "", (g) => wTo9(g, wMe9(g))]] };
   }
-  function wPickCo9(G, from = 0) {
-    const W = G.war9, L = wCos9(G, "me"), C = citizens(G).filter((c) => !c.kid && !L.some((q) => q.u === c.u)).sort((a, b) => skl9(G, b, "shoot") + skl9(G, b, "talk") - skl9(G, a, "shoot") - skl9(G, a, "talk")), pg = C.slice(from, from + 8);
-    return wPg(G, "WHO GETS A STAR?", C.length ? "You look down the line. Two of them stand up straighter. One of them hides." : "There's nobody left to ask.", [...pg.map((c) => [c.nm, "Shooting " + skl9(G, c, "shoot") + ", talking " + skl9(G, c, "talk"), (g) => {
-      if (g.cash < 60) return "The hat alone is $60.";
-      if (wCos9(g, "me").length >= wCoN9(g)) return "You've got enough people giving orders for a town this size.";
-      g.cash -= 60;
-      wCos9(g, "me").push({ i: W.ci++, u: c.u, tn: c.f ? c.f.i ?? c.f.t : null, cid: c.id || null, n: "SGT. " + String(c.nm).toUpperCase(), p: lawPic9(c), r: 1 + (skl9(g, c, "shoot") >= 6 ? 1 : 0), x: 0, st: "home" });
-      g.jf9 = null;
-      return c.nm + " gets a star. It's cut out of a pie tin. They won't take it off.";
-    }]), ...C.length > from + 8 ? [["More people", "", (g) => wTo9(g, wPickCo9(g, from + 8))]] : []], null, ["Back", "", (g) => wTo9(g, wMyCo9(g))]);
-  }
-  var wCoN9 = (G) => [1, 1, 2, 4, 6][Math.min(4, wLv9(G))];
-  function wOneCo9(G, i) {
-    const [c] = wCom9(G, i);
-    return { pic: cmPic9(c), title: c.n + "  " + wStar9(c), text: (c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at + ". They're good at waiting." : c.st === "out" ? "They're out with the others." : "At home, telling somebody to tuck their shirt in.") + " " + (c.r < 5 ? c.x + " of " + c.r * 3 + " wins to the next star." : "There aren't any more stars. You've run out of tin."), opts: [...c.st === "home" ? [["Take the star back", "They go back to their old job", (g) => {
-      g.war9.co.me = g.war9.co.me.filter((q) => q !== c);
-      g.jf9 = null;
-      return "They hand it over. They've polished it.";
-    }]] : [], ["Back", "", (g) => wTo9(g, wMyCo9(g))]] };
-  }
   function wLead9(G, go) {
     const F = wFree9(G, "me");
-    return F.length < 2 ? go(G, F[0] && F[0].i) : wTo9(G, wPg(G, "WHO'S LEADING?", "They've all got their boots on.", F.map((c) => [c.n + "  " + wStar9(c), "", (g) => go(g, c.i)])));
+    return F.length < 2 ? go(G, F[0] && F[0].i) : wTo9(G, wPg(G, "WHO'S LEADING?", "They've all got their boots on.", F.map((c) => Object.assign([c.n + " \xB7 LEVEL " + c.lv, rkCap9(c.lv) > 99 ? "Leads everybody" : "Leads up to " + rkCap9(c.lv), (g) => go(g, c.i)], { im: () => rkPic9(c) }))));
   }
   var SCK9 = { town: 6, settlement: 3, ruins: 4, special: 3, drivein: 2 };
   var scOk9 = (G, l) => !!(l && G.war9 && G.war9.me && G.war9.me.on && G.hm && SCK9[l.kind] && l.name !== OLD);
@@ -133248,7 +133471,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             wCos9(G, "me").length,
             " of ",
             wCoN9(G),
-            " commanders"
+            " soldiers with a rank"
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#ffb46a" }, children: [
             "Fighting strength +",
