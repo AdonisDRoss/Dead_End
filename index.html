@@ -15288,7 +15288,7 @@
   var loadSave = () => [1, 2, 3].flatMap((k) => {
     const n = nowSlot9(k);
     if (n) n.slot = k;
-    return [loadSlot(k), n];
+    return [loadSlot(k), n, autoSlot9(k)];
   }).reduce(newer, null);
   async function bestSave() {
     return (await Promise.all([1, 2, 3].map(slotBest))).reduce(newer, null);
@@ -15296,7 +15296,7 @@
   async function slotClear(k) {
     delete LAST_SAVE[k];
     try {
-      for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k), nowKey(k), sitKey(k)]) localStorage.removeItem(q);
+      for (const q of [slotKey(k), midKey(k), bakKey(k), histKey(k), nowKey(k), sitKey(k), autoKey(k)]) localStorage.removeItem(q);
     } catch (e) {
     }
     return Promise.race([cloudPut({ gone: 1, slot: k, at: Date.now() }), new Promise((r) => setTimeout(() => r(false), 6e3))]);
@@ -15317,7 +15317,7 @@
     }
   }
   var histKey = (k) => "deadends_hist_" + k;
-  var HISTN = { mine: 10, day: 10, old: 4 };
+  var HISTN = { mine: 10, day: 10, old: 4, auto: 4 };
   var saveSig = (d) => [d.rid || runMe(d), Math.round(runT(d)), Math.round(d.cash || 0)].join("|");
   function loadHist(k) {
     let a = [];
@@ -15357,7 +15357,7 @@
   }
   function savesOf(k) {
     const s = loadSlot(k), seen = new Set(s ? [saveSig(s)] : []), m = loadMid(k), out = [];
-    for (const q of [...nowSlot9(k) ? [{ why: "now", d: nowSlot9(k) }] : [], ...m ? [{ why: "job", d: m }] : [], ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) {
+    for (const q of [...nowSlot9(k) ? [{ why: "now", d: nowSlot9(k) }] : [], ...m ? [{ why: "job", d: m }] : [], .../* @__PURE__ */ ((q2) => q2 ? [{ why: "auto", d: q2 }] : [])(autoSlot9(k)), ...loadHist(k)].sort((a, b) => (b.d.at || 0) - (a.d.at || 0))) {
       const g = saveSig(q.d);
       if (seen.has(g)) continue;
       seen.add(g);
@@ -15365,7 +15365,7 @@
     }
     return out;
   }
-  var WHY9 = { now: "Where you left off", mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
+  var WHY9 = { auto: "Autosave", now: "Where you left off", mine: "You saved here", day: "Last save that day", job: "Right before a job", old: "Before you went back" };
   var whenOf = (d) => {
     const t = runT(d), h = Math.floor(t / 60) % 24, m = Math.floor(t % 60);
     return "Day " + dayOf(d) + (t ? ", " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM") : "");
@@ -15396,7 +15396,8 @@
   var runOf = (G) => ({ rid: G.rid || null, hero: G.players[0].agent, me: G.me, indie: G.indie });
   function lastRun9(G) {
     const k = G.slot || 1, me = runOf(G), s = loadSlot(k), m = loadMid(k), sv = s && sameRun9(s, me) ? s : null, md = m && sameRun9(m, me) && (!sv || (m.at || 0) > (sv.at || 0)) ? m : null;
-    return { sv, md };
+    const a = autoSlot9(k), au = a && sameRun9(a, me) && (!sv || (a.at || 0) > (sv.at || 0) + 5e3) ? a : null;
+    return { sv, md, au };
   }
   function restoreGame(d) {
     sbUnbus(d);
@@ -105583,7 +105584,7 @@ You say it's {N}.
   var NOWV = 1;
   var nowKey = (k) => "deadends_now_" + k;
   var sitKey = (k) => "deadends_sit_" + k;
-  var SKIP9 = /* @__PURE__ */ new Set(["rd9o", "fl9", "flow", "flowP1", "gdL", "lv9", "mm9", "mini", "fogCanvas", "art9", "dl", "nav", "low", "texts"]);
+  var SKIP9 = /* @__PURE__ */ new Set(["rd9o", "fl9", "flw9", "cvh9", "flow", "flowP1", "gdL", "lv9", "mm9", "mini", "fogCanvas", "art9", "dl", "nav", "low", "texts"]);
   var DROP9 = /* @__PURE__ */ new Set(["me", "limbs", "heads9", "hb9", "goo9", "gb9", "gsp9", "poker", "enc", "lock", "ws9", "sleepS", "aimRun", "put", "brief", "note", "banner", "qBanner", "talk"]);
   var GAME9 = ["sp9", "o9", "rc", "ch9", "pit", "cr7"];
   var pack9 = (a) => {
@@ -105750,7 +105751,7 @@ You say it's {N}.
     return false;
   }
   function loadNow9(k, d) {
-    for (const key of [sitKey(k), nowKey(k)]) try {
+    for (const key of [sitKey(k), nowKey(k), autoKey(k)]) try {
       const q = JSON.parse(localStorage.getItem(key) || "null");
       if (q && q.v === NOWV && q.at === (d.sat || d.at)) return q;
     } catch (e) {
@@ -110867,12 +110868,16 @@ You say it's {N}.
     O.z = (O.z || 0) + (C.zk || 0);
     G.score += C.kos * 200;
     if (C.copK && !cutOff(G, "patrol")) repSet(G, "patrol", Math.max(Math.min(rep1(G, "patrol"), -15), rep1(G, "patrol") - C.copK * (C.kind === "race" || me.own ? 3 : 1)));
+    let inv9 = 0;
     const page = (E) => {
+      if (inv9 && syCalls9(G, inv9)) E = { ...E, text: E.text + " Then you notice everybody's looking past you. Lucky's stopped combing his hair.", opts: [["\u2605 Go on", "Third or better. He wants a word about a job", (g2) => otCalled9(g2, back)]] };
       mePage(G, E);
       G.wev.back = back ? "world" : "play";
     };
     if (C.kind === "race") {
-      const L = otRank(C), pl = L.indexOf(me) + 1, win = pl === 1 && !me.out, J2 = C.job || { pay: [0, 0, 0] }, cash = me.out ? 0 : J2.pay[pl - 1] || 0, wr = C.kos * 20;
+      const L = otRank(C), pl = L.indexOf(me) + 1;
+      inv9 = !me.out && pl <= 3 ? pl : 0;
+      const win = pl === 1 && !me.out, J2 = C.job || { pay: [0, 0, 0] }, cash = me.out ? 0 : J2.pay[pl - 1] || 0, wr = C.kos * 20;
       O.n++;
       if (win) O.w++;
       if (!me.out && me.fin) {
@@ -111670,7 +111675,7 @@ You say it's {N}.
       otInvite9(G);
       return agP(G);
     }
-    mePage(G, { pic: "pq_ot_swit", title: "YOU'VE BEEN SENT FOR", text: `A yellow hot rod slides in next to you, sideways, and it doesn't quite stop. It's Switch. "You're the cat that won the Cup," he says. "Lucky wants to see you. At the Pit. Like, now, daddy-o. He was combing his hair, and he STOPPED."`, opts: [["Follow him", "The Grease Pit. He drives like he's being chased", (g) => {
+    mePage(G, { pic: "pq_ot_swit", title: "YOU'VE BEEN SENT FOR", text: `A yellow hot rod slides in next to you, sideways, and it doesn't quite stop. It's Switch. "You're the cat ` + ((syOf(G).cup || 0) > 0 ? "that won the Cup" : "from the road") + '," he says. "Lucky wants to see you. At the Pit. Like, now, daddy-o. He was combing his hair, and he STOPPED."', opts: [["Follow him", "The Grease Pit. He drives like he's being chased", (g) => {
       const l = g.worldMap && g.worldMap.locs.find((q) => q.name === OTP);
       if (!l) return { go: "world" };
       l.known = true;
@@ -111686,7 +111691,7 @@ You say it's {N}.
   }
   function otInvite9(G) {
     const O = otOf(G);
-    mePage(G, { pic: "pq_ot_lucky", title: "FIRST", text: `The whole crew's leaning on something. It takes you a second to see that they're all leaning the same way. The jukebox is going, and nobody turns it down. "So that's the cat," says Lucky. He says it slowly, like he's got all night, and it's his night. "I put seven cars on five roads, daddy-o. And I looked at the wall, and the wall says YOU. And you're not even FROM anyplace." He looks you over. "I dig that," he says. "I dig that the most."`, side: () => {
+    mePage(G, { pic: "pq_ot_lucky", title: (syOf(G).cup || 0) > 0 ? "FIRST" : "GOOD ENOUGH", text: `The whole crew's leaning on something. It takes you a second to see that they're all leaning the same way. The jukebox is going, and nobody turns it down. "So that's the cat," says Lucky. He says it slowly, like he's got all night, and it's his night. ` + ((syOf(G).cup || 0) > 0 ? `"I put seven cars on five roads, daddy-o. And I looked at the wall, and the wall says YOU. And you're not even FROM anyplace."` : `"I put seven cars on a road, daddy-o. They grew up on that road. And there's you, right up there with them, and you're not even FROM anyplace. I don't need first. First's always looking in the mirror."`) + ' He looks you over. "I dig that," he says. "I dig that the most."', side: () => {
       const im = ART.lg_outsiders;
       return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 120 } }) : null;
     }, opts: [['"It was a good road"', "", (g) => {
@@ -112312,7 +112317,7 @@ You say it's {N}.
   CREED.outsiders[1].push("cobras");
   CREED.patrol[1].push("cobras");
   OTHIT.add("cobras");
-  FACTS.outsiders = ["Get your driving up to 2, and they'll send for you. Win the Grease Cup, and you're on the hijack crew. Friends find things by the gate", "The Patrol wants them in jail, and the Cobra Cartel wants them in a ditch. Help either one, and they'll hear about it. If you're hauling and they don't know you, you're next"];
+  FACTS.outsiders = ["Get your driving up to 2, and they'll send for you. Come in third or better in any race, and Lucky'll ask you on the hijack crew. Friends find things by the gate", "The Patrol wants them in jail, and the Cobra Cartel wants them in a ditch. Help either one, and they'll hear about it. If you're hauling and they don't know you, you're next"];
   var CBB = { cb_b0: ["SNAKESKIN CHOPPER", 690, 130, 2.75, 0.37, 380, 4, "It's nine feet long. Four of that's fork. It turns like a sentence with a lot of commas."], cb_b2: ["BONE BOBBER", 640, 170, 2.4, 0.385, 340, 6, "Cream paint and fat tires. The bags still have somebody's sandwich in them."], cb_b4: ["RAT CHOPPER", 620, 150, 2.4, 0.35, 240, 5, "The rust's holding it up. There's a bedroll, and it's still warm."], cb_b1: ["THE TRIKE", 600, 230, 2.6, 0.443, 420, 10, "Three wheels. The other Cobras don't talk about it. It's got a box."], cb_b3: ["THE KING", 720, 200, 2.65, 0.366, 0, 4, "Hollis Vane's. Black and gold, with a hood on it like a snake. He counts it in his sleep."] };
   for (const k in CBB) {
     const Q = CBB[k], len = Math.round(Q[3] * T), B = VEHICLES.chopper;
@@ -114851,7 +114856,7 @@ You say it's {N}.
     mePage(G, { pic: "pq_ot_betty", title: "THE GREASE CUP", side: () => {
       const im = ART.pod_t1;
       return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 130 } }) : null;
-    }, text: `"Five roads," says Betty. "Same eight cars. It's ten points if you come in first, and it goes down from there, and it's nothing if Pops has to tow you. And you get a point for every car you put in a ditch, up to three." She looks over her shoulder at Lucky. "He hates cups," she says. "He says you go someplace, or you get a cup. So Pops made one out of a hubcap, and we just don't bring it up. But whoever's on top of the wall after five, he TALKS to them. He doesn't talk to ANYBODY."`, opts: [["Put my name on the wall", "It's free. You don't have to run them all today", (g) => {
+    }, text: `"Five roads," says Betty. "Same eight cars. It's ten points if you come in first, and it goes down from there, and it's nothing if Pops has to tow you. And you get a point for every car you put in a ditch, up to three." She looks over her shoulder at Lucky. "He hates cups," she says. "He says you go someplace, or you get a cup. So Pops made one out of a hubcap, and we just don't bring it up. But anybody who comes in third or better, even once, he TALKS to them. He doesn't talk to ANYBODY."`, opts: [["Put my name on the wall", "It's free. You don't have to run them all today", (g) => {
       sySeason(g);
       sfx("buy");
       otRacePage(g);
@@ -114861,12 +114866,22 @@ You say it's {N}.
   };
   function sySign(G) {
     const S = syOf(G), T2 = S.T, d = dayNo(G);
+    if (S.s > 0 && S.s < 3 && syGood9(G)) syCalls9(G, 0);
+    if (S.s === 3 && T2) {
+      S.s = 9;
+      const a = sySign(G);
+      S.s = 3;
+      return [['\u2605 "Lucky wants to see me?"', "He's got a job on. He's right there, combing", (g) => {
+        otInvite9(g);
+        return agP(g);
+      }], ...a];
+    }
     if (T2) {
       const q = SYR[T2.r];
       return [["\u2605 GREASE CUP \xB7 ROAD " + (T2.r + 1) + " OF 5", OTRT[q][0].charAt(0) + OTRT[q][0].slice(1).toLowerCase() + ". " + OTRT[q][1] + " It's free", (g) => {
         const S2 = syOf(g), T22 = S2.T, z = SYR[T22.r];
         g.wev = null;
-        otStart(g, { kind: "race", seed: T22.sd + T22.r * 97, rod: otPick(g), field: syGrid(T22), hard: T22.r * 0.5 + (S2.s >= 4 ? 3 : 0), form: T22.sd + T22.r * 97, name: OTRT[z][0], job: { cup: T22.r + 1, pay: [120, 70, 40] } });
+        otStart(g, { kind: "race", seed: T22.sd + T22.r * 97, rod: otPick(g), field: syGrid(T22), hard: T22.r * 0.5 + (S2.cup ? 3 : 0), form: T22.sd + T22.r * 97, name: OTRT[z][0], job: { cup: T22.r + 1, pay: [120, 70, 40] } });
         return { go: "play" };
       }]];
     }
@@ -114916,7 +114931,7 @@ You say it's {N}.
         G.cash += 1200;
         sfx("buy");
         chips.push(["Grease Cup $1200", "#ffd23f"]);
-        text = `"AGAIN," says Betty. She's running out of mustard. It's $1,200, in ones, and some of them are Canadian. Pops has made another hubcap. He makes them now even when nobody asks.`;
+        text = S.cup === 1 ? `"Well, I'll be," says Pops. He's holding a gold hubcap with handles on it, behind his back. Betty adds up the wall again, out loud, and it's still you. It's $1,200, in ones. Lucky says there isn't a cup. He's looking right at it.` : `"AGAIN," says Betty. She's running out of mustard. It's $1,200, in ones, and some of them are Canadian. Pops has made another hubcap. He makes them now even when nobody asks.`;
       }
     } else {
       S.T = null;
@@ -115266,7 +115281,7 @@ You say it's {N}.
   }
   var syNapkin = (G) => {
     const S = syOf(G);
-    mePage(G, { pic: "pq_ot_swit", title: "THE MAP TABLE", text: `Switch puts a napkin over the table before you get there. It's not a big napkin. You can see a road, and a little truck, and about nine salt shakers. "Crew only, daddy-o," he says. "Everybody on the crew's got a shaker. I haven't got one for you." He moves the napkin over a bit, and now you can see the other half. "Win the Grease Cup," he says. "Then we'll see about a shaker."`, opts: [[`"What's under there?"`, "", () => '"A picnic," says Switch.'], ['"Where do I sign up?"', "Betty's got the wall", (g) => {
+    mePage(G, { pic: "pq_ot_swit", title: "THE MAP TABLE", text: `Switch puts a napkin over the table before you get there. It's not a big napkin. You can see a road, and a little truck, and about nine salt shakers. "Crew only, daddy-o," he says. "Everybody on the crew's got a shaker. I haven't got one for you." He moves the napkin over a bit, and now you can see the other half. "Come in third or better in a race," he says. "Then we'll see about a shaker."`, opts: [[`"What's under there?"`, "", () => '"A picnic," says Switch.'], ['"Where do I sign up?"', "Betty's got the wall", (g) => {
       otRacePage(g);
       return agP(g);
     }], ["Leave it", "", () => ({ go: "play" })]] });
@@ -115358,7 +115373,7 @@ You say it's {N}.
   }
   function syLucky(G) {
     const S = syOf(G);
-    if (S.s < 3) return otCrew(G) && S.s ? [[`\u2605 "What's the Grease Cup?"`, "", () => `"There's no cup," says Lucky. Pops puts something shiny behind his back.`]] : S.s ? [['\u2605 "I got your letter"', "", () => `"Betty's letter," says Lucky. "I don't write things down." He looks at your hands. "Go run her five roads," he says. "Then come talk to me."`]] : [];
+    if (S.s < 3) return otCrew(G) && S.s ? [[`\u2605 "What's the Grease Cup?"`, "", () => `"There's no cup," says Lucky. Pops puts something shiny behind his back.`]] : S.s ? [['\u2605 "I got your letter"', "", () => `"Betty's letter," says Lucky. "I don't write things down." He looks at your hands. "Go run one of her roads," he says. "Come in third or better. Then come talk to me. I've got a truck I'm thinking about."`]] : [];
     if (S.s === 3) return [['\u2605 "You wanted to see me?"', "", (g) => {
       otInvite9(g);
       return agP(g);
@@ -128696,6 +128711,126 @@ You say it's {N}.
     if ((sv.recoil || 0) > 0.05) sv.ku9 = G.time + 0.45;
     return sv.kn9 = clamp((sv.kn9 || 0) + (up || sv.ku9 > G.time ? -dt / 0.13 : dt / 0.25), 0, 1);
   };
+  var autoKey = (k) => "deadends_auto_now_" + k;
+  var AUTO9 = { on: (() => {
+    try {
+      return localStorage.getItem("deadends_autosave") !== "0";
+    } catch (e) {
+      return true;
+    }
+  })(), nx: 0, due: 0, at: 0, G: null, key: "", still: 0, lt: 0, fail: 0 };
+  var AUTOEV9 = 12e4;
+  function autoSlot9(k) {
+    try {
+      const q = JSON.parse(localStorage.getItem(autoKey(k)) || "null");
+      if (!q || q.v !== NOWV || !q.d || q.d.v !== 1) return null;
+      q.d.slot = k;
+      return q.d;
+    } catch (e) {
+      return null;
+    }
+  }
+  var autoSafe9 = (G) => !(G.combatT > 0) && !G.siege && !(G.raid && G.raid.wave >= 0) && !G.o9 && !G.pit && !G.sp9 && !G.zip9 && !(G.ko9 > 0) && !G.wev && !G.wantWev && !G.wantEnding && !(G.bullets || []).some((b) => b.from === "e") && !(G.lobs || []).length && G.players.every((p) => p.away || !p.down && !p.climb && !p.vault && !p.slide && p.hp > (p.max || 100) * 0.3) && !(G.area !== "world" && G.enemies.some((e) => e.awake && e.hp > 0 && !e.trance && !e.hold9 && !calmOrder(G, e) && G.players.some((p) => !p.away && Math.hypot(p.x - e.x, p.y - e.y) < 11 * T)));
+  function autoSave9(G, ui) {
+    if (!canSit9(G)) return false;
+    try {
+      const d = saveData9(G), k = d.slot || 1, o = autoSlot9(k), t = performance.now();
+      if (o && !sameRun9(o, d)) {
+        if (runT(o) > 8 * 60) pushHist(k, o, "old");
+      } else if (o && t - AUTO9.lt > 48e4) {
+        AUTO9.lt = t;
+        pushHist(k, o, "auto");
+      }
+      if (!sitDown9(G, autoKey(k), d, ui)) {
+        AUTO9.fail++;
+        return false;
+      }
+      AUTO9.fail = 0;
+      AUTO9.at = Date.now();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function autoTick9(G, ui, now) {
+    if (!AUTO9.on || !G || !G.saveOn || G.over) return;
+    if (AUTO9.G !== G) {
+      AUTO9.G = G;
+      AUTO9.nx = now + 45e3;
+      AUTO9.due = 0;
+      AUTO9.key = "";
+      AUTO9.lt = now;
+    }
+    const p = G.players[0], key = G.area + "|" + (G.L && G.L.inside ? "in" : "") + (G.sos ? "s" : "");
+    if (key !== AUTO9.key) {
+      if (AUTO9.key && now - (AUTO9.last || 0) > 25e3) AUTO9.nx = Math.min(AUTO9.nx, now + 3500);
+      AUTO9.key = key;
+    }
+    if (now < AUTO9.nx) return;
+    if (!AUTO9.due) AUTO9.due = now;
+    if ((AUTO9.ck || 0) > now) return;
+    AUTO9.ck = now + 250;
+    if (!autoSafe9(G)) {
+      AUTO9.still = 0;
+      return;
+    }
+    const mv = ui === "play" && ((p.walkAmt || 0) > 0.15 || G.car && p.inCar && Math.hypot(G.car.vx || 0, G.car.vy || 0) > 30);
+    if (mv) AUTO9.still = 0;
+    else AUTO9.still++;
+    if (AUTO9.still < 2 && now - AUTO9.due < 3e4) return;
+    const ok = autoSave9(G, ui);
+    AUTO9.last = now;
+    AUTO9.due = 0;
+    AUTO9.still = 0;
+    AUTO9.nx = now + (ok ? AUTOEV9 : 6e4);
+    if (ok) autoMark9();
+  }
+  function autoMark9() {
+    if (typeof document === "undefined" || !document.body) return;
+    let e = AUTO9.el;
+    if (!e || !e.isConnected) {
+      e = AUTO9.el = document.createElement("div");
+      e.setAttribute("role", "status");
+      e.style.cssText = "position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;padding:4px 11px;border-radius:12px;background:rgba(10,10,16,0.72);color:#9fe8b0;font:bold 12px system-ui,sans-serif;letter-spacing:0.4px;opacity:0;transition:opacity 0.35s";
+      document.body.appendChild(e);
+    }
+    e.textContent = "\u2713 Autosaved";
+    e.style.opacity = "1";
+    clearTimeout(AUTO9.tm);
+    AUTO9.tm = setTimeout(() => {
+      e.style.opacity = "0";
+    }, 1700);
+  }
+  function AutoBox9() {
+    const [, re] = (0, import_react.useState)(0);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: AUTO9.on, onChange: (e) => {
+        AUTO9.on = e.target.checked;
+        AUTO9.nx = 0;
+        try {
+          localStorage.setItem("deadends_autosave", AUTO9.on ? "1" : "0");
+        } catch (x) {
+        }
+        re((n) => n + 1);
+      }, style: { width: 20, height: 20 } }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        "Autosave",
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", color: "#b0b0c8", fontSize: 12.5 }, children: AUTO9.fail > 1 ? "There's no room left on this phone. Erase an old slot" : "Every 2 minutes and when you get somewhere, when it's safe" + (AUTO9.on && AUTO9.at ? ". Last one " + ago(AUTO9.at) : "") })
+      ] })
+    ] });
+  }
+  var syGood9 = (G) => {
+    const S = syOf(G), O = otOf(G), T9 = S.T || S.last;
+    return (O.w || 0) > 0 || !!(T9 && T9.r && T9.p && T9.p.me >= 5 * T9.r);
+  };
+  function syCalls9(G, pl) {
+    const S = syOf(G);
+    if (S.s >= 3 || otCrew(G) || otIn(G)) return false;
+    S.s = 3;
+    S.pl9 = pl;
+    otOf(G).call = 1;
+    return true;
+  }
   var YOUT9 = { axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
     L.talks = (L.talks || []).filter((t) => !/^hm:ac:/.test(t.id));
@@ -134178,6 +134313,7 @@ You say it's {N}.
           const inp = readInputs(g, st);
           update(g, dt, inp);
           if (g.over) api.current.gameOver();
+          else autoTick9(g, "play", now);
           if (g.wantShop != null) {
             api.current.openShop(g.wantShop);
             g.wantShop = null;
@@ -135334,6 +135470,7 @@ You say it's {N}.
           }
         } else if (g && uiRef.current === "world") {
           const next = updateWorld(g, dt, st, w, h);
+          if (!next) autoTick9(g, "world", now);
           if (next) {
             st.sticks = { L: null, R: null };
             setUi(next);
@@ -135731,7 +135868,7 @@ You say it's {N}.
             if (b) {
               setResume(b);
               setTitleNote("");
-            } else setTitleNote(CLOUD_ERR ? "No save on this phone, and your account save isn't reachable here (" + CLOUD_ERR + ")." : "No saved game yet. The game saves itself when you get home.");
+            } else setTitleNote(CLOUD_ERR ? "No save on this phone, and your account save isn't reachable here (" + CLOUD_ERR + ")." : "No saved game yet. The game saves itself every couple of minutes.");
           } }].filter(Boolean),
           more: [{ t: "Two players, one screen", fn: () => {
             unlockAudio();
@@ -137252,6 +137389,7 @@ You say it's {N}.
         }, children: loadArm ? "Tap again to load your save" : "Load last save" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnAlt, onClick: () => openSlots("pause"), children: "Save slots" }),
         saveNote && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "2px 0 4px", color: "#9fe8b0", fontSize: 13 }, children: saveNote }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AutoBox9, {}),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: aimAssist, onChange: (e) => setAimAssist(e.target.checked), style: { width: 20, height: 20 } }),
           "Aim assist"
@@ -137312,10 +137450,18 @@ You say it's {N}.
           best.toLocaleString()
         ] }),
         (() => {
-          const { sv, md } = lastRun9(G.current), two = { ...btn, lineHeight: 1.25, height: "auto", minHeight: 58, paddingTop: 9, paddingBottom: 9 }, sm = { display: "block", fontSize: 12.5, fontWeight: 600, opacity: 0.8 };
+          const { sv, md, au } = lastRun9(G.current), two = { ...btn, lineHeight: 1.25, height: "auto", minHeight: 58, paddingTop: 9, paddingBottom: 9 }, sm = { display: "block", fontSize: 12.5, fontWeight: 600, opacity: 0.8 };
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: two, onClick: () => runBack(sv), children: [
-              "Run it back",
+            au && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: two, onClick: () => runBack(au), children: [
+              "Pick up from the autosave",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: sm, children: [
+                whenOf(au),
+                " \xB7 ",
+                ago(au.at)
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: au ? { ...two, ...btnAlt, height: "auto", lineHeight: 1.25 } : two, onClick: () => runBack(sv), children: [
+              au ? "Back to your last save" : "Run it back",
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: sm, children: sv ? saveWho(sv) + " \xB7 " + saveLine(sv) : "From the start. You hadn't got as far as a save" })
             ] }),
             md && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...two, ...btnAlt, height: "auto", lineHeight: 1.25 }, onClick: () => runBack(md), children: [
