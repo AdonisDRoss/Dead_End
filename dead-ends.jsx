@@ -1789,6 +1789,7 @@ function updateTroops(G, dt) {
 // torso, two arms and two legs with clip rects, and the limbs stride opposite each other.
 // Art faces down (+y = forward). cfg fractions are of the drawn box.
 function drawLimbed(ctx, img, dx, dy, dw, dh, cfg, walk, amt) {
+  if (CRU9 > 0.01) return crouch9(ctx, img, dx, dy, dw, dh, cfg, walk || 0, amt || 0, null, CRU9);
   const s = Math.sin(walk * 2) * amt, stride = dh * (cfg.stride || 0.07), cx = dx + dw / 2;
   const aX = cfg.armX * dw, shY = dy + cfg.shY * dh, hY = dy + cfg.handY * dh, lY = dy + cfg.legY * dh, lH = (cfg.legX || cfg.armX) * dw;
   const part = (x, y, w, h, ox, oy) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.drawImage(img, dx + ox, dy + oy, dw, dh); ctx.restore(); };
@@ -7895,7 +7896,7 @@ function drawSurvGun(ctx, sv, ww, hh) { // the weapon in their right hand, point
   if (sv.tool === "t_pan" && sv.atWork) { ctx.fillStyle = dishOf(HUD_G)[1]; ctx.beginPath(); ctx.ellipse(len * 0.49, 0, len * 0.19, gh * 0.3, 0, 0, 6.283); ctx.fill(); } // what's cooking
   ctx.restore();
 }
-function drawSurvivor(ctx, G, sv) { if (!KN9 && (sv.cov || sv.kn9)) { const u = svKn9(G, sv); if (u > 0.02) { KN9 = u; try { ctx.save(); ctx.translate(sv.x, sv.y); ctx.scale(1 - 0.12 * u, 1 - 0.12 * u); ctx.translate(-sv.x, -sv.y); drawSurvivor(ctx, G, sv); } finally { ctx.restore(); KN9 = 0; } return; } }
+function drawSurvivor(ctx, G, sv) { if (!CRU9 && !KN9 && (sv.cr9 || sv.comp || sv.state === "follow")) { const u = crEase9(sv, crWith9(G, sv)); if (u > 0.02) { CRU9 = u; try { drawSurvivor(ctx, G, sv); } finally { CRU9 = CRX9 = CRY9 = 0; } return; } } if (!KN9 && !CRU9 && (sv.cov || sv.kn9)) { const u = svKn9(G, sv); if (u > 0.02) { KN9 = u; try { ctx.save(); ctx.translate(sv.x, sv.y); ctx.scale(1 - 0.12 * u, 1 - 0.12 * u); ctx.translate(-sv.x, -sv.y); drawSurvivor(ctx, G, sv); } finally { ctx.restore(); KN9 = 0; } return; } }
   if (sv.riding || sv.on9 || sv.cbh9 || sv.asleep === "in") return; // tucked up indoors
   if (sv.asleep === "out") { // no bed: in a bedroll by the fire
     drawBedroll(ctx, sv.bedroll || { x: sv.x, y: sv.y, ang: 0, kind: "army" }, sv, G.time); return;
@@ -7906,7 +7907,7 @@ function drawSurvivor(ctx, G, sv) { if (!KN9 && (sv.cov || sv.kn9)) { const u = 
   const img = art || survSprite(sv.tint);
   const k = (RIG.height * 0.9) / RIG.h * (sv.comp && sneaking(G) ? 0.9 : 1);
   ctx.save(); ctx.translate(sv.x, sv.y);
-  if (!sv.noSh9) { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(3, 6, 14, 9, 0, 0, 6.283); ctx.fill(); }
+  if (!sv.noSh9) { ctx.fillStyle = "rgba(0,0,0," + (0.3 + 0.2 * CRU9) + ")"; ctx.beginPath(); ctx.ellipse(3 - 2 * CRU9, 6, 14 - CRU9, 9 - CRU9, 0, 0, 6.283); ctx.fill(); }
   if (sv.state === "follow") { ctx.strokeStyle = "rgba(125,255,176,0.7)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 4, 17, 11, 0, 0, 6.283); ctx.stroke(); }
   ctx.save(); ctx.rotate(!sv.gun && !sv.pose9 && sv.spr && /^(fk_|hz_|nb_|sq_)/.test(sv.spr) && !sv.comp && !sv.rot9 ? Math.cos(sv.face) * 0.16 : sv.face - Math.PI / 2); slideLean(ctx, sv); // drawn face-on, so they never turn upside down
   const sw = 1 + Math.sin(sv.walk * 2) * 0.04 * sv.walkAmt;
@@ -11261,7 +11262,7 @@ const LIMB_WORN = { armX: 0.25, shY: 0.4, handY: 0.84, legY: 0.77, legX: 0.22, s
 function bit9(ctx, img, X, Y, W, H, x, y, w, h, sc) { // the part of a picture that shows through a hole, without cutting the hole. sc stretches it down from the top of the hole
   const x0 = Math.max(x, X), x1 = Math.min(x + w, X + W), y0 = Math.max(y, Y), y1 = Math.min(y + h, Y + H); if (x1 - x0 < 0.05 || y1 - y0 < 0.05) return; const kx = img.width / W, ky = img.height / H; ctx.drawImage(img, (x0 - X) * kx, (y0 - Y) * ky, (x1 - x0) * kx, (y1 - y0) * ky, x0, y + (y0 - y) * sc, x1 - x0, (y1 - y0) * sc); }
 function drawFigure(ctx, img, dx, dy, dw, dh, cfg, walk, amt, gun) { // gun: { draw() gives back { trigger, support } in this figure's own space }
-  const br = amt < 0.05 ? Math.sin(performance.now() / 640 + dw * 7 + walk * 3) : 0, s = Math.sin(walk * 2) * amt, stride = dh * (cfg.stride || 0.1), cx = dx + dw / 2, aX = cfg.armX * dw, shY = dy + cfg.shY * dh, hY = dy + cfg.handY * dh, lY = dy + cfg.legY * dh, lH = (cfg.legX || cfg.armX) * dw, off = cfg.off || {}, half = dw / 2, bob = Math.abs(s) * -1.2 - br * 0.6;
+  if (CRU9 > 0.01) return crouch9(ctx, img, dx, dy, dw, dh, cfg, walk, amt, gun, CRU9); const br = amt < 0.05 ? Math.sin(performance.now() / 640 + dw * 7 + walk * 3) : 0, s = Math.sin(walk * 2) * amt, stride = dh * (cfg.stride || 0.1), cx = dx + dw / 2, aX = cfg.armX * dw, shY = dy + cfg.shY * dh, hY = dy + cfg.handY * dh, lY = dy + cfg.legY * dh, lH = (cfg.legX || cfg.armX) * dw, off = cfg.off || {}, half = dw / 2, bob = Math.abs(s) * -1.2 - br * 0.6;
   const part = (x, y, w, h, ox, oy, sc) => bit9(ctx, img, dx + ox, dy + oy, dw, dh, x, y, w, h, sc || 1);
   if (KN9 > 0.02) knee9(ctx, part, cx, lH, lY, dy, dh, off); else if (!off.legL) part(cx - lH, lY - 1, lH, dy + dh - lY + 6, 0, s * stride, 1 + s * 0.12); if (KN9 <= 0.02 && !off.legR) part(cx, lY - 1, lH, dy + dh - lY + 6, 0, -s * stride, 1 - s * 0.12); // the near foot reaches out
   const arm = (sd, to, sw) => { // sd: -1 left of the picture, 1 right
@@ -21039,7 +21040,7 @@ Object.assign(SND_CUT, { "glk#drop": [0.05, 2.6], "glk#creak": [2.77, 2.6], "glk
 const HCR9 = { htshf: [0.5, 0.42, 0.457], htdep: [0.5, 0.392, 0.54] };
 function hat8T9(t, c, top, w, h, id) { const Q = HCR9[id], H = HAT9[id], im = ART[id]; if (!t || !Q || !H || !im || !im.width || !t.tip) return t; const ww = w * H[3], hh = ww * im.height / im.width; t.hat8 = { im: id + "_c", y: tipY(t, clamp((top + h * H[4] + hh * Q[1]) / c.height, 0, 1)), w: ww * Q[2] / c.width * 1.08 / 1.12 }; return t; }
 /* the crown stands up off the brim, whichever way the head's turned */
-function hatUp9(ctx, G, s, q, ww, hh, top) { const im = ART[q.im]; if (!im || !im.width || !G.cam) return; const m = ctx.getTransform(), a = Math.atan2(m.b, m.a), k = LEAN.Z / (LEAN.Z - 0.42 * T) - 1, dx = (s.x - G.cam.x) * k, dy = (s.y - G.cam.y) * k, X = dx * Math.cos(a) + dy * Math.sin(a), Y = -dx * Math.sin(a) + dy * Math.cos(a), w = q.w * ww, h = w * im.height / im.width, y = top + q.y * hh, d = dark9(q.im, im, [0, 0, 1, 1], 0.45); for (let i = 1; i < 4; i++) ctx.drawImage(d, X * i / 4 - w / 2, y + Y * i / 4 - h / 2, w, h); ctx.drawImage(im, X - w * 0.515, y + Y - h * 0.515, w * 1.03, h * 1.03); }
+function hatUp9(ctx, G, s, q, ww, hh, top) { const im = ART[q.im]; if (!im || !im.width || !G.cam) return; const m = ctx.getTransform(), a = Math.atan2(m.b, m.a), k = LEAN.Z / (LEAN.Z - 0.42 * T) - 1, dx = (s.x - G.cam.x) * k, dy = (s.y - G.cam.y) * k, X = dx * Math.cos(a) + dy * Math.sin(a), Y = -dx * Math.sin(a) + dy * Math.cos(a), w = q.w * ww, h = w * im.height / im.width, y = top + q.y * hh + CRY9, d = dark9(q.im, im, [0, 0, 1, 1], 0.45); for (let i = 1; i < 4; i++) ctx.drawImage(d, X * i / 4 - w / 2, y + Y * i / 4 - h / 2, w, h); ctx.drawImage(im, X - w * 0.515, y + Y - h * 0.515, w * 1.03, h * 1.03); }
 const HTD9 = new Set([1, 5, 6, 10, 12, 14, 15, 16, 19, 30, 35, 36, 38, 39, 42, 43, 44, 46].map((n) => "surv_" + n)); /* they came in a hat, and they're keeping it */
 const cHK9 = (id) => (/^surv_/.test(id) ? id : "co_" + id);
 function jobMap9(G) { if (G.jf9 && G.time - G.jf9.t < 1.5 && G.time >= G.jf9.t) return G.jf9.m; const m = {}, C = citizens(G), sh = shfC9(G), key = (c) => (c.id ? "c" + c.id : "f" + c.i); for (const w of workList(G)) { const F = { sheriff: "dep", lawp: "lwy", lawd: "lwy", judge: "jdg" }[w.k]; if (F && (!LAW9[w.k] || (G.L && G.L.inside === "court"))) for (const c of LAW9[w.k] ? [lawC9(G, w.k)].filter(Boolean) : crewAt(G, w, C)) m[key(c)] = w.k === "sheriff" ? (sh && sh.u === c.u ? ["shf", "htshf"] : [strHash(c.u + "v") % 2 ? "dpv" : "dep", "htdep"]) : [F, ""]; } uniJobs9(G, m, key, C); G.jf9 = { t: G.time, m }; return m; }
@@ -21245,6 +21246,55 @@ function tcTick9(G, L, e, d, tgt, td, los, dt) { let q = e.tc9; if (!q) { if (!l
   else { turn(Math.atan2(q.ny, q.nx), 11); q.w -= dt; if (q.w <= 0 && q.u <= 0) { q.ph = "out"; q.s = d.pellets || d.rate > 1.8 ? 1 : 2; q.w = 0.16; raiderBark(G, e); } }
   return true; }
 /* ----- how it looks ----- */
+/* ===== CROUCHING ===== knees out, back round, head over the knees, elbows in. The same body, folded, so it works on everybody in any clothes */
+let CRU9 = 0, CRX9 = 0, CRY9 = 0; // how far down the next person gets drawn, and where that put their head (for hats)
+const crEase9 = (o, on) => { const t = performance.now(), dt = Math.min(0.05, (t - (o.crT9 || t)) / 1000); o.crT9 = t; if (!on && !o.cr9) return 0; return (o.cr9 = clamp((o.cr9 || 0) + (on ? dt / 0.13 : -dt / 0.11), 0, 1)); };
+const crStep9 = (walk) => { const q = (((walk * 2) / 6.2832) % 1 + 1) % 1 * 4, i = Math.floor(q), K = [0, 1, 0, -1], f = Math.min(1, (q - i) / 0.55), e = f * f * (3 - 2 * f); return K[(i + 3) % 4] + (K[i] - K[(i + 3) % 4]) * e; }; // four poses, held: feet under you, left, under you, right
+const BACKC9 = new WeakMap(); let BKC9 = null;
+function backCol9(img, x0, x1, y0, y1) { // the color of their shoulders, for the back you can't see in the picture
+  if (BACKC9.has(img)) return BACKC9.get(img); let c = [58, 54, 50]; try { const n = 12; if (!BKC9) { BKC9 = document.createElement("canvas"); BKC9.width = 24; BKC9.height = 12; } const x = BKC9.getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, 24, 12); for (const [k, a, b] of [[0, x0, x1], [1, 1 - x1, 1 - x0]]) x.drawImage(img, a * img.width, y0 * img.height, (b - a) * img.width, (y1 - y0) * img.height, k * n, 0, n, n); const d = x.getImageData(0, 0, 24, 12).data, L = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; if (l > 26) L.push([l, d[i], d[i + 1], d[i + 2]]); } if (L.length > 8) { L.sort((a, b) => a[0] - b[0]); const m = L.slice(Math.floor(L.length * 0.35), Math.ceil(L.length * 0.75)); c = [1, 2, 3].map((k) => Math.round(m.reduce((q, v) => q + v[k], 0) / m.length)); } } catch (e) { /* gray will do */ } BACKC9.set(img, c); return c; }
+function backDome9(ctx, cx, w, y0, y1, c, lw) { const g = ctx.createLinearGradient(0, y0, 0, y1), k = (m) => "rgb(" + c.map((v) => Math.min(255, Math.round(v * m))).join() + ")"; g.addColorStop(0, k(0.62)); g.addColorStop(0.35, k(0.95)); g.addColorStop(1, k(0.5)); ctx.beginPath(); ctx.moveTo(cx - w, y1); ctx.bezierCurveTo(cx - w * 1.05, y0 + (y1 - y0) * 0.4, cx - w * 0.72, y0, cx, y0); ctx.bezierCurveTo(cx + w * 0.72, y0, cx + w * 1.05, y0 + (y1 - y0) * 0.4, cx + w, y1); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "rgba(10,8,12,0.85)"; ctx.lineWidth = lw; ctx.stroke(); ctx.strokeStyle = "rgba(10,8,12,0.28)"; ctx.beginPath(); ctx.moveTo(cx, y0 + lw * 1.5); ctx.lineTo(cx, y1); ctx.stroke(); }
+function crouch9(ctx, img, dx, dy, dw, dh, cfg, walk, amt, gun, u) {
+  const off = cfg.off || {}, s = crStep9(walk) * Math.min(1, amt * 1.25), still = 1 - Math.min(1, amt * 2), br = Math.sin(performance.now() / 700 + dw * 5) * still, cx = dx + dw / 2, sq = 1 - 0.26 * u, H2 = dh * sq, top = dy + dh * 0.13 * u + br * 0.4, half = dw / 2, aX = cfg.armX * dw, lH = (cfg.legX || cfg.armX) * dw, shY = top + cfg.shY * H2, lY = top + cfg.legY * H2 - 1.5 * u, lean = dh * 0.105 * u, legH = dh * (1 - cfg.legY), lk = Math.min(1, dh * 0.25 / legH), wk = Math.min(1.12, dw * 0.27 / lH);
+  ctx.save(); ctx.translate(s * 1.7 * u, 0); ctx.rotate(-s * 0.075 * u); // the waddle
+  const cut = (sx, sy, sw, sh) => bit9(ctx, img, dx, dy, dw, dh, sx, sy, sw, sh, 1), srcL = dy + cfg.legY * dh, srcS = dy + cfg.shY * dh;
+  const leg = (sd) => { // thigh out to the side, then the boot comes back round to point forward
+    if (off[sd < 0 ? "legL" : "legR"]) return; const st = sd * -s, one = sd > 0 ? 0.5 * still : 0, fwd = clamp(st + one, -1, 1), A = (0.98 - 0.42 * fwd) * u, L1 = legH * lk * (0.62 + 0.36 * u), hx = cx + sd * lH * (0.5 + 0.12 * u), hy = lY + fwd * 2.6 * u, kx = hx + sd * Math.sin(A) * L1, ky = hy + Math.cos(A) * L1 * 0.9, mid = cx + sd * lH / 2, m = srcL + legH * 0.52;
+    ctx.save(); ctx.translate(kx, ky - 1); ctx.rotate(sd * 0.26 * u * (1 - 0.6 * Math.max(0, fwd))); ctx.scale(wk, lk * (1 + 0.3 * u + 0.16 * fwd * u)); ctx.translate(-mid, -m); cut(sd < 0 ? cx - lH : cx, m - 1, lH, legH * 0.48 + 7); ctx.restore();
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-sd * A); ctx.scale(wk * 1.06, L1 / (legH * 0.52) * 1.08); ctx.translate(-mid, -srcL); cut(sd < 0 ? cx - lH : cx, srcL - 1, lH, legH * 0.52 + 2); ctx.restore(); };
+  leg(s > 0 ? 1 : -1); leg(s > 0 ? -1 : 1);
+  const cY = dy + 0.61 * dh, gs = top + 0.61 * H2 + lean * 0.55 - cY, G0 = gun && { ...gun, draw: () => { ctx.save(); ctx.translate(0, gs); const q = gun.draw(); ctx.restore(); return q && { trigger: q.trigger && [q.trigger[0], q.trigger[1] + gs], support: q.support && [q.support[0], q.support[1] + gs] }; } }, two = gun && gun.two, hY = dy + cfg.handY * dh;
+  const arm = (sd, to) => { // elbows in against the ribs. Empty hands hang by the knees
+    if (off[sd < 0 ? "armL" : "armR"]) return; const px = cx + sd * (aX + (half - aX) * (0.42 - 0.3 * u)), py = shY + lean * 0.7, p0x = cx + sd * (aX + (half - aX) * 0.42), p0y = srcS - (gun ? dh * 0.05 : -1), fx = cx + sd * (aX + (half - aX) * 0.56), fy = hY - dh * 0.035; ctx.save(); ctx.translate(px, py);
+    if (to) { const a0 = Math.atan2(fy - p0y, fx - p0x), L = Math.hypot(fx - p0x, fy - p0y), at = Math.atan2(to[1] - py, to[0] - px), d = Math.hypot(to[0] - px, to[1] - py); ctx.rotate(at - Math.PI / 2); ctx.scale(0.84, clamp(d / L, 0.55, 1.6)); ctx.rotate(Math.PI / 2 - a0); } else { ctx.rotate(sd * (0.2 + 0.1 * s * sd) * u); ctx.scale(0.94, 1 + 0.05 * u + s * sd * 0.1); }
+    ctx.translate(-p0x, -p0y); if (!to) { ctx.beginPath(); ctx.moveTo(cx + sd * (aX - 1.5), srcS - 2); ctx.lineTo(cx + sd * (half + 5), srcS - 2); ctx.lineTo(cx + sd * (half + 5), hY + 6); ctx.lineTo(cx + sd * (aX + (half - aX) * 0.34), hY + 6); ctx.lineTo(cx + sd * (aX + (half - aX) * 0.12), srcS + (hY - srcS) * 0.5); ctx.closePath(); ctx.clip(); } cut(sd < 0 ? cx - half - 4 : cx + aX - (to ? 0 : 1.5), srcS - (to ? dh * 0.09 : 1), half - aX + 5.5, hY - srcS + (to ? dh * 0.09 + 4 : 5)); ctx.restore(); };
+  if (!two) arm(-1, null); if (!gun) arm(1, null);
+  if (u > 0.05) backDome9(ctx, cx, aX * 0.94, shY + lean - Math.min(cfg.shY * dh, aX * 1.32) - dh * 0.05 * u, shY + lean + dh * 0.06, backCol9(img, 0.05, 0.24, cfg.shY * 0.72, cfg.shY * 1.15), 0.9); // the round of the back, showing behind the head
+  { const y0 = shY + lean - 1, y1 = lY + 2.5, b = srcL - srcS + 2; ctx.save(); ctx.translate(0, y0); ctx.scale(1, Math.max(0.35, (y1 - y0) / b)); ctx.translate(0, -(srcS - 1)); cut(cx - aX - 0.5, srcS - 1, aX * 2 + 1, b); ctx.restore(); }
+  let H = null; const clip = () => { ctx.beginPath(); ctx.rect(dx - 90, shY + lean + dh * 0.07, dw + 180, 260); ctx.clip(); };
+  if (G0) { ctx.save(); if (two) clip(); const ga = ctx.globalAlpha; if (gun.fist) H = G0.draw(); else { ctx.globalAlpha = 0; H = G0.draw(); ctx.globalAlpha = ga; } ctx.restore(); } if (gun && !H) arm(1, null);
+  if (H) { if (two) arm(-1, H.support || H.trigger); arm(1, H.trigger); if (!gun.fist) { ctx.save(); if (two) clip(); G0.draw(); ctx.restore(); } }
+  const hy0 = shY + lean - cfg.shY * dh; CRX9 = s * 1.7 * u; CRY9 = hy0 - dy; // the head keeps its size, and rides forward over the knees
+  ctx.save(); ctx.translate(0, hy0 - dy); if (!off.head && H) { const y1 = srcS - dh * 0.13, y2 = srcS + dh * 0.015, xi = aX + dw * 0.02, xo = half + 4; ctx.beginPath(); ctx.moveTo(cx - xo, dy - 4); ctx.lineTo(cx + xo, dy - 4); ctx.lineTo(cx + xo, y1); ctx.quadraticCurveTo(cx + half * 0.93, y2, cx + xi, y2); if (two) { ctx.lineTo(cx - xi, y2); ctx.quadraticCurveTo(cx - half * 0.93, y2, cx - xo, y1); } else ctx.lineTo(cx - xo, y2); ctx.closePath(); ctx.clip(); }
+  if (!off.head) cut(dx - 4, dy - 4, dw + 8, cfg.shY * dh + 4 + (H ? dh * 0.02 : 0)); else cut(dx - 4, dy + cfg.shY * dh * 0.62, dw + 8, cfg.shY * dh * 0.38); ctx.restore(); ctx.restore();
+}
+function crRig9(ctx, G, p, part, k) { // Red and Blue come in pieces already
+  const u = CRU9, A = RIG.anchor, amt = Math.min(1, (p.walkAmt || 0) * 1.25), s = crStep9((p.walk || 0) / 2 + 0.4) * amt, still = 1 - Math.min(1, (p.walkAmt || 0) * 2), hipY = 128, fw = 13 * u; ctx.translate(s * 6 * u, 0); ctx.translate(A[0], A[1]); ctx.rotate(-s * 0.075 * u); ctx.translate(-A[0], -A[1]); CRY9 = fw / k * 0; CRX9 = 0;
+  const leg = (sd) => { const im = part(sd < 0 ? "legL" : "legR"), fwd = clamp(sd * -s + (sd > 0 ? 0.5 * still : 0), -1, 1), a = (0.95 - 0.4 * fwd) * u, hx = A[0] + sd * 22, hy = hipY - 6 * u + fwd * 9 * u, sy = 1 + 0.12 * u + 0.1 * fwd * u; ctx.save(); ctx.translate(hx, hy); ctx.rotate(-sd * a); ctx.scale(1.14, sy); ctx.translate(-A[0] - sd * 16, -hipY); ctx.beginPath(); ctx.rect(0, hipY - 30, RIG.w, 30 + 34); ctx.clip(); ctx.drawImage(im, 0, 0); ctx.restore(); const L = 32 * sy, kx = hx + sd * Math.sin(a) * L, ky = hy + Math.cos(a) * L; ctx.save(); ctx.translate(kx, ky - 3); ctx.rotate(sd * 0.22 * u); ctx.scale(1.1, 1.08 + 0.12 * fwd * u); ctx.translate(-A[0] - sd * 16, -(hipY + 30)); ctx.beginPath(); ctx.rect(0, hipY + 28, RIG.w, 80); ctx.clip(); ctx.drawImage(im, 0, 0); ctx.restore(); };
+  leg(s > 0 ? 1 : -1); leg(s > 0 ? -1 : 1);
+  const W = WEAPONS[wid(p)], body = part("body"), sq = 1 - 0.2 * u, gs = -7 * u, fist = W.cls === "melee"; const hang = (n) => { const [px, py] = RIG.piv[n], sd = n === "armL" ? -1 : 1; ctx.save(); ctx.translate(px - sd * 13 * u, py + fw); ctx.rotate(sd * 0.22 * u); ctx.drawImage(part(n), -px, -py); ctx.restore(); };
+  if (W.hands === 1) hang("armL");
+  backDome9(ctx, A[0], 42, 24 - 6 * u, 92, p.agent === "blue" ? [34, 82, 158] : [150, 34, 36], 3); // the round of the back
+  const paint = () => { ctx.save(); ctx.translate(0, gs + fw * 0.6); const h = drawWeapon(ctx, p); ctx.restore(); return { trigger: [h.trigger[0], h.trigger[1] + gs + fw * 0.6], support: h.support && [h.support[0], h.support[1] + gs + fw * 0.6] }; };
+  ctx.save(); ctx.translate(A[0], A[1] + fw); ctx.scale(1, sq); ctx.translate(-A[0], -A[1]); ctx.drawImage(body, 0, 0); if (beltOn(G, p)) drawBelt(ctx, A[0], A[1] + 0.5 / k, 23 / k); ctx.restore();
+  let h; if (fist) h = paint(); else { ctx.save(); ctx.globalAlpha = 0; h = paint(); ctx.restore(); }
+  const tuck = (n, to) => { const sd = n === "armL" ? -1 : 1; ctx.save(); ctx.translate(-sd * 11 * u, fw); drawArmTo(ctx, part(n), n, to[0] + sd * 11 * u, to[1] - fw); ctx.restore(); }; tuck("armR", h.trigger); if (h.support) tuck("armL", h.support); if (!fist) paint();
+}
+function crMark9(ctx, G, p) { // the ring at your feet. Green, nobody knows. Orange, somebody's up
+  const u = CRU9; if (G.time - (p.crS9 || -1) > 0.25 || p.crS9 > G.time) { p.crS9 = G.time; p.crH9 = (G.enemies || []).some((e) => e.awake && e.hp > 0 && !calmOrder(G, e) && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T); } const c = p.crH9 ? "255,160,70" : "125,255,176", b = 0.5 + 0.12 * Math.sin(G.time * 3);
+  const g = ctx.createRadialGradient(0, 9, 3, 0, 9, 19); g.addColorStop(0, "rgba(0,0,0," + 0.62 * u + ")"); g.addColorStop(0.6, "rgba(0,0,0," + 0.42 * u + ")"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.save(); ctx.translate(0, 9); ctx.scale(1, 0.72); ctx.translate(0, -9); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 9, 19, 0, 6.283); ctx.fill(); ctx.restore();
+  if (p.human) { ctx.save(); ctx.strokeStyle = "rgba(" + c + "," + b * u + ")"; ctx.lineWidth = 1.4; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -G.time * 5; ctx.beginPath(); ctx.ellipse(0, 6, 25 + 5 * (1 - u), 19 + 4 * (1 - u), 0, 0, 6.283); ctx.stroke(); ctx.restore(); } }
+const crWith9 = (G, sv) => (sv.comp || sv.state === "follow") && !sv.sits && !sv.pose9 && !sv.ac9 && !sv.riding && !sv.cov && sneaking(G) && G.players.some((p) => !p.away && Math.hypot(p.x - sv.x, p.y - sv.y) < 8 * T); // you go down, they go down
 function knee9(ctx, part, cx, lH, lY, dy, dh, off) { const u = KN9, h = dy + dh - lY + 6; if (!off.legR) { const x = cx + lH * 0.55, y = lY - 1; ctx.save(); ctx.translate(x, y); ctx.rotate(-u * 1.62); ctx.scale(1.05, 1 + u * 0.5); ctx.translate(-x, -y); part(cx, lY - 1, lH, h, 0, 0, 1); ctx.restore(); } if (!off.legL) { const x = cx - lH * 0.5, y = lY - 1; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 0.34); ctx.scale(1 + u * 0.14, 1 - u * 0.12); ctx.translate(-x, -y); part(cx - lH, lY - 1, lH, h, 0, 0, 1); ctx.restore(); } }
 function kneeRig9(ctx, img, x, y, r, s) { ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.scale(1, s); ctx.translate(-x, -y); ctx.drawImage(img, 0, 0); ctx.restore(); }
 function cvPose9(ctx, G, p) { const v = p.cv9; if (!v) return; const e = v.pop, S = clamp(1 - Math.abs(v.t - 0.17) / 0.14, 0, 1), a = Math.atan2(v.ny, v.nx); if (e < 0.9) { ctx.save(); ctx.globalAlpha *= (v.low ? 0.26 : 0.4) * (1 - e); ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(-v.nx * 13, -v.ny * 13, v.nx ? 4.5 : 20, v.nx ? 20 : 4.5, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
@@ -22533,9 +22583,9 @@ function drawPlayer0(ctx, G, p, label) {
   const hop = p.vault ? Math.sin(Math.min(1, p.vault.t) * Math.PI) : 0; // up in the air: bigger, shadow left behind on the ground
   // shadow
   ctx.fillStyle = "rgba(0,0,0," + (0.4 - hop * 0.2) + ")";
-  ctx.beginPath(); ctx.ellipse(0, 22 + hop * 10, p.crouch ? 13 : 16 - hop * 3, p.crouch ? 6 : 5, 0, 0, 6.283); if (!p.air9) ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 22 + hop * 10, 16 - hop * 3, 5, 0, 0, 6.283); const cr0 = CRU9; CRU9 = 0; if (!cr0) CRU9 = p.down || p.vault || p.cv9 || p.slide || p.inCar ? (p.cr9 = 0) : crEase9(p, !!p.crouch); if (CRU9 > 0.01) crMark9(ctx, G, p); else if (!p.air9) ctx.fill();
   if (hop) { ctx.translate(0, -hop * 10); ctx.scale(1 + hop * 0.22, 1 + hop * 0.22); }
-  else if (p.cv9) cvPose9(ctx, G, p); else if (p.crouch) { ctx.translate(0, 4); ctx.scale(0.86, 0.86); }
+  else if (p.cv9) cvPose9(ctx, G, p); else if (CRU9 > 0.01) { ctx.translate(0, 3 * CRU9); ctx.scale(1 - 0.03 * CRU9, 1 - 0.03 * CRU9); }
 
   if (p.down) {
     ctx.globalAlpha = 0.65;
@@ -22586,6 +22636,7 @@ function drawPlayer0(ctx, G, p, label) {
     ctx.scale(k, k);
     ctx.translate(-RIG.anchor[0], -RIG.anchor[1]);
     // legs stride along the facing direction, drawn under the body
+    if (CRU9 > 0.01) crRig9(ctx, G, p, part, k); else {
     if (KN9 > 0.02) { kneeRig9(ctx, part("legR"), RIG.anchor[0] + 16, 128, -KN9 * 1.62, 1 + KN9 * 0.42); kneeRig9(ctx, part("legL"), RIG.anchor[0] - 16, 128, KN9 * 0.34, 1 - KN9 * 0.12); } else { ctx.drawImage(part("legL"), 0, sw * 11);
     ctx.drawImage(part("legR"), 0, -sw * 11); }
     ctx.translate(0, bob / k);
@@ -22604,6 +22655,7 @@ function drawPlayer0(ctx, G, p, label) {
     const fist = W.cls === "melee"; let hands; if (fist) hands = drawWeapon(ctx, p); else { ctx.save(); ctx.globalAlpha = 0; hands = drawWeapon(ctx, p); ctx.restore(); }
     drawArmTo(ctx, part("armR"), "armR", hands.trigger[0], hands.trigger[1]);
     if (hands.support) drawArmTo(ctx, part("armL"), "armL", hands.support[0], hands.support[1]); if (!fist) drawWeapon(ctx, p); // it rests in the hands
+    }
   } else {
     ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fillStyle = p.color; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = "#0a0a12"; ctx.stroke();
@@ -22611,7 +22663,7 @@ function drawPlayer0(ctx, G, p, label) {
   }
   ctx.restore();
 
-  KN9 = 0; if (p.shield > 0) {
+  KN9 = 0; CRU9 = CRX9 = CRY9 = 0; if (p.shield > 0) {
     ctx.strokeStyle = `rgba(155,140,255,${0.5 + 0.4 * Math.sin(G.time * 10)})`; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 30, 0, 6.283); ctx.stroke();
   }
