@@ -72807,11 +72807,11 @@ You say it's {N}.
     }
     K.near = null;
     for (const e of K.l) {
-      if (e.seen || !e.tame || e.hp <= 0) continue;
+      if (e.ftl9 || !e.tame && e !== h || e.hp <= 0) continue;
       if (P.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 1.45 * T)) {
         e.lk = (e.lk || 0) + dt;
         if (e.lk >= S.sec) {
-          e.seen = 1;
+          e.ftl9 = 1;
           if (e === h) {
             K.found = 1;
             sfx("pick");
@@ -73692,7 +73692,7 @@ You say it's {N}.
   Object.assign(LNX, {
     heel: { line: (G, q) => {
       const K = q.he || { l: [] };
-      return "  \xB7 " + (K.found ? "that's her" : K.l.filter((e) => e.seen).length + " looked at");
+      return "  \xB7 " + (K.found ? "that's her" : K.l.filter((e) => e.ftl9).length + " looked at");
     }, marks: (G, q) => {
       const K = q.he;
       if (!K || !K.lx) return [];
@@ -73702,7 +73702,7 @@ You say it's {N}.
       const K = q.he;
       if (K && K.found && K.lx) groundRing(ctx, G, K.lx, K.ly, 1.4 * T, "#ff5a6a", K.hold / S.take, "TAKE THE SHOE");
       else if (K) {
-        for (const e of K.l) if (e.lk > 0 && !e.seen) groundRing(ctx, G, e.x, e.y, 1.1 * T, "#d8d0c0", e.lk / S.sec, "LOOK DOWN");
+        for (const e of K.l) if (e.lk > 0 && !e.ftl9 && e.hp > 0) groundRing(ctx, G, e.x, e.y, 1.1 * T, "#d8d0c0", e.lk / S.sec, "LOOK DOWN");
       }
     } },
     fit6: { line: (G, q, S) => "  " + (q.ft6 ? q.ft6.n : 0) + "/" + S.n + (q.ft6 && q.ft6.bad ? "  \xB7 " + q.ft6.bad + " pinched" : ""), marks: (G, q, S) => spotM(G, S, (k) => q.ft6 && q.ft6.d[k], (k) => LADY[k][1]), rings: (ctx, G, q, S) => G.L.spots[S.at].forEach(([x, y], k) => {
