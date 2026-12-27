@@ -54381,7 +54381,7 @@ You say it's {N}.
     return v;
   };
   var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : LAW9[w.k] ? 0.7 + 0.12 * lawN9(G, c, w.k) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
-  var crewAt = (G, w, C = citizens(G)) => C.filter((c) => c.j === w.id);
+  var crewAt = (G, w, C = citizens(G)) => LAW9[w.k] ? C.filter((c) => (ST(G).cj || {})[w.k] === c.u) : C.filter((c) => c.j === w.id);
   function workRate(G, w, C) {
     const L = crewAt(G, w, C);
     if (!L.length) return 0;
@@ -54396,13 +54396,14 @@ You say it's {N}.
   var landLeads = (k) => ({ treasury: 0, pump: 1, rest: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, guard: 2, sheriff: 3, power: 2, tower: 3 })[k] ?? 4;
   function jobsFill(G) {
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, W = workList(G), C = citizens(G);
+    lawFix9(G, S, C, W);
     for (const u in J) if (!C.some((c) => c.u === u && !c.kid) && !(u[0] === "c" && hasComp(G, u.slice(1))) || !W.some((w) => w.id === J[u])) {
       delete J[u];
       if (K[u] !== "rest") delete K[u];
     }
     for (const u in K) if (!C.some((c) => c.u === u) && !(u[0] === "c" && hasComp(G, u.slice(1)))) delete K[u];
     for (const c of C) c.j = J[c.u];
-    const free = C.filter((c) => !c.j && !c.kid && K[c.u] !== "rest"), W2 = W.filter((w) => w.k !== "chapel").sort((a, b) => landLeads(a.k) - landLeads(b.k));
+    const free = C.filter((c) => !c.j && !c.kid && K[c.u] !== "rest"), W2 = W.filter((w) => w.k !== "chapel" && !LAW9[w.k]).sort((a, b) => landLeads(a.k) - landLeads(b.k));
     for (const w of W) {
       const L = crewAt(G, w, C);
       while (L.length > w.n) {
@@ -54432,6 +54433,11 @@ You say it's {N}.
     if (!w) {
       delete J[u];
       K[u] = "rest";
+      return;
+    }
+    if (LAW9[w.k]) {
+      lawOn9(G, w.k, u);
+      jobsFill(G);
       return;
     }
     const L = crewAt(G, w).filter((c) => c.u !== u);
@@ -55801,8 +55807,8 @@ You say it's {N}.
       sfx("pick");
     }, small = { fontSize: 12, color: "#a89c8a" }, trs = (c) => c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase());
     const jobNm = (c) => {
-      const w = c.j && W.find((q) => q.id === c.j);
-      return c.kid ? "A kid" : w ? cap9(w.job.toLowerCase()) : (S.jl || {})[c.u] === "rest" ? "Resting" : "Nothing to do";
+      const w = c.j && W.find((q) => q.id === c.j), lw = c.kid ? [] : lawHas9(G, c.u).filter((k) => W.some((q) => q.k === k)).map(lawT9);
+      return c.kid ? "A kid" : (w ? cap9(w.job.toLowerCase()) : (S.jl || {})[c.u] === "rest" ? "Resting" : lw.length ? cap9(lw.shift()) : "Nothing to do") + (lw.length ? ", and " + lw.join(" and ") : "");
     }, head = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }, children: ["TOWN", "DEFENSE", "PEOPLE", "RELATIONSHIPS", "WORK", "MONEY"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(t), "aria-pressed": tab === t, style: { ...chip(tab === t), flex: "1 1 auto", padding: "0 8px" }, children: t }, t)) }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 });
     if (tab === "TOWN") {
       const P = hapParts(G), g = hapGoal(G);
@@ -56004,7 +56010,7 @@ You say it's {N}.
     if (tab === "WORK") {
       const who = sel && sel.startsWith("u:") ? C.find((c) => c.u === sel.slice(2)) : null, w = sel && !who ? W.find((q) => q.id === sel) : null, rate = (q) => Math.round(Math.min(1.7, workRate(G, q, C)) * 100);
       if (w) {
-        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => (b.j === w.id) - (a.j === w.id) || fitJob(G, b, w) - fitJob(G, a, w));
+        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => crew.includes(b) - crew.includes(a) || fitJob(G, b, w) - fitJob(G, a, w));
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           head,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }, children: [
@@ -56031,6 +56037,10 @@ You say it's {N}.
                   return c.nm + ": " + SHIFTW9(pool.indexOf(c), pool.length).toLowerCase();
                 }).slice(0, 4).join(". ") + "." : w.k === "guard" ? "They walk the fence, all the way round, and sleep in shifts." : "Up top, with a rifle. They sleep in shifts."
               ] }) : null,
+              LAW9[w.k] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#a89c8a" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                "Only when there's a trial. They keep their other job, and they can have more than one seat in court. If they're needed in two on the day, a neighbor fills in."
+              ] }) : null,
               w.k === "scrap" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#a89c8a" }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                 "Quick on your feet brings back more. Give somebody the keys to a spare car, and they go twice."
@@ -56039,9 +56049,10 @@ You say it's {N}.
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => setSel(null), children: "\u25C2 Back" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(200), children: L.map((c) => {
-            const on = c.j === w.id, f = fitJob(G, c, w);
+            const on = crew.includes(c), f = fitJob(G, c, w);
             return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
-              setJob(G, c.u, on ? null : w.id);
+              if (on && LAW9[w.k]) lawOff9(G, w.k);
+              else setJob(G, c.u, on ? null : w.id);
               sfx("pick");
               redo();
             }, style: hsBtn(on), children: [
@@ -56053,7 +56064,7 @@ You say it's {N}.
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: on ? "#9dffb0" : "#b8b8cc" }, children: [
-                  on ? "Works here" : jobNm(c),
+                  on && !LAW9[w.k] ? "Works here" : jobNm(c),
                   " \xB7 ",
                   teach9(w.k)[0] ? SKN9[teach9(w.k)[0]] + " " + skl9(G, c, teach9(w.k)[0]) + " \xB7 " : "",
                   w.k === "scrap" ? Math.round(scrapDay9(G, c)) + " a day" + (keyOf9(G, c.u) ? ", in the " + VEHICLES[keyOf9(G, c.u)].name.toLowerCase() : "") : f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really"
@@ -56075,12 +56086,13 @@ You say it's {N}.
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
             sfx("pick");
             if (who) {
-              setJob(G, who.u, q.id);
+              if (LAW9[q.k] && crew.includes(who)) lawOff9(G, q.k);
+              else setJob(G, who.u, q.id);
               go("PEOPLE");
               setSel(who.u);
               redo();
             } else setSel(q.id);
-          }, style: hsBtn(who && who.j === q.id), children: [
+          }, style: hsBtn(who && crew.includes(who)), children: [
             hsImg(ART[q.art], 42),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 12.5 }, children: [
@@ -56088,7 +56100,7 @@ You say it's {N}.
                 q.nm
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : q.k === "guard" || q.k === "tower" ? "Nobody's watching" : q.k === "scrap" ? "Nobody's going out" : q.k === "mgr" ? "Nobody's keeping count" : "Nobody. It's shut" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: crew.length ? "#b8b8cc" : "#ffb08a" }, children: crew.length ? crew.map((c) => c.nm).join(", ") : q.k === "guard" || q.k === "tower" ? "Nobody's watching" : q.k === "scrap" ? "Nobody's going out" : q.k === "mgr" ? "Nobody's keeping count" : q.k === "judge" ? "It's you" : LAW9[q.k] ? "Nobody's doing it" : "Nobody. It's shut" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11, color: "#8a8276" }, children: [
                 crew.length,
@@ -101298,7 +101310,7 @@ You say it's {N}.
     F.rough = C.filter((c) => !citHome(G, c));
     F.beds = Math.max(0, freeBeds(G) - S.folk.length);
     F.shut = W.filter((w) => !/^(mgr|scrap|chapel)$/.test(w.k) && !w.tr9 && !crewAt(G, w, C).length);
-    F.open = W.filter((w) => w.k !== "mgr" && w.k !== "chapel" && !w.tr9 && crewAt(G, w, C).length < w.n);
+    F.open = W.filter((w) => w.k !== "mgr" && !LAW9[w.k] && w.k !== "chapel" && !w.tr9 && crewAt(G, w, C).length < w.n);
     F.sad = C.map((c) => [c, citHap(G, c)]).filter((q) => q[1] < 38).sort((a, b) => a[1] - b[1]);
     F.bad = [];
     for (const k in S.rel || {}) {
@@ -126622,10 +126634,6 @@ You say it's {N}.
     }
   }
   var lawW9 = (G, k) => workList(G).find((w) => w.k === k);
-  var lawC9 = (G, k) => {
-    const w = lawW9(G, k);
-    return w ? crewAt(G, w)[0] || null : null;
-  };
   var lawN9 = (G, c, k) => clamp(skl9(G, c, "talk") * 0.95 + skl9(G, c, LAW9[k][3]) * 0.4 + ({ lawp: { sticky: 0.7, gossip: 0.7, hot: 0.4, shy: -1.5, lazy: -1, kind: -0.5 }, lawd: { kind: 0.9, funny: 0.6, gossip: 0.3, shy: -1.2, lazy: -1, hot: -0.6 }, judge: { honest: 1.4, kind: 0.4, grump: 0.3, hot: -1.4, gossip: -0.8, greedy: -1, lazy: -0.8 } }[k][c.tr[0]] || 0) + ({ lawp: { sticky: 0.7, gossip: 0.7, hot: 0.4, shy: -1.5, lazy: -1, kind: -0.5 }, lawd: { kind: 0.9, funny: 0.6, gossip: 0.3, shy: -1.2, lazy: -1, hot: -0.6 }, judge: { honest: 1.4, kind: 0.4, grump: 0.3, hot: -1.4, gossip: -0.8, greedy: -1, lazy: -0.8 } }[k][c.tr[1]] || 0), 0.3, 10);
   var lawSay9 = (n) => n >= 8 ? "The best there is, for miles" : n >= 5.5 ? "Really good at this" : n >= 3 ? "Not bad. Reads ahead" : n >= 1.5 ? "Has seen it done on TV" : "Owns a tie";
   var LWT9 = { spy: ["{L} puts the radio on the bench, and turns it on, and waits. It says {n}'s name.", ""], pantry: ["{L} has the spoon. It's got {n}'s initials scratched on the handle.", "{L} has the clinic book. {n} was in there all that night, about a toe."], till: ["{L} found the forty dollars. It was in {n}'s other boots.", "{L} brings up somebody who was playing cards with {n}, all night. They lost. They're still angry about it, and they remember everything."], fuel: ["{L} has a receipt. {n} gave the man with the cart a receipt.", "{L} puts {n}'s boots down next to a cast of the footprints. They're two sizes out, and one of the prints has a heel on."], fight: ["{L} fits the chair leg into the dent in {n}'s door. It goes in like a key.", "{L} asks {n} to lift a chair. {n} can't lift the chair."], fire: ["{L} has the can. It says PROPERTY OF on the bottom, and then it says {n}.", "{L} points out who rang the fire bell. People sign the bell. It's {n}, twice, and the second one's smudged from running."] };
@@ -126735,8 +126743,8 @@ You say it's {N}.
     return "\u2605".repeat(f) + "\u2606".repeat(5 - f);
   };
   function lawPg9(G) {
-    mePage(G, { title: "WHO DOES WHAT", text: "Two tables and a big chair. A good prosecutor finds things out about people who did it. A good defense finds things out about people who didn't. Either of them can talk a room into anything, so listen for the bit with a fact in it.", opts: [...["lawp", "lawd", "judge"].map((k) => {
-      const c = lawC9(G, k), n = c ? lawN9(G, c, k) : 0;
+    mePage(G, { title: "WHO DOES WHAT", text: "Two tables and a big chair. A good prosecutor finds things out about people who did it. A good defense finds things out about people who didn't. Either of them can talk a room into anything, so listen for the bit with a fact in it. It's on top of their other job. The same person can have more than one of these, and a neighbor fills in if they're needed in both.", opts: [...["lawp", "lawd", "judge"].map((k) => {
+      const c = lawA9(G, k), n = c ? lawN9(G, c, k) : 0;
       return [LAW9[k][1] + " \xB7 " + (c ? c.nm + " " + lawSt9(n) : k === "judge" ? "you" : "nobody"), c ? lawSay9(n) + ". " + lawSk9(G, c, k) : LAW9[k][4], (g) => {
         lawPk9(g, k);
         return agP(g);
@@ -126744,22 +126752,18 @@ You say it's {N}.
     }), ["All right", "", goP]] });
   }
   function lawPk9(G, k, from = 0) {
-    const w = lawW9(G, k), cur = lawC9(G, k), W = workList(G);
+    const w = lawW9(G, k), cur = lawA9(G, k), W = workList(G);
     if (!w) return goP(G);
     const C = citizens(G).filter((c) => !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
       lawPg9(g);
       return agP(g);
     };
     mePage(G, { title: LAW9[k][0], text: LAW9[k][4] + "." + (cur ? " It's " + cur.nm + " at the moment." : k === "judge" ? " It's you at the moment." : ""), opts: [...k === "judge" && cur ? [["You", "You'll take the big chair back", (g) => {
-      const S = ST(g);
-      delete S.jb[cur.u];
-      if (S.jl) delete S.jl[cur.u];
-      jobsFill(g);
-      if (g.L) g.L.ctX9 = 0;
+      lawOff9(g, k);
       return back(g);
     }]] : [], ...pg.map((c) => {
       const n = lawN9(G, c, k), o = c.j && W.find((q) => q.id === c.j);
-      return [c.nm + " " + lawSt9(n), lawSk9(G, c, k) + ". " + (o ? "Now: " + o.job.toLowerCase() : "Not doing anything"), (g) => {
+      return [c.nm + " " + lawSt9(n), lawSk9(G, c, k) + ". " + (o || lawHas9(G, c.u).length ? "Also: " + [o && o.job.toLowerCase(), ...lawHas9(G, c.u).map(lawT9)].filter(Boolean).join(", ") : "Not doing anything else"), (g) => {
         setJob(g, c.u, w.id);
         if (g.L) g.L.ctX9 = 0;
         sfx("pick");
@@ -126808,7 +126812,7 @@ You say it's {N}.
     const m = {}, C = citizens(G), sh = shfC9(G), key = (c) => c.id ? "c" + c.id : "f" + c.i;
     for (const w of workList(G)) {
       const F = { sheriff: "dep", lawp: "lwy", lawd: "lwy", judge: "jdg" }[w.k];
-      if (F) for (const c of crewAt(G, w, C)) m[key(c)] = w.k === "sheriff" ? sh && sh.u === c.u ? ["shf", "htshf"] : [strHash(c.u + "v") % 2 ? "dpv" : "dep", "htdep"] : [F, ""];
+      if (F && (!LAW9[w.k] || G.L && G.L.inside === "court")) for (const c of LAW9[w.k] ? [lawC9(G, w.k)].filter(Boolean) : crewAt(G, w, C)) m[key(c)] = w.k === "sheriff" ? sh && sh.u === c.u ? ["shf", "htshf"] : [strHash(c.u + "v") % 2 ? "dpv" : "dep", "htdep"] : [F, ""];
     }
     uniJobs9(G, m, key, C);
     G.jf9 = { t: G.time, m };
@@ -132501,6 +132505,62 @@ You say it's {N}.
     const w = v.rl9 < 0 && d < 9 * T ? v.a9[1] : v.a9[0];
     if (v.gun.w !== w) v.gun = { w, ammo: 900 };
     return null;
+  }
+  var LSK9 = ["lawp", "lawd", "judge"];
+  var lawT9 = (k) => ({ lawp: "prosecutor", lawd: "defense lawyer", judge: "judge" })[k];
+  var lawHas9 = (G, u) => {
+    const J = ST(G).cj || {};
+    return LSK9.filter((k) => J[k] === u);
+  };
+  function lawFix9(G, S, C, W) {
+    const L = S.cj = S.cj || {}, O = S.cjo = S.cjo || {}, J = S.jb || {}, K = S.jl || {};
+    for (const u in J) {
+      const w = W.find((q) => q.id === J[u]);
+      if (w && LAW9[w.k]) {
+        L[w.k] = u;
+        delete J[u];
+        delete K[u];
+      }
+    }
+    for (const k of LSK9) if (L[k] && !C.some((c) => c.u === L[k] && !c.kid) && !(L[k][0] === "c" && hasComp(G, L[k].slice(1)))) delete L[k];
+    for (const k of ["lawp", "lawd"]) if (!L[k] && !O[k] && W.some((w) => w.k === k)) {
+      const c = C.filter((q) => !q.kid && !(q.f && isRev(q.f)) && !LSK9.some((z) => L[z] === q.u)).map((q) => [lawN9(G, q, k), q]).sort((a, b) => b[0] - a[0])[0];
+      if (c) L[k] = c[1].u;
+    }
+  }
+  function lawOff9(G, k) {
+    const S = ST(G);
+    delete (S.cj = S.cj || {})[k];
+    (S.cjo = S.cjo || {})[k] = 1;
+    G.jf9 = null;
+    if (G.L) G.L.ctX9 = 0;
+  }
+  function lawOn9(G, k, u) {
+    const S = ST(G);
+    (S.cj = S.cj || {})[k] = u;
+    delete (S.cjo = S.cjo || {})[k];
+    G.jf9 = null;
+    if (G.L) G.L.ctX9 = 0;
+  }
+  var lawA9 = (G, k) => {
+    const w = lawW9(G, k);
+    return w ? crewAt(G, w)[0] || null : null;
+  };
+  function lawC9(G, k) {
+    const a = lawA9(G, k), J = lawA9(G, "judge");
+    if (k === "judge" || !a) return a;
+    const P = (ctS(G).cell || [])[0], bad = (c) => !!(P && P.f && c.f && (c.f === P.f || P.f.u != null && c.f.u === P.f.u)), no = [J && J.u];
+    if (k === "lawd") {
+      const p = lawC9(G, "lawp");
+      if (p) no.push(p.u);
+    }
+    if (!no.includes(a.u) && !bad(a)) return a;
+    if (k === "lawp") {
+      const d = lawA9(G, "lawd");
+      if (d) no.push(d.u);
+    }
+    const q = citizens(G).filter((c) => !c.kid && !no.includes(c.u) && !bad(c)).map((c) => [lawN9(G, c, k), c]).sort((x, y) => y[0] - x[0])[0];
+    return q ? q[1] : null;
   }
   var YOUT9 = { axe_tub: "DO THE WASHING", axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
