@@ -34721,7 +34721,7 @@
       }
       if (d0.order && !G.orderHostile) dir = orderCalm(G, L, e, d0, edt);
       else if (d0.raider && !d0.melee) {
-        dir = raiderMove(G, L, e, tgt, td, losGun, edt);
+        dir = G.w9f && !G.w9f.spec ? wMv9(G, L, e, tgt, td, losGun, edt) : raiderMove(G, L, e, tgt, td, losGun, edt);
       } else if (e.type === "shooter" && losGun && td < 7 * T) {
         if (td < 3.5 * T) dir = flowStep(L, G.flow, e, 1);
         e.ang = Math.atan2(tgt.y - e.y, tgt.x - e.x);
@@ -61102,7 +61102,7 @@ You say it's {N}.
   function tranceTick(G, e, dt) {
     e.cool -= dt;
     e.flash = Math.max(0, e.flash - dt);
-    const near1 = !e.tame && G.players.some((p) => !p.away && !p.down && !p.inCar && Math.hypot(p.x - e.x, p.y - e.y) < (e.mv ? 1.7 : 1.4) * T);
+    const near1 = !e.tame && !e.show9 && G.players.some((p) => !p.away && !p.down && !p.inCar && Math.hypot(p.x - e.x, p.y - e.y) < (e.mv ? 1.7 : 1.4) * T);
     if (near1 || e.hp < e.max) {
       lnWake(G, e.hp < e.max ? 99 : 0, e);
       return;
@@ -130574,6 +130574,10 @@ You say it's {N}.
     const W = G.war9;
     W.log.unshift({ d: dayNo(G) + 1, t: text, s: sub });
     W.log.length = Math.min(W.log.length, 14);
+    const mine = W.me && W.me.on && (text + sub).includes(wNm9(G, "me")) || /^YOUR|YOUR TOWN/.test(text);
+    if (big2 && (mine || wNow(G) - (W.nt ?? -999) > 330)) {
+      if (!mine) W.nt = wNow(G);
+    } else big2 = 0;
     if (big2) (G.news = G.news || []).push({ text, sub, snd: "open" });
   };
   var wIs9 = (f) => /S$/.test(fName(f)) && f !== "me" ? "ARE" : "IS";
@@ -130631,13 +130635,40 @@ You say it's {N}.
     const W = G.war9;
     W.w = W.w.filter((q) => q !== w);
     W.tr[wKey9(w.a, w.b)] = dayNo(G) + 9;
+    const bk = (i) => {
+      const z = i && wCom9(G, i);
+      if (z && z[0].st === "out") z[0].st = "home";
+    };
+    for (const q of W.ar) if (q.f === w.a && q.e === w.b || q.f === w.b && q.e === w.a) {
+      bk(q.c);
+      W.pow[q.f] = (W.pow[q.f] || 0) + q.n;
+    }
+    for (const q of W.bt) if (!q.you && (q.a === w.a && q.b === w.b || q.a === w.b && q.b === w.a)) {
+      bk(q.ca);
+      bk(q.cb);
+    }
     W.ar = W.ar.filter((q) => !(q.f === w.a && q.e === w.b || q.f === w.b && q.e === w.a));
     W.bt = W.bt.filter((q) => q.you || !(q.a === w.a && q.b === w.b || q.a === w.b && q.b === w.a));
     wSay9(G, wNm9(G, w.a) + " AND " + wNm9(G, w.b) + " MAKE PEACE", how || (w.sa === w.sb ? "Nobody won. They both say they did" : wNm9(G, w.sa > w.sb ? w.a : w.b) + " got the better of it"), 1);
   }
-  function wFight9(G, l, a, b, na, nb, k, xy) {
+  function wFight9(G, l, a, b, na, nb, k, xy, ca, cb) {
     const W = G.war9;
-    const q = { id: W.id++, n: l ? l.name : null, x: xy ? xy[0] : l.x + 0.5, y: xy ? xy[1] : l.y + 0.5, a, b, na, nb, na0: na, nb0: nb, k, t: wNow(G) };
+    if (!ca && k !== "road") {
+      const c = wFree9(G, a)[0];
+      if (c) {
+        c.st = "out";
+        ca = c.i;
+      }
+    }
+    if (!cb) {
+      const c = Math.random() < 0.8 && wFree9(G, b)[0];
+      if (c) {
+        c.st = "out";
+        cb = c.i;
+      }
+    }
+    if (W.tip && W.tip[a] >= dayNo(G)) nb = Math.round(nb * 1.35);
+    const q = { ca: ca || 0, cb: cb || 0, id: W.id++, n: l ? l.name : null, x: xy ? xy[0] : l.x + 0.5, y: xy ? xy[1] : l.y + 0.5, a, b, na, nb, na0: na, nb0: nb, k, t: wNow(G) };
     W.bt.push(q);
     return q;
   }
@@ -130651,13 +130682,18 @@ You say it's {N}.
     from.sort((p, q2) => Math.hypot(p.x - t.x, p.y - t.y) - Math.hypot(q2.x - t.x, q2.y - t.y));
     const s = f === "me" ? wLoc9(G, WH9.me) : from[0];
     if (s === t) return null;
+    const cm = wFree9(G, f)[0];
+    if (!cm) return null;
+    cm.st = "out";
     n = Math.round(n);
     W.pow[f] = Math.max(0, W.pow[f] - n);
-    const q = { id: W.id++, f, e, n, to, k, x: s.x + 0.5, y: s.y + 0.5, a: 0 };
+    const q = { id: W.id++, f, e, n, to, k, c: cm.i, x: s.x + 0.5, y: s.y + 0.5, a: 0 };
     W.ar.push(q);
     return q;
   }
   function wPick9(G, f, e) {
+    const jl = wCos9(G, f).find((c) => c.st === "held" && c.by === e && wLoc9(G, c.at));
+    if (jl && Math.random() < 0.75) return wLoc9(G, jl.at);
     const own = [WH9[f], ...wHeld9(G, f)].map((q) => wLoc9(G, q)).filter(Boolean), T0 = wHeld9(G, e).map((n) => wLoc9(G, n)).filter(Boolean);
     if (!T0.length || e === "me" && Math.random() < 0.35) T0.push(wLoc9(G, WH9[e]));
     const sc2 = (l) => Math.min(...own.map((o) => Math.hypot(o.x - l.x, o.y - l.y))) * (WOWN9[l.name] === f ? 0.25 : 1) * (0.7 + Math.random() * 0.7);
@@ -130666,6 +130702,14 @@ You say it's {N}.
   function wEnd9(G, b, won) {
     const W = G.war9, w = wAt9(W, b.a, b.b), f = won === "a" ? b.a : b.b, l = won === "a" ? b.b : b.a;
     W.bt = W.bt.filter((q) => q !== b);
+    const done9 = () => wOutc9(G, b, won);
+    try {
+      return wEnd9b(G, b, won, W, w, f, l);
+    } finally {
+      done9();
+    }
+  }
+  function wEnd9b(G, b, won, W, w, f, l) {
     W.pow[b.a] = (W.pow[b.a] || 0) + Math.max(0, Math.round(b.na));
     W.pow[b.b] = Math.max(0, (W.pow[b.b] || 0) - (b.nb0 - Math.max(0, Math.round(b.nb))) * 0.6);
     if (w) {
@@ -130704,6 +130748,7 @@ You say it's {N}.
     wSay9(G, wNm9(G, f) + " TAKE " + nm, wNm9(G, l) + " lost it. There's a new flag on the roof", 1);
   }
   function wDay9(G) {
+    wSpyDay9(G);
     const W = G.war9, d = dayNo(G), F = Object.keys(WPOW9).filter((f) => !wGone9(G, f));
     for (const f of Object.keys(WPOW9)) if (wGone9(G, f)) {
       for (const n of wHeld9(G, f)) W.own[n] = "raider";
@@ -130795,30 +130840,40 @@ You say it's {N}.
       if (hit) {
         W.ar = W.ar.filter((o) => o !== q && o !== hit);
         W.pow[hit.f] = (W.pow[hit.f] || 0) + hit.n;
-        wFight9(G, null, q.f, hit.f, q.n, hit.n, "road", [q.x, q.y]);
+        wFight9(G, null, q.f, hit.f, q.n, hit.n, "road", [q.x, q.y], q.c, hit.c);
         continue;
       }
       if (Math.hypot(t.x + 0.5 - q.x, t.y + 0.5 - q.y) < 0.3) {
         W.ar = W.ar.filter((o2) => o2 !== q);
         const o = q.to === WH9[q.e] ? q.e : W.own[q.to];
         const on = W.bt.find((b) => b.n === q.to);
+        const hm = () => {
+          const z = q.c && wCom9(G, q.c);
+          if (z) z[0].st = "home";
+        };
         if (o !== q.e || on && on.a !== q.f) {
           W.pow[q.f] += q.n;
+          hm();
           continue;
         }
         if (on) {
           on.na += q.n;
           on.na0 += q.n;
+          hm();
           continue;
         }
-        wFight9(G, t, q.f, q.e, q.n, wGar9(G, q.e, q.to), q.k);
+        wFight9(G, t, q.f, q.e, q.n, wGar9(G, q.e, q.to), q.k, null, q.c);
         if (q.f === "me" || q.e === "me") wSay9(G, "FIGHTING AT " + mapNm9(G, t), wNm9(G, q.f) + " against " + wNm9(G, q.e) + ". You could go", 1);
       }
     }
     for (const b of [...W.bt]) {
       if (b.you) continue;
       const h = m / 60, k = 0.034 * h;
-      const la = b.nb * k * (0.6 + Math.random() * 0.8) * 1.12, lb = b.na * k * (0.6 + Math.random() * 0.8);
+      const cr = (i) => {
+        const z = i && wCom9(G, i);
+        return z ? 1 + z[0].r * 0.07 : 0.92;
+      };
+      const la = cr(b.cb) * b.nb * k * (0.6 + Math.random() * 0.8) * 1.12, lb = cr(b.ca) * b.na * k * (0.6 + Math.random() * 0.8);
       b.na -= la;
       b.nb -= lb;
       if (b.na < b.na0 * 0.3 || b.nb < b.nb0 * 0.3) wEnd9(G, b, b.na / b.na0 >= b.nb / b.nb0 ? "a" : "b");
@@ -131037,7 +131092,7 @@ You say it's {N}.
     sub ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "12px system-ui, sans-serif", color: "#c8bfae", marginTop: 2 }, children: sub }) : null
   ] }, k + l)) });
   var wPg9 = (G, E) => {
-    if (E.low && E.opts.length > 4) {
+    if (E.low && E.opts.length > 2) {
       const back = E.opts[E.opts.length - 1];
       E = { ...E, list: E.opts.slice(0, -1), opts: [back] };
       E.node = (g, redo) => wNode9(g, E, redo || (() => {
@@ -131095,7 +131150,10 @@ You say it's {N}.
       }
       return { go: "world" };
     }]);
-    return { pic: wPic9(b.a), title: (b.k === "raid" ? "RAID ON " : b.n ? "BATTLE FOR " : "FIGHT ON ") + nm.toUpperCase(), text: wNm9(G, b.a) + ", " + na + " of them, " + (b.k === "raid" ? "came to take what they can carry" : b.n ? "want the place" : "ran into the other lot") + ". " + wNm9(G, b.b) + ", " + nb + " of them, " + (b.n ? "are holding it" : "didn't get out of the way") + ". " + (na > nb * 1.4 ? "It's going badly for the ones inside." : nb > na * 1.4 ? "It isn't going well for the ones outside." : "It could go either way.") + (w ? " " + w.y : ""), opts: O };
+    return { pic: (b.ca && wCom9(G, b.ca) ? wCom9(G, b.ca)[0].p : 0) || wPic9(b.a), title: (b.k === "raid" ? "RAID ON " : b.n ? "BATTLE FOR " : "FIGHT ON ") + nm.toUpperCase(), text: wNm9(G, b.a) + ", " + na + " of them, " + (b.k === "raid" ? "came to take what they can carry" : b.n ? "want the place" : "ran into the other lot") + ". " + wNm9(G, b.b) + ", " + nb + " of them, " + (b.n ? "are holding it" : "didn't get out of the way") + ". " + (na > nb * 1.4 ? "It's going badly for the ones inside." : nb > na * 1.4 ? "It isn't going well for the ones outside." : "It could go either way.") + (() => {
+      const A = b.ca && wCom9(G, b.ca), B = b.cb && wCom9(G, b.cb), P = b.n && wHeldBy9(G, b.b).filter(([c]) => c.at === b.n);
+      return (A || B ? " " + [A && A[0].n + " " + wStar9(A[0]) + " is leading " + wNm9(G, b.a), B && B[0].n + " " + wStar9(B[0]) + " is leading " + wNm9(G, b.b)].filter(Boolean).join(", and ") + "." : "") + (P && P.length ? " They're holding " + P.map(([c]) => c.n).join(" and ") + " in there." : "");
+    })() + (w ? " " + w.y : ""), opts: O };
   }
   function wSide9(G, b) {
     const row = (s) => {
@@ -131124,6 +131182,521 @@ You say it's {N}.
     for (const p of G.players) if (!p.away) p.hp = Math.max(10, p.hp - 25);
     return "Somebody shoots at you. Then everybody does, because it's something they can agree on. (You're hurt)";
   }
+  function wCov9(L) {
+    if (L.cv9) return L.cv9;
+    const out = [];
+    for (let y = 2; y < L.H - 2; y++) for (let x = 2; x < L.W - 2; x++) {
+      if (solid(L, x, y)) continue;
+      const c = [];
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (solid(L, x + a, y + b)) c.push([a, b, lowAt(L, x + a, y + b)]);
+      if (c.length && c.length < 4) out.push({ x, y, c });
+    }
+    return L.cv9 = out;
+  }
+  function wDress9(L) {
+    const N = ["hl_barrier", "gg_crates", "hl_barrier_b", "hl_barrier", "ip_crates", "fp_hay_stack"], cx = L.W / 2, cy = L.H / 2;
+    let k = 0;
+    const put = (n, x, y) => {
+      const P = PROPS[n];
+      if (!P) return;
+      x = Math.round(x);
+      y = Math.round(y);
+      for (let b = y - 1; b <= y + P[1]; b++) for (let a = x - 1; a <= x + P[0]; a++) if (a < 2 || b < 2 || a > L.W - 3 || b > L.H - 3 || solid(L, a, b)) return;
+      for (let b = y; b < y + P[1]; b++) for (let a = x; a < x + P[0]; a++) L.g[b * L.W + a] = WALL;
+      L.props.push({ x, y, name: n, solid: 1, rot: 0 });
+    };
+    for (const dx of [-15, -10.5, -6, -2, 2, 6, 10.5, 15]) for (const dy of [-11, -6.5, -2.2, 2.2, 6.5, 11]) if (Math.random() < (Math.abs(dy) > 9 ? 0.5 : 0.72)) put(N[k++ % N.length], cx + dx + (Math.random() - 0.5) * 2.4, cy + dy + (Math.random() - 0.5) * 2 - 1);
+    L.cv9 = null;
+    L.low = null;
+    L.flow9 = null;
+  }
+  function wBfs9(L, sx, sy, tx, ty) {
+    if (solid(L, tx, ty)) return null;
+    const W = L.W, s = sy * W + sx, t = ty * W + tx, P = new Int32Array(W * L.H).fill(-1), Q = [t];
+    P[t] = t;
+    for (let i = 0; i < Q.length; i++) {
+      const c = Q[i];
+      if (c === s) {
+        const out = [];
+        let q = P[c];
+        while (q !== t) {
+          out.push([q % W, q / W | 0]);
+          q = P[q];
+        }
+        out.push([tx, ty]);
+        return out;
+      }
+      const x = c % W, y = c / W | 0;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = x + a, ny = y + b, n = ny * W + nx;
+        if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= L.H - 1 || P[n] >= 0 || n !== s && solid(L, nx, ny) || a && b && (solid(L, x + a, y) || solid(L, x, y + b))) continue;
+        P[n] = c;
+        Q.push(n);
+      }
+    }
+    return null;
+  }
+  var wMid9 = (A) => [A.reduce((s, o) => s + o.x, 0) / A.length, A.reduce((s, o) => s + o.y, 0) / A.length];
+  var WCRY9 = { fl: ["GOING ROUND!", "ON THE LEFT!", "TAKE THE SIDE!"], mv: ["COVER ME!", "MOVING!", "GO, GO!"], bk: ["FALL BACK!", "GET BACK!"] };
+  function wPost9(G, u, M, F, S) {
+    const L = G.L, T1 = u.t9 || (u.t9 = { r: Math.random() < 0.34 ? "fl" : "ln", sd: Math.random() < 0.5 ? 1 : -1, leg: 0, p: 0 }), C = wMid9(F), O = wMid9(M), k = M.length / F.length, st = k > 1.3 ? "push" : k < 0.55 ? "back" : "hold", dx = O[0] - C[0], dy = O[1] - C[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
+    let near2 = F[0], nd = 1e9;
+    for (const f of F) {
+      const d = Math.hypot(f.x - u.x, f.y - u.y);
+      if (d < nd) {
+        nd = d;
+        near2 = f;
+      }
+    }
+    const cur = Math.round(nd / T);
+    let want = st === "push" ? 5 : st === "back" ? 13 : 8.5;
+    if (cur > want + 5) want = cur - 4.5;
+    let gx = null, gy = null;
+    if (T1.r === "fl" && st !== "back") {
+      if (T1.leg === 0) {
+        gx = O[0] - ux * 3 * T - uy * T1.sd * 9 * T;
+        gy = O[1] - uy * 3 * T + ux * T1.sd * 9 * T;
+      } else {
+        gx = C[0] + ux * 1.5 * T - uy * T1.sd * 7.5 * T;
+        gy = C[1] + uy * 1.5 * T + ux * T1.sd * 7.5 * T;
+      }
+      gx = clamp(gx, 3 * T, (L.W - 3) * T);
+      gy = clamp(gy, 3 * T, (L.H - 3) * T);
+    }
+    let b = null, bs = 1e9;
+    for (const c of wCov9(L)) {
+      const x = (c.x + 0.5) * T, y = (c.y + 0.5) * T, du = Math.hypot(x - u.x, y - u.y) / T;
+      if (du > (gx == null ? 9 : 17)) continue;
+      const dn = Math.hypot(near2.x - x, near2.y - y) / T || 1, ax = (near2.x - x) / T / dn, ay = (near2.y - y) / T / dn;
+      let cv = 0;
+      for (const [p, q, lw] of c.c) cv = Math.max(cv, (p * ax + q * ay) * (lw ? 1 : 0.55));
+      let s = du * 0.4 + (cv > 0.6 ? 0 : cv > 0.35 ? 3 : 8) + Math.random() * 1.2 + (dn < 3.2 ? 9 : 0);
+      if (S.spec && Math.hypot(x - G.players[0].x, y - G.players[0].y) < 3.5 * T) s += 14;
+      s += gx == null ? Math.abs(dn - want) * 1.1 : Math.hypot(gx - x, gy - y) / T * 1.2;
+      for (const m of M) if (m !== u && m.t9 && m.t9.at && Math.hypot(m.t9.at[0] - c.x, m.t9.at[1] - c.y) < 1.6) s += 9;
+      if (s < bs) {
+        bs = s;
+        b = c;
+      }
+    }
+    T1.st = st;
+    if (b && !(T1.at && T1.at[0] === b.x && T1.at[1] === b.y)) {
+      const P = wBfs9(L, Math.floor(u.x / T), Math.floor(u.y / T), b.x, b.y);
+      if (P && P.length) {
+        T1.at = [b.x, b.y];
+        T1.P = P;
+        if (Math.random() < 0.3 && !(S.cry > G.time)) {
+          S.cry = G.time + 1.6;
+          const q = WCRY9[st === "back" ? "bk" : T1.r === "fl" ? "fl" : "mv"];
+          addText(G, u.x, u.y - 34, q[rnd(q.length)], u.w9 ? "#9dffb0" : "#ffd9a0");
+        }
+      }
+    }
+    if (T1.r === "fl") T1.leg = T1.leg ? 1 : gx != null && Math.hypot(gx - u.x, gy - u.y) < 6 * T ? 1 : 0;
+  }
+  function wTac9(G, u, M, F, dt, S) {
+    const L = G.L, q = u.t9;
+    if (!F.length) return null;
+    if (!q) {
+      wPost9(G, u, M, F, S);
+      u.t9.p = Math.random() * 2;
+      return null;
+    }
+    if (q.P && q.P.length) {
+      const [x, y] = q.P[0], dx = (x + 0.5) * T - u.x, dy = (y + 0.5) * T - u.y, d = Math.hypot(dx, dy);
+      if (d < 9) {
+        q.P.shift();
+        q.sk = 0;
+        if (!q.P.length) {
+          q.P = null;
+          q.p = (q.r === "fl" ? 1.6 : 3) + Math.random() * 3.5;
+          if (q.r === "fl" && !q.leg) {
+            q.leg = 1;
+            q.p = 0.5;
+          }
+        }
+      }
+      q.sk = (q.sk || 0) + dt;
+      if (q.sk > 1.4) {
+        q.P = null;
+        q.at = null;
+        q.p = 0.2;
+        q.sk = 0;
+      }
+      return d > 1 ? { x: dx / d, y: dy / d } : null;
+    }
+    q.p -= dt;
+    if (q.p <= 0) {
+      const run = M.filter((m) => m.t9 && m.t9.P).length;
+      if (run > M.length * 0.45 && M.length > 2) q.p = 0.4 + Math.random() * 0.7;
+      else {
+        wPost9(G, u, M, F, S);
+        if (!q.P) q.p = 2 + Math.random() * 2;
+      }
+    }
+    return null;
+  }
+  var wLive9 = (G) => G.players.filter((p) => !p.away && !p.down);
+  function wMv9(G, L, e, tgt, td, los, edt) {
+    const d0 = raiderMove(G, L, e, tgt, td, los, edt), S = G.w9f, E = ENEMY[e.type];
+    if (E.melee || E.boss) return d0;
+    const M = G.enemies.filter((o) => o.hp > 0), F = [...wLive9(G), ...G.survivors.filter((v) => v.w9 && v.hp > 0)], m = wTac9(G, e, M, F, edt, S);
+    if (m) {
+      e.cov = null;
+      e.inCov = false;
+      return m;
+    }
+    if (e.t9 && e.t9.at && Math.hypot((e.t9.at[0] + 0.5) * T - e.x, (e.t9.at[1] + 0.5) * T - e.y) < T) {
+      e.inCov = true;
+      return null;
+    }
+    return d0;
+  }
+  function wMates9(G, dt, S) {
+    const V = G.survivors.filter((v) => v.w9 && v.hp > 0), F = G.enemies.filter((e) => e.hp > 0), M = [...V, ...wLive9(G)];
+    for (const v of V) {
+      const p = v.p9 || (v.p9 = { x: v.x, y: v.y, r: 11 });
+      if (Math.hypot(v.x - p.x, v.y - p.y) > 3 * T) {
+        v.x = p.x;
+        v.y = p.y;
+      }
+      const o = { x: p.x, y: p.y };
+      v.x = p.x;
+      v.y = p.y;
+      const m = F.length ? wTac9(G, v, M, F, dt, S) : null;
+      if (m) {
+        moveCircle(G.L, p, m.x * 125 * dt, m.y * 125 * dt);
+        v.walk = (v.walk || 0) + dt * 9;
+        v.walkAmt = 1;
+        v.face = v.ang = Math.atan2(m.y, m.x);
+      } else v.walkAmt = 0;
+      v.x = p.x;
+      v.y = p.y;
+      v.stuckT = 0;
+      void o;
+    }
+  }
+  function wShow9(G, dt, S) {
+    const L = G.L, A = [G.enemies.filter((e) => e.team === 1 && e.hp > 0), G.enemies.filter((e) => e.team === 2 && e.hp > 0)];
+    for (const s of [0, 1]) if (!S.brk && A[s].length && A[s].length <= 2 && !S[s ? "pb" : "pa"] && A[1 - s].length >= 4) {
+      S.brk = s + 1;
+      addText(G, A[s][0].x, A[s][0].y - 36, "RUN!", "#ff8a6a");
+    }
+    for (const e of G.enemies) {
+      if (!e.team || e.hp <= 0) continue;
+      const M = A[e.team - 1], F = A[2 - e.team], ml = !!ENEMY[e.type].melee;
+      if (!F.length) {
+        e.walkAmt = 0;
+        continue;
+      }
+      e.sup = Math.max(0, (e.sup || 0) - dt);
+      let m = null;
+      if (S.brk === e.team) {
+        m = { x: e.team === 1 ? -1 : 1, y: 0 };
+        if (e.x < 2.5 * T || e.x > (L.W - 2.5) * T) {
+          e.hp = 0;
+          e.ran = 1;
+        }
+      } else if (!ml) m = wTac9(G, e, M, F, dt, S);
+      let tg = null, bv = 1e9;
+      for (const f of F) {
+        const d = Math.hypot(f.x - e.x, f.y - e.y) / T;
+        if (d > (ml ? 60 : 15)) continue;
+        const v = d + (inCover(G, f, e) ? 5 : 0) + (f.t9 && f.t9.P ? -1.5 : 0) + (e.tg9 === f ? -2 : 0);
+        if (v < bv) {
+          bv = v;
+          tg = f;
+        }
+      }
+      e.tg9 = tg;
+      const td = tg ? Math.hypot(tg.x - e.x, tg.y - e.y) : 1e9;
+      if (ml && tg && td > 1.3 * T) {
+        e.rp = (e.rp || 0) - dt;
+        if (e.rp <= 0 || !e.RP) {
+          e.rp = 0.7;
+          e.RP = wBfs9(L, Math.floor(e.x / T), Math.floor(e.y / T), Math.floor(tg.x / T), Math.floor(tg.y / T));
+        }
+        if (e.RP && e.RP.length) {
+          const [x, y] = e.RP[0], dx = (x + 0.5) * T - e.x, dy = (y + 0.5) * T - e.y, d = Math.hypot(dx, dy) || 1;
+          if (d < 9) e.RP.shift();
+          m = { x: dx / d, y: dy / d };
+        }
+      }
+      if (m) {
+        const v = (S.brk === e.team ? 150 : 120) * dt;
+        moveCircle(L, e, m.x * v, m.y * v);
+        e.walkAmt = 1;
+        e.walk = (e.walk || 0) + dt * 9;
+        e.inCov = false;
+        e.duck = 0;
+      } else {
+        e.walkAmt = 0;
+        e.dT = (e.dT ?? Math.random() * 2) - dt;
+        if (e.dT <= 0) {
+          e.duck = e.duck ? 0 : 1;
+          e.dT = e.duck ? 0.7 + Math.random() * 1.1 + e.sup : 1.4 + Math.random() * 1.6;
+        }
+        e.inCov = !!e.duck;
+      }
+      const a = tg && (!m || td < 7 * T) ? Math.atan2(tg.y - e.y, tg.x - e.x) : m ? Math.atan2(m.y, m.x) : e.tA;
+      e.tA = a;
+      e.face += clamp(angDiff(a, e.face), -9 * dt, 9 * dt);
+      e.gT = (e.gT ?? Math.random() * 1.4) - dt;
+      if (e.gT > 0 || !tg || e.duck && !m || S.brk === e.team) continue;
+      if (ml) {
+        if (td < 1.5 * T) {
+          e.gT = 0.9;
+          wHit9(G, tg, 0.3);
+        }
+        continue;
+      }
+      if (!hasLOS(L, e.x, e.y, tg.x, tg.y, true)) {
+        e.gT = 0.3;
+        continue;
+      }
+      e.nb = (e.nb || 0) + 1;
+      e.gT = e.nb % 4 ? 0.13 : 0.9 + Math.random() * 1.1;
+      const cv = inCover(G, tg, e), hit = Math.random() < (cv ? tg.duck ? 0.015 : 0.06 : tg.t9 && tg.t9.P ? 0.11 : 0.24) * clamp(1.25 - td / (18 * T), 0.3, 1), sp = a + (hit ? 0 : (Math.random() - 0.5) * 0.16), dl = td * (hit || cv ? 1 : 1.15);
+      for (let k = 0; k < 9; k++) G.parts.push({ x: e.x + Math.cos(sp) * (26 + k * dl / 11), y: e.y + Math.sin(sp) * (26 + k * dl / 11), vx: Math.cos(sp) * 420, vy: Math.sin(sp) * 420, life: 0.09, max: 0.09, color: e.team === 1 ? "#ffe9a0" : "#ffc890", size: 2.6 });
+      if (e.nb % 2) gunSnd(G, e.x, e.y, "wr" + e.team);
+      tg.sup = Math.min(1.6, (tg.sup || 0) + 0.12);
+      if (hit) wHit9(G, tg, 0.24 + Math.random() * 0.2);
+      else if (cv && Math.random() < 0.4) burst(G, tg.x - Math.cos(a) * 20, tg.y - Math.sin(a) * 20, "#b8a888", 3, 70);
+    }
+  }
+  function wHit9(G, o, f) {
+    const h = (o.mx9 || (o.mx9 = o.hp)) * f;
+    o.hp -= h;
+    o.max = Math.max(0.01, o.hp);
+    o.flash = 0.1;
+    burst(G, o.x, o.y, "#7a2020", 5, 90);
+  }
+  var COM9 = { order: [["WARDEN STAHL", 0], ["CAPT. IRONS", 1]], guard: [["MAJ. PRITCHARD", 1], ["LT. OAKES", 2]], patrol: [["LT. MARSH", 1], ["CAPT. BRANDT", 2]], river: [["CAPT. SULLY", 1], ["ONE-OAR ANNIE", 2]], haulers: [["TOLLWAY RAY", 1], ["BIG CHERYL", 2]], mercy: [["SISTER IRENE", 1], ["ORDERLY KNOX", 2]], owls: [["STATIC JACK", 1], ["LOW-BAND LOU", 2]], grange: [["WIDOW PELZER", 1], ["MR. TILLMAN", 2]], militia: [["CAPT. HARGROVE", 12], ["SGT. BELL", 22]], company: [["MR. PRUDHOMME", 1], ["FOREMAN PIKE", 2]], saints: [["CHAIN PAUL", 1], ["DIESEL MARY", 2]], diggers: [["THE SEXTON", 1], ["OLD SHOVEL", 2]], asheaters: [["MOTHER CINDER", 0], ["THE COUGHER", 2]], reaper: [["THE TALL ONE", 1], ["ROW WALKER", 2]], raider: [["KNUCKLES", 1], ["A WOMAN NAMED DEB", 2]] };
+  var SUR9 = ["HOLT", "VEGA", "PIERCE", "NOVAK", "DUNN", "REYES", "ABBOTT", "LINDQVIST", "MERCER", "TATUM", "OKORO", "SHAW", "BRIGGS", "HANSEN", "COLE", "WU", "FARRIS", "KOWALSKI", "GRADY", "SOTO", "YODER", "BLYTHE", "CASH", "DEVLIN"];
+  var RK9 = ["", "SGT.", "LT.", "CAPT.", "MAJ.", "COL."];
+  var SPY9 = { militia: 0.55, owls: 0.4, river: 0.34, order: 0.34, guard: 0.3, patrol: 0.22, company: 0.24, haulers: 0.22, mercy: 0.15, grange: 0.15, saints: 0.12, diggers: 0.14, asheaters: 0.12, reaper: 0.1, raider: 0.16, me: 0.2 };
+  var wStar9 = (c) => "\u2605".repeat(c.r);
+  var wFace9 = (f, i) => f === "militia" || f === "me" ? "portrait_surv_" + i : PFAC[f].pics[i % PFAC[f].pics.length];
+  var wCos9 = (G, f) => {
+    const W = G.war9;
+    if (!W.co) {
+      W.co = {};
+      W.ci = 1;
+      for (const k in COM9) W.co[k] = COM9[k].map(([n, p], j) => ({ i: W.ci++, n, p: wFace9(k, p), r: j ? 2 : 3, x: 0, st: "home" }));
+      W.co.me = [];
+    }
+    return W.co[f] || (W.co[f] = []);
+  };
+  var wFree9 = (G, f) => wCos9(G, f).filter((c) => c.st === "home").sort((a, b) => b.r - a.r);
+  var wCom9 = (G, i) => {
+    wCos9(G, "me");
+    for (const f in G.war9.co) {
+      const c = G.war9.co[f].find((q) => q.i === i);
+      if (c) return [c, f];
+    }
+    return null;
+  };
+  var wHeldBy9 = (G, f) => {
+    wCos9(G, "me");
+    const out = [];
+    for (const k in G.war9.co) for (const c of G.war9.co[k]) if (c.st === "held" && c.by === f) out.push([c, k]);
+    return out;
+  };
+  function wRise9(G, f, quiet) {
+    const W = G.war9, L = wCos9(G, f);
+    if (L.length >= 4) return null;
+    const n = SUR9[rnd(SUR9.length)], c = { i: W.ci++, n: "SGT. " + n, p: wFace9(f, f === "militia" || f === "me" ? [10, 12, 20, 22, 25, 33, 40, 44, 47][rnd(9)] : rnd(5)), r: 1, x: 0, st: "home" };
+    L.push(c);
+    if (!quiet) wSay9(G, c.n + " GETS A STAR", wNm9(G, f) + " were short of somebody to stand at the front", f === "me");
+    return c;
+  }
+  function wUp9(G, i, n) {
+    const q = wCom9(G, i);
+    if (!q) return;
+    const [c, f] = q;
+    c.x += n;
+    if (c.r < 5 && c.x >= c.r * 3) {
+      c.x = 0;
+      c.r++;
+      const m = /^(SGT\.|LT\.|CAPT\.|MAJ\.|COL\.) /;
+      if (m.test(c.n)) c.n = c.n.replace(m, RK9[c.r] + " ");
+      wSay9(G, c.n + " MOVES UP", wStar9(c) + " \xB7 " + wNm9(G, f), f === "me");
+    }
+  }
+  function wCap9b(G, i, by, at, sure) {
+    const q = wCom9(G, i);
+    if (!q) return false;
+    const [c, f] = q;
+    if (!sure && Math.random() > 0.5) {
+      c.st = "home";
+      return false;
+    }
+    c.st = "held";
+    c.by = by;
+    c.at = at && G.war9.own[at] === by ? at : WH9[by];
+    c.d = dayNo(G);
+    wSay9(G, c.n + " IS CAPTURED", wNm9(G, by) + " have got them at " + c.at + ". " + wNm9(G, f) + " will want them back", 1);
+    return true;
+  }
+  function wLet9(G, c, f, how) {
+    c.st = "home";
+    c.by = c.at = null;
+    if (how) wSay9(G, c.n + " IS HOME", how, 1);
+  }
+  function wOutc9(G, b, won) {
+    const W = G.war9, f = won === "a" ? b.a : b.b, l = won === "a" ? b.b : b.a, cw = won === "a" ? b.ca : b.cb, cl = won === "a" ? b.cb : b.ca;
+    if (cw) {
+      const q = wCom9(G, cw);
+      if (q) q[0].st = "home";
+      wUp9(G, cw, 1);
+    } else if (Math.random() < 0.4) wRise9(G, f);
+    if (cl) wCap9b(G, cl, f, b.n, b.sure === f);
+    b.sure = null;
+    if (b.n) {
+      for (const [c, k] of wHeldBy9(G, l)) if (c.at === b.n && won === "a") {
+        if (k === f || wAt9(W, k, l)) wLet9(G, c, k, wNm9(G, f) + " kicked the door in at " + b.n);
+        else {
+          c.by = f;
+          c.at = WH9[f];
+        }
+      }
+    }
+  }
+  function wSpyDay9(G) {
+    const W = G.war9;
+    wCos9(G, "me");
+    for (const f in W.co) {
+      for (const c of [...W.co[f]]) {
+        if (c.st !== "held") continue;
+        if (c.at !== WH9[c.by] && W.own[c.at] !== c.by) c.at = WH9[c.by];
+        if (!wAt9(W, f, c.by) && dayNo(G) - c.d > 3) {
+          wLet9(G, c, f, "Part of the peace. They'd fed them quite well");
+          continue;
+        }
+        if (f !== "me" && Math.random() < SPY9[f] * 0.34) {
+          if (Math.random() < 0.6) wLet9(G, c, f, "Somebody from " + wNm9(G, f) + " walked in with a mop and walked out with a commander");
+          else if (Math.random() < 0.5) wSay9(G, wNm9(G, f) + "'S SPY GETS CAUGHT", "They'd come for " + c.n + ". They had a very good mustache on");
+        }
+      }
+      const alive = W.co[f].filter((c) => c.st !== "held").length;
+      if (f !== "me" && !alive && !wGone9(G, f) && Math.random() < 0.6) wRise9(G, f);
+    }
+    for (const w of W.w) for (const [f, e] of [[w.a, w.b], [w.b, w.a]]) if (f !== "me" && Math.random() < SPY9[f] * 0.12) {
+      W.pow[e] = Math.max(0, (W.pow[e] || 0) - 8);
+      wSay9(G, "SOMEBODY BURNED " + wNm9(G, e) + "'S STORES", wNm9(G, f) + " say they were in bed", e === "me");
+    }
+  }
+  var wTie9 = (G) => !G.indie || G.war9.me && (G.war9.me.al || []).includes("militia") || G.join === "militia";
+  var wSpyK9 = (G) => clamp(0.32 + (wTie9(G) ? 0.28 : 0) + (frFriends(G, "owls") ? 0.08 : 0) + (sneakLv9(G) || 0), 0.1, 0.85);
+  var sneakLv9 = (G) => {
+    try {
+      return Math.min(0.12, (G.sk && G.sk.sneak || 0) * 0.02) || 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+  function wSpy9(G) {
+    const W = G.war9, k = wSpyK9(G), pc = Math.round(k * 100), used = W.spd === dayNo(G), H = [];
+    wCos9(G, "me");
+    for (const f in W.co) for (const c of W.co[f]) if (c.st === "held") H.push([c, f]);
+    const F = Object.keys(WPOW9).filter((f) => !wGone9(G, f) && !(f === "militia" && !G.indie)), op = (g, cost, e, ok, bad) => {
+      if (W.spd === dayNo(g)) return "They're out already. One job a day. They've got to sleep, and burn their clothes.";
+      if (g.cash < cost) return "It's $" + cost + ", up front. They won't say what it's for.";
+      g.cash -= cost;
+      W.spd = dayNo(g);
+      if (Math.random() < k) return ok(g);
+      if (wFt9(e)) wRep9(g, e, -8);
+      return bad || "It didn't work. They got away, and somebody got a look at the car." + (wFt9(e) ? " (" + wNm9(g, e) + " -8)" : "");
+    };
+    return wPg(G, "THE SPIES", (wTie9(G) ? "The Militia's got people in every kitchen in Iowa. Nobody ever looks at whoever's doing the dishes." : "You've got a friend with a bicycle. The Militia have the best spies in Iowa. It'd help to shake hands with them.") + " Chance it works: " + pc + "%." + (used ? " They're out tonight. Ask again tomorrow." : ""), [
+      ...H.filter(([c]) => c.by !== "me").map(([c, f]) => ["Break out " + c.n + " \xB7 $80", wNm9(G, f) + "'s. " + wNm9(G, c.by) + " have them at " + c.at + (f === "me" ? "" : wFt9(f) ? " \xB7 +15 with them" : ""), (g) => op(g, 80, c.by, () => {
+        wLet9(g, c, f, "You had them out by the laundry");
+        if (f !== "me") wRep9(g, f, 15);
+        return c.n + " comes out in a laundry cart, under some sheets. They ask you not to tell anybody about the sheets.";
+      })]),
+      ["Read their mail \xB7 $40", "Find out where they're going next, and warn whoever's there", (g) => wTo9(g, wPg(g, "WHOSE MAIL?", "It's mostly about supper.", F.filter((f) => W.w.some((w) => w.a === f || w.b === f)).map((f) => [wNm9(g, f), Math.round(W.pow[f]) + " fighters", (h) => op(h, 40, f, () => {
+        const a = W.ar.find((q) => q.f === f);
+        W.tip = { ...W.tip || {}, [f]: dayNo(h) + 3 };
+        return (a ? "They're on the way to " + a.to + " with " + a.n + "." : "They're not going anywhere this week. They're waiting on boots.") + " Whoever they hit in the next three days will be ready for them.";
+      })])))],
+      ["Burn their stores \xB7 $60", "They lose fifteen fighters. The fighters go home, mostly", (g) => wTo9(g, wPg(g, "WHOSE STORES?", "Somebody's got matches. Somebody's always got matches.", F.map((f) => [wNm9(g, f), Math.round(W.pow[f]) + " fighters", (h) => op(h, 60, f, () => {
+        W.pow[f] = Math.max(0, W.pow[f] - 15);
+        wSay9(h, "SOMEBODY BURNED " + wNm9(h, f) + "'S STORES", "Nobody saw who");
+        return "You can see it from eleven miles off. It smells like toast.";
+      })])))],
+      ["Start a rumor \xB7 $100", "Two sides who weren't fighting, are", (g) => wTo9(g, wPg(g, "ABOUT WHOM?", "It has to be something they'd believe already.", F.map((f) => [wNm9(g, f), "", (h) => wTo9(h, wPg(h, "AND WHO SAID IT?", "Pick somebody they don't like much.", F.filter((e) => e !== f && !wAt9(W, e, f)).map((e) => [wNm9(h, e), "", (z) => op(z, 100, f, () => {
+        wDecl9(z, f, e);
+        return "It was about somebody's mother. They're not going to check.";
+      })])))])))]
+    ]);
+  }
+  function wJail9(G) {
+    const L = wHeldBy9(G, "me");
+    return wPg(G, "WHO YOU'RE HOLDING", L.length ? "They're in your jail. They've asked for a pillow." : "Nobody. It's just the one mop in there.", L.flatMap(([c, f]) => [["Ransom " + c.n + " \xB7 +$" + (120 + c.r * 60), wStar9(c) + " \xB7 " + wNm9(G, f), (g) => {
+      const v = 120 + c.r * 60;
+      g.cash += v;
+      wLet9(g, c, f, "It cost them $" + v);
+      return "They pay. They count it out in ones, on purpose.";
+    }], ["Let " + c.n + " go", wFt9(f) ? "+12 with " + wNm9(G, f) : "They'll remember it", (g) => {
+      wLet9(g, c, f, "You opened the door, and that was that");
+      wRep9(g, f, 12);
+      return "They don't believe you till they're at the gate. Then they run.";
+    }]]));
+  }
+  function wMyCo9(G) {
+    const L = wCos9(G, "me");
+    return wPg(G, "YOUR COMMANDERS", "Nobody marches without somebody at the front. Win, and they get a star. Lose, and they might not come home.", [...L.map((c) => [c.n + "  " + wStar9(c), c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at : c.st === "out" ? "Out with the others" : "At home", () => c.st === "held" ? "Take " + c.at + ", raid it, or send a spy. They're good at waiting." : c.x + " of " + c.r * 3 + " wins to the next star."]), ...L.length < Math.min(4, wLv9(G) + 0) ? [["Promote somebody \xB7 $60", "There's always one who's already telling people what to do", (g) => {
+      if (g.cash < 60) return "The hat alone is $60.";
+      g.cash -= 60;
+      const c = wRise9(g, "me", 1);
+      if (!c) return "You've got enough people giving orders.";
+      const T1 = (ST(g).folk || []).filter((q) => q.n && !L.some((z) => z.n.endsWith(String(q.n).toUpperCase())));
+      if (T1.length) {
+        const q = T1[rnd(T1.length)];
+        c.n = "SGT. " + String(q.n).toUpperCase();
+        if (q.s && q.s.startsWith("sq_")) {
+          const pq = q.s.replace("sq_", "pq_");
+          if (DEFAULT_ART[pq]) c.p = pq;
+        }
+      }
+      return c.n + " gets a star. It's cut out of a pie tin. They won't take it off.";
+    }]] : []]);
+  }
+  function wBadge9(ctx, G, w, h, toScreen, ui) {
+    const S = G.w9f;
+    if (!S || ui !== "play" || !G.L || !G.L.field) return;
+    const b = G.war9.bt.find((q) => q.id === S.b);
+    if (!b) return;
+    for (const o of [...G.enemies, ...G.survivors]) if (o.cm9 && o.hp > 0) {
+      const [x, y] = toScreen(o.x, o.y), q = wCom9(G, o.cm9);
+      if (!q) continue;
+      ctx.save();
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#000";
+      const t = wStar9(q[0]) + " " + q[0].n;
+      ctx.strokeText(t, x, y - 40);
+      ctx.fillStyle = "#ffd23f";
+      ctx.fillText(t, x, y - 40);
+      const k = clamp(o.hp / (o.mc9 || o.hp), 0, 1);
+      ctx.fillStyle = "#1a0f0a";
+      ctx.fillRect(x - 26, y - 35, 52, 6);
+      ctx.fillStyle = wCol9(q[1]);
+      ctx.fillRect(x - 25, y - 34, 50 * k, 4);
+      ctx.restore();
+    }
+  }
+  function wPut9(G, o, i) {
+    if (!o || !i) return;
+    const q = wCom9(G, i);
+    if (!q) return;
+    o.cm9 = i;
+    o.mx9 = o.hp = o.hp * (1.8 + q[0].r * 0.35);
+    o.max = o.hp;
+    o.mc9 = o.hp;
+    if (o.t9) o.t9.r = "ln";
+  }
   var wUnits9 = (f, n) => {
     const F = PFAC[f] || PFAC.raider, U = F.units.filter((t) => !/^(mu_|grunt|runner)/.test(t));
     return Array.from({ length: n }, (_, k) => U[k % U.length]);
@@ -131140,6 +131713,12 @@ You say it's {N}.
     G.wantWev = false;
     G.enc = null;
     enterField(G, p, "meet");
+    wDress9(G.L);
+    for (const e of G.enemies) {
+      const [x, y] = putNear(G.L, e.x, e.y, 14);
+      e.x = x;
+      e.y = y;
+    }
     return p;
   }
   function wAlly9(G, f, x, y, k) {
@@ -131149,10 +131728,10 @@ You say it's {N}.
       v = lnPal(G, CSPR[c], c.toUpperCase(), CGUN[c], x, y, 0);
     } else {
       const t = f === "me" ? null : wUnits9(f, 8)[k % 8], E = t && ENEMY[t];
-      v = lnPal(G, E && E.spr, f === "me" ? "ONE OF YOURS" : null, ["assault", "shotgun", "pistol", "assault"][k % 4], x, y, 0);
+      v = lnPal(G, E && E.spr, f === "me" ? "ONE OF YOURS" : SUR9[rnd(SUR9.length)], ["assault", "shotgun", "pistol", "assault"][k % 4], x, y, 0);
       if (!E) {
-        v.spr = null;
-        v.nameSet = null;
+        delete v.spr;
+        v.nameSet = SUR9[rnd(SUR9.length)];
       }
     }
     v.hp = v.max = 170;
@@ -131168,6 +131747,12 @@ You say it's {N}.
     G.w9f = { b: b.id, s, pool: clamp(Math.round(ne * 0.3), 3, 12), mates: clamp(Math.round(nf * 0.14), 2, 5), t: G.time };
     const P = G.players[0];
     for (let k = 0, m = clamp(Math.round(nf * 0.2), 3, 7); k < m; k++) wAlly9(G, f, P.x + (k % 3 - 1.6) * 1.5 * T, P.y + (2 + Math.floor(k / 3) * 1.5) * T, k);
+    {
+      const ce = s === "a" ? b.cb : b.ca, cf = s === "a" ? b.ca : b.cb;
+      wPut9(G, G.enemies[0], ce);
+      wPut9(G, G.survivors.find((v) => v.w9), cf);
+      G.w9f.ce = ce;
+    }
     G.banner = { text: "WITH " + wNm9(G, f), sub: "Against " + wNm9(G, e) + ". Win it for them, or get in your car and leave them to it", t: 4 };
     return { go: "play" };
   }
@@ -131179,14 +131764,17 @@ You say it's {N}.
       e.duel = 1;
       e.trance = 1;
       e.tA = e.face = tm === 1 ? 0 : Math.PI;
+      e.show9 = 1;
       return e;
     };
     G.enemies = [];
-    const go = (f, n, tm) => wUnits9(f, n).forEach((t, k) => G.enemies.push(mk(t, L.W / 2 + (tm === 1 ? -3.6 - k % 3 * 1.5 : 3.6 + k % 3 * 1.5), my + (k >> 1) * (k % 2 ? -1 : 1) * 1.05 - 1.6, tm)));
+    const go = (f, n, tm) => wUnits9(f, n).forEach((t, k) => G.enemies.push(mk(t, L.W / 2 + (tm === 1 ? -12 - k % 3 * 1.8 : 12 + k % 3 * 1.8), my + (k >> 1) * (k % 2 ? -1 : 1) * 2.1 - 0.5, tm)));
     go(b.a, clamp(Math.round(b.na * 0.3), 5, 10), 1);
     go(b.b, clamp(Math.round(b.nb * 0.3), 5, 10), 2);
     G.w9f = { b: b.id, s: null, spec: 1, pa: clamp(Math.round(b.na * 0.22), 2, 9), pb: clamp(Math.round(b.nb * 0.22), 2, 9), mk, t: G.time };
-    const [x, y] = putNear(L, L.W / 2 * T, (L.H / 2 + 2.6) * T, 14);
+    wPut9(G, G.enemies.find((e) => e.team === 1), b.ca);
+    wPut9(G, G.enemies.find((e) => e.team === 2), b.cb);
+    const [x, y] = putNear(L, L.W / 2 * T, (L.H / 2 + 6) * T, 14);
     G.players.forEach((q) => {
       q.x = q.lastX = x;
       q.y = q.lastY = y;
@@ -131207,6 +131795,7 @@ You say it's {N}.
     S.t = G.time;
     if (!dt) return;
     if (!S.spec) {
+      wMates9(G, dt, S);
       if (S.pool > 0 && G.enemies.length < 5) {
         S.pool -= 1;
         const p = G.fieldParty, [x, y] = putNear(L, (L.W - 3) * T, (L.H / 2 + (Math.random() - 0.5) * 8) * T, 14), e = mkFoe(G, p.units[S.pool % p.units.length], x, y, { awake: true });
@@ -131230,47 +131819,16 @@ You say it's {N}.
       }
       return;
     }
-    for (const e of G.enemies) {
-      if (!e.team || e.hp <= 0) continue;
-      let tg = null, bd = 1e9;
-      for (const o of G.enemies) if (o.team !== e.team && o.hp > 0) {
-        const d = Math.hypot(o.x - e.x, o.y - e.y) + (o.id9 || (o.id9 = Math.random())) * 90;
-        if (d < bd) {
-          bd = d;
-          tg = o;
-        }
-      }
-      if (!tg) continue;
-      const a = Math.atan2(tg.y - e.y, tg.x - e.x), far = bd > (e.rg9 || (e.rg9 = 4 + Math.random() * 3)) * T;
-      e.tA = a;
-      e.face += clamp(angDiff(a, e.face), -6 * dt, 6 * dt);
-      e.mv = 0;
-      if (far) moveCircle(L, e, Math.cos(a) * 75 * dt, Math.sin(a) * 75 * dt);
-      e.walkAmt = far ? 1 : 0;
-      e.walk = (e.walk || 0) + (far ? dt * 7 : 0);
-      e.gT = (e.gT ?? Math.random() * 1.6) - dt;
-      if (e.gT <= 0 && !far) {
-        e.gT = 0.8 + Math.random() * 1.2;
-        for (let k = 0; k < 8; k++) G.parts.push({ x: e.x + Math.cos(a) * (28 + k * bd / 10), y: e.y + Math.sin(a) * (28 + k * bd / 10), vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, life: 0.1, max: 0.1, color: "#ffe9a0", size: 3 });
-        gunSnd(G, e.x, e.y, "wr" + e.team);
-        tg.flash = 0.1;
-        if (Math.random() < 0.5) {
-          const h = (tg.mx9 || (tg.mx9 = tg.hp)) * (0.2 + Math.random() * 0.2);
-          tg.hp -= h;
-          tg.max = Math.max(0.01, tg.hp);
-          burst(G, tg.x, tg.y, "#7a2020", 5, 90);
-        }
-      }
-    }
+    wShow9(G, dt, S);
     for (let i = G.enemies.length - 1; i >= 0; i--) {
       const e = G.enemies[i];
       if (e.team && e.hp <= 0) {
-        G.splats.push({ x: e.x, y: e.y, r: 14, seed: Math.random() * 1e3 });
+        if (!e.ran) G.splats.push({ x: e.x, y: e.y, r: 14, seed: Math.random() * 1e3 });
         G.enemies.splice(i, 1);
         const k = e.team === 1 ? "pa" : "pb";
         if (S[k] > 0) {
           S[k]--;
-          G.enemies.push(S.mk(wUnits9(e.team === 1 ? b.a : b.b, 9)[S[k]], L.W / 2 + (e.team === 1 ? -9.5 : 9.5), L.H / 2 - 1.6 + (Math.random() - 0.5) * 5, e.team));
+          G.enemies.push(S.mk(wUnits9(e.team === 1 ? b.a : b.b, 9)[S[k]], L.W / 2 + (e.team === 1 ? -19 : 19), L.H / 2 + (Math.random() - 0.5) * 16, e.team));
         }
       }
     }
@@ -131309,6 +131867,7 @@ You say it's {N}.
     wRep9(G, e, -6);
     if (!wFt9(f) && f !== "me") W.pal[f] = wNow(G) + 2880;
     G.cash += pay;
+    b.sure = f;
     wEnd9(G, b, S.s);
     G.banner = { text: wNm9(G, f) + " WON IT", sub: (pay ? "+$" + pay + " \xB7 " : "") + [wRepTx9(f, 18), wRepTx9(e, -14)].filter(Boolean).join(" \xB7 "), t: 5 };
   }
@@ -131346,7 +131905,7 @@ You say it's {N}.
     const a = W.ar.filter((q) => at(q) < 26)[0];
     if (!a) return null;
     const t = wLoc9(G, a.to);
-    return wPg9(G, { pic: wPic9(a.f), title: wNm9(G, a.f) + (a.k === "raid" ? " \xB7 RAIDING" : " \xB7 ON THE MARCH"), text: a.n + " of them, going to " + mapNm9(G, t) + " to " + (a.k === "raid" ? "help themselves" : "stay") + ". That's " + wNm9(G, a.e) + "'s. They want: " + WWANT9[a.f][1].toLowerCase() + ".", opts: [["Get there first", Math.round(Math.hypot(t.x - ws.x, t.y - ws.y)) + " miles to " + mapNm9(G, t), (g) => {
+    return wPg9(G, { pic: wPic9(a.f), title: wNm9(G, a.f) + (a.k === "raid" ? " \xB7 RAIDING" : " \xB7 ON THE MARCH"), text: (a.c && wCom9(G, a.c) ? wCom9(G, a.c)[0].n + " " + wStar9(wCom9(G, a.c)[0]) + " and " : "") + a.n + " of them, going to " + mapNm9(G, t) + " to " + (a.k === "raid" ? "help themselves" : "stay") + ". That's " + wNm9(G, a.e) + "'s. They want: " + WWANT9[a.f][1].toLowerCase() + ".", opts: [["Get there first", Math.round(Math.hypot(t.x - ws.x, t.y - ws.y)) + " miles to " + mapNm9(G, t), (g) => {
       wGo9(g, t.x, t.y);
       return { go: "world" };
     }], ["Let them go by", "", wBk9]] });
@@ -131360,7 +131919,10 @@ You say it's {N}.
     return { pic: "portrait_white", low: 1, title: "THE WAR", text: W.w.length + (W.w.length === 1 ? " war" : " wars") + " on, and " + W.bt.length + (W.bt.length === 1 ? " fight" : " fights") + " right now." + (W.log[0] ? " Last thing anybody heard: " + W.log[0].t.toLowerCase() + "." : ""), opts: [...nx ? [["\u2605 Nearest fight: " + (nx.n ? mapNm9(G, wLoc9(G, nx.n)) : "on the road"), Math.round(wDist9(G, nx)) + " miles \xB7 " + wNm9(G, nx.a) + " and " + wNm9(G, nx.b), (g) => {
       g.wstate.cam = { x: nx.x, y: nx.y };
       return wTo9(g, wBat9(g, nx));
-    }]] : [], W.me && W.me.on ? ["\u2605 " + wNm9(G, "me"), Math.round(W.pow.me) + " fighters \xB7 " + wHeld9(G, "me").length + " places", (g) => wTo9(g, wMe9(g))] : ["\u2605 Raise your own flag", lv2 >= 2 ? "You're big enough for people to mind" : "Your town has to be " + TOWN9[2].nm.toLowerCase() + " first (" + TOWN9[2].n + " people)", (g) => wLv9(g) >= 2 ? wTo9(g, wRaise9(g)) : "You've got a flagpole and an opinion. You need " + TOWN9[2].n + " people before anybody calls it a side."], ...O, ["Who wants what", "Everybody's reasons, and what they hold", (g) => wTo9(g, wWho9(g))], ["What's happened lately", "", (g) => wTo9(g, wPg(g, "LATELY", g.war9.log.slice(0, 7).map((q) => "Day " + q.d + ". " + q.t + ". " + (q.s || "")).join("\n\n") || "Nothing. It's early.", []))], [W.tint ? "Hide the colors on the map" : "Show the colors on the map", "", (g) => {
+    }]] : [], W.me && W.me.on ? ["\u2605 " + wNm9(G, "me"), Math.round(W.pow.me) + " fighters \xB7 " + wHeld9(G, "me").length + " places", (g) => wTo9(g, wMe9(g))] : ["\u2605 Raise your own flag", lv2 >= 2 ? "You're big enough for people to mind" : "Your town has to be " + TOWN9[2].nm.toLowerCase() + " first (" + TOWN9[2].n + " people)", (g) => wLv9(g) >= 2 ? wTo9(g, wRaise9(g)) : "You've got a flagpole and an opinion. You need " + TOWN9[2].n + " people before anybody calls it a side."], ...O, ["\u2605 The spies", "Break people out, read their mail, start something", (g) => wTo9(g, wSpy9(g))], ["The commanders", "Who's leading who, and who's in a cell", (g) => {
+      wCos9(g, "me");
+      return wTo9(g, wPg(g, "THE COMMANDERS", "Nobody marches without one. Win, and they get a star. Lose, and somebody's got a new prisoner.", Object.keys(g.war9.co).filter((f) => f !== "me" && !wGone9(g, f)).map((f) => [wNm9(g, f), wCos9(g, f).map((c) => c.n + " " + wStar9(c) + (c.st === "held" ? " (HELD)" : "")).join(", ") || "Nobody, just now", () => wCos9(g, f).map((c) => c.n + ": " + (c.st === "held" ? "held by " + wNm9(g, c.by) + " at " + c.at : c.st === "out" ? "out with an army" : "at home")).join(". ") + "."])));
+    }], ["Who wants what", "Everybody's reasons, and what they hold", (g) => wTo9(g, wWho9(g))], ["What's happened lately", "", (g) => wTo9(g, wPg(g, "LATELY", g.war9.log.slice(0, 7).map((q) => "Day " + q.d + ". " + q.t + ". " + (q.s || "")).join("\n\n") || "Nothing. It's early.", []))], [W.tint ? "Hide the colors on the map" : "Show the colors on the map", "", (g) => {
       g.war9.tint = g.war9.tint ? 0 : 1;
       wPg9(g, wMain9(g));
       return { again: true };
@@ -131385,6 +131947,10 @@ You say it's {N}.
       g.war9.me = { on: 1, al: [] };
       g.war9.pow.me = 8;
       g.war9.map = 0;
+      {
+        const c = wRise9(g, "me", 1), q = (ST(g).folk || [])[0];
+        if (c && q && q.n) c.n = "SGT. " + String(q.n).toUpperCase();
+      }
       wSay9(g, wNm9(g, "me") + " RAISES A FLAG", "People drove past slowly to look at it", 1);
       return "It goes up. It's crooked. Eight people come and stand next to it with guns, and one of them asks what the plan is.";
     }]]);
@@ -131403,6 +131969,7 @@ You say it's {N}.
       ["Send them somewhere", at.length ? "Take a place, or raid it" : "You'd have to be at war first", (g) => {
         if (!at.length) return "You can't just turn up. Well, you can. Declare war first, though. People like to be told.";
         if (out >= Math.max(1, wLv9(g) - 1)) return "They're already out. You've only got the one map.";
+        if (!wFree9(g, "me").length) return "Nobody's free to lead them. Make somebody a commander first, or get one back.";
         if (W.pow.me < 6) return "That's not a force. That's a carpool. Hire some more.";
         const T1 = at.flatMap((q) => [...wHeld9(g, foe(q)), WH9[foe(q)]].map((m) => [m, foe(q)])).map(([m, e]) => [m, e, Math.hypot(wLoc9(g, m).x - wLoc9(g, OLD).x, wLoc9(g, m).y - wLoc9(g, OLD).y)]).sort((a, b) => a[2] - b[2]).slice(0, 7);
         return wTo9(g, wPg(g, "WHERE TO?", "Everybody's looking at the map. Somebody's put a cup on it.", T1.map(([m, e, d]) => [m, wNm9(g, e) + " \xB7 " + Math.round(d) + " miles" + (m === WH9[e] ? " \xB7 you can only raid this" : ""), (h) => wTo9(h, wPg(h, m, "How many go is up to you. They've all said they'll drive.", [...m === WH9[e] ? [] : [["Take it", "Most of them go", (z) => {
@@ -131414,6 +131981,11 @@ You say it's {N}.
           return "They go quietly. Then the truck backfires.";
         }]]))])));
       }],
+      ["Your commanders", (() => {
+        const L = wCos9(G, "me");
+        return L.length ? L.map((c) => c.n).join(", ") : "You haven't got one. You'll need one to send anybody";
+      })(), (g) => wTo9(g, wMyCo9(g))],
+      ["Who you're holding", wHeldBy9(G, "me").length + " in your jail", (g) => wTo9(g, wJail9(g))],
       ["Declare war", "They'll remember who started it", (g) => wTo9(g, wPg(g, "ON WHOM?", "You say a name out loud. Everybody writes it down.", Object.keys(WPOW9).filter((f) => !wGone9(g, f) && !wAt9(W, "me", f) && !(f === "militia" && !g.indie) && (W.tr[wKey9("me", f)] || 0) <= dayNo(g)).map((f) => [wNm9(g, f), Math.round(W.pow[f]) + " fighters \xB7 " + wHeld9(g, f).length + " places" + (wFt9(f) ? " \xB7 -15 with them" : ""), (h) => {
         wRep9(h, f, -15);
         W.me.al = (W.me.al || []).filter((q) => q !== f);
@@ -134542,6 +135114,7 @@ You say it's {N}.
     if (G.players.some((p) => p.roof && !p.inCar)) s *= 0.9;
     if (p1Perch(G)) s *= 1 - 0.32 * p1Perch(G);
     if (G.devZoom) s *= G.devZoom;
+    if (G.w9f && L.field) s *= G.w9f.spec ? w < 700 ? 0.82 : 0.6 : w < 700 ? 1 : 0.76;
     if (L.yard8) s *= G.cr7 ? 0.7 : 0.86;
     if (G.mode !== "local") s *= G.ws9 ? G.ws9.zc : camFit(G);
     const pk9 = G.mode !== "local" ? peek9(G, G.players[0]) : 0;
@@ -135768,6 +136341,11 @@ You say it's {N}.
         drawArrow(ctx, w, h, sx, sy, L.inside ? "#7dffb0" : "#ffd23f", L.floor ? "STAIRS" : L.inside ? "EXIT" : L.settle ? "TRADE" : L.base ? "ARMORY" : "SHOP");
       }
       cbHud9(ctx, G, w, h, ui);
+      try {
+        wBadge9(ctx, G, w, h, toScreen, ui);
+      } catch (e) {
+        oops(e);
+      }
       try {
         trkHud9(ctx, G, w, h, toScreen, ui);
       } catch (e) {
