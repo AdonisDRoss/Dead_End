@@ -53461,7 +53461,7 @@ You say it's {N}.
   };
   function townTick(G) {
     const L = G.L;
-    if (!L || !L.home || HM(G).st < 1 || G.raid || G.wev || G.wantWev || G.enc || G.banner || G.put || G.talk && G.talk.t > 0 || G.compT < 3) return;
+    if (!L || !L.home || HM(G).st < 1 || G.raid || G.gl9 || ST(G).gal9 || G.wev || G.wantWev || G.enc || G.banner || G.put || G.talk && G.talk.t > 0 || G.compT < 3) return;
     const S = ST(G), d = dayNo(G);
     if (d > S.day) {
       const n = S.folk.length;
@@ -53540,7 +53540,10 @@ You say it's {N}.
       }
       kd.forEach((c, i) => {
         const q = tb[i % Math.max(1, tb.length)];
-        if (q) out.push(folkMk(c.f, c.i, (q.x + 0.5 + (i >= tb.length ? 1.1 : 0)) * T, (q.y + 2.35) * T, { still: 1, face: -Math.PI / 2, ang: -Math.PI / 2 }));
+        if (q) {
+          const sd = Math.floor(i / tb.length) % 4, [sx, sy, sa] = [[0.95, 1.46, -Math.PI / 2], [-0.3, 0.5, 0], [2.22, 0.5, Math.PI], [0.92, -0.46, Math.PI / 2]][sd];
+          out.push(folkMk(c.f, c.i, (q.x + sx) * T, (q.y + sy) * T, { still: 1, wander: 0, face: sa, ang: sa }));
+        }
       });
       return out;
     }
@@ -97181,6 +97184,7 @@ You say it's {N}.
   var BOWL9 = ["kp_bowlb", "kp_bowlr", "kp_bowlg", "ox_soup"];
   for (const k of [...BOWL9, "kp_queens", "kp_mug"]) DEFAULT_ART[k] = DEFAULT_ART[k] || "art/" + k + ".png";
   function eat9(c, G, q, tb) {
+    if (G.L && G.L.inside === "classroom") return write9(c, G, q, tb);
     const u = (G.time * 0.42 + (q.i || 0) * 0.37) % 1, up = u < 0.5 ? Math.sin(u / 0.5 * Math.PI) : 0, by = tb ? 25 : 18, r = [4 - up * 2, by - 1 - up * (by - 5)], n = BOWL9[strHash((q.s.name || "x") + dayNo(G)) % 4];
     man9(c, G, q.s, q.x, q.y, q.z || 0, q.f, hnd9(tb ? [-9, 19] : [-5, by - 1], r, (g) => {
       held9(g, n, 0, by + 2, 17, Math.PI);
@@ -125105,8 +125109,8 @@ You say it's {N}.
       mePage(g, { title: P.g ? "THAT'S THAT" : "IT WASN'T " + s[1].toUpperCase(), text: t, opts: [["Go on", "", goP]] });
       return agP(g);
     };
-    mePage(G, { pic: survPic9(P.f), title: "GUILTY", text: big2 ? "You bang the gavel. It's a meat hammer. Everybody jumps, and then they all look at you, because it isn't finished." : "You say it through the bars. It sounds smaller than you wanted it to.", opts: [...P.ch === "spy" ? [["The gallows", hasGal9(G) ? "The whole town comes. Somebody has to pull the lever" : "There isn't one. It's in the build menu, under YARD", (g) => {
-      if (!hasGal9(g)) {
+    mePage(G, { pic: survPic9(P.f), title: "GUILTY", text: big2 ? "You bang the gavel. It's a meat hammer. Everybody jumps, and then they all look at you, because it isn't finished." : "You say it through the bars. It sounds smaller than you wanted it to.", opts: [["The gallows", galSub9(G, P, big2), (g) => {
+      if (!big2 || !hasGal9(g)) {
         sfx("nope");
         ctGuilty9(g, P, big2);
         return agP(g);
@@ -125120,7 +125124,7 @@ You say it's {N}.
         return { go: "play" };
       }]] });
       return agP(g);
-    }], ["Exile, for a map", "They tell you where the camp is, and then they walk", (g) => {
+    }], ...P.ch === "spy" ? [["Exile, for a map", "They tell you where the camp is, and then they walk", (g) => {
       if (B) {
         B.kn = 1;
         thBases(g);
@@ -126672,7 +126676,7 @@ You say it's {N}.
     }
     ctOut9(G, P);
     if (guilty) {
-      if (P.ch === "spy" && hard && hasGal9(G) && !away) {
+      if (galBig9(P) && hard && hasGal9(G) && !away) {
         P.gone = 1;
         ctS(G).r++;
         TLOG(G, j + " found " + P.nm + " guilty.");
@@ -126680,7 +126684,7 @@ You say it's {N}.
           galGo9(q2, P);
           return { go: "play" };
         }]] });
-      } else if (P.ch === "spy" && hard && hasGal9(G)) {
+      } else if (galBig9(P) && hard && hasGal9(G)) {
         P.gone = 1;
         galFx9(G, P);
         t = j + " says guilty, and then " + j + " says the other thing. " + galSay9(P, j);
@@ -126841,7 +126845,7 @@ You say it's {N}.
   ST9.yd_gallows = { p: 1 };
   POST9.yd_gallows = 1;
   CELL9.yd_gallows = [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
-  PUT.gallows = ["yd_gallows", "GALLOWS", 60, 150, { say: "For spies, if the judge says so. Exile's the other choice. The kids aren't allowed near it" }, "YARD"];
+  PUT.gallows = ["yd_gallows", "GALLOWS", 60, 150, { say: "It's used after a trial, if they're found guilty and that's what you say. The kids aren't allowed near it" }, "YARD"];
   var galPr9 = (G) => putList(G).find((q) => q.k === "gallows" && q.in === 0);
   var hasGal9 = (G) => !!galPr9(G);
   UP9.yd_gallows = (ctx, G, pr) => {
@@ -126880,15 +126884,24 @@ You say it's {N}.
   function galFx9(G, P) {
     const V = TH9(G), E = V.q.find((q) => q.id === P.e);
     if (E) E.cut = Math.min(E.cut || 1, 0.8);
-    V.sd = dayNo(G) + 18;
+    if (P.ch === "spy" || !P.ch) V.sd = dayNo(G) + 18;
+    else ctS(G).nx = Math.max(ctS(G).nx || 0, dayNo(G) + 16);
+    if (!P.g) {
+      partyUp(G, -7);
+      karmaAdd(G, -1.6);
+    }
+    if (P.ch && !galBig9(P)) {
+      partyUp(G, -9);
+      karmaAdd(G, -1.2);
+    }
     const soft = citizens(G).filter((c) => c.tr.includes("kind") || c.tr.includes("shy")).length;
     partyUp(G, -2 - Math.min(4, soft));
     karmaAdd(G, -0.8);
     TLOG(G, "They used the gallows. Nobody opened early that day.");
   }
-  var galSay9 = (P, who) => who + " stands at the front, because " + who + " is the one who said it. It's done before breakfast, so the kids won't see. Nobody brings knitting. By lunch everybody up the road has heard, and there won't be another spy for a good while.";
+  var galSay9 = (P, who) => who + " stands at the front, because " + who + " is the one who said it. It's done before breakfast, so the kids won't see. Nobody brings knitting. By lunch everybody up the road has heard, and " + galLater9(P) + "." + galWrong9(P);
   function galGo9(G, P) {
-    ST(G).gal9 = { nm: P.nm, f: P.f, e: P.e, g: P.g };
+    ST(G).gal9 = { nm: P.nm, f: P.f, e: P.e, g: P.g, ch: P.ch };
     if (G.L && G.L.inside) exitInterior(G);
     G.gl9 = null;
   }
@@ -126896,6 +126909,10 @@ You say it's {N}.
     const S = G.hm && ST(G), Q0 = S && S.gal9, L = G.L;
     if (!Q0 || !L || !L.home || L.inside || G.wev) {
       if (G.gl9 && G.gl9.L !== L) G.gl9 = null;
+      if (G.gl9 && G.gl9.s3 && !Q0 && !G.wev && !G.wantWev) {
+        G.gl9 = null;
+        if (L && L.home && !L.inside) folkPut(G);
+      }
       return;
     }
     const it = galPr9(G);
@@ -126977,7 +126994,7 @@ You say it's {N}.
         galFx9(G, Q0);
         S.gal9 = null;
         L.talks = L.talks.filter((t) => t.id !== "gl:lever");
-        mePage(G, { title: "AFTERWARDS", text: (Q.pul === 2 && Q.sh ? niceName(Q.sh.nameSet || "The sheriff") + " did it. You were the one who said to. " : "You did it. It was heavier than it looked. ") + "Nobody claps. Somebody takes their hat off, and then everybody does. They go home the long way round. By lunch they've heard about it up the road, and there won't be another spy for a good while. It's quiet at supper. It's quiet at the next one, too.", opts: [["Go home", "", (g) => {
+        mePage(G, { title: "AFTERWARDS", text: (Q.pul === 2 && Q.sh ? niceName(Q.sh.nameSet || "The sheriff") + " did it. You were the one who said to. " : "You did it. It was heavier than it looked. ") + "Nobody claps. Somebody takes their hat off, and then everybody does. They go home the long way round. By lunch they've heard about it up the road, and " + galLater9(Q0) + ". It's quiet at supper. It's quiet at the next one, too." + galWrong9(Q0), opts: [["Go home", "", (g) => {
           g.gl9 = null;
           if (g.L && g.L.home) folkPut(g);
           if (g.indie) indieSave(g);
@@ -132561,6 +132578,50 @@ You say it's {N}.
     }
     const q = citizens(G).filter((c) => !c.kid && !no.includes(c.u) && !bad(c)).map((c) => [lawN9(G, c, k), c]).sort((x, y) => y[0] - x[0])[0];
     return q ? q[1] : null;
+  }
+  var galBig9 = (P) => P.ch === "spy" || /^w\d/.test(P.ch || "");
+  var galSub9 = (G, P, big2) => !big2 ? "Not without a trial. Take it to the courthouse" : !hasGal9(G) ? "There isn't one. It's in the build menu, under YARD" : galBig9(P) ? "The whole town comes. Somebody has to pull the lever" : "For that? People won't forget it";
+  var galLater9 = (P) => P.ch === "spy" ? "there won't be another spy for a good while" : galBig9(P) ? "there's nobody in a hurry to end up on a poster" : "nobody's so much as borrowed a cup of sugar without asking";
+  var galWrong9 = (P) => P.g ? "" : " Three days later, " + (P.f && P.f.wt9 ? "the right one turns up, two counties over, wearing the hat from the poster" : "somebody finds the rest of it under somebody else's bed") + ". Nobody says anything to you. There isn't anything to say.";
+  function write9(c, G, q, tb) {
+    const h = strHash(q.s.name || "x"), t = G.time + h % 17, u = t % 7, on = u < 4.6, by = tb ? 24 : 20, rx = on ? 3.5 + u * 1.6 % 1 * 5 : 9, ry = by - 2 + (on ? Math.floor(u * 1.6) % 4 * 1.7 + Math.sin(t * 26) * 0.5 : 2);
+    man9(c, G, q.s, q.x, q.y, q.z || 0, q.f, hnd9([-8, by - 1], [rx, ry - 2], (g) => {
+      g.save();
+      g.fillStyle = "rgba(0,0,0,0.3)";
+      g.fillRect(-9.6, by - 4.4, 20.4, 13);
+      g.fillStyle = ["#7a3b2e", "#33547a", "#3f6a43", "#8a6a2c"][h % 4];
+      g.fillRect(-10.4, by - 5.4, 20.8, 13);
+      g.fillStyle = "#efe5cb";
+      g.fillRect(-9.6, by - 4.8, 9.3, 11.6);
+      g.fillRect(0.3, by - 4.8, 9.3, 11.6);
+      g.fillStyle = "rgba(70,50,30,0.35)";
+      g.fillRect(-0.7, by - 4.8, 1.4, 11.6);
+      g.strokeStyle = "rgba(60,60,90,0.6)";
+      g.lineWidth = 0.7;
+      for (let k = 0; k < 5; k++) {
+        g.beginPath();
+        g.moveTo(-8.6, by - 3.2 + k * 2);
+        g.lineTo(-1.6 - k * h % 3, by - 3.2 + k * 2);
+        g.stroke();
+      }
+      for (let k = 0; k < 2 + h % 3; k++) {
+        g.beginPath();
+        g.moveTo(1.4, by - 3.2 + k * 2);
+        g.lineTo(8.2 - k * h % 4, by - 3.2 + k * 2);
+        g.stroke();
+      }
+      g.lineCap = "round";
+      g.strokeStyle = "#15120f";
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.moveTo(rx, ry);
+      g.lineTo(rx + 3, ry - 6);
+      g.stroke();
+      g.strokeStyle = "#e8b23a";
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.restore();
+    }), { k: 0.96 });
   }
   var YOUT9 = { axe_tub: "DO THE WASHING", axr_bench: "SHOOT", axr_bags: "SHOOT", axf_mat: "BOX", axf_bag: "HIT THE BAG", axf_dummy: "HIT BROOM MAN", axf_tire: "SWING THE HAMMER", axf_bench9: "LIFT", axf_pull: "PULL-UPS", axf_dumb: "LIFT", axf_arm: "RING IT", axc_clock: "RUN THE COURSE", axp_sort: "SORT", axp_junk: "DIG", axp_engine: "FIX IT", axp_locks: "PICK LOCKS", axp_safe: "CRACK IT", axp_door: "GET IN", axp_kart: "DRIVE THE KART", axe_table: "SIT DOWN", axe_barrel: "CHECKERS", axe_pit: "THROW", axe_darts: "DARTS", axe_stew: "HAVE A BOWL", axe_radio: "SIT AND LISTEN", axe_duty: "WHO'S DOING WHAT", nb_table: "SIT AND EAT" };
   function ytalk9(G, L) {
