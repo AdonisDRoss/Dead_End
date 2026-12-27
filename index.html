@@ -45913,6 +45913,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     suitOffTick(G, dt);
     mcPod9(G, dt);
     mcPlace9(G);
+    mcHum9(G);
     suitArea(G);
     townPump(G, dt);
     const p = G.players[0], h = suited(G, p) && !p.away && !p.inCar;
@@ -48466,6 +48467,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function stepS9(G, p, moved, dt) {
     if (p.inCar || p.down || p.slide || p.climb || p.sit9 || moved / Math.max(dt, 1e-3) > 900) return;
     p.stp9 = (p.stp9 || 0) + moved;
+    if (suited(G, p)) {
+      if (p.stp9 >= 80) {
+        p.stp9 = 0;
+        snd("mcStep", { gap: 0.15, vol: 0.62 });
+        G.shake = Math.max(G.shake || 0, 0.05);
+      }
+      return;
+    }
     if (p.stp9 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
     p.stp9 = 0;
     const s = p.roof ? "hard" : surf9(G, p.x, p.y), S = SNO.on && !G.L.inside && !p.roof ? ["crunch", 0.32, 0.82] : STP9[s], q = p.crouch ? 0.34 : p.run ? 1.35 : 1;
@@ -80339,6 +80348,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     G.suitDry = 1;
+    sfx("mcdry");
     addText(G, p.x, p.y - 60, "OUT OF DIESEL. IT'S ALL YOU NOW", "#ff8c42");
   }
   function suitOut(G, p) {
@@ -80350,7 +80360,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     G.suitOff = { t: help ? 1.3 : 3.2, d: help ? 1.3 : 3.2, x: p.x, y: p.y, hp: p.hp };
-    sfx("door");
+    sfx("mcopen");
+    sfx("mcoff");
     addText(G, p.x, p.y - 58, help ? "THEY GIVE YOU A HAND" : "CLIMBING OUT", "#ffd23f");
   }
   function suitOffTick(G, dt) {
@@ -80372,7 +80383,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.wear = G.wear0 || null;
     suitSt(G).at = "trunk";
     suitSt(G).pk = null;
-    sfx("boom");
+    sfx("mcslam");
     G.shake = 0.15;
     addText(G, p.x, p.y - 58, "LOADED", "#9dffb0");
     if (G.car && G.car.alive && !p.inCar) useCar(G, p);
@@ -80625,7 +80636,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const a = p.ang || 0;
       let [ex, ey] = putNear(G.L, p.x + Math.cos(a) * 74, p.y + Math.sin(a) * 74, 14);
       G.mcA = { k: "out", t: 0, d: 1.7, x: p.x, y: p.y, a, fx: ex, fy: ey };
-      sfx("door");
+      sfx("mcoff");
+      sfx("mchis");
     }
     p.crouch = false;
   }
@@ -80645,17 +80657,22 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     p.walkAmt = 0;
     p.vx = p.vy = 0;
     if (A.k === "in") {
-      if (at(0.5)) sfx("pick");
-      if (at(1.35)) {
-        sfx("door");
+      if (at(0.45)) sfx("mclev");
+      if (at(0.8)) sfx("mchis");
+      if (at(1.66)) sfx("mclock");
+      if (at(1.25)) {
+        sfx("mcslam");
         G.shake = Math.max(G.shake || 0, 0.12);
       }
-      if (at(1.95)) {
-        sfx("boom");
+      if (at(1.9)) {
+        sfx("mcstart");
         G.shake = Math.max(G.shake || 0, 0.22);
         for (let i = 0; i < 9; i++) suitSmoke(G, { x: A.x, y: A.y, face: A.a, walkAmt: 1, smk: 0, smkS: i % 2 ? 1 : -1 }, 0.1);
       }
-    } else if (at(0.7)) sfx("pick");
+    } else {
+      if (at(0.12)) sfx("mcopen");
+      if (at(0.8)) sfx("mclev");
+    }
     if (A.t < A.d) return true;
     const S = suitSt(G);
     G.mcA = null;
@@ -80860,7 +80877,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           Z.pk = null;
         }
         g.mcQ = null;
-        sfx("boom");
+        sfx("mcstart");
         return "It starts on the ninth try. Everybody claps, and then everybody moves back.";
       }], ["Not today", "", play]] });
     }
@@ -80875,7 +80892,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }], ...shod(G) ? free.map((c) => ["Teach " + COMP[c].name + " to drive it", "They'll bring it with them", (g) => {
       irons9(g)[c] = q.k;
       g.mcQ = null;
-      sfx("boom");
+      sfx("mcstart");
       return { deserter: "Reed doesn't need teaching. He moves the seat back." }[c] || "It takes most of the day. They walk into the shed once, and through it once. Then they've got it.";
     }]) : [], ["Leave it", "", play]] });
   }
@@ -80922,7 +80939,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     P.t += dt;
     const at = (s) => t0 < s && P.t >= s;
     if (P.m === "in") {
-      if (at(3)) sfx("alarm");
+      if (at(2.9)) sfx("mcroar");
       if (at(8)) {
         explode(G, P.x, P.y, 2.3 * T, 55);
         G.shake = 0.7;
@@ -80933,7 +80950,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         const a = Math.random() * 6.283;
         puff(G, P.x + Math.cos(a) * 60, P.y + Math.sin(a) * 50, Math.cos(a) * 60, Math.sin(a) * 50, 1, "rgba(120,110,96,0.6)", 9);
       }
-      if (at(9)) sfx("door");
+      if (at(8.7)) {
+        sfx("mcopen");
+        sfx("mchis");
+      }
       if (P.t > 10) {
         G.pd = null;
         G.podAt = { L: G.L, x: P.x, y: P.y };
@@ -80943,8 +80963,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       return;
     }
-    if (at(0.9)) sfx("door");
-    if (at(1.6)) {
+    if (at(0.1)) sfx("mchis");
+    if (at(0.85)) sfx("mcslam");
+    if (at(1.5)) {
+      sfx("mcup");
       sfx("bomb");
       G.shake = 0.4;
     }
@@ -81024,6 +81046,85 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const u = (P.t - 1.6) / 1.8;
       sh(74 * (1 - u * 0.8), 0.4 * (1 - u));
     }
+  }
+  Object.assign(SND_CUT, { "mch#slam": [0.06, 1.25], "mch#slam2": [1.43, 1.364], "mch#open": [2.914, 1.535], "mch#lock": [4.569, 0.529], "mch#lev": [5.218, 0.32], "mch#start": [5.658, 3.514], "mch#idle": [9.292, 8.228], "mch#off": [17.64, 4.459], "mch#dry": [22.22, 3.25], "mchs#st0": [0.06, 0.56], "mchs#st1": [0.74, 0.56], "mchs#st2": [1.42, 0.56], "mchs#st3": [2.1, 0.56], "mchs#st4": [2.78, 0.56], "mchs#st5": [3.46, 0.56], "mchn#his0": [0.06, 0.28], "mchn#his1": [0.46, 0.42], "mcht#work": [0.06, 4.734], "mcht#roar": [4.914, 5.081] });
+  Object.assign(SND_POOLS, { mcStep: ["mchs#st0", "mchs#st1", "mchs#st2", "mchs#st3", "mchs#st4", "mchs#st5"], mcSlam: ["mch#slam", "mch#slam2"], mcOpen: ["mch#open"], mcLock: ["mch#lock"], mcLev: ["mch#lev"], mcStart: ["mch#start"], mcOff: ["mch#off"], mcDry: ["mch#dry"], mcHis: ["mchn#his0", "mchn#his1"], mcRoar: ["mcht#roar"] });
+  Object.assign(SFX_REAL, { mcslam: ["mcSlam", 0.85, 1, "boom"], mcopen: ["mcOpen", 0.6, 1, "door"], mclock: ["mcLock", 0.6, 1, "pick"], mclev: ["mcLev", 0.4, 1, "pick"], mcstart: ["mcStart", 0.8, 1, "boom"], mcoff: ["mcOff", 0.5, 1, "door"], mcdry: ["mcDry", 0.6, 1, "nope"], mchis: ["mcHis", 0.45, 1, "door"], mcroar: ["mcRoar", 0.85, 1, "alarm"], mcup: ["mcRoar", 0.7, 1.35, "bomb"] });
+  var MCH9 = { c: null, L: [], t: 0 };
+  function mcLoop9(n) {
+    const [f, o] = SND_CUT[n], b = SND_BUF[n.split("#")[0]], s = AC.createBufferSource(), g = AC.createGain();
+    s.buffer = b;
+    s.loop = true;
+    s.loopStart = f + 0.1;
+    s.loopEnd = f + o - 0.1;
+    g.gain.value = 0;
+    s.connect(g);
+    g.connect(fxBus());
+    s.start(0, f + 0.1);
+    return { s, g, v: 0 };
+  }
+  function mcVol9(i, v) {
+    const q = MCH9.L[i];
+    if (!q || Math.abs(q.v - v) < 8e-3) return;
+    q.v = v;
+    try {
+      q.g.gain.setTargetAtTime(v, AC.currentTime, 0.14);
+    } catch (e) {
+    }
+  }
+  function mcHum9(G) {
+    if (!AC || AC.state !== "running") return;
+    loadSnds();
+    if (MCH9.c !== AC) {
+      for (const q of MCH9.L) try {
+        q.s.stop();
+      } catch (e) {
+      }
+      MCH9.L = [];
+      if (!SND_BUF.mch) return;
+      MCH9.c = AC;
+      try {
+        MCH9.L[0] = mcLoop9("mch#idle");
+      } catch (e) {
+        return;
+      }
+      setInterval(() => {
+        if (MCH9.c === AC && performance.now() - MCH9.t > 380) {
+          mcVol9(0, 0);
+          mcVol9(1, 0);
+        }
+      }, 200);
+    }
+    if (!MCH9.L[1] && SND_BUF.mcht) try {
+      MCH9.L[1] = mcLoop9("mcht#work");
+    } catch (e) {
+    }
+    MCH9.t = performance.now();
+    let idle = 0, work = 0;
+    const p = G.players[0], one = (o, big2) => {
+      const d = Math.hypot(o.x - G.cam.x, o.y - G.cam.y) / T;
+      if (d > 14) return;
+      const k = Math.max(0, 1 - d / 14), w = (o.walkAmt || 0) > 0.25;
+      idle = Math.max(idle, 0.3 * k * (w ? 0.5 : 1));
+      if (w) work = Math.max(work, 0.3 * k);
+      const ph = Math.floor((o.walk || 0) / Math.PI);
+      if (o.mcp9 !== ph) {
+        if (o.mcp9 !== void 0 && w) snd("mcStep", { key: "mcs" + (big2 ? 1 : 0), gap: 0.17, vol: (big2 ? 0.8 : 0.6) * k * k, rate: big2 ? 0.82 : 1 });
+        o.mcp9 = ph;
+      }
+    };
+    if (suited(G, p) && !p.inCar && !p.down && !G.suitDry && !G.mcA) {
+      const w = p.walkAmt > 0.25;
+      idle = w ? 0.17 : 0.32;
+      work = w ? 0.3 : 0;
+    }
+    for (const e of G.enemies) if (ENEMY[e.type].suit && e.awake && e.hp > 0) one(e, e.type === "o_marshal");
+    for (const s of G.survivors) {
+      const id = s.comp || s.mate;
+      if (id && s.hp > 0 && compFit(G, id) === "iron") one(s, 0);
+    }
+    mcVol9(0, idle);
+    mcVol9(1, work);
   }
   function suitRoad(G) {
     G.suitTok = 0;

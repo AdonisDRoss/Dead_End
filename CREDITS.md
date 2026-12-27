@@ -91,5 +91,12 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | The gallows | [hanging1.wav](https://freesound.org/s/274800/) | jameswrowles | CC0 |
 | Evidence chime | [Hint, synth (Puzzle Game Sounds)](https://freesound.org/s/873642/) | Packsmithy | CC BY 4.0 |
 | Swimming | [fish_swim2](https://freesound.org/people/rayo75/sounds/768868/) | Rayo75 | CC0 |
+| Ironclad footsteps (`art/snd/mchs.mp3`) | [TF_prime_inspired_bulkhead_or_breakdown_footstep_sounds_02252025](https://freesound.org/people/artninja/sounds/789961/) | Artninja | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Ironclad engine: starting, idling, shutting off (`art/snd/mch.mp3`) | [3008-start-idle-rev-shutoff.wav](https://freesound.org/s/815853/) | Mihacappy | CC0 |
+| Ironclad doors (`art/snd/mch.mp3`) | [Car Rear Hatch Opening and Closing](https://freesound.org/s/833468/) | marlonnnnnn | CC0 |
+| Ironclad locks and levers (`art/snd/mch.mp3`) | [Chair Hydraulic down.wav](https://freesound.org/s/119747/) | jesabat | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Ironclad running out of gas (`art/snd/mch.mp3`) | [sputter.wav](https://freesound.org/s/31329/) | mchladil | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Ironclad hydraulics (`art/snd/mchn.mp3`) | [Hydraulic decompress](https://freesound.org/s/408184/) | 170084 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Ironclad walking, the drop pod coming in (`art/snd/mcht.mp3`) | Truck, big diesel engine, work up a hill (Freesound 637914) | kyles | Not checked: its page wouldn't load. Treated as non-commercial until it is |
 
-> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked and (until somebody checks it) the snarls are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
+> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics and (until somebody checks them) the snarls and the Ironclad walking engine are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
