@@ -140435,11 +140435,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             setHeroMode("ai");
             ME_NEXT = meNew();
             newRun("maker");
-          } }, { t: "Play as a Color", s: "Start as one of the six", fn: () => {
-            unlockAudio();
-            startMusic();
-            setHeroMode("ai");
-            newRun("hero");
           } }, resume ? null : { t: "Load a saved game", fn: async () => {
             setTitleNote("Looking for a save on this phone and your account\u2026");
             const b = await bestSave();
