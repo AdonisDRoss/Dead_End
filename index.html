@@ -132834,7 +132834,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const la = am(b.b) * cr(b.cb) * b.nb * k * (0.6 + Math.random() * 0.8) * 1.12, lb = am(b.a) * (b.a === "me" ? sqPow9(G, b.ca) : 1) * cr(b.ca) * b.na * k * (0.6 + Math.random() * 0.8);
       b.na -= la;
       b.nb -= lb;
-      if (b.na < b.na0 * wBrk9(G, b.ca) || b.nb < b.nb0 * wBrk9(G, b.cb)) wEnd9(G, b, b.na / b.na0 >= b.nb / b.nb0 ? "a" : "b");
+      if (b.na < b.na0 * (wBrk9(G, b.ca) + (b.b === "me" ? 0.08 * mrH9(G, "cruel") : 0)) || b.nb < b.nb0 * (wBrk9(G, b.cb) + (b.a === "me" ? 0.08 * mrH9(G, "cruel") : 0))) wEnd9(G, b, b.na / b.na0 >= b.nb / b.nb0 ? "a" : "b");
     }
   }
   function wTick9(G) {
@@ -133151,6 +133151,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var wRepTx9 = (f, n) => wFt9(f) ? wNm9({}, f) + " " + (n > 0 ? "+" : "") + n : f === "me" ? "" : wNm9({}, f) + (n > 0 ? " leave you alone for two days" : " won't like it");
   function wRep9(G, f, n) {
     if (!wFt9(f)) return;
+    if (n >= 4 && mrW9(G)) n = Math.round(n * 1.15 + 0.4);
     const v = rep1(G, f);
     G.repQuiet = 1;
     repSet(G, f, n < 0 && v > BREAK ? Math.max(BREAK + 1, v + n) : v + n);
@@ -139673,7 +139674,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ...id ? [["Talk to " + nm9(P), ["", "Going out", "Engaged", "Married"][st9r(G, id)], (g) => {
         lovePage(g, id);
         return agP(g);
-      }]] : [],
+      }], ["\u2605 What " + nm9(P) + " brings", mrTx9(G, id), (g) => wTo9(g, mrPg9(g))]] : [],
       ...K.filter((b) => !b.gr).slice(0, 6).map((b) => [niceName(b.n), FMG9[fmSt9(G, b)] + (fmSt9(G, b) >= 3 && b.dy !== dayNo(G) ? " \xB7 hasn't had a lesson today" : ""), (g) => {
         kidPg9(g, b.id);
         return agP(g);
@@ -139896,6 +139897,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const h = strHash(String(gi != null ? "gov" + gi : c.n) + (c.i || 0)), K = Object.keys(LYT9);
     let a = K[h % 8], b = K[(h >> 4) % 8];
     if (gi != null) [a, b] = LYG9[gi];
+    else if (f === "me" && kdOfC9(G, c)) [a, b] = kdTm9(G, kdOfC9(G, c));
     else {
       while (b === a || lyAlt9[a] === b) b = K[(K.indexOf(b) + 1) % 8];
     }
@@ -139904,11 +139906,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (gi != null && !["pay", "house", "pic", "off"].includes(w)) w = "house";
     return c.L9 = { a, b, w, l: 52 + (h >> 12) % 26 + (a === "loyal" || b === "loyal" ? 12 : 0), o: wFt9(f) ? Math.round((rep1(G, f) || 0) / 5) : 0, wd: dayNo(G) };
   }
-  var lyHas9 = (L, t) => L.a === t || L.b === t;
+  var lyTh9 = (L) => {
+    if (L.c) return L.c;
+    const K = Object.keys(LYT9);
+    let i = strHash("3rd" + L.a + L.b + L.w + L.wd) % 8;
+    while ([L.a, L.b].some((t) => t === K[i] || lyAlt9[t] === K[i])) i = (i + 1) % 8;
+    return L.c = K[i];
+  };
+  var lyHas9 = (L, t) => L.a === t || L.b === t || lyTh9(L) === t;
   var lyUp9 = (G, c, f, n, why, k) => {
     if (!c || !c.g9 && ldr9(c)) return 0;
     const L = lyOf9(G, c, f);
     if (n < 0) {
+      if (f === "me") n *= 1 - 0.3 * mrH9(G, "loyal");
       if (lyHas9(L, "loyal")) n *= 0.5;
       if (k === "loss" && lyHas9(L, "careful")) n *= 1.7;
       if (k === "pass") n *= lyHas9(L, "proud") || lyHas9(L, "jealous") ? 1.8 : 1;
@@ -139965,7 +139975,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           LYT9[L.b][0],
           ". ",
           LYT9[L.a][1],
-          ".",
+          ". ",
+          f === "me" && dayNo(G) - (L.wd || 0) >= 8 ? "And " + LYT9[lyTh9(L)][0] + ", it turns out." : "There's something else about them, too.",
           !o.hide && L.w ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
             " Wants ",
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: LYW9[L.w][0] }),
@@ -142054,7 +142065,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (d < I.d) return;
     S.inc = null;
-    const nm = wNm9(G, I.f), c = 0.14 + spMl9(G) * 0.045 + I.g;
+    const nm = wNm9(G, I.f), c = 0.14 + spMl9(G) * 0.045 + I.g + 0.12 * mrH9(G, "jealous");
     if (Math.random() < c) {
       const n = pick(SUR9);
       S.suit[I.f] = 1;
@@ -142793,9 +142804,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var ctLv9 = (G, j) => {
     if (j === "spy") return spMl9(G);
     const c = ctWho9(G, j);
-    return c ? Math.round(clamp(1 + ctScr9(G, c, j) + (ctS9(G).x[j] || 0), 1, 10)) : 0;
+    return c ? Math.round(clamp(1 + ctScr9(G, c, j) + (ctS9(G).x[j] || 0) + (c.id && c.id === mrW9(G) ? 1 : 0), 1, 10)) : 0;
   };
-  var ctGen9 = (G) => 1 + ctLv9(G, "gen") * 0.015;
+  var ctGen9 = (G) => (1 + ctLv9(G, "gen") * 0.015) * (1 + 0.06 * mrH9(G, "reckless"));
   var ctGr9 = (G, j) => {
     const S = ctS9(G);
     S.x[j] = Math.min(4, (S.x[j] || 0) + 0.04);
@@ -143052,12 +143063,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!W || !W.co) return;
     const S = ctS9(G), d = dayNo(G), me = lyMe9(G);
     if (me) ilMine9(G);
+    mrDay9(G);
     if (me || CTK9.some((j) => ctUid9(G, j))) {
       let pay = 0;
       for (const j of CTK9) if (ctWho9(G, j)) {
         pay += 3 + ctLv9(G, j);
         if (j !== "stew" && j !== "spy") ctGr9(G, j);
       }
+      if (mrH9(G, "careful")) pay = Math.round(pay * 0.75);
       if (pay) G.cash = Math.max(0, G.cash - pay);
       S.pay = pay;
       const al = ctLv9(G, "arm");
@@ -143223,6 +143236,106 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const kn = ((G.war9.tip || {})[f] || -1) >= dayNo(G), A = ctAi9(G, f), nm = niceName(wNm9(G, f)), S = spS9(G), L = [["arm", "armorer"], ["spy", "spy master"]].filter(([k]) => A[k]), C = wCos9(G, f).filter((c) => !ldr9(c) && c.st !== "held").slice(0, 3), bad = f === "militia" && !G.indie, go = (k, t) => (g) => bad ? "That's your own side. You put the pencil down." : S.L.every((q) => q.st !== "home") ? "There's no spy at home to send." : wTo9(g, spWho9(g, k, f, t, null));
     if (!kn) return syPg9(G, nm.toUpperCase(), "You don't know who's in there. Somebody'd have to listen for a day or two.", [["Send somebody to listen", "Find out who's who", (g) => wTo9(g, spWho9(g, "listen", f, null, null))]], null, ["Back", "", (g) => wTo9(g, ctTh9(g))]);
     return syPg9(G, nm.toUpperCase(), L.length ? L.map(([k, w]) => niceName(A[k].n) + " is their " + w + ", and " + spGood9(A[k].lv) + ".").join(" ") : "Both chairs are empty. Somebody's had a bad week.", [...A.arm ? [["Take " + niceName(A.arm.n), "Bring their armorer home. Yours learns what they know", go("take", "arm")], ["Kill " + niceName(A.arm.n), "No more Ironclads from them for a while", go("kill", "arm")]] : [], ...A.spy ? [["Kill " + niceName(A.spy.n), "Their spies get worse, and yours have an easier time", go("kill", "spy")]] : [], ...C.map((c) => Object.assign(["Kill " + niceName(c.n), "One of their commanders", go("kill", "c" + c.i)], { im: () => ART[cmPic9(c)] }))], null, ["Back", "", (g) => wTo9(g, ctTh9(g))]);
+  }
+  var MRT9 = { dee: ["loyal", "careful", "jealous"], raider: ["reckless", "proud", "cruel"], mechanic: ["kind", "careful", "proud"], storms: ["greedy", "proud", "loyal"], plug: ["reckless", "kind", "jealous"], reed: ["careful", "loyal", "kind"], wade: ["reckless", "greedy", "kind"] };
+  var MRE9 = { kind: "The town stays calmer", careful: "Saves you $20 a day, and the court's a quarter cheaper", reckless: "Your army hits 6% harder", proud: "One more fighter turns up every day", greedy: "Brings in $35 a day, and now and then spends $80 of it", loyal: "Your officers are slower to get fed up with you", jealous: "Spots other people's spies. Minds who's in the car with you", cruel: "Your enemies give up sooner. The town's not as happy about it" };
+  var mrTr9 = (id) => MRT9[id] || ["kind", "careful", "loyal"];
+  var mrMe9 = (G) => rmOf(G).me9 || [];
+  var mrPr9 = (id) => "pq_rm_" + LOVE9[id].art + "_d";
+  var mrKn9 = (G, id) => st9r(G, id) === 3 || hr9(G, id) >= 60 ? 3 : 2;
+  var mrFit9 = (G, id) => {
+    const A = mrMe9(G), B = mrTr9(id);
+    return { same: A.filter((t) => B.includes(t)), bad: A.filter((t) => lyAlt9[t] && B.includes(lyAlt9[t])) };
+  };
+  var mrW9 = (G) => G && G.rm && !G.sim9 ? wed9(G) : null;
+  function mrH9(G, t) {
+    const id = mrW9(G);
+    if (!id || !mrTr9(id).includes(t)) return 0;
+    const F = mrFit9(G, id);
+    return F.same.includes(t) ? 1.5 : (rmOf(G).fgt || 0) > dayNo(G) ? 0.5 : 1;
+  }
+  function mrDay9(G) {
+    const id = mrW9(G), W = G.war9, d = dayNo(G);
+    if (!id) return;
+    const P = LOVE9[id], R = rmOf(G), h = (t) => mrH9(G, t), nm = nm9(P), S = [];
+    if (h("kind")) partyUp(G, 0.6 * h("kind"));
+    if (h("cruel")) partyUp(G, -0.4);
+    if (h("careful")) {
+      const n = Math.round(20 * h("careful"));
+      G.cash += n;
+    }
+    if (h("greedy")) {
+      G.cash += Math.round(35 * h("greedy"));
+      if (Math.random() < 0.14 && G.cash > 80) {
+        G.cash -= 80;
+        S.push([nm.toUpperCase() + " BOUGHT SOMETHING", "It was $80. " + pick(["It's a hat", "It's another hat", "It's a very small boat", "It's half a chandelier", "It's a painting of a horse. It's not our horse"])]);
+      }
+    }
+    if (h("proud") && lyMe9(G)) W.pow.me = Math.min(Math.max(W.pow.me, wCap9(G)), W.pow.me + h("proud"));
+    if (h("jealous")) {
+      const o = (comps(G).with || []).find((q) => q !== id && LOVE9[q] && (rmOf(G).h[q] || 0) > 25);
+      if (o) {
+        addH(G, id, -2);
+        if (!(R.jl9 > d - 5)) {
+          R.jl9 = d;
+          S.push([nm.toUpperCase() + " COUNTED THE SEATS", nm9(LOVE9[o]) + "'s in the car a lot. " + nm + "'s only mentioning it"]);
+        }
+      }
+    }
+    const F = mrFit9(G, id);
+    if (F.bad.length && !(R.fgt > d) && Math.random() < 0.1) {
+      R.fgt = d + 2;
+      addH(G, id, -4);
+      S.push(["YOU TWO HAD A FIGHT", pick(["It was about the heater. It wasn't about the heater", "It started with a spoon", 'Somebody said "fine." Then somebody else said "fine"']) + ". Two days, and it'll blow over"]);
+    }
+    if (F.same.length && Math.random() < 0.12) addH(G, id, 1.5);
+    for (const [t, s] of S) wSay9(G, t, s, 1);
+  }
+  function kdTm9(G, b) {
+    if (b.lt) return b.lt;
+    const K = Object.keys(LYT9), A = mrMe9(G), B = b.pa && MRT9[b.pa] ? MRT9[b.pa] : [], x = A.length ? pick(A) : pick(K), L = (B.length ? B : K).filter((t) => t !== x && lyAlt9[t] !== x);
+    return b.lt = [x, pick(L.length ? L : K.filter((t) => t !== x && lyAlt9[t] !== x))];
+  }
+  var kdOfC9 = (G, c) => {
+    if (!c || !c.u || !G.rm || !(G.rm.kids || []).length) return null;
+    const z = ST(G).folk.find((f) => "f" + f.u === c.u);
+    return z && z.fm9 ? G.rm.kids.find((b) => b.id === z.fm9) || null : null;
+  };
+  var mrTx9 = (G, id) => {
+    const T9 = mrTr9(id), n = mrKn9(G, id);
+    return T9.slice(0, n).map((t) => LYT9[t][0]).join(", ") + (n < 3 ? ", and something you haven't found out yet" : "");
+  };
+  function mrPg9(G) {
+    const id = fmLove9(G), P = LOVE9[id];
+    if (!P) return mrMePg9(G);
+    const M = st9r(G, id) === 3, F = mrFit9(G, id), n = mrKn9(G, id), T9 = mrTr9(id).slice(0, n), j = CTK9.find((q) => {
+      const c = ctWho9(G, q);
+      return c && c.id === id;
+    });
+    return lyPg9({
+      pic: mrPr9(id),
+      title: nm9(P).toUpperCase() + (M ? " \xB7 MARRIED TO YOU" : ""),
+      text: (M ? "" : "If you got married, this is what you'd be getting. ") + mrTx9(G, id).replace(/^./, (z) => z.toUpperCase()) + "." + (F.same.length ? " You're both " + F.same.map((t) => LYT9[t][0]).join(" and ") + ", which helps." : "") + (F.bad.length ? " You're " + F.bad.map((t) => LYT9[t][0]).join(" and ") + " and they're not. There'll be fights." : "") + (j ? " Also your " + CTJ9[j][0].toLowerCase().replace("the ", "") + "." : ""),
+      node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gap: 6, margin: "6px 0" }, children: [
+        T9.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { padding: "6px 10px", borderRadius: 9, background: "rgba(255,255,255,0.06)", border: "1px solid " + (F.same.includes(t) ? "#7fbf6a" : "#4a4036"), fontSize: 13.5 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a" }, children: LYT9[t][0].charAt(0).toUpperCase() + LYT9[t][0].slice(1) }),
+          " \xB7 ",
+          MRE9[t],
+          F.same.includes(t) ? ". Half as much again, because you're the same" : ""
+        ] }, t)),
+        n < 3 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { padding: "6px 10px", borderRadius: 9, border: "1px dashed #4a4036", fontSize: 13.5, color: "#a89f90" }, children: "Something else. Spend some time" }) : null
+      ] }),
+      opts: [[mrMe9(G).length ? "What you're like: " + mrMe9(G).map((t) => LYT9[t][0]).join(", ") : "\u2605 What are you like?", "Matching helps. Opposites fight", (g) => wTo9(g, mrMePg9(g))], ...M && !j && COMP[id] ? [["Give them a chair in the court", "They'd be a level better at it than anybody else would", (g) => wTo9(g, ctPg9(g))]] : [], ["Back", "", () => ({ go: "play" })]]
+    });
+  }
+  function mrMePg9(G, a) {
+    const K = Object.keys(LYT9), T9 = { proud: "You'd like it noticed", greedy: "You counted it. It was right, but you counted it", loyal: "You said you'd be there", jealous: "You saw who got the big piece", kind: "You put the spider outside", cruel: "You didn't put the spider outside", careful: "You checked the stove. You're going back to check it again", reckless: "It'll be fine" }, id = fmLove9(G);
+    return wPg(G, a ? "AND WHAT ELSE?" : "WHAT ARE YOU LIKE?", "Pick two. Nobody's going to argue. Your kids'll get some of it.", K.filter((t) => t !== a && !(a && lyAlt9[a] === t)).map((t) => [LYT9[t][0].charAt(0).toUpperCase() + LYT9[t][0].slice(1), T9[t], (g) => {
+      if (!a) return wTo9(g, mrMePg9(g, t));
+      rmOf(g).me9 = [a, t];
+      sfx("open");
+      return id ? wTo9(g, mrPg9(g)) : wTo9(g, { pic: null, low: 1, title: "THAT'S YOU", text: "You're " + LYT9[a][0] + ", and " + LYT9[t][0] + ". You already knew that.", opts: [["Go on", "", () => ({ go: "play" })]] });
+    }]), null, ["Never mind", "", (g) => id ? wTo9(g, mrPg9(g)) : { go: "play" }]);
   }
   HVN9.push(["THE MILK CELLAR", "It's all gone off"], ["THE OLD CISTERN", "It was dry for years. It isn't now"], ["THE GRAIN PIT", "They leaned on it, and it went in"], ["THE COAL CHUTE", "It goes down further than coal does"], ["THE FAIR BARN", "Best in show, 2019. Nobody's opened it since"], ["THE CREAMERY", "There's something on the ceiling, and it's the cows"]);
   var NDR9 = 20;
