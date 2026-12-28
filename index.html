@@ -153699,6 +153699,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function cfYd9(G, n, mad) {
     const C = cfS9(G), t = C.T[n];
     if (!t) return "They've gone. There's a sign that says GONE.";
+    cfPre9(t.f);
     const f = t.f, M = CFM9[f], hm = cfHm9(G, f) === n, L0 = wLoc9(G, n), W = 40, H = 32, riv = f === "duchene", o = plBase9(W, H, f === "vance" ? "bs_weedcrete" : "gt_prairie", n), gr = { vance: "gt_tnstone", mayhew: "bs_dirt", duchene: "bs_gravel" }[f], tb = riv ? [13, 15] : [14, 15];
     o.fl(gr, 2, f === "vance" ? 2 : 12, riv ? 28 : W - 3, 19);
     o.fl(gr, 16, 20, 23, H - 1);
@@ -153848,6 +153849,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const W = G.war9;
     if (!W || !W.own || !G.worldMap) return;
     const C = cfS9(G), s = clamp(cell * 2.3, 24, 38);
+    for (const k of "vmd") {
+      void ART["pq_cf_" + k + 0];
+      void ART["pq_cf_" + k + 3];
+    }
     for (const n in C.T) {
       const l = wLoc9(G, n);
       if (!l || !l.known) continue;
@@ -153873,6 +153878,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.arc(M.x + 2, y + 3, s / 2, 0, 6.283);
     ctx.fill();
     ctx.drawImage(im, M.x - s / 2, y - s / 2, s, s);
+  }
+  function cfPre9(f) {
+    for (let i = 0; i < 4; i++) {
+      void ART["pq_cf_" + f[0] + i];
+      void ART["sq_cf_" + f[0] + i];
+    }
+    void ART["cf_l" + f[0]];
+    void ART["cf_s" + f[0]];
+    for (const k of CFM9[f].b) void ART["cr_" + k];
   }
   function wField9(G, b, f, n) {
     const p = mkParty(G, PFAC[f] ? f : "raider", b.x, b.y, 0);
