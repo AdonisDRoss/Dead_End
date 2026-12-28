@@ -21386,6 +21386,7 @@
     G.fieldParty = null;
     if (!p) return;
     if (p.esq) esWn9(G, p);
+    if (p.hsg) hsHw9(G, p);
     const F = PFAC[p.fac], c = p.cargo || {}, horde = p.fac === "horde";
     qHit(G, "beat", p.fac);
     jobBeat(G, p);
@@ -34448,6 +34449,10 @@
         continue;
       }
       if (c.use && p.human && lkUse9(G, p)) {
+        c.use = false;
+        continue;
+      }
+      if (c.use && p.human && hsUse9(G, p)) {
         c.use = false;
         continue;
       }
@@ -47789,7 +47794,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function gateYard(L) {
     if (L.yardH || !L.settle || !L.gate) return L;
-    const W = L.W, H = L.H, X = 5, grow = (a, v) => {
+    const W = L.W, H = L.H, X = HSY9.v, grow = (a, v) => {
       const b = a instanceof Uint8Array ? new Uint8Array(W * (H + X)) : new Array(W * (H + X)).fill(v);
       for (let i = 0; i < W * H; i++) b[i] = a[i];
       return b;
@@ -48085,7 +48090,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!car) L.talks.push({ id: "hm:car", x: (bw > 9 ? bx + bw + 3.5 : 40.5) * T, y: 19 * T, r: 3, label: "DAD'S CAR" });
     else L.talks.push({ id: "hm:paint", x: (hs ? bx + bw * 0.78 : bx + bw + 7) * T, y: (by + bh + (hs ? 1.3 : 1.6)) * T, r: hs ? 1 : 1.2, label: "PAINT" });
     L.noFence = 1;
+    HSY9.v = HSY9.n;
     gateYard(L);
+    HSY9.v = 5;
     for (let y = H - 1; y < L.H; y++) for (let x = 0; x < W; x++) if (L.vis[y * W + x] === "bs_dirt") L.vis[y * W + x] = Math.abs(x - 31) > 11 + 1.6 * Math.sin(y * 0.55) ? "gt_prairie" : "gt_farmyard";
     return L.G0 = 0, L;
   }
@@ -48099,6 +48106,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     const K = HM(G), L = landMap(G, genHome(hmSync9(G), CAR0(G).done, ST(G).wide, ST(G).hs9, ST(G).mb9));
     L.mch9 = 1;
+    hsCamp9(G, L);
     G.area = "settle";
     G.settleLoc = loc.id;
     G.dungeon = null;
@@ -48158,6 +48166,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.flowP1 = null;
     }
     G.hl9 = null;
+    hsCamp9(G, L);
     G.L = L;
     G.car = c;
     G.survivors = S;
@@ -50465,6 +50474,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.banner = { text: "WAKE UP", sub: cap9(thLow(G, E)) + (m > 20 ? ", " + miW(thMi(G, E)) + " out. You've got " + hrSay(m) : ", at the gate. Get outside"), t: 4 };
   }
   function thFoes(G, E) {
+    if (E.hsg) return hsFoes9(G, E);
     const d = dayNo(G), n = Math.max(2, Math.round(E.n * (E.cut || 1) * (E.k === "dead" && starFence(G) ? 0.65 : 1))), out = [];
     if (E.k === "wild") for (let k = 0; k < n; k++) out.push(WILD9[E.w][0]);
     else if (E.k === "dead") {
@@ -50639,6 +50649,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function thWon(G, R) {
+    if (R.th.hsg) {
+      hsWon9(G, R);
+      return;
+    }
     const S = ST(G), V = TH9(G), E = R.th, n = R.n0 || 6;
     thStand(G);
     S.held = (S.held || 0) + 1;
@@ -50670,6 +50684,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (G.indie) indieSave(G);
   }
   function thAway(G, E, more = 0) {
+    if (E.hsg) return hsAw9(G, E, more);
     const S = ST(G), V = TH9(G), spy = E.spy && spyOn(G), won = { n: 0 }, out = (t) => {
       const Q = S.thq = S.thq || { w: 0, l: 0 };
       if (won.n) Q.w++;
@@ -50767,6 +50782,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return nm;
   }
   function thPage(G, E, text) {
+    if (E.hsg) {
+      cfTo9(G, hsPg9(G));
+      G.wantWev = true;
+      return;
+    }
     const S = ST(G), now = wNow(G), left = E.at - now, m = thMi(G, E), stay = () => ({ go: "play" }), again = (f) => (g) => {
       const t = f(g);
       thPage(g, E, t);
@@ -51429,6 +51449,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     if (R.th) thRaid(G, dt, R);
+    if (R.th && R.th.hsg) {
+      hsR9(G, dt, R);
+      if (!G.raid) return;
+    }
     const last = R.wave >= R.waves.length - 1;
     R.wT -= dt;
     if (!R.q.length && !last && (R.wave < 0 || R.wT <= 0 || G.enemies.length <= 2)) {
@@ -51456,6 +51480,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       e.awake = true;
       e.raid = 1;
       e.spotT = 99;
+      if (R.th && R.th.hsg) hsDr9(G, e, R);
       G.enemies.push(e);
     }
     if (R.wave >= R.waves.length - 1 && !R.q.length && !G.enemies.some((e) => e.raid && e.hp > 0)) {
@@ -94098,6 +94123,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       dgTk9(G);
       knTk9(G);
       spOf0(G);
+      hsPp9(G);
       fmPut9(G);
     }
     const M9 = G.movie9;
@@ -131090,6 +131116,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return t.trimEnd() + "\u2026";
   };
   function trkHud9(ctx, G, w, h, toS, ui) {
+    if (ui === "play" && G.raid) hsHud9(ctx, G, w, toS);
     if (ui !== "play" || G.w9f || G.sge9 || G.us9 || G.siege || G.raid && G.raid.wave >= 0 || G.o9 || G.pit || G.sp9 || G.cuf9 || G.gl9) return;
     const e = trk9(G);
     if (!e || G.sos && !G.sos.done) return;
@@ -132783,6 +132810,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     foDay9(G);
     fmWar9(G);
     knDay9(G, dayNo(G));
+    hsDay9(G, dayNo(G));
     lyDay9(G);
     spiDay9(G);
     wSpyDay9(G);
@@ -132952,6 +132980,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wTick9(G) {
     const r = wTk09(G);
     knHr9(G);
+    hsTk9(G);
     if (G.area !== "world") esTk9(G);
     return r;
   }
@@ -133094,7 +133123,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wFlag9(ctx, W.own[n], x, y, RSN9[n] || plB9(n) ? 20 : 30, RSN9[n] || plB9(n) ? 26 : 34);
     }
     ndMap9(ctx, G, ox, oy, cell);
-    for (const q of W.ar) {
+    for (const q of [...W.ar, ...hsMk9(G)]) {
       const x = ox + q.x * cell, y = oy + q.y * cell, l9 = wLoc9(G, q.n);
       if (l9 && l9.known) {
         ctx.save();
@@ -143056,6 +143085,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wSay9(G, ttl, sub, "cd_break");
       sub += ".";
     } else if (dn) {
+      hsSp9(G, k, f);
       const [a, b] = spWin9(G, { n: "YOU", me: 1, s: [5, 5, 5, 5, 5] }, k, f, t);
       ttl = a;
       sub = (k === "food" ? wNm9(G, f) + " won't be fighting well for a week. You had some toast at home" : b) + ". Nobody saw you.";
@@ -156600,6 +156630,653 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.fillText(t, p.x, p.y - 44);
     }
   }
+  var HSY9 = { n: 5, v: 5 };
+  var hsS9 = (G) => G.war9 && G.war9.hs || null;
+  var hsCp9 = (G) => {
+    const h = hsS9(G);
+    return !!h && h.st !== "march";
+  };
+  var hsN9 = (n) => n > 34 ? "about forty of them" : n > 26 ? "about thirty of them" : n > 18 ? "a couple of dozen of them" : n > 10 ? "about fifteen of them" : "not many of them";
+  var hsHr9 = (m) => {
+    const h = Math.max(1, Math.round(m / 60));
+    return h > 30 ? Math.round(h / 24) + " days" : h + (h === 1 ? " hour" : " hours");
+  };
+  function hsGo9(G, f) {
+    const W = G.war9, l = wLoc9(G, OLD), h0 = wLoc9(G, WH9[f]) || l, n = clamp(Math.round((W.pow[f] || 0) * 0.5), 12, 42), c = wFree9(G, f).find((q) => !ldr9(q));
+    if (!l) return null;
+    W.pow[f] = Math.max(0, (W.pow[f] || 0) - n);
+    if (c) c.st = "out";
+    const d = Math.hypot(h0.x - l.x, h0.y - l.y), a = Math.atan2(h0.y - l.y, h0.x - l.x), r = Math.min(d, 60);
+    W.hs = { f, n, n0: n, c: c ? c.i : null, st: "march", at: wNow(G) + (32 + Math.random() * 14) * 60, t0: wNow(G), x0: l.x + Math.cos(a) * r, y0: l.y + Math.sin(a) * r, sup: 4 + rnd(3), ram: n > 15 ? 1 : 0, lad: 2 + rnd(3), mo: n > 20 || Math.random() < 0.4 ? 1 : 0, d: dayNo(G) };
+    wSay9(G, wNm9(G, f) + dlA9(f, " ARE", " IS") + " COMING FOR YOUR TOWN", dlU9(hsN9(n)) + (c ? ", behind " + niceName(c.n) : "") + ". They'll be here in " + hsHr9(W.hs.at - wNow(G)) + ". They've packed tents", "cd_meet");
+    return W.hs;
+  }
+  function hsOff9(G, t, s, keep) {
+    const W = G.war9, h = W.hs;
+    if (!h) return;
+    const z = h.c && wCom9(G, h.c);
+    if (z && z[0].st === "out") z[0].st = "home";
+    W.pow[h.f] = (W.pow[h.f] || 0) + Math.round(h.n * (keep ?? 1));
+    W.hs = null;
+    W.hsn = dayNo(G) + 13;
+    if (h.st !== "march") HSY9.n = 5;
+    const V = TH9(G);
+    V.q = V.q.filter((E) => !E.hsg);
+    if (t) wSay9(G, t, s, 1);
+    if (G.area === "settle" && G.L && G.L.home && !G.raid) homeRedraw(G);
+  }
+  function hsDay9(G, d) {
+    const W = G.war9, S = ST(G);
+    if (!W || !W.me || !W.me.on || G.sim9) return;
+    const h = W.hs;
+    if (h) {
+      if (h.st !== "camp") return;
+      h.sup--;
+      const lose = Math.min(Math.floor(S.food), 2 + Math.round(h.n * 0.12));
+      S.food -= lose;
+      if (h.sup <= 1) h.n = Math.max(4, Math.round(h.n * 0.86));
+      if (h.mo && Math.random() < 0.55) {
+        if (Math.random() < 0.5 && W.pow.me > 3) {
+          const k = 1 + rnd(3);
+          W.pow.me = Math.max(0, W.pow.me - k);
+          wSay9(G, "A SHELL LANDED BY THE WELL", k + (k === 1 ? " fighter's" : " fighters are") + " in bed. The well's fine", 1);
+        } else {
+          const k = Math.min(Math.floor(S.food), 4 + rnd(5));
+          S.food -= k;
+          wSay9(G, "A SHELL LANDED IN THE PANTRY", k + " food's on the ceiling", 1);
+        }
+      }
+      if (h.sup <= 0) {
+        hsOff9(G, "THEY'VE GONE HOME", dlU9(knN9(G, h.f)) + " ran out of beans. They left the tents. You've got tents now", 0.8);
+        G.scrap = (G.scrap || 0) + 12;
+        return;
+      }
+      if (lose) (G.news = G.news || []).push({ text: "NOTHING'S GETTING IN", sub: "The town ate " + lose + " extra. " + (h.sup > 1 ? "They've got food for " + h.sup + " more days" : "They're nearly out of food, though"), snd: "open" });
+      return;
+    }
+    if (d < 8 || HM(G).st < 2 || (S.tw || 0) < 1 || d < (W.hsn || 0)) return;
+    const L = W.w.filter((w) => (w.a === "me" || w.b === "me") && d - w.d >= 3).map((w) => w.a === "me" ? w.b : w.a).filter((f) => f !== "reb" && !wGone9(G, f) && PFAC[f] && (W.pow[f] || 0) >= 24);
+    if (!L.length) return;
+    if (Math.random() < clamp(0.07 + wHeld9(G, "me").length * 0.015 + (S.tw || 0) * 0.015, 0.05, 0.22)) hsGo9(G, pick(L));
+  }
+  function hsTk9(G) {
+    const W = G.war9, h = W && W.hs;
+    if (!h || G.sim9) return;
+    const now = wNow(G);
+    if (wGone9(G, h.f)) return hsOff9(G, "THE TENTS ARE EMPTY", "They've got nobody left to go home to", 0);
+    if (!wAt9(W, "me", h.f) && !G.raid) return hsOff9(G, "THEY'RE PACKING UP", "It's peace. " + dlU9(knN9(G, h.f)) + dlA9(h.f, " take", " takes") + " the tents down. One of them waves", 1);
+    if (h.st === "march" && now >= h.at) {
+      h.st = "camp";
+      h.as = now + (22 + Math.random() * 40) * 60;
+      HSY9.n = 14;
+      wSay9(G, "THEY'RE OUTSIDE THE GATE", dlU9(knN9(G, h.f)) + dlA9(h.f, " have", " has") + " put up tents across your road. Nothing's getting in or out by daylight", "cd_letter");
+      if (G.area === "settle" && G.L && G.L.home && !G.raid) homeRedraw(G);
+    }
+    if (h.st !== "march") HSY9.n = 14;
+    if (h.st === "camp" && now >= h.as - 150) {
+      h.st = "in";
+      const V = TH9(G);
+      V.q = V.q.filter((E) => !E.hsg);
+      V.q.push({ id: ++V.n, a: 1.57, k: "raid", f: h.f, n: h.n, at: Math.max(h.as, now + 60), sp: now, mi: 0.5, hsg: 1, hands: h.hands || 0, shore: h.shore || 0 });
+      wSay9(G, "THEY'RE COMING TONIGHT", "The tents have gone quiet. Somebody's carrying ladders", "cd_gate");
+    }
+    if (h.st === "in" && !G.raid && !TH9(G).q.some((E) => E.hsg)) {
+      h.st = "camp";
+      h.as = now + 600;
+    }
+  }
+  var hsMk9 = (G) => {
+    const h = hsS9(G), l = h && wLoc9(G, OLD);
+    if (!l) return [];
+    const k = h.st === "march" ? clamp((wNow(G) - h.t0) / Math.max(1, h.at - h.t0), 0, 1) : 1;
+    return [{ id: -77, f: h.f, e: "me", n: Math.round(h.n), to: OLD, k: "take", c: h.c, x: h.x0 + (l.x + 2.6 - h.x0) * k + 0.5, y: h.y0 + (l.y + 2.2 - h.y0) * k + 0.5, a: 0 }];
+  };
+  function hsCamp9(G, L) {
+    if (!hsCp9(G) || !L || !L.yardH || L.H - L.yardH < 10) return;
+    const y0 = L.yardH, gx = L.gate.x + L.gate.w / 2, put = (name, x, y) => L.props.push({ x: Math.round(x), y: Math.round(y), name, solid: 0, rot: 0, deco: 1, hsg: 1 });
+    [[-17, 7], [-12, 8], [-23, 8], [12, 7], [17, 8], [22, 7]].forEach(([dx, dy]) => {
+      const x = gx + dx;
+      if (x > 2 && x < L.W - 6) put("cmp_tent2", x, y0 + dy);
+    });
+    for (const [dx, dy] of [[-8, 8], [9, 9], [-19, 5]]) put("cmp_crates", gx + dx, y0 + dy);
+    for (const [dx, dy] of [[-7, 6], [8, 6], [15, 5]]) L.lamps && L.lamps.push([gx + dx, y0 + dy]);
+    L.hsF = [[(gx - 7) * T, (y0 + 6) * T], [(gx + 8) * T, (y0 + 6) * T]];
+  }
+  function hsFoes9(G, E) {
+    const h = hsS9(G) || { n: E.n, ram: 1 }, n = clamp(Math.round(h.n), 6, 40), U = wUnits9(E.f, 8), one = (k) => U[k % U.length], A = Array.from({ length: n }, (_, k) => one(k)), a = Math.round(n * 0.28), b = Math.round(n * 0.36), W3 = [A.slice(0, a), A.slice(a, a + b), A.slice(a + b)];
+    if (h.ram) W3[1].splice(1, 0, "v_truck");
+    return W3.filter((q) => q.length);
+  }
+  function hsDr9(G, e, R) {
+    const f = R.f, h = hsS9(G);
+    R.k9 = (R.k9 || 0) + 1;
+    e.hsg = 1;
+    e.i9 = R.k9;
+    if (e.type === "v_truck") {
+      e.hp = e.max = Math.round(e.hp * 0.8);
+      return;
+    }
+    const last = R.wave >= R.waves.length - 1;
+    if (last && h && h.c && !R.cm) {
+      const z = wCom9(G, h.c);
+      if (z) {
+        R.cm = e;
+        e.nm9 = z[0].n;
+        e.hp = e.max = Math.round(e.hp * 4);
+        fcSet9(G, e, f, 0, 10);
+        e.cm9 = h.c;
+        return;
+      }
+    }
+    fcSet9(G, e, f, R.k9, armLv9(12)[R.k9 % 12] >= 10 ? 4 : armLv9(12)[R.k9 % 12]);
+  }
+  function hsMen9(G, R) {
+    const L = G.L, W = G.war9, h = hsS9(G), y0 = gateY9(L), gx = (L.gate.x + L.gate.w / 2) * T;
+    R.sol = [];
+    const mine = clamp(Math.round((W.pow.me || 0) / 2.2), 2, 11), fr = h && h.fr || [], put = (f, k, lv3) => {
+      const i = R.sol.length, sd = i % 2 ? -1 : 1, x = gx + sd * (3.4 + Math.floor(i / 2) * 2.15) * T;
+      if (x < 2 * T || x > (L.W - 2) * T) return;
+      const [px, py] = putNear(L, x, y0 - 1.5 * T, 13), v = wAlly9(G, f, px, py, k, lv3);
+      Object.assign(v, { state: "home", w9: 1, wander: 0, still: 1, cty9: 1, hsw: f, face: Math.PI / 2, ang: Math.PI / 2, talkT: 0, lnPin: [px, py], hx: px, hy: py, cd9: Math.random() });
+      R.sol.push(v);
+    }, lv2 = armLv9(12);
+    for (let k = 0; k < mine; k++) put("me", k, lv2[k % 12]);
+    for (const q of fr) for (let k = 0; k < Math.min(4, Math.round(q.n / 2)); k++) put(q.f, k, 4);
+    G.banner = { text: "ON THE WALL", sub: mine + " of yours up there" + (fr.length ? ", and " + fr.map((q) => niceName(wNm9(G, q.f))).join(" and ") : "") + ". Watch for ladders", t: 4 };
+  }
+  function hsR9(G, dt, R) {
+    const L = G.L, h = hsS9(G) || { lad: 0 }, y0 = gateY9(L), S = ST(G), gx = (L.gate.x + L.gate.w / 2) * T, fence = S.fence > 0;
+    if (!R.sol) hsMen9(G, R);
+    R.fp = R.fp || [gx, y0 - 10 * T];
+    for (const v of R.sol) {
+      if (v.gn9) continue;
+      if (v.hp <= 0) {
+        v.gn9 = 1;
+        G.survivors = G.survivors.filter((q) => q !== v);
+        if (v.hsw === "me") G.war9.pow.me = Math.max(0, G.war9.pow.me - 1);
+        R.dn = (R.dn || 0) + 1;
+        addText(G, v.x, v.y - 34, "MAN DOWN", "#ff8c6a");
+        continue;
+      }
+      v.lnPin = [v.hx, v.hy];
+      v.cd9 -= dt;
+      v.recoil = Math.max(0, (v.recoil || 0) - dt * 6);
+      let t9 = null, bd = 11.5 * T;
+      for (const e of G.enemies) {
+        if (!e.raid || e.hp <= 0) continue;
+        const d = Math.hypot(e.x - v.x, e.y - v.y) - (e.ld ? 3 * T : 0);
+        if (d < bd && (e.y > y0 || hasLOS(L, v.x, v.y, e.x, e.y))) {
+          bd = d;
+          t9 = e;
+        }
+      }
+      let ex = 0;
+      for (const e of G.enemies) if (e.raid && e.hp > 0 && !e.in9 && e.type !== "v_truck" && Math.hypot(e.x - v.x, e.y - v.y) < 9 * T) ex++;
+      if (ex) {
+        v.hp -= Math.min(6, ex) * 1.15 * dt;
+        if (Math.random() < ex * 0.05 * dt) v.hurt = 0.25;
+      }
+      const want = t9 ? Math.atan2(t9.y - v.y, t9.x - v.x) : Math.PI / 2;
+      v.face += angDiff(want, v.face) * Math.min(1, dt * 7);
+      v.ang = v.face;
+      if (t9 && v.cd9 <= 0) {
+        v.cd9 = 0.9 + Math.random() * 0.6;
+        v.recoil = 1;
+        const out = t9.y > y0 + 4, a = want + (Math.random() - 0.5) * 0.13, d0 = out ? Math.max(26, (y0 + 6 - v.y) / Math.max(0.25, Math.sin(want))) : 26;
+        G.bullets.push({ x: v.x + Math.cos(a) * d0, y: v.y + Math.sin(a) * d0, vx: Math.cos(a) * 900, vy: Math.sin(a) * 900, life: 0.75, dmg: 0.75, dmgK: 1, from: "p", r: 4, color: "#ffe9a0", pierce: 0, hitIds: null });
+        sndAt(G, "rifle", v.x, v.y, { key: "hsw", gap: 0.12, vol: 0.3 });
+      }
+    }
+    R.ld = R.ld || [];
+    if (fence && R.wave >= 1 && R.lk == null) {
+      R.lk = 0;
+      R.lt = 3;
+    }
+    if (R.lk != null && R.lk < (h.lad || 0) && (R.lt -= dt) <= 0) {
+      R.lt = 8;
+      R.lk++;
+      for (let k = 0; k < 20; k++) {
+        const x = gx + (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 13) * T;
+        if (x < 2.5 * T || x > (L.W - 2.5) * T || hitsWall(L, x, y0 - 1.6 * T, 13) || R.ld.some((q) => q.st !== "dn" && Math.abs(q.x - x) < 2.4 * T)) continue;
+        R.ld.push({ x, st: "up", t: 0, c: [] });
+        sfx("alarm");
+        G.banner = G.banner || { text: "LADDER", sub: x < gx ? "West wall. Go and push it off" : "East wall. Go and push it off", t: 2.4 };
+        break;
+      }
+    }
+    for (const q of R.ld) {
+      if (q.st === "dn") {
+        q.t += dt;
+        continue;
+      }
+      if (q.st === "up") {
+        q.t += dt / (h.soap ? 6 : 3.4);
+        if (q.t >= 1) {
+          q.st = "set";
+          q.t = 0;
+        }
+      }
+      q.c = q.c.filter((e) => e.hp > 0 && e.ld === q);
+      if (q.c.length < 2 && !q.c.some((e) => e.lu < 0.45) && q.st === "set") {
+        const e = G.enemies.filter((e2) => e2.raid && !e2.in9 && !e2.ld && e2.hp > 0 && e2.type !== "v_truck").sort((a, b) => Math.hypot(a.x - q.x, a.y - y0) - Math.hypot(b.x - q.x, b.y - y0))[0];
+        if (e) {
+          e.ld = q;
+          e.lu = 0;
+          q.c.push(e);
+        }
+      }
+      if (!(q.pt > 0)) {
+        const v = R.sol.find((v2) => !v2.gn9 && Math.abs(v2.x - q.x) < 2.2 * T);
+        if (v && q.st === "set" && Math.random() < dt * 0.05) hsPush9(G, R, q, 1);
+      }
+    }
+    for (const e of G.enemies) {
+      const q = e.ld;
+      if (!q) continue;
+      if (q.st === "dn" || e.hp <= 0) {
+        e.ld = null;
+        continue;
+      }
+      const bx = q.x, by = y0 + 20;
+      if (e.lu <= 0 && Math.hypot(e.x - bx, e.y - by) > 14) {
+        const d = Math.hypot(bx - e.x, by - e.y), m = Math.min(d, 150 * dt);
+        e.x += (bx - e.x) / d * m;
+        e.y += (by - e.y) / d * m;
+        e.face = -Math.PI / 2;
+      } else {
+        e.lu += dt / 2.3;
+        e.x = bx;
+        e.y = by - Math.min(1, e.lu) * (1.75 * T);
+        e.face = -Math.PI / 2;
+        if (e.lu >= 1) {
+          e.ld = null;
+          e.in9 = 1;
+          R.ov = (R.ov || 0) + 1;
+          addText(G, e.x, e.y - 34, "OVER THE WALL", "#ffb08a");
+        }
+      }
+    }
+    if (h.mo && !h.moX && R.wave >= 0) {
+      R.mt = (R.mt ?? 5) - dt;
+      if (R.mt <= 0) {
+        R.mt = 6.5 + Math.random() * 4;
+        const P = [G.players[0], ...R.sol.filter((v) => !v.gn9)], t9 = Math.random() < 0.4 ? P[0] : pick(P);
+        (R.sh = R.sh || []).push({ x: t9.x + (Math.random() - 0.5) * 2.6 * T, y: Math.min(y0 - T, t9.y + (Math.random() - 0.7) * 2.4 * T), t: 2 });
+        sfx("swish");
+      }
+    }
+    for (const m of R.sh || []) {
+      m.t -= dt;
+      if (m.t <= 0 && !m.dn) {
+        m.dn = 1;
+        const r = 1.7 * T;
+        explode(G, m.x, m.y, r, 6);
+        for (const p2 of G.players) if (!p2.down && !p2.away && Math.hypot(p2.x - m.x, p2.y - m.y) < r) damagePlayer(G, p2, 20);
+        for (const v of G.survivors) if (v.asleep !== "in" && Math.hypot(v.x - m.x, v.y - m.y) < r) {
+          v.hp -= 38;
+          v.hurt = 0.3;
+        }
+      }
+    }
+    if (R.sh) R.sh = R.sh.filter((m) => !m.dn);
+    {
+      const last = R.wave >= R.waves.length - 1 && !R.q.length, al = last ? G.enemies.filter((e) => e.raid && e.hp > 0) : null;
+      if (al && al.length && al.length <= 3 && !(R.cm && R.cm.hp > 0)) {
+        R.rn = (R.rn || 0) + dt;
+        if (R.rn > 9) {
+          for (const e of al) addText(G, e.x, e.y - 36, "I QUIT", "#ffe9a0");
+          G.enemies = G.enemies.filter((e) => !al.includes(e));
+        }
+      }
+    }
+    const [fx, fy] = R.fp, p = G.players[0];
+    let n = 0;
+    for (const e of G.enemies) {
+      if (!e.raid || !(e.in9 || e.y < y0 - 8) || e.hp <= 0) continue;
+      e.in9 = 1;
+      const d = Math.hypot(e.x - fx, e.y - fy);
+      if (d < 3.4 * T) n++;
+      else if (e.i9 % 2 && Math.hypot(e.x - p.x, e.y - p.y) > 4.5 * T) {
+        const a = Math.atan2(fy - e.y, fx - e.x);
+        moveCircle(L, e, Math.cos(a) * 70 * dt, Math.sin(a) * 70 * dt);
+      }
+    }
+    R.fl = clamp((R.fl || 0) + (n ? Math.min(4, n) * 0.017 : -0.03) * dt, 0, 1);
+    if (n && !R.fw) {
+      R.fw = 1;
+      G.banner = { text: "THEY'RE AT THE FLAG", sub: "Get them off it, or they'll have the town", t: 3 };
+      sfx("alarm");
+    }
+    if (!n) R.fw = 0;
+    if (R.fl >= 1) {
+      G.raid = null;
+      hsLose9(G, R, 1);
+    }
+  }
+  function hsPush9(G, R, q, by) {
+    if (q.st === "dn") return;
+    q.st = "dn";
+    q.t = 0;
+    sfx("boom");
+    for (const e of G.enemies) if (e.ld === q) {
+      e.ld = null;
+      e.hp -= 5;
+      e.flash = 0.15;
+      e.y = gateY9(G.L) + 26;
+      if (e.hp <= 0) killEnemy(G, e, G.enemies.indexOf(e));
+    }
+    addText(G, q.x, gateY9(G.L) - 30, by ? "GOT IT" : pick(["TIMBER", "GOODNIGHT", "MIND YOUR HEAD"]), "#9dffb0");
+    R.ps = (R.ps || 0) + 1;
+  }
+  var hsNr9 = (G, p) => {
+    const R = G.raid;
+    if (!R || !R.th || !R.th.hsg || !R.ld || p.down || p.inCar) return null;
+    const y0 = gateY9(G.L);
+    return R.ld.find((q) => q.st !== "dn" && Math.abs(p.x - q.x) < 1.5 * T && p.y < y0 && p.y > y0 - 3.2 * T) || null;
+  };
+  var hsLb9 = (G, p) => hsNr9(G, p) ? "PUSH IT OFF" : null;
+  function hsUse9(G, p) {
+    const q = hsNr9(G, p);
+    if (!q) return false;
+    hsPush9(G, G.raid, q, 0);
+    G.shake = Math.max(G.shake || 0, 0.2);
+    return true;
+  }
+  function hsDraw9(ctx, G) {
+    const L = G.L;
+    if (!L || !L.home) return;
+    if (L.hsF && hsCp9(G)) {
+      for (const [x, y] of L.hsF) opFire(ctx, G, x, y, 0.6, 1.1);
+      const h = hsS9(G);
+      wFlag9(ctx, h.f, L.hsF[0][0] - 2 * T, L.hsF[0][1] - 10, 44, 60);
+    }
+    const R = G.raid;
+    if (!R || !R.th || !R.th.hsg) return;
+    const y0 = gateY9(L), im = ART.tu_ladder && ART.tu_ladder.width ? ART.tu_ladder : ladIc9();
+    for (const q of R.ld || []) {
+      const k = q.st === "up" ? q.t : 1, fall = q.st === "dn" ? Math.min(1, q.t * 2.6) : 0;
+      if (q.st === "dn" && q.t > 5) continue;
+      ctx.save();
+      ctx.translate(q.x, y0 + 30);
+      if (q.st === "dn") {
+        ctx.translate(0, fall * 26);
+        ctx.globalAlpha = clamp(5 - q.t, 0, 1);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(-12, 2, 34, 8);
+      const hh = 96 * (q.st === "dn" ? 1 : 0.25 + 0.75 * k);
+      if (q.st === "dn") {
+        ctx.rotate(fall * 1.45);
+      }
+      ctx.drawImage(im, -19, -hh + 8, 38, hh);
+      ctx.restore();
+      if (q.st !== "dn") {
+        ctx.strokeStyle = "#ffb04a";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8, 7]);
+        ctx.beginPath();
+        ctx.arc(q.x, y0 - 1.3 * T, 28 + Math.sin(G.time * 5) * 3, 0, 6.283);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+    for (const m of R.sh || []) {
+      const k = 1 - m.t / 2, r = 1.7 * T;
+      ctx.fillStyle = "rgba(120,20,10," + (0.12 + 0.24 * k) + ")";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, r, 0, 6.283);
+      ctx.fill();
+      ctx.strokeStyle = "#ff6a4a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, r * Math.max(0.05, 1 - k), 0, 6.283);
+      ctx.stroke();
+    }
+    const [fx, fy] = R.fp || [0, 0];
+    if (R.fp) {
+      wFlag9(ctx, "me", fx, fy, 40, 54);
+      ctx.strokeStyle = R.fl > 0.02 ? "#ff6a4a" : "rgba(255,255,255,0.35)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 9]);
+      ctx.beginPath();
+      ctx.arc(fx, fy, 3.4 * T, 0, 6.283);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (R.fl > 0.02) {
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 40, -1.57, -1.57 + R.fl * 6.283);
+        ctx.stroke();
+      }
+    }
+  }
+  function hsHud9(ctx, G, w, toS) {
+    const R = G.raid;
+    if (!R || !R.th || !R.th.hsg) return;
+    const p = G.players[0], y0 = gateY9(G.L), A = (x, y, t, c) => {
+      const [sx, sy] = toS(x, y), [px, py] = toS(p.x, p.y);
+      if (sx > 60 && sx < w - 60 && Math.abs(sy - py) < 150) return;
+      const a = Math.atan2(sy - py, sx - px), X = px + Math.cos(a) * 96, Y = py + Math.sin(a) * 80;
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(a);
+      ctx.fillStyle = c;
+      ctx.strokeStyle = "#17110d";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(13, 0);
+      ctx.lineTo(-8, -9);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-8, 9);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.strokeText(t, X, Y + 24);
+      ctx.fillStyle = c;
+      ctx.fillText(t, X, Y + 24);
+      ctx.textAlign = "left";
+    };
+    for (const sd of [-1, 1]) {
+      const q = (R.ld || []).filter((z) => z.st !== "dn" && (z.x < p.x ? -1 : 1) === sd).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+      if (q) A(q.x, y0 - T, "LADDER", "#ffb04a");
+    }
+    if (R.fl > 0.02 && R.fp) A(R.fp[0], R.fp[1], "THE FLAG", "#ff6a4a");
+  }
+  function hsClr9(G, R) {
+    for (const v of R && R.sol || []) G.survivors = G.survivors.filter((q) => q !== v);
+  }
+  function hsWon9(G, R, away) {
+    const W = G.war9, h = hsS9(G), S = ST(G);
+    if (!h) return;
+    const f = h.f, w = wAt9(W, "me", f), z = h.c && wCom9(G, h.c), c = z && z[0], cash = 60 + Math.round(h.n0 * 5), sc2 = 14 + Math.round(h.n0 * 0.8);
+    hsClr9(G, R);
+    thStand(G);
+    W.hs = null;
+    W.hsn = dayNo(G) + 14;
+    HSY9.n = 5;
+    S.held = (S.held || 0) + 1;
+    G.cash += cash;
+    G.scrap = (G.scrap || 0) + sc2;
+    if (w) {
+      if (w.a === "me") w.sa = (w.sa || 0) + 3;
+      else w.sb = (w.sb || 0) + 3;
+    }
+    partyUp(G, 6);
+    for (const q of wCos9(G, "me")) if (!q.cid && q.st === "home") lyUp9(G, q, "me", 5, "You held the town");
+    let t = "+$" + cash + ", +" + sc2 + " scrap, and a lot of tents";
+    if (c) {
+      c.st = "home";
+      if (Math.random() < (R && R.cm && R.cm.hp <= 0 ? 0.8 : 0.3)) {
+        wCap9b(G, c.i, "me", OLD, 1);
+        t += ". You've got " + niceName(c.n);
+      }
+    }
+    for (const q of h.fr || []) if (wFt9(q.f)) wRep9(G, q.f, 3);
+    wSay9(G, "THE TOWN HELD", dlU9(knN9(G, f)) + dlA9(f, " have", " has") + " gone home, by several different roads", away ? "cd_shake" : 0);
+    if (!away) {
+      G.banner = { text: "THE TOWN HELD", sub: t, t: 5.5 };
+      sfx("cheer");
+    } else (G.news = G.news || []).push({ text: "THEY HELD IT WITHOUT YOU", sub: t, snd: "open" });
+    if (w && Math.random() < 0.4) wPeace9(G, w, "They'd rather not do that again");
+    if (!away && G.L && G.L.home) homeRedraw(G);
+  }
+  function hsLose9(G, R, here) {
+    const W = G.war9, h = hsS9(G), S = ST(G);
+    if (!h) return;
+    const f = h.f, w = wAt9(W, "me", f), fd = Math.floor(S.food * 0.6), ca = Math.round(Math.min(G.cash * 0.25, 900)), H = wCos9(G, "me").filter((c) => c.st === "home" && !c.cid);
+    hsClr9(G, R);
+    thStand(G);
+    S.food -= fd;
+    G.cash -= ca;
+    G.scrap = Math.floor((G.scrap || 0) * 0.6);
+    W.pow.me = Math.max(0, W.pow.me * 0.55);
+    partyUp(G, -14);
+    if (w) {
+      if (w.a === "me") w.sb = (w.sb || 0) + 3;
+      else w.sa = (w.sa || 0) + 3;
+    }
+    let t = "They took " + fd + " food and $" + ca;
+    if (H.length && Math.random() < 0.4) {
+      const c = pick(H);
+      wCap9b(G, c.i, f, WH9[f], 1);
+      t += ", and " + niceName(c.n);
+    }
+    t += ". They didn't want the house";
+    const z = h.c && wCom9(G, h.c);
+    if (z) z[0].st = "home";
+    W.pow[f] = (W.pow[f] || 0) + Math.round(h.n * 0.7);
+    W.hs = null;
+    W.hsn = dayNo(G) + 20;
+    HSY9.n = 5;
+    G.enemies = G.enemies.filter((e) => !e.raid);
+    wSay9(G, "THE TOWN FELL", t, "cd_lost");
+    if (here) {
+      G.banner = { text: "THEY TOOK WHAT THEY WANTED", sub: t, t: 6 };
+      sfx("nope");
+      if (G.L && G.L.home) homeRedraw(G);
+    }
+  }
+  function hsAw9(G, E, more = 0) {
+    const W = G.war9, h = hsS9(G), V = TH9(G);
+    V.q = V.q.filter((q) => q !== E);
+    if (!h) return;
+    const a = (landGuard(G) * 0.8 + (W.pow.me || 0) * 0.62 + (E.hands ? thPpl(G) * 0.35 : 0) + (E.shore ? 4 : 0) + (h.soap ? 2 : 0) + (h.fr || []).reduce((s, q) => s + q.n * 0.7, 0) + more) * (0.75 + Math.random() * 0.5), b = h.n * 0.85 + (h.ram ? 4 : 0) + h.lad + (h.mo ? 3 : 0);
+    if (a >= b) {
+      W.pow.me = Math.max(0, W.pow.me - Math.round(b * 0.18));
+      hsWon9(G, null, 1);
+    } else hsLose9(G, null, 0);
+  }
+  var hsOd9 = (G) => {
+    const W = G.war9, h = hsS9(G), a = landGuard(G) * 0.8 + (W.pow.me || 0) * 0.62 + (h.hands ? thPpl(G) * 0.35 : 0) + (h.shore ? 4 : 0) + (h.soap ? 2 : 0) + (h.fr || []).reduce((s, q) => s + q.n * 0.7, 0), b = h.n * 0.85 + (h.ram ? 4 : 0) + h.lad + (h.mo ? 3 : 0), r = a / Math.max(1, b);
+    return r > 1.35 ? "You'd probably hold, even without you" : r > 0.95 ? "It could go either way, without you" : "They'd get in, without you";
+  };
+  function hsPg9(G) {
+    const W = G.war9, h = hsS9(G), S = ST(G);
+    if (!h) return wMe9(G);
+    const f = h.f, nm = knN9(G, f), z = h.c && wCom9(G, h.c), camp = h.st !== "march", al = (W.me && W.me.al || []).filter((q) => !wGone9(G, q) && !(h.ask || []).includes(q)), k9 = [h.ram && "a truck for the gate", h.lad && h.lad + " ladders", h.mo && "a mortar"].filter(Boolean), again = (g) => hsS9(g) ? cfTo9(g, hsPg9(g)) : { go: cfFt9(g) ? "play" : "world" }, has = k9.length ? " They've got " + (k9.length > 1 ? k9.slice(0, -1).join(", ") + " and " + k9[k9.length - 1] : k9[0]) + "." : "";
+    return dlW9(wPg(G, camp ? "THEY'RE OUTSIDE" : "THEY'RE COMING", dlU9(nm) + ", " + hsN9(h.n) + (z ? ", behind " + niceName(z[0].n) : "") + ". " + (camp ? h.st === "in" ? "They're coming over the wall tonight." : "They've got food for " + h.sup + (h.sup === 1 ? " more day." : " more days.") : "Here in " + hsHr9(h.at - wNow(G)) + ".") + has + " " + hsOd9(G) + ".", [
+      ...!h.shore ? [["\u2605 Shore up the gate \xB7 15 scrap", "It'll hold a lot longer", (g) => {
+        if ((g.scrap || 0) < 15) return "You've got " + Math.floor(g.scrap || 0) + " scrap. You could stand behind it, and look heavy.";
+        g.scrap -= 15;
+        h.shore = 1;
+        for (const E of TH9(g).q) if (E.hsg) E.shore = 1;
+        return "Two bed frames, a door, and a very old piano. Somebody plays it first.";
+      }]] : [],
+      ...!h.hands ? [["\u2605 A gun for everybody", "The whole town at the gate. The kids stay in", (g) => {
+        h.hands = 1;
+        for (const E of TH9(g).q) if (E.hsg) E.hands = 1;
+        return "You don't have to ask twice. The dentist has brought his own.";
+      }]] : [],
+      ...!h.soap && h.lad && S.fence ? [["\u2605 Soap the walls \xB7 $20", "Ladders take twice as long to get up", (g) => {
+        if (g.cash < 20) return "That's a lot of soap for " + Math.floor(g.cash) + " dollars.";
+        g.cash -= 20;
+        h.soap = 1;
+        return "Every kid in town gets a bucket. It's the cleanest wall in Iowa.";
+      }]] : [],
+      ...al.length ? [["\u2605 Call your friends", "They'd have to come through the back field", (g) => {
+        const q = al[0];
+        (h.ask = h.ask || []).push(q);
+        if (Math.random() < clamp(0.45 + (wFt9(q) ? rep1(g, q) : 20) / 120, 0.2, 0.92)) {
+          const n = Math.min(12, Math.max(5, Math.round((W.pow[q] || 0) * 0.18)));
+          W.pow[q] = Math.max(0, (W.pow[q] || 0) - n);
+          (h.fr = h.fr || []).push({ f: q, n });
+          return dlU9(knN9(g, q)) + dlA9(q, " send", " sends") + " " + n + " people through the corn. They've brought a casserole.";
+        }
+        return dlU9(knN9(g, q)) + dlA9(q, " say", " says") + " they'd love to. They've got a thing.";
+      }]] : [],
+      ...camp && h.st !== "in" ? [["\u2605 Hit their camp", "You, and whoever'll come. It's a fight in the road", (g) => hsHit9(g)], ["\u2605 Go in quietly", "Their soup, or their truck. At night, on your own", (g) => cfTo9(g, hsQt9(g))]] : [],
+      ...camp && z ? [["Shout at " + niceName(z[0].n), "From the wall. See what happens", (g) => {
+        if (h.sho === dayNo(g)) return "You've both lost your voices.";
+        h.sho = dayNo(g);
+        if (Math.random() < 0.2 + teamLv(g, "talk") * 0.05) {
+          learn(g, "talk", 14);
+          const k = 2 + rnd(3);
+          h.n = Math.max(4, h.n - k);
+          return "You say it's meatloaf tonight. " + k + " of them go home to their mothers.";
+        }
+        return '"WHAT?" says ' + niceName(z[0].n) + '. You say it again. "WHAT?"';
+      }]] : [],
+      ["See what they want", "A deal, or what they'd call one", (g) => cfTo9(g, dlSd9(g, f))]
+    ], wPic9(f), ["Back", "", () => ({ go: cfFt9(G) ? "play" : "world" })]), again);
+  }
+  function hsQt9(G) {
+    const h = hsS9(G), f = h.f;
+    return dlW9(wPg(G, "THE BACK WAY ROUND", "There's a gap behind the pantry. The dog found it.", [["\u2605 The soup", "A quarter of them won't be fighting", (g) => sjGo9(g, "food", f, null, null)], ...h.ram || h.mo ? [["\u2605 The truck and the mortar", "One bag of C4 does both", (g) => sjGo9(g, "wire", f, null, null)]] : []], wPic9(f), ["Back", "", (g) => cfTo9(g, hsPg9(g))]), (g) => hsS9(g) ? cfTo9(g, hsPg9(g)) : { go: "world" });
+  }
+  function hsSp9(G, k, f) {
+    const h = hsS9(G);
+    if (!h || h.f !== f) return;
+    if (k === "food") {
+      h.n = Math.max(4, Math.round(h.n * 0.74));
+      h.sup = Math.max(1, h.sup - 1);
+    } else if (k === "wire") {
+      h.ram = 0;
+      h.mo = 0;
+    }
+  }
+  function hsHit9(G) {
+    const h = hsS9(G), W = G.war9;
+    if (!["world", "settle"].includes(G.area) || G.raid || G.L && G.L.sj9) return "Finish what you're doing here first.";
+    if (h.hit === dayNo(G)) return "They're expecting you now. Leave it till tomorrow.";
+    h.hit = dayNo(G);
+    if (G.area !== "world") enterWorld(G, null);
+    const ws = G.wstate, p = mkParty(G, h.f, Math.floor(ws.x), Math.floor(ws.y), 0), n = clamp(Math.round(h.n * 0.4), 6, 14), U = wUnits9(h.f, 8);
+    p.units = Array.from({ length: n }, (_, k) => U[k % U.length]);
+    partyStr(p);
+    p.str0 = p.str;
+    p.hsg = n;
+    p.angry = true;
+    (G.parties = G.parties || []).push(p);
+    G.enc = null;
+    G.wev = null;
+    G.wantWev = false;
+    enterField(G, p, "attack");
+    const q = G.players[0], m = clamp(Math.round((W.pow.me || 0) / 4), 1, 6);
+    for (let k = 0; k < m; k++) {
+      const [x, y] = putNear(G.L, q.x - 40 + k % 3 * 40, q.y + 60 + Math.floor(k / 3) * 40, 14);
+      wAlly9(G, "me", x, y, k, 4);
+    }
+    G.banner = { text: "OUT THE BACK GATE", sub: m + " of yours came along. Most of them were asleep, over there", t: 4.5 };
+    return { go: "play" };
+  }
+  function hsHw9(G, p) {
+    const h = hsS9(G);
+    if (!h) return;
+    h.n = Math.max(3, h.n - p.hsg);
+    h.lad = Math.max(0, h.lad - 1);
+    wSay9(G, "YOU HIT THE CAMP", p.hsg + " fewer of them, and one less ladder", 1);
+    if (h.n <= 5) hsOff9(G, "THEY'VE HAD ENOUGH", "The rest went home in the dark. You could hear them arguing", 1);
+  }
+  function hsPp9(G) {
+    const h = hsS9(G);
+    if (!h || h.seen === h.st || h.st === "march" && h.seen || G.wev || G.wantWev || G.fade9 || G.raid || cdOn9(G) || G.banner || !G.L || !G.L.home || (G.enemies || []).some((e) => e.awake)) return;
+    h.seen = h.st;
+    cfTo9(G, hsPg9(G));
+    G.wantWev = true;
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -157665,7 +158342,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wMain9(G) {
     const W = wInit9(G), O = W.w.map((w) => [wNm9(G, w.a) + "  \u2694  " + wNm9(G, w.b), "Day " + (dayNo(G) - w.d + 1) + " \xB7 " + w.sa + " to " + w.sb + (W.bt.some((b) => wAt9({ w: [w] }, b.a, b.b)) ? " \xB7 fighting now" : ""), (g) => wTo9(g, wWar9(g, w))]);
     const lv2 = wLv9(G), nx = W.bt.slice().sort((p, q) => wDist9(G, p) - wDist9(G, q))[0];
-    return { pic: "portrait_white", low: 1, title: "THE WAR", text: W.w.length + (W.w.length === 1 ? " war" : " wars") + " on, and " + W.bt.length + (W.bt.length === 1 ? " fight" : " fights") + " right now." + (W.log[0] ? " Last thing anybody heard: " + W.log[0].t.toLowerCase() + "." : ""), opts: [...nx ? [["\u2605 Nearest fight: " + (nx.n ? mapNm9(G, wLoc9(G, nx.n)) : "on the road"), Math.round(wDist9(G, nx)) + " miles \xB7 " + wNm9(G, nx.a) + " and " + wNm9(G, nx.b), (g) => {
+    return { pic: "portrait_white", low: 1, title: "THE WAR", text: W.w.length + (W.w.length === 1 ? " war" : " wars") + " on, and " + W.bt.length + (W.bt.length === 1 ? " fight" : " fights") + " right now." + (W.log[0] ? " Last thing anybody heard: " + W.log[0].t.toLowerCase() + "." : ""), opts: [...hsS9(G) ? [["\u2605 " + (hsCp9(G) ? "They're outside your town" : "They're coming for your town"), wNm9(G, hsS9(G).f) + ". " + hsOd9(G), (g) => cfTo9(g, hsPg9(g))]] : [], ...nx ? [["\u2605 Nearest fight: " + (nx.n ? mapNm9(G, wLoc9(G, nx.n)) : "on the road"), Math.round(wDist9(G, nx)) + " miles \xB7 " + wNm9(G, nx.a) + " and " + wNm9(G, nx.b), (g) => {
       g.wstate.cam = { x: nx.x, y: nx.y };
       return wTo9(g, wBat9(g, nx));
     }]] : [], W.me && W.me.on ? ["\u2605 " + wNm9(G, "me"), Math.round(W.pow.me) + " fighters \xB7 " + wHeld9(G, "me").length + " places", (g) => wTo9(g, wMe9(g))] : ["\u2605 Raise your own flag", lv2 >= 5 ? "You're big enough for people to mind" : "Your town has to be " + TOWN9[5].nm.toLowerCase() + " first (" + TOWN9[5].n + " people)", (g) => wLv9(g) >= 5 ? wTo9(g, wRaise9(g)) : "You've got a flagpole and an opinion. You need " + TOWN9[5].n + " people before anybody calls it a side."], ...O, ["\u2605 What everybody runs on", "Fuel, scrap, food, ammo, medicine, power", (g) => wTo9(g, rsAll9(g))], ["\u2605 The spies", (() => {
@@ -157708,6 +158385,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wMe9(G) {
     const W = G.war9, H = wHeld9(G, "me"), at = W.w.filter((q) => q.a === "me" || q.b === "me"), foe = (q) => q.a === "me" ? q.b : q.a, cap = wCap9(G), n = Math.round(W.pow.me), out = W.ar.filter((q) => q.f === "me").length + W.bt.filter((q) => q.a === "me").length, S = ST(G);
     return wPg(G, wNm9(G, "me") + " \xB7 " + TOWN9[wLv9(G)].nm, n + " fighters at home, room for " + cap + ". You hold " + (H.length ? H.join(", ") : "nothing but the house") + (rsMine9(G, "me").filter((n2) => !ISGAS9.has(n2)).length ? ", and " + rsMine9(G, "me").filter((n2) => !ISGAS9.has(n2)).join(", ") : "") + ", and you've got room for " + (wMax9(G) > 90 ? "as many as you can take" : wMax9(G)) + ". " + (at.length ? "At war with " + at.map((q) => wNm9(G, foe(q))).join(", ") + "." : "You're not at war with anybody.") + " Stop at a town on the map, and your lot can go and ask who wants to come.", [
+      ...hsS9(G) ? [["\u2605 " + (hsCp9(G) ? "They're outside your town" : "They're coming for your town"), wNm9(G, hsS9(G).f) + ". " + hsOd9(G), (g) => cfTo9(g, hsPg9(g))]] : [],
       ["\u2605 Your court", (() => {
         const S2 = ctS9(G), n2 = CTK9.filter((j) => ctWho9(G, j)).length;
         return S2.pr.length ? S2.pr.length + (S2.pr.length === 1 ? " thing" : " things") + " waiting on your yes" : n2 ? n2 + " of 6 chairs filled" : "Six chairs, and nobody in them";
@@ -162471,6 +163149,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const t of G.turrets || []) drawTurret(ctx, t);
     tuDraw9(ctx, G, 0);
     sjDraw9(ctx, G);
+    hsDraw9(ctx, G);
     brFl9(ctx, G);
     brFord9(ctx, G);
     pkDraw9(ctx, G, 0);
@@ -163600,7 +164279,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : hsLb9(G, pl) ? hsLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {
