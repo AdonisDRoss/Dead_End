@@ -55152,7 +55152,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var TEEN9 = /* @__PURE__ */ new Set([2, 25, 26, 28, 40, 49]);
   var ELD9 = /* @__PURE__ */ new Set([1, 8, 10, 14, 21, 31, 35, 41]);
   var ty9 = (c) => c.f.i ?? c.f.t;
-  var grown9 = (c) => !!(c && c.f) && !c.kid && !c.f.gr && !c.f.pa && (c.f.own ? c.f.own !== "music" : !TEEN9.has(ty9(c)) && ty9(c) !== 3);
+  var grown9 = (c) => !!(c && c.f) && !c.kid && (c.f.gr ? !c.f.own : !c.f.pa) && (c.f.gr ? true : c.f.own ? c.f.own !== "music" : !TEEN9.has(ty9(c)) && ty9(c) !== 3);
   var fem9 = (c) => c.f.own ? /^(shop|sher|pedd|music)$/.test(c.f.own) : FEM9.has(ty9(c));
   var elder9 = (c) => c.f.own ? /^(shop|pedd)$/.test(c.f.own) : ELD9.has(ty9(c));
   var taste9 = (c) => {
@@ -55307,7 +55307,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (cpOf(G, a.u)) continue;
       if (!CR[a.u]) {
         if (Math.random() > 0.14) continue;
-        const L = free.filter((b2) => b2 !== a && !cpOf(G, b2.u) && drawn9(a, b2) && relOf(G, a.u, b2.u) > -1 && spark9(a, b2) > 0.4 && !((S.no9 || {})[relKey(a.u, b2.u)] > d)).sort((x, y) => spark9(a, y) + relOf(G, a.u, y.u) * 0.5 + Math.random() * 2 - spark9(a, x) - relOf(G, a.u, x.u) * 0.5 - Math.random() * 2);
+        const L = free.filter((b2) => b2 !== a && !cpOf(G, b2.u) && drawn9(a, b2) && relOf(G, a.u, b2.u) > -1 && !((a.f.gr || b2.f.gr) && suKin9(G, a.u, b2.u)) && spark9(a, b2) > 0.4 && !((S.no9 || {})[relKey(a.u, b2.u)] > d)).sort((x, y) => spark9(a, y) + relOf(G, a.u, y.u) * 0.5 + Math.random() * 2 - spark9(a, x) - relOf(G, a.u, x.u) * 0.5 - Math.random() * 2);
         if (!L.length) continue;
         CR[a.u] = [L[0].u, d];
         if (Math.random() < 0.6) lvLog(G, "crush", a.nm, L[0].nm);
@@ -55328,7 +55328,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!A || !B || q.d === d) continue;
       const sp = spark9(A, B), days = d - q.d, clash = TR_CLASH.some((t) => A.tr.includes(t[0]) && B.tr.includes(t[1]) || A.tr.includes(t[1]) && B.tr.includes(t[0])), hot = A.tr.includes("hot") || B.tr.includes("hot"), kids = kidsOf(C, q.a).length + babesOf(G, q.a).length;
       {
-        const to = clamp(38 + sp * 7.5 + (hap - 55) * 0.45 + (A.j && A.j === B.j ? 5 : 0) + (q.s === 5 ? 8 : 0), 5, 100);
+        const to = clamp(38 + sp * 7.5 + (hap - 55) * 0.45 + (A.j && A.j === B.j ? 5 : 0) + (q.s === 5 ? 8 : 0) + (A.f.gr && suMy9(G, A.u) || B.f.gr && suMy9(G, B.u) ? 12 : 0), 5, 100);
         q.v = clamp((q.v || 10) + (to - (q.v || 10)) * 0.07 + 0.3 + (Math.random() - 0.5) * 5, 0, 100);
       }
       if (days > 1 && Math.random() < 0.045 + (clash ? 0.04 : 0) + (hot ? 0.03 : 0) + (hap < 40 ? 0.04 : 0)) {
@@ -55444,7 +55444,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function lvAsk(G, a, b, plus) {
-    const S = ST(G), ok = drawn9(b, a) && spark9(a, b) > 0 && !cpOf(G, b.u) && Math.random() < 0.55 + relOf(G, a.u, b.u) * 0.04 + plus;
+    const S = ST(G), ok = drawn9(b, a) && !((a.f.gr || b.f.gr) && suKin9(G, a.u, b.u)) && spark9(a, b) > 0 && !cpOf(G, b.u) && Math.random() < 0.55 + relOf(G, a.u, b.u) * 0.04 + plus;
     delete S.cr[a.u];
     if (ok) {
       delete S.cr[b.u];
@@ -55461,7 +55461,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return ok;
   }
   function leave9(G, rough) {
-    const S = ST(G), F = S.folk, P = folkPlan(G), tied = (f) => f.own || f.me9 || f.spy9 || f.rk9 || isKid9(f) || f.pa || isRev(f) || cpOf(G, "f" + f.u) || F.some((k) => k.pa && k.pa.includes("f" + f.u));
+    const S = ST(G), F = S.folk, P = folkPlan(G), tied = (f) => f.own || f.me9 || suMy9(G, "f" + f.u) || f.spy9 || f.rk9 || isKid9(f) || f.pa || isRev(f) || cpOf(G, "f" + f.u) || F.some((k) => k.pa && k.pa.includes("f" + f.u));
     let L = F.filter((f, i) => !tied(f) && (!rough || !P[i]));
     if (!L.length) L = F.filter((f) => !tied(f));
     if (L.length) {
@@ -55470,7 +55470,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       S.lvN = (S.lvN || 0) + 1;
       return niceName(f.n);
     }
-    const q = cps9(G).find((o) => !F.some((f) => f.own && ["f" + f.u].some((u) => u === o.a || u === o.b)));
+    const q = cps9(G).find((o) => !suMy9(G, o.a) && !suMy9(G, o.b) && !F.some((f) => f.own && ["f" + f.u].some((u) => u === o.a || u === o.b)));
     if (!q) return "";
     const mine = (f) => "f" + f.u === q.a || "f" + f.u === q.b || f.pa && f.pa.some((u) => u === q.a || u === q.b), nm = [q.a, q.b].map((u) => uName(G, u)).join(" and "), n = F.filter(mine).length + babesOf(G, q.a).length;
     for (let i = F.length - 1; i >= 0; i--) if (mine(F[i])) F.splice(i, 1);
@@ -56143,6 +56143,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     else {
       const s = folkMk(c.f, c.i, 0, 0);
       p = survPortrait(s);
+      if (s.look && typeof p === "string") return ART[p];
     }
     FACE8.set(c.f, p);
     return typeof p === "string" ? ART[p] : p;
@@ -93453,6 +93454,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   var likes9 = (G, id) => {
     const P = LOVE9[id], K = G.comp;
+    if (G.rm && (G.rm.kin && G.rm.kin[id] || G.rm.self && G.rm.self.sp && suSp9(G))) return false;
     if (rmOf(G).x && rmOf(G).x[id] > dayNo(G)) return false;
     if (id === "storms") return !!G.vl && G.vl.n >= 4;
     if (id === "plug") return !!G.vl && G.vl.n >= 6;
@@ -94125,6 +94127,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.rmT = 1;
       rmDaily(G);
       fmTk9(G);
+      suTk9(G);
       lyTk9(G);
       scTk9(G);
       ptTk9(G);
@@ -115276,7 +115279,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }
       } else if (f.half && !S.m && dayNo(G) - f.half > 6 && Math.random() < 0.2 && !H.ev9.some((e) => e[0] === "gone")) H.ev9.push(["gone", u]);
     }
-    const C = citizens(G).filter((c) => c.f && !c.f.s && grown9(c) && !c.f.star && !c.f.half), on = H.folk.some((f) => f.star > 0);
+    const C = citizens(G).filter((c) => c.f && !c.f.s && grown9(c) && !c.f.gr && !c.f.star && !c.f.half), on = H.folk.some((f) => f.star > 0);
     if (!on && C.length >= 5 && S.s >= 3 && Math.random() < 0.04 + S.s * 0.02) {
       const c = C[rnd(C.length)];
       c.f.star = 1;
@@ -118033,7 +118036,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     if (!S.q && S.warn && G.hm && F.length >= 5 && d - (S.kd || 0) >= 6 && Math.random() < 0.34) {
-      const C = citizens(G).filter((c) => c.f && !c.f.s && grown9(c) && !c.f.own && !c.f.spy9 && !c.f.pa);
+      const C = citizens(G).filter((c) => c.f && !c.f.s && grown9(c) && !c.f.gr && !c.f.own && !c.f.spy9 && !c.f.pa);
       if (C.length) {
         const c = pick(C);
         S.q = "nice";
@@ -139434,10 +139437,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     f.sm = 0;
     f.gr = 1;
   }
-  var KDGH9 = { z: [22, 15], f: [29, 30], c: [10, 25], b: [3, 12], a: [30, 30], s: [21, 25], u: [8, 23], l: [9, 18], d: [28, 28], w: [26, 24] };
+  var KDGH9 = { z: [22, 15], f: [29, 30], c: [10, 2], b: [3, 12], a: [30, 30], s: [21, 16], u: [8, 23], l: [9, 18], d: [28, 28], w: [26, 24] };
+  var KDGX9 = { s: [[21, 5, 22, 29], [16, 24, 26]], c: [[10, 6], [2, 12]] };
   var kdLook9 = (f) => {
     const k = f.kd, L = k.g ? PLAIN_W : PLAIN_M;
-    return { body: L[(k.o || 0) % L.length], head: KDGH9[k.hs || "s"][k.g], skin: k.sk, hair: k.hr };
+    return { body: L[(k.o || 0) % L.length], head: ((KDGX9[k.hs || "s"] || [])[k.g] || [KDGH9[k.hs || "s"][k.g]])[(k.o || 0) % ((KDGX9[k.hs || "s"] || [])[k.g] || [0]).length], skin: k.sk, hair: k.hr };
   };
   function kdTod9(ctx, G, s, b, n) {
     const im = ART[kdN9(kdA9(b), "t")], tp = im && im.width && tipped(im, 0.6);
@@ -139727,7 +139731,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const st = fmSt9(G, b), N = niceName(b.n), he = b.g ? "She" : "He", P = LOVE9[b.pa], done = b.dy === dayNo(G), next = st < 5 ? FMA9[st] - fmAge9(G, b) : 0;
     const say2 = [["It's asleep. You check that it's breathing. It's breathing. You check again.", N + "'s got hold of your finger. You'll have to live here now."], [N + "'s going somewhere. It's under the table.", N + " has found a boot, and it's delicious."], [N + " walks into the wall, and sits down, and thinks it over.", '"No," says ' + N + ". It isn't about anything."], [`"Why's the sky?" says ` + N + ".", N + "'s drawn you. You've got four arms. You could use four arms."], [`"When you're dead," says ` + N + ', "can I have the car?"', N + " wants to know what the scar's from. You say it was a bread knife."], [`"I'm fine," says ` + N + ". " + he + "'s fine."]][st];
     mePage(G, { big: 1, pic: fmPic9(G, b, 1), title: b.n + " \xB7 " + FMG9[st].toUpperCase(), node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#d8cfbf", marginBottom: 7 }, children: (P ? "Yours and " + nm9(P) + "'s. " : "Yours, now. ") + b.tr.map((t) => TRAIT[t][0]).join(", ") + ". " + (next > 0 ? FMG9[st + 1] + " in " + next + (next === 1 ? " day. " : " days. ") : "") + "The number is how good " + (b.g ? "she" : "he") + " could get." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#d8cfbf", marginBottom: 7 }, children: (() => {
+        const r = suRel9(G, "K:" + b.id);
+        return r && r[0] ? "Your " + r[1] + ". " : P ? "Yours and " + nm9(P) + "'s. " : "Yours, now. ";
+      })() + b.tr.map((t) => TRAIT[t][0]).join(", ") + ". " + (next > 0 ? FMG9[st + 1] + " in " + next + (next === 1 ? " day. " : " days. ") : "") + "The number is how good " + (b.g ? "she" : "he") + " could get." }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FmBars9, { G, b })
     ] }), text: pick(say2), opts: [
       ...st >= 3 && st < 5 ? [done ? ["That's enough for today", "One lesson a day", goP] : ["\u2605 Teach " + (b.g ? "her" : "him") + " something", "An hour. It counts for life", (g) => {
@@ -139754,7 +139761,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         mePage(g, { pic: fmPic9(g, b, 1), title: "WHAT'S " + b.n + " WEARING?", text: "It'll have a hole in it by Friday.", opts: [["Hand-me-downs", "Free", w(0, 0)], ["The good clothes \xB7 $60", "Like a governor's kid", w("r", 60)], ...g.war9 && g.war9.me && g.war9.me.on ? [["A little uniform \xB7 $80", "Your army's color", w("o", 80)]] : [], ["Never mind", "", goP]] });
         return agP(g);
       }]] : [],
-      ...st >= 3 ? [[R.heir === b.id ? "Your heir" : "Make " + (b.g ? "her" : "him") + " your heir", R.heir === b.id ? "Tap to think about it some more" : "Grown, your heir signs up as a lieutenant, not a private", (g) => {
+      ...st >= 3 ? [[R.heir === b.id ? "Your heir" : "Make " + (b.g ? "her" : "him") + " your heir", R.heir === b.id ? "Tap to think about it some more" : "If you die, you go on as " + N + ", once " + (b.g ? "she" : "he") + "'s grown", (g) => {
         const r = rmOf(g);
         if (r.heir === b.id) {
           r.heir = 0;
@@ -139778,6 +139785,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function fmDay9(G, d) {
     try {
       trSy9(G);
+      suDay9(G, d);
     } catch (e) {
       oops(e);
     }
@@ -139858,9 +139866,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           Math.max(0, D.d - dayNo(g)),
           " days"
         ] }) : null
+      ] }) : suSp9(G) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13.5, color: "#ffd58a", marginBottom: 8 }, children: [
+        "You and ",
+        suSp9(G).nm,
+        R.due2 ? ". Baby in " + Math.max(0, R.due2.d - dayNo(g)) + " days" : ""
       ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13.5, color: "#c8bfae", marginBottom: 8 }, children: "It's only you. It doesn't have to be." }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 7, marginBottom: 6 }, children: K.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: card, children: [
-        hsImg(ART[fmPic9(g, b, 1)], 44),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: 7, marginBottom: 6 }, children: K.filter((b) => !b.gr || suFk9(g, b)).map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: card, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: () => suFc9(g, b), z: 44 }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
             niceName(b.n),
@@ -139868,6 +139880,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#c8bfae" }, children: [
+            (() => {
+              const r = suRel9(g, "K:" + b.id);
+              return r && r[0] ? cap9(r[1]) + " \xB7 " : "";
+            })(),
             FMG9[fmSt9(g, b)],
             " \xB7 ",
             fmBest9(g, b, 2).map((k) => SKN9[k] + " " + b.ta[k]).join(", ")
@@ -139887,6 +139903,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         kidPg9(g, b.id);
         return agP(g);
       }]),
+      ...K.filter((b) => b.gr && suFk9(G, b)).map((b) => [niceName(b.n) + (R.heir === b.id ? " \xB7 your heir" : ""), (() => {
+        const q = cpOf(G, "f" + suFk9(G, b).u);
+        return "Grown" + (q ? [", seeing somebody", ", seeing somebody", ", living with somebody", ", engaged", ", married"][q.s - 1] || "" : "");
+      })(), (g) => {
+        grPg9(g, b.id);
+        return agP(g);
+      }]),
+      ...suSp9(G) ? [["Talk to " + suSp9(G).nm, suSp9(G).s === 5 ? "Married" : "Together", (g) => {
+        suSpg9(g);
+        return agP(g);
+      }]] : [],
       ...R.ask ? [["You've asked around", "Somebody'll turn up. Give it a few days", goP]] : K.filter((b) => !b.gr).length < 5 ? [["Take in a kid who needs a home", "Ask around. It takes a few days", (g) => {
         rmOf(g).ask = dayNo(g) + 3 + rnd(4);
         return 'You leave word at the store, and the church, and the pub. "Any kind?" says the barman. Any kind.';
@@ -142470,7 +142497,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ctPut0(G, "arm");
         const J = ilOf9(G, "me");
         J.p *= 0.5;
-        if (c2.id || !c2.f || c2.f.own || Math.random() < 0.5) wSay9(G, "SOMEBODY SHOT YOUR ARMORER", niceName(c2.nm) + "'s alive. They'd like a quieter job. " + nm + " say they were in bed", "cd_shot");
+        if (c2.id || !c2.f || c2.f.own || suMy9(G, c2.u) || Math.random() < 0.5) wSay9(G, "SOMEBODY SHOT YOUR ARMORER", niceName(c2.nm) + "'s alive. They'd like a quieter job. " + nm + " say they were in bed", "cd_shot");
         else {
           thGone(G, c2.f);
           wSay9(G, niceName(c2.nm).toUpperCase() + " IS GONE", "The workshop door's open, and the drawings are gone. " + nm + " have an armorer called " + niceName(c2.nm) + " now", "cd_bed");
@@ -158261,6 +158288,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ["make", 4, "ic_wrench", "BUILDING", ["The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "B puts things in your house and yard. It takes scrap, and scrap's everywhere."], (G) => putHere(G) >= 0 && G.hm && HM(G).st > 0 && !G.put, { ring: "make" }],
     ["town", 4, "wh_towns", "PEOPLE MOVING IN", "People will come and live near you if there's food, water and a bed. Give them jobs and the place starts to run itself.", (G) => !!(G.L && G.L.home) && G.hm && HM(G).st >= 1 && (ST(G).folk || []).length >= 1, {}],
     ["fam", 4, "ic_photo", "A FAMILY", "Marry somebody and they move in and cook. Lie down with them at any bed to try for a baby. Or take in a kid who needs a home. They're grown at 60 days, and what you teach them sticks.", null, {}],
+    ["heir", 4, "ic_photo", "YOUR HEIR", "If you die with a grown kid, you can go on as them: same house, same army, new face. Pick an heir on the family page, or your officers will argue about it. Grown kids marry and have kids of their own.", null, {}],
     ["tree", 4, "ic_polaroid", "FAMILY TREES", "Everybody's got one: you, your town, and everybody who runs anything. Tap a face to see theirs. Gray means they're gone. Look in the menu, under PEOPLE.", null, {}],
     ["pal", 5, "wh_friends", "YOU'VE GOT COMPANY", ["Tap their face to tell them what to do. They fight without being asked.", "They fight without being asked. Their page is in the menu, under PEOPLE.", "They fight without being asked. G tells them what to do."], (G) => comps(G).with.length > 0 && !!ordersFace(G), { ring: "orders" }],
     ["wheel", 6, "wh_wars", "THERE'S A WAR ON", "Everybody's fighting over Iowa. THE WAR shows who. You can stay out of it as long as you like.", (G) => !!G.war9 && dayNo(G) >= 2 && !!HN9.seen.map, { ui: "world", ring: "war9" }],
@@ -158637,7 +158665,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const r = F[u];
       if (!r.x && r.l == null) r.l = d;
       const has = r.sp || (r.pa || []).length || Object.values(F).some((q) => (q.pa || []).includes("f" + u) || q.sp === "f" + u);
-      if (!has && !r.x && d - r.l > 20) delete F[u];
+      if (!has && !r.x && !r.fm && d - r.l > 20) delete F[u];
     }
   }
   function trDie9(G, f, how) {
@@ -158664,6 +158692,16 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var trCan9 = (G, k) => {
     if (!k) return k;
+    const O9 = G.rm && G.rm.old;
+    if (O9) {
+      const kk = /^K:/.test(k) ? +k.slice(2) : 0, uu = /^f\d+$/.test(k) ? +k.slice(1) : 0;
+      if (kk || uu) {
+        const s = G.rm.self, is = (q) => q && (kk && q.id === kk || uu && +q.u === uu);
+        if (is(s)) return "me";
+        const i = O9.findIndex(is);
+        if (i >= 0) return "O:" + i;
+      }
+    }
     if (k.startsWith("L:")) {
       const id = k.slice(2), f = GNF9[id];
       if (f) {
@@ -158706,9 +158744,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const A = { kd: O.kd }, w = trN9(G, own + "/w"), kd2 = kdMix9(A, { kd: w ? w.kd : O.kd }, k);
       return { k, n: trNm9(kdNm9(k, kd2.g)) + (O.sn ? " " + O.sn : ""), g: kd2.g, kd: kd2, kid: 1, sn: O.sn, pic: () => kdN9(kd2, "k", 1), sub: "With an aunt, in " + pick0(k, ["Cedar Falls", "Ames", "Decorah", "Moline", "Galena"]) };
     }
-    if (own === "me") {
-      const d = r === "d", look = d ? { body: "male_mil4", head: 5, skin: fmMe9(G).skin, hair: 0 } : { body: "female_mil2", head: 24, skin: fmMe9(G).skin, hair: fmMe9(G).hair || 0 };
-      return { k, n: d ? "Dad" : "Mom", g: d ? 0 : 1, kd: fmMe9(G).skin != null ? { sk: fmMe9(G).skin, hr: fmMe9(G).hair || 0, hs: "s", g: d ? 0 : 1 } : null, pic: () => survPortrait({ look }), x: { t: "The Blowdown, 2030", h: d ? "He went up to talk to them." : "You count to a thousand, some nights." } };
+    if (own === "me" || own === "O:0") {
+      const d = r === "d", M0 = own === "me" ? fmMe9(G) : suOld9(G)[0], look = d ? { body: "male_mil4", head: 5, skin: M0.skin, hair: 0 } : { body: "female_mil2", head: 24, skin: M0.skin, hair: M0.hair || 0 };
+      return { k, n: d ? "Dad" : "Mom", g: d ? 0 : 1, kd: M0.skin != null ? { sk: M0.skin, hr: M0.hair || 0, hs: "s", g: d ? 0 : 1 } : null, pic: () => survPortrait({ look }), x: { t: "The Blowdown, 2030", h: d ? "He went up to talk to them." : "You count to a thousand, some nights." } };
     }
     const g = r[0] === "m" ? 1 : r[0] === "d" ? 0 : r[0] === "w" ? O.g ? 0 : 1 : sd % 2, L = g ? NAMES_F : NAMES_M, sk = r[0] === "w" ? (sd >>> 5) % 6 : O.kd ? O.kd.sk : 1, tn = trPk9(G, k, g, sk), kd = { ...kdOf9({ tn }), sk, g }, first = (j2) => L[(sd + j2) % L.length];
     const used = new Set(Object.values(trS9(G).F).map((q) => q.n));
@@ -158733,14 +158771,20 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return { k, n: trNm9(isMe(p) ? ME.name : (agentBy(p.agent) || {}).name || "You"), g: m.f ? 1 : 0, kd: { sk: m.skin || 0, hr: m.hair || 0, hs: "s", g: m.f ? 1 : 0 }, me: 1, pic: () => "portrait_" + p.agent, sub: "You" };
     }
     const T0 = k.slice(2);
+    if (k.startsWith("O:")) {
+      const o = suOld9(G)[+T0];
+      return o ? { k, n: trNm9(o.n), g: o.f, kd: { sk: o.skin || 0, hr: o.hair || 0, hs: "s", g: o.f }, old: 1, pic: () => suIm9(G, +T0), x: { t: "Died day " + (o.d + 1), h: o.h }, sub: "" } : null;
+    }
     if (k.startsWith("K:")) {
       const b = fmR9(G).kids.find((q) => q.id === +T0);
-      return b && { k, n: trNm9(b.n), g: b.g, kd: b.kd, kid: b.gr ? 0 : 1, pic: () => fmPic9(G, b, 1), sub: b.gr ? "Grown. Lives in town" : FMG9[fmSt9(G, b)] + (G.rm.heir === b.id ? ", and your heir" : "") };
+      if (!b) return null;
+      const uk = b.gr ? trU9(G, k) : null, fr = uk && S.folk.find((q) => "f" + q.u === uk), rr2 = uk && trS9(G).F[uk.slice(1)], of = uk && trOu9(G, uk);
+      return { k, n: trNm9(b.n), g: b.g, kd: b.kd, kid: b.gr ? 0 : 1, pic: () => fr ? faceOf(G, { f: fr, i: 0 }) : rr2 ? faceOf(G, { f: rr2, i: 0 }) : fmPic9(G, b, 1), x: b.gr && !fr && rr2 && rr2.x ? { t: "Died day " + (rr2.x.d + 1), h: rr2.x.h } : null, gone: b.gr && !fr && rr2 && !rr2.x && rr2.l != null && !of ? "Left on day " + (rr2.l + 1) : null, sub: (b.gr ? of ? "Grown. One of your soldiers" : "Grown. Lives in town" : FMG9[fmSt9(G, b)]) + (G.rm.heir === b.id ? ", and your heir" : "") };
     }
     if (k.startsWith("L:")) {
       const P = LOVE9[T0], st = P ? st9r(G, T0) : 0;
       if (!P && !COMP[T0]) return null;
-      return { k, n: P ? nm9(P) : trNm9(COMP[T0].name), g: P ? P.she ? 1 : 0 : KDW9.has(T0) ? 1 : 0, kd: kdOf9({ id: T0 }), pic: () => P ? "pq_rm_" + P.art + "_d" : "pq_co_" + T0, sub: st ? ["", "Going out with you", "Engaged to you", "Married to you"][st] : "Rides with you", quiet: 1 };
+      return { k, n: P ? nm9(P) : trNm9(COMP[T0].name), g: P ? P.she ? 1 : 0 : KDW9.has(T0) ? 1 : 0, kd: kdOf9({ id: T0 }), pic: () => P ? "pq_rm_" + P.art + "_d" : "pq_co_" + T0, sub: st ? ["", "Going out with you", "Engaged to you", "Married to you"][st] : G.rm && G.rm.self && G.rm.self.par.includes(k) ? P && P.she ? "Your mother" : "Your father" : G.rm && G.rm.kin && G.rm.kin[T0] ? "Family" : "Rides with you", quiet: 1 };
     }
     if (k.startsWith("B:")) {
       const b = (S.bb || []).find((q) => q.id === +T0);
@@ -158781,6 +158825,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     return null;
   }
+  var trCk9 = (q) => /^(me|[A-Z]:|f\d)/.test(q) ? q : trKey9(q);
   var trBr9 = (G, i) => {
     const p = knS9(G).P.find((q) => q.a === i || q.b === i), r = trWs9(G).C[i];
     return p ? p.a === i ? p.b : p.a : r && r.bro ? r.bro : (trWs9(G).B || {})[i] || 0;
@@ -158789,8 +158834,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function trPa9(G, k) {
     const N = trN9(G, k);
     if (!N) return [];
+    if (k.startsWith("O:") && !k.includes("/")) return suOld9(G)[+k.slice(2)].par.map((q) => trCan9(G, q)).filter((q) => trN9(G, q));
+    if (k === "me" && suSf9(G)) return suSf9(G).par.map((q) => trCan9(G, q)).filter((q) => trN9(G, q));
     if (k.startsWith("K:")) {
       const b = fmR9(G).kids.find((q) => q.id === +k.slice(2));
+      if (b.par) return b.par.map((q) => trCan9(G, trCk9(q))).filter((q) => trN9(G, q));
       return b.pa ? ["me", trCan9(G, "L:" + b.pa)] : ["me"];
     }
     if (k.startsWith("B:")) {
@@ -158844,14 +158892,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const c = trCan9(G, q);
       if (c && !out.includes(c) && trN9(G, c)) out.push(c);
     };
-    if (k === "me") for (const b of fmR9(G).kids) add("K:" + b.id);
-    for (const b of fmR9(G).kids) if (b.pa && trCan9(G, "L:" + b.pa) === k) add("K:" + b.id);
-    if (/^f\d+$/.test(k) || k.startsWith("L:")) {
+    for (const b of fmR9(G).kids) if (trPa9(G, "K:" + b.id).includes(k)) add("K:" + b.id);
+    suOld9(G).forEach((o2, i) => {
+      if (trPa9(G, "O:" + i).includes(k)) add("O:" + i);
+    });
+    if (k !== "me" && suSf9(G) && trPa9(G, "me").includes(k)) add("me");
+    if (/^f\d+$/.test(k) || /^[LKOZ]:/.test(k) || k === "me") {
       const same = (u) => trCan9(G, trKey9(u)) === k;
       for (const u in F) if ((F[u].pa || []).some(same)) add("f" + u);
       for (const b of ST(G).bb || []) if (b.pa.some(same)) add("B:" + b.id);
     }
-    const o = k.startsWith("C:") ? +k.slice(2) : (trOu9(G, k) || {}).i;
+    const o = k.startsWith("C:") ? +k.slice(2) : (trOu9(G, trU9(G, k) || k) || {}).i;
     if (o && G.war9) {
       for (const t of knS9(G).T) if (t.kid && (t.a === o || t.b === o)) add("T:" + t.a + "-" + t.b);
     }
@@ -158891,20 +158942,36 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const c = trCan9(G, q);
       if (c && trN9(G, c) && !out.some((z) => z[0] === c)) out.push([c, l]);
     }, W = G.war9;
+    const cop = (q, l) => {
+      for (const c of trCh9(G, q)) for (const p of trPa9(G, c)) if (p !== q) add(p, l);
+    }, SF = suSf9(G);
     if (k === "me") {
       const id2 = fmLove9(G);
+      if (SF && SF.sp) add(trKey9(SF.sp), SF.ss === 5 ? null : SF.ss === 4 ? "Engaged" : "Partner");
       if (id2) add("L:" + id2, ["", "Seeing", "Engaged", null][st9r(G, id2)] || null);
-      for (const b of fmR9(G).kids) if (b.pa && b.pa !== id2) add("L:" + b.pa, "Used to be");
+      if (SF) for (const q of SF.ex || []) add(trKey9(q), "Used to be");
+      cop("me", "Used to be");
       return out;
     }
+    if (/^O:\d+$/.test(k)) {
+      for (const [q, l] of suOld9(G)[+k.slice(2)].sp || []) add(q, l);
+      cop(k, null);
+      return out;
+    }
+    suOld9(G).forEach((o2, i) => {
+      const q = (o2.sp || []).find((z) => trCan9(G, z[0]) === k);
+      if (q) add("O:" + i, q[1]);
+    });
+    if (SF && SF.sp && trCan9(G, trKey9(SF.sp)) === k) add("me", SF.ss === 5 ? null : SF.ss === 4 ? "Engaged" : "Partner");
+    if (SF && (SF.ex || []).some((q) => trCan9(G, trKey9(q)) === k)) add("me", "Used to be");
     const id = Object.keys(LOVE9).find((q) => trCan9(G, "L:" + q) === k);
-    if (id && (fmLove9(G) === id || fmR9(G).kids.some((b) => b.pa === id))) add("me", st9r(G, id) === 3 ? null : ["", "Seeing", "Engaged"][st9r(G, id)] || "Used to be");
+    if (id && (fmLove9(G) === id || fmR9(G).kids.some((b) => b.pa === id && !b.par))) add("me", st9r(G, id) === 3 ? null : ["", "Seeing", "Engaged"][st9r(G, id)] || "Used to be");
     if (k === "Z:duchene:2") {
       out.push([k + "/w0", null], [k + "/w1", null]);
       return out;
     }
-    if (/^f\d+$/.test(k)) {
-      const r = trS9(G).F[k.slice(1)];
+    if (trU9(G, k)) {
+      const r = trS9(G).F[trU9(G, k).slice(1)];
       if (r && r.sp) add(trKey9(r.sp), r.ss === 5 ? null : r.ss === 4 ? "Engaged" : "Partner");
       for (const u in trS9(G).F) {
         const q = trS9(G).F[u];
@@ -159131,6 +159198,400 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         L.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: L.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: n, z: 58, lab: n.x ? "Day " + String(n.x.t).replace(/\D/g, "") : n.gone ? "Left" : n.boss ? "In charge" : n.gv ? "Governor" : n.kid ? "Kid" : "", onClick: () => to(n.k) }, n.k)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#a89c88", padding: 6 }, children: "Nobody yet." })
       ] }, t)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to, land }, k)
     ] });
+  }
+  var suOld9 = (G) => G.rm && G.rm.old || [];
+  var suSf9 = (G) => G.rm && G.rm.self || null;
+  var suFk9 = (G, b) => ST(G).folk.find((f) => f.fm9 === b.id) || null;
+  var trU9 = (G, k) => {
+    if (/^f\d+$/.test(k)) return k;
+    if (/^K:/.test(k)) {
+      const id = +k.slice(2), F = trS9(G).F, u = Object.keys(F).find((q) => F[q].fm === id);
+      return u ? "f" + u : null;
+    }
+    return null;
+  };
+  var suIm9 = (G, i) => {
+    const o = suOld9(G)[i];
+    if (!o) return null;
+    const L = makeLook({ fit: 0, rank: "solo", coat: "o", ...o, art: 0 });
+    return L && L.face || survPortrait({ look: { body: (o.f ? PLAIN_W : PLAIN_M)[0], head: o.head, skin: o.skin, hair: o.hair } });
+  };
+  var suFc9 = (G, b) => {
+    const f = b.gr && suFk9(G, b);
+    return f ? faceOf(G, { f, i: 0 }) : ART[fmPic9(G, b, 1)];
+  };
+  function suAn9(G, k, n = 3) {
+    const out = /* @__PURE__ */ new Set([k]);
+    let L = [k];
+    while (n-- > 0) {
+      const N = [];
+      for (const q of L) for (const p of trPa9(G, q)) if (!out.has(p)) {
+        out.add(p);
+        N.push(p);
+      }
+      L = N;
+    }
+    return out;
+  }
+  function suKin9(G, a, b) {
+    try {
+      const A = suAn9(G, trCan9(G, a)), B = suAn9(G, trCan9(G, b));
+      for (const k of A) if (B.has(k)) return true;
+    } catch (e) {
+      oops(e);
+    }
+    return false;
+  }
+  function suRel9(G, k) {
+    const N = trN9(G, k);
+    if (!N || k === "me") return null;
+    const w = (a, b) => N.g ? a : b, P = trPa9(G, k), mine = trPa9(G, "me"), sib = (q) => trPa9(G, q).some((p) => mine.includes(p));
+    if (P.includes("me")) return [0, w("daughter", "son")];
+    if (P.some((p) => mine.includes(p))) return [2, w("sister", "brother")];
+    if (P.some((p) => trPa9(G, p).includes("me"))) return [1, w("granddaughter", "grandson")];
+    if (P.some(sib)) return [3, w("niece", "nephew")];
+    const A = suAn9(G, k);
+    if (A.has("me") || mine.some((p) => A.has(p))) return [4, w("great-niece", "great-nephew")];
+    const gr = mine.flatMap((p) => trPa9(G, p));
+    if (P.some((p) => gr.includes(p))) return [5, w("aunt", "uncle")];
+    if (k[0] === "O" || k.includes("/") || mine.includes(k)) return null;
+    const M = suAn9(G, "me");
+    return [...A].some((q) => M.has(q)) ? [6, "cousin"] : null;
+  }
+  var suMy9 = (G, u) => {
+    if (!G.rm) return false;
+    try {
+      const f = ST(G).folk.find((q) => "f" + q.u === u);
+      if (!f) return false;
+      if (f.me9) return true;
+      const s = suSf9(G);
+      return !!(s && s.sp === u) || !!((f.pa || f.gr) && trS9(G).F[f.u] && suRel9(G, trCan9(G, u)));
+    } catch (e) {
+      return false;
+    }
+  };
+  function suL9(G) {
+    if (!G || !G.rm || G.sim9 || G.pro9 || !isMe(G.players[0])) return [];
+    const R = fmR9(G), out = [];
+    for (const b of R.kids) {
+      const f = b.gr && suFk9(G, b);
+      if (!f) continue;
+      const r = suRel9(G, "K:" + b.id);
+      if (r) out.push({ k: "K:" + b.id, n: b.n, g: b.g, r: R.heir === b.id ? -1 : r[0], w: r[1], heir: R.heir === b.id, bd: b.bd, f });
+    }
+    for (const f of ST(G).folk) {
+      if (!f.gr || !f.kd || f.fm9 || !f.pa || f.u == null) continue;
+      const r = suRel9(G, "f" + f.u);
+      if (r) out.push({ k: "f" + f.u, n: f.n, g: f.kd.g, r: r[0], w: r[1], bd: f.bd || 0, f });
+    }
+    return out.sort((a, b) => a.r - b.r || a.bd - b.bd);
+  }
+  var suBest9 = (G, f, n = 2) => {
+    const c = { f, u: "f" + f.u, nm: niceName(f.n), tr: f.tr };
+    return FMS9.filter((k) => SK[k]).sort((a, b) => skl9(G, c, b) - skl9(G, c, a)).slice(0, n).map((k) => SKN9[k].toLowerCase()).join(" and ");
+  };
+  function SuBx9({ G, go }) {
+    let L = [], y = null;
+    try {
+      trSy9(G);
+      L = suL9(G);
+      if (!L.length && G.rm && isMe(G.players[0]) && !G.sim9) y = fmR9(G).kids.filter((b) => !b.gr).sort((a, b) => a.bd - b.bd)[0];
+    } catch (e) {
+      oops(e);
+    }
+    if (!L.length) return y ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 13, color: "#c8bfae", margin: "0 0 10px" }, children: [
+      niceName(y.n),
+      " could take over one day, but ",
+      y.g ? "she" : "he",
+      "'s too young. ",
+      (() => {
+        const n = Math.max(1, FMA9[4] - fmAge9(G, y));
+        return n === 1 ? "One more day." : n + " more days.";
+      })()
+    ] }) : null;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "0 0 10px", padding: "8px 9px 9px", borderRadius: 12, background: "rgba(255,210,63,0.08)", border: "1px solid #8a6a2c" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#ffd58a", marginBottom: 6 }, children: "Stay dead, and go on as one of the family" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, justifyContent: "center", flexWrap: "wrap" }, children: L.slice(0, 3).map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => go(q.k), style: { display: "flex", alignItems: "center", gap: 8, width: "100%", padding: "6px 10px 6px 6px", minHeight: 56, borderRadius: 10, border: q.heir ? "2px solid #ffd23f" : "1px solid #6a5a44", background: "#2a2118", color: "#fff", textAlign: "left", font: "13px system-ui, sans-serif", cursor: "pointer" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: () => faceOf(G, { f: q.f, i: 0 }), z: 44 }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 15 }, children: [
+            "Go on as ",
+            niceName(q.n)
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#cfc6b6" }, children: [
+            "Your ",
+            q.w,
+            q.heir ? ", and your heir" : "",
+            ". Best at ",
+            suBest9(G, q.f)
+          ] })
+        ] })
+      ] }, q.k)) })
+    ] });
+  }
+  var suHow9 = (G) => {
+    try {
+      const l = worldLocAt(G) || G.worldMap && G.settleLoc != null && G.worldMap.locs.find((q) => q.id === G.settleLoc), n = l && l.name !== OLD ? niceName(l.name) : "";
+      return n ? "In " + n + ", doing the job." : l ? "At home. That's something." : "Out on the road, doing the job.";
+    } catch (e) {
+      return "Doing the job.";
+    }
+  };
+  function suGo9(G, key, how) {
+    trSy9(G);
+    const S = ST(G), R = fmR9(G), W = G.war9, d = dayNo(G), n = suOld9(G).length, me = "O:" + n, was = { ...ME }, p = G.players[0];
+    let f = null, b = null;
+    if (key[0] === "K") {
+      b = R.kids.find((q) => q.id === +key.slice(2));
+      if (b && !b.gr) {
+        b.bd = Math.min(b.bd, d - FMA9[4]);
+        b.s0 = 5;
+        fmGrow9(G, b);
+        citizens(G);
+        trSy9(G);
+      }
+      f = b && suFk9(G, b);
+    } else f = S.folk.find((q) => "f" + q.u === key) || null;
+    if (!f) return false;
+    const u = "f" + f.u, c = citizens(G).find((q) => q.f === f), sk = {};
+    for (const k in SK) sk[k] = SKN9[k] ? Math.round(skl9(G, c, k)) : 0;
+    const best = suBest9(G, f), named = !!b && R.heir === b.id, cp = cpOf(G, u), wed = wed9(G), par = trPa9(G, trCan9(G, u)).map((q) => q === "me" ? me : q), sf0 = suSf9(G);
+    let nb = null;
+    if (R.due && LOVE9[R.due.id]) {
+      nb = fmMake9(G, R.due.id);
+      nb.s0 = 0;
+      if (comps(G).hurt) delete comps(G).hurt[R.due.id];
+    } else if (R.due2 && sf0 && sf0.sp) {
+      nb = suBb9(G);
+      nb.s0 = 0;
+    }
+    R.due = null;
+    R.due2 = null;
+    const sp = trSp9(G, "me").filter((q) => !q[0].startsWith("O:")).map(([q, l]) => [q, l]);
+    for (const q of R.kids) q.par = trPa9(G, "K:" + q.id).map((z) => z === "me" ? me : z);
+    const kn = R.kin = R.kin || {};
+    for (const q of [...sp.map((z) => z[0]), ...par]) if (q.startsWith("L:")) kn[q.slice(2)] = 1;
+    else if (q.startsWith("Z:")) {
+      const id = Object.keys(LOVE9).find((z) => trCan9(G, "L:" + z) === q);
+      if (id) kn[id] = 1;
+    }
+    (R.old = R.old || []).push({ n: was.name, f: was.f ? 1 : 0, head: was.head, skin: was.skin, hair: was.hair, fit: was.fit, rank: was.rank, coat: was.coat, d, h: how || "", par: n ? sf0 ? sf0.par : [] : ["O:0/m", "O:0/d"], id: sf0 ? sf0.id : 0, u: sf0 ? sf0.u : 0, sp });
+    R.self = { par, id: b ? b.id : 0, u: f.u };
+    if (cp) {
+      R.self.sp = mate9(cp, u);
+      R.self.ss = cp.s;
+    }
+    const has = (q) => q && q.includes(u), oth = (q) => ["me", ...q.filter((z) => z !== u)], F = trS9(G).F;
+    for (const q of (S.bb || []).filter((z) => has(z.pa))) {
+      const k = fmMake9(G, null, { kd: q.kd, age: d - q.d });
+      k.n = q.n;
+      k.s0 = fmSt9(G, k);
+      k.par = oth(q.pa);
+    }
+    S.bb = (S.bb || []).filter((z) => !has(z.pa));
+    for (const q of S.folk.filter((z) => has(z.pa) && z.kd)) {
+      const k = fmMake9(G, null, { kd: q.kd, age: q.bd != null ? d - q.bd : 30 });
+      k.n = q.n;
+      k.par = oth(q.pa);
+      if (q.gr) {
+        k.gr = 1;
+        k.s0 = 5;
+        q.fm9 = k.id;
+        q.me9 = 1;
+      } else {
+        k.bd = Math.max(k.bd, d - 50);
+        k.s0 = fmSt9(G, k);
+        const r = F[q.u] = F[q.u] || { n: q.n };
+        r.fm = k.id;
+        r.kid = 1;
+        q.pa = null;
+        thGone(G, q);
+      }
+    }
+    if (W && W.co && W.co.me) {
+      for (const z of W.co.me.filter((q) => q.u === u)) {
+        W.co.me = W.co.me.filter((q) => q !== z);
+        for (const a of W.ar || []) if (a.c === z.i) a.c = null;
+      }
+      for (const t in W.gov || {}) if (W.gov[t] && W.gov[t].of && W.gov[t].of.u === u) {
+        delete W.gov[t];
+        wSay9(G, niceName(t).toUpperCase() + " NEEDS A GOVERNOR", niceName(f.n) + " had it. " + niceName(f.n) + "'s got your job now");
+      }
+      G.jf9 = null;
+      W.map = 0;
+    }
+    if (b) R.kids = R.kids.filter((q) => q !== b);
+    thGone(G, f);
+    try {
+      folkPut(G);
+    } catch (e) {
+    }
+    const L = kdLook9(f);
+    Object.assign(ME, { name: f.n, f: !!f.kd.g, head: L.head, skin: L.skin, hair: L.hair, art: 0 });
+    LOOKS.clear();
+    meArt.k = null;
+    delete ART_ALL.portrait_orange;
+    R.h = {};
+    R.st = {};
+    R.n = {};
+    R.last = {};
+    R.room = 0;
+    R.ring = 0;
+    R.no = 0;
+    R.heir = 0;
+    R.ask = 0;
+    R.kidin = 0;
+    R.d = null;
+    G.fmk9 = 0;
+    G.mechXp = 0;
+    G.sk = { xp: {}, perk: {} };
+    for (const k in SK) {
+      const v = Math.max(0, sk[k] - skBorn(G, k));
+      if (v) G.sk.xp[k] = 15 * v * (v + 1);
+    }
+    toughFit(G);
+    meFresh(G);
+    p.hp = p.max;
+    p.down = false;
+    G.over = false;
+    for (const q in G.frep || {}) if (!cutOff(G, q)) G.frep[q] = Math.round(G.frep[q] * 0.6);
+    if (!cutOff(G, "order")) G.orderRep = Math.round((G.orderRep || 0) * 0.6);
+    if (W && W.cf && W.cf.R) for (const q in W.cf.R) W.cf.R[q] = Math.round(W.cf.R[q] * 0.6);
+    G.karma = Math.round((G.karma || 0) / 2);
+    G.warrant = null;
+    if (W && W.co && W.co.me) for (const c9 of W.co.me) lyUp9(G, c9, "me", named ? -4 : -16, named ? niceName(was.name) + " died" : "Nobody asked them who was next");
+    if (G.wstate) {
+      const t = G.wstate.time;
+      evHours(G, (Math.floor(t / 1440) + 1) * 24 + 9 - t / 60);
+    }
+    G.wokeAt = G.wstate ? G.wstate.time : G.wokeAt;
+    G.siege = null;
+    if (G.indie) indieHome(G);
+    else enterBase(G);
+    G.banner = null;
+    AUTO9.G = G;
+    AUTO9.nx = 0;
+    AUTO9.due = 0;
+    trSy9(G);
+    suPg9(G, { was, wed, best, named, nb, n });
+    return true;
+  }
+  function suPg9(G, q) {
+    const O = trNm9(q.was.name), N = trNm9(ME.name), P = q.wed && LOVE9[q.wed], i = q.n, R = fmR9(G), sib = R.kids.filter((b) => !b.gr && b !== q.nb), yours = sib.filter((b) => trPa9(G, "K:" + b.id).includes("me")), W = G.war9, arm = W && W.me && W.me.on, pk = perksOpen(G), row = (a, t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 9, margin: "0 0 7px", fontSize: 14, lineHeight: 1.35 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: a === "\u2715" ? "#ff8a6a" : a === "\u2713" ? "#8fdc7a" : "#ffd23f", width: 14, flex: "none" }, children: a }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t })
+    ] }, t), names = (L) => L.map((b) => niceName(b.n)).join(" and ");
+    const two = (g) => {
+      mePage(g, { big: 1, pic: "portrait_orange", title: "YOU'RE " + ME.name + " NOW", text: "", node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        row("\u2713", arm ? "The house, the town and the army are yours. So are the bills." : "The house and everything in it is yours. So are the bills."),
+        arm && W.co.me.length ? row(q.named ? "\u2713" : "\u2715", q.named ? "The officers knew it'd be you. They've had time to get used to it." : "Nobody wrote down who was next. The officers argued all night, and they aren't happy.") : null,
+        row("\u2022", "People knew " + O + ". They don't know you. Old friends are cooler, and old grudges are too."),
+        row("\u2022", "You're best at " + q.best + "." + (pk ? " You've got " + pk + (pk === 1 ? " perk" : " perks") + " to pick." : "")),
+        q.nb ? row("\u2022", "The baby came that same week. It's a " + (q.nb.g ? "girl" : "boy") + ", " + niceName(q.nb.n) + ". Everybody's fine.") : null,
+        yours.length ? row("\u2022", names(yours) + (yours.length === 1 ? " is" : " are") + " still yours to raise.") : null,
+        sib.length > yours.length ? row("\u2022", names(sib.filter((b) => !yours.includes(b))) + (sib.length - yours.length === 1 ? " needs" : " need") + " somebody at breakfast. That's you.") : null,
+        row("\u2022", "When you've got a grown kid, or nearly, pick an heir. You've seen how it goes.")
+      ] }), opts: [["Go outside", "", goP], ["See the family tree", "There's one more in gray", (h) => {
+        trGo9("me");
+        return { again: true };
+      }]] });
+      return agP(g);
+    };
+    mePage(G, { pic: () => suIm9(G, i), title: "THE HILL BEHIND THE HOUSE", text: "They put " + O + " up on the hill, where you can see the road. Everybody came who could walk. " + (P ? nm9(P) + " read something off a card. It was a short card. " : "Somebody read something off a card. ") + "Then they all stood around, the way people do, and after a while you noticed they were looking at you.", opts: [["Put the coat on", "It's long in the arms", two]] });
+  }
+  var suSp9 = (G) => {
+    const s = suSf9(G);
+    if (!s || !s.sp) return null;
+    const f = ST(G).folk.find((q) => "f" + q.u === s.sp);
+    return f ? { f, u: s.sp, s: s.ss, g: she9(f)[0] === "she" ? 1 : 0, nm: niceName(f.n) } : null;
+  };
+  var suBb9 = (G) => {
+    const s = suSp9(G), sf = suSf9(G), o = s ? s.f : trS9(G).F[String(sf.sp).slice(1)], b = fmMake9(G, null, { kd: kdMix9(fmMe9(G), { f: o }) });
+    b.par = ["me", sf.sp];
+    return b;
+  };
+  function suSpg9(G) {
+    const s = suSp9(G), R = fmR9(G);
+    if (!s) return;
+    const d = dayNo(G), ok = s.s >= 3 && s.g !== fmMe9(G).f && !ELD9.has(s.f.i ?? s.f.t), n = R.kids.filter((b) => trPa9(G, "K:" + b.id).includes("me")).length;
+    mePage(G, { pic: () => faceOf(G, { f: s.f, i: 0 }), title: s.nm.toUpperCase(), text: R.due2 ? s.nm + " has started painting the small room. It's in " + Math.max(1, R.due2.d - d) + " days." : pick([s.nm + " still introduces you by your old job.", s.nm + "'s kept your supper. It's been kept a while.", `"You've got the coat on indoors," says ` + s.nm + ". You have."]), opts: [...ok && !R.due2 && n < 5 ? [["\u2665 Talk about a baby", "Nine days, about", (g) => {
+      fmR9(g).due2 = { d: dayNo(g) + 9 };
+      return "It isn't a long talk.";
+    }]] : [], ...s.s < 5 ? [["Get married", "At the house. Somebody'll find a cake", (g) => {
+      suSf9(g).ss = 5;
+      partyUp(g, 4);
+      sfx("cheer");
+      return "It rains for the vows and stops for the cake.";
+    }]] : [], ["Eat together", "An hour", (g) => {
+      evHours(g, 1);
+      const p = g.players[0];
+      p.hp = Math.min(p.max, p.hp + 20);
+      return "You talk about the roof, mostly. It's a good hour.";
+    }], ["This isn't working", "They'd stay in town", (g) => {
+      mePage(g, { pic: () => faceOf(g, { f: s.f, i: 0 }), title: "ARE YOU SURE?", text: s.nm + " puts the fork down.", opts: [["Say it", "", (h) => {
+        const q = suSf9(h);
+        q.ex = [...q.ex || [], q.sp];
+        q.sp = 0;
+        q.ss = 0;
+        fmR9(h).due2 = null;
+        return "It takes about four minutes. " + s.nm + " takes the good pan.";
+      }], ["Never mind", "", goP]] });
+      return agP(g);
+    }], ["Go on", "", goP]] });
+  }
+  function grPg9(G, id) {
+    const R = fmR9(G), b = R.kids.find((q) => q.id === id), f = b && suFk9(G, b);
+    if (!f) return;
+    const N = niceName(b.n), he = b.g ? "She" : "He", c = citizens(G).find((q) => q.f === f), o = trOu9(G, "f" + f.u), t = G.war9 && Object.keys(G.war9.gov || {}).find((q) => (G.war9.gov[q].of || {}).u === "f" + f.u), w = c && c.j && workList(G).find((q) => q.id === c.j), q9 = cpOf(G, "f" + f.u), mt = q9 && trN9(G, trKey9(mate9(q9, "f" + f.u))), ch = trCh9(G, "K:" + id).map((k) => trN9(G, k)).filter(Boolean), r = suRel9(G, "K:" + id), bl = [t ? "Runs " + niceName(t) : o ? "Rides with your army" : w ? "Works in town: " + w.job.toLowerCase() : "Hasn't got a job", mt ? (q9.s === 5 ? "married to " : q9.s === 4 ? "engaged to " : "seeing ") + mt.n : "not seeing anybody", ...ch.length ? [ch.length === 1 ? "one kid, " + ch[0].n : ch.length + " kids"] : []];
+    mePage(G, { big: 1, pic: () => suFc9(G, b), title: b.n + " \xB7 YOUR " + (r ? r[1] : "FAMILY").toUpperCase(), node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13.5, color: "#d8cfbf", marginBottom: 7 }, children: cap9(bl.join(", ")) + ". " + (b.tr || []).map((x) => TRAIT[x][0]).join(", ") + "." }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FmBars9, { G, b })
+    ] }), text: pick([`"I'm eating," says ` + N + ". You hadn't asked yet.", N + " has your way of standing. Nobody's told " + (b.g ? "her" : "him") + ".", he + "'s borrowed your good wrench. " + he + "'s borrowed it for a month."]), opts: [[R.heir === id ? "Your heir" : "Make " + (b.g ? "her" : "him") + " your heir", R.heir === id ? "Tap to think about it some more" : "If you die, you go on as " + N + ", and your officers won't fight about it", (g) => {
+      const R9 = rmOf(g);
+      if (R9.heir === id) {
+        R9.heir = 0;
+        return "You put the will back in the drawer.";
+      }
+      R9.heir = id;
+      return "You write it down. " + N + " reads it twice, and asks about the roof.";
+    }], ["See the family tree", "", (g) => {
+      trGo9("K:" + id);
+      return { again: true };
+    }], ["Okay", "", goP]] });
+  }
+  function suDay9(G, d) {
+    const R = fmR9(G), F = trS9(G).F;
+    for (const b of R.kids) {
+      if (!b.gr) continue;
+      const f = suFk9(G, b);
+      if (!f) continue;
+      const u = "f" + f.u, q = cpOf(G, u), s = q ? q.s : 0, ch = trCh9(G, "K:" + b.id), Q = b.q9, r = suRel9(G, "K:" + b.id), kid = !r || r[0] < 2, M = q ? trN9(G, trKey9(mate9(q, u))) : null;
+      if (Q) {
+        if (s === 4 && Q.s < 4 && M) (G.news = G.news || []).push({ text: b.n + "'S GETTING MARRIED", sub: "To " + M.n + ". " + (M.g ? "She" : "He") + "'s all right. You asked around", snd: "open" });
+        else if (s === 5 && Q.s < 5 && M) (G.news = G.news || []).push({ text: b.n + " AND " + String(M.n).toUpperCase() + " GOT MARRIED", sub: "You cried a bit. You told everybody it was the onions", snd: "open" });
+        if (ch.length > Q.n) {
+          const z = trN9(G, ch[ch.length - 1]), y = fmMe9(G).f;
+          (G.news = G.news || []).push({ text: kid ? "YOU'RE A " + (y ? "GRANDMOTHER" : "GRANDFATHER") + (Q.n ? ", AGAIN" : "") : "YOU'RE " + (y ? "AN AUNT" : "AN UNCLE") + (Q.n ? ", AGAIN" : ""), sub: z ? z.n + ". " + niceName(b.n) + "'s asking who's got a cot" : "", snd: "open" });
+        }
+      }
+      b.q9 = { s, n: Math.max(ch.length, Q ? Q.n : 0) };
+    }
+  }
+  function suTk9(G) {
+    const R = G.rm;
+    if (!R || !R.due2 || G.wev || G.wantWev || G.sim9 || !G.L || G.L.field || dayNo(G) < R.due2.d) return;
+    const home = G.L.homeIn || G.L.home;
+    if (!(home || G.area === "world" || G.area === "settle" || G.area === "base")) return;
+    const s = suSp9(G);
+    R.due2 = null;
+    if (!suSf9(G) || !suSf9(G).sp) return;
+    const b = suBb9(G);
+    b.s0 = 0;
+    partyUp(G, 5);
+    sfx("cheer");
+    mePage(G, { pic: fmPic9(G, b, 1), title: "IT'S A " + (b.g ? "GIRL" : "BOY"), text: (s ? s.nm : "Somebody") + " picked the name. It's " + niceName(b.n) + ". You'd had a list. " + niceName(b.n) + " wasn't on it, and you can't think now why not.", opts: [["Hold " + (b.g ? "her" : "him"), "", goP]] });
+    if (G.area === "world" && G.wev) G.wev.back = "world";
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
@@ -166576,6 +167037,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       simGo9(G.current, { ...C, uc: C.uc || simUc.current.uc }, md);
       setUi("play");
     };
+    const heirGo9 = (k) => {
+      const g0 = G.current, r = lastRun9(g0), d = [r.au, r.md, r.sv].filter(Boolean).sort((a, b) => (b.at || 0) - (a.at || 0))[0] || { ...saveData9(g0), slot: g0.slot || 1 }, how = suHow9(g0);
+      sfx("open");
+      start(d.mode || g0.mode, d, void 0, true);
+      try {
+        G.current.wev = null;
+        suGo9(G.current, k, how);
+      } catch (e) {
+        oops(e);
+      }
+      G.current.ui9 = null;
+      setUi("play");
+    };
     const runBack = async (d) => {
       const g = G.current, k = g.slot || 1;
       if (d) {
@@ -170231,6 +170705,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           " secrets found \xB7 best ",
           best.toLocaleString()
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SuBx9, { G: G.current, go: heirGo9 }),
         (() => {
           const { sv, md, au } = lastRun9(G.current), two = { ...btn, lineHeight: 1.25, height: "auto", minHeight: 58, paddingTop: 9, paddingBottom: 9 }, sm = { display: "block", fontSize: 12.5, fontWeight: 600, opacity: 0.8 };
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
