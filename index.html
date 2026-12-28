@@ -134960,7 +134960,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       bfClear9(L, Math.min(a[0], c[0]) / T, Math.min(a[1], c[1]) / T, Math.max(a[0], c[0]) / T, Math.max(a[1], c[1]) / T);
     };
     wipe(1, 0, N, -4, 4);
-    (L.rs9 ? rsPts9(L) : M > 48 ? [["B", 44, -9], ["C", 72, 18], ["D", N / 2, -16], ["E", N - 72, 18], ["F", N - 44, -9]] : [["B", 44, -7], ["C", 72, 7], ["D", N / 2, -7], ["E", N - 72, 7], ["F", N - 44, -7]]).forEach(([k, d, s]) => {
+    (L.rs9 ? rsPts9(L) : brIs9(G) ? [["B", 42, -9], ["C", 68, 9], ["D", N / 2, 0], ["E", N - 68, 9], ["F", N - 42, -9]] : M > 48 ? [["B", 44, -9], ["C", 72, 18], ["D", N / 2, -16], ["E", N - 72, 18], ["F", N - 44, -9]] : [["B", 44, -7], ["C", 72, 7], ["D", N / 2, -7], ["E", N - 72, 7], ["F", N - 44, -7]]).forEach(([k, d, s]) => {
       const [x, y] = axP9(L, 1, d, s);
       wipe(1, d - 3.6, d + 3.6, s - 3.6, s + 3.6);
       B.pt.push({ k, d, s, x, y, o: 0, w: 0 });
@@ -134972,6 +134972,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         for (let b0 = j; b0 < j + q[1]; b0++) for (let a = i; a < i + q[0]; a++) L.g[b0 * L.W + a] = WALL;
         L.props.push({ x: i, y: j, name: n, solid: 1, rot: 0 });
       };
+      if (k === "D" && brIs9(G)) return;
       for (const [dd, ss, n] of [[-2.6, -1.8, "gg_crates"], [2.6, 1.8, "gg_crates"], [-2.4, 2.2, "ip_crates"], [2.4, -2.2, "ip_crates"]]) {
         const [px, py] = axP9(L, 1, d + dd, s + ss);
         bar(px, py, n);
@@ -135066,6 +135067,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     L.flow9 = null;
     cvMake9(G, L, B, M, N, out);
     foField9(G, L, B, M, N);
+    brFd9(G, L, B);
     G.w9f.bf = B;
     for (const sd of [1, 2]) for (const k of Object.keys(AVB9)) if (B.pk[sd].includes(k) && !avOk9(G, B, sd, k)) avNew9(G, B, sd, k);
     return B;
@@ -135485,7 +135487,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       const own = axD9(L, m.sd, m), past = own > axN9(L) - 19, tq = wmTr9(G, B, S, m, ln), sv = wmShv9(G, B, m, ln, wd, dt), go = nd > (cone ? 4.6 : 9) * T && !past && !tq.stop && !m.dis9;
       m.v += ((go ? sv ? 21 : 62 : 0) - m.v) * Math.min(1, dt * (tq.stop ? 5 : sv ? 4 : 1.5));
-      const Fx = axF9(L, m.sd), Lx = axL9(L), se = clamp(((tq.s != null ? tq.s : rsLn9(L, own) ?? (own > 15 ? m.l9 ?? 1.6 : 6.6)) - axS9(L, m)) * T, -60, 60), wa = Math.atan2(Fx[1] * 110 + Lx[1] * se, Fx[0] * 110 + Lx[0] * se);
+      const Fx = axF9(L, m.sd), Lx = axL9(L), se = clamp(((brLn9(L, own, m) != null ? brLn9(L, own, m) : tq.s != null ? tq.s : rsLn9(L, own) ?? (own > 15 ? m.l9 ?? 1.6 : 6.6)) - axS9(L, m)) * T, -60, 60), wa = Math.atan2(Fx[1] * 110 + Lx[1] * se, Fx[0] * 110 + Lx[0] * se);
       m.a += clamp(angDiff(wa, m.a), -0.6 * dt, 0.6 * dt);
       m.x += Math.cos(m.a) * m.v * dt;
       m.y += Math.sin(m.a) * m.v * dt;
@@ -135694,6 +135696,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     wrTick9(G, dt, S, B, U);
     c4Tick9(G, dt, S, B, U);
     moTick9(G, dt, S, B, U);
+    brTick9(G, dt, S, B, U);
     spMach9(G, dt, S, B, U);
     if (!S.fdk && !S.spec && !S.gh && G.war9.fdn && G.war9.fdn.f === B.f[2] && dayNo(G) - G.war9.fdn.d < 3 && B.t > 2) {
       S.fdk = 1;
@@ -146390,7 +146393,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.parties = [];
     G.wstate.time = Math.floor(G.wstate.time / 1440) * 1440 + (C.nt ? 22.5 : 12) * 60;
     if (C.ct && md !== "w") return simCity9(G, C, md);
-    const kd = C.ct ? "" : (SMK9[C.at] || SMK9[0])[1], l = C.ct ? wLoc9(G, SMC9[(C.ct - 1) % SMC9.length]) : kd ? wLoc9(G, Object.keys(RSN9).find((n) => RSN9[n] === kd)) : null, o = l || G.worldMap.locs.find((q) => q.name === "AMES") || G.worldMap.locs[0], b = wFight9(G, l, C.a.f, C.b.f, C.a.n, C.b.n, l ? "take" : "road", l ? null : [o.x + 7.5, o.y + 5.5], 0, 0);
+    const kd = C.ct ? "" : (SMK9[C.at] || SMK9[0])[1], l = C.ct ? wLoc9(G, SMC9[(C.ct - 1) % SMC9.length]) : kd === "brdg" ? wLoc9(G, "THE MILE LONG BRIDGE") : kd ? wLoc9(G, Object.keys(RSN9).find((n) => RSN9[n] === kd)) : null, o = l || G.worldMap.locs.find((q) => q.name === "AMES") || G.worldMap.locs[0], b = wFight9(G, l, C.a.f, C.b.f, C.a.n, C.b.n, l ? "take" : "road", l ? null : [o.x + 7.5, o.y + 5.5], 0, 0);
     b.ca = b.cb = 0;
     b.na = b.na0 = C.a.n;
     b.nb = b.nb0 = C.b.n;
@@ -151426,7 +151429,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (let x = 38.6; x < x1 + 2; x += 4) im("deck", x * T, Y, 4.03 * T, H);
       im("endr", 32.66 * T, Y, 6.02 * T, H);
     } else for (let x = x0; x < x1 + 3; x += 4) im("deck", x * T, Y, 4.03 * T, H);
-    if (snap) im("gatex", 13.6 * T, (y0 + 1.6) * T, 1.25 * T, 5.75 * T);
+    if (snap === 1) im("gatex", 13.6 * T, (y0 + 1.6) * T, 1.25 * T, 5.75 * T);
   }
   function brDraw9(ctx, G) {
     const L = G.L, q = L && L.br9;
@@ -151455,13 +151458,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (C && C.width) for (let i = 1; i < A.length; i += 2) {
       const a = A[i];
       if (gap(a) || Math.abs(a * T - cx) > V) continue;
-      const k = trK9(z), w2 = 0.95 * T * k, t = Yy(y0 - 0.7, k), b = Yy(y0 + 6.7, k), px = X(a, k), nr = p && Math.abs(p.x - px) < 58 && p.y > t && p.y < b;
+      const k = trK9(z), w2 = 0.95 * T * k, t = Yy(y0 - 0.7, k), b = Yy(y0 + 6.7, k), px = X(a, k), un = (u2) => u2 && u2.hp > 0 && Math.abs(u2.x - px) < 50 && u2.y > t && u2.y < b, nr = un(p) || L.brf9 && (G.enemies.some(un) || G.survivors.some(un));
       q[6] = q[6] || {};
       q[6][i] = (q[6][i] ?? 1) + ((nr ? 0.3 : 1) - (q[6][i] ?? 1)) * 0.12;
       ctx.globalAlpha = 0.3 * q[6][i];
       ctx.fillStyle = "#000";
       ctx.fillRect(px - w2 / 2 + 26, (y0 + 0.1) * T, w2, 5.8 * T);
-      ctx.globalAlpha = q[6][i];
+      ctx.globalAlpha = q[6][i] * (L.brf9 ? 0.6 : 1);
       ctx.drawImage(C, px - w2 / 2, t, w2, b - t);
       ctx.globalAlpha = 1;
     }
@@ -151481,6 +151484,139 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (let i = 0; i < 6; i++) {
       const k = trK9(0.95 * i / 5), W9 = 1.05 * T * k, im = i < 5 ? tinted("br_box", "#241d18") || X92 : X92;
       ctx.drawImage(im, X(gx, k) - W9 / 2, Yy(gy - 0.35, k), W9, 1.7 * T * k);
+    }
+  }
+  SMK9.push(["BRIDGE", "brdg"]);
+  var brIs9 = (G) => {
+    const p = G.fieldParty, b = p && p.bt9 && G.war9 && G.war9.bt.find((q) => q.id === p.bt9);
+    return !!(b && b.n && BRD9[b.n]);
+  };
+  var brLn9 = (L, own, m) => {
+    const q = L.br9;
+    return q && L.brf9 && Math.abs(own - axN9(L) / 2) < 24 ? clamp(m.l9 ?? 1.5, -1.5, 1.5) : null;
+  };
+  function brFd9(G, L, B) {
+    if (!brIs9(G)) return;
+    const N = L.W, H = L.H, cx = N / 2, y0 = Math.floor(H / 2) - 3, x0 = cx - 18, fs = rnd(2) ? 1 : -1, fy = y0 + 3 + fs * 21, bank = (y) => [Math.round(cx - 13 + Math.sin(y * 0.21) * 2 + Math.sin(y * 0.07 + 1) * 1.5), Math.round(cx + 13 + Math.sin(y * 0.19 + 2) * 2 + Math.sin(y * 0.06) * 1.5)], wet = (x, y, m = 0) => {
+      const [a, b] = bank(y);
+      return x >= a - m && x <= b + m;
+    }, ford = (y) => y >= fy - 2 && y <= fy + 2, deck = (y) => y >= y0 && y < y0 + 6, inR = (o, m) => {
+      const x = o.x / T, y = o.y / T;
+      return wet(x, y, m) && !(deck(y) && !m);
+    };
+    for (const k of ["cr", "nest", "mine", "tent", "dump", "stand", "bush", "hill", "cov", "wood", "gas"]) if (Array.isArray(B[k])) B[k] = B[k].filter((o) => !(typeof o.x === "number" && inR(o, 2.2)) && !(typeof o.x === "number" && Math.abs(o.x / T - cx) < 17 && Math.abs(o.y / T - fy) < 4));
+    if (Array.isArray(B.wire)) B.wire = B.wire.filter((o) => !(typeof o.d === "number" && Math.abs(o.d - cx) < 18));
+    L.props = L.props.filter((p) => {
+      const P = PROPS[p.name] || [1, 1], mx = p.x + P[0] / 2, my = p.y + P[1] / 2;
+      return !(wet(mx, my, 2) || Math.abs(mx - cx) < 18 && (Math.abs(my - y0 - 3) < 5 || ford(Math.round(my))));
+    });
+    const vs = L.vis, sv = (x, y, k) => {
+      if (vs) vs[y * N + x] = k;
+      if (L.rot) L.rot[y * N + x] = 0;
+    };
+    for (let y = 0; y < H; y++) {
+      const [a, b] = bank(y);
+      for (let x = a - 3; x <= b + 3; x++) {
+        const i = y * N + x;
+        if (deck(y)) {
+          L.g[i] = FLOOR;
+          continue;
+        }
+        if (x < a || x > b) {
+          if (y > 0 && y < H - 1) L.g[i] = FLOOR;
+          if (Math.abs(y - y0 - 2.5) > 4) sv(x, y, "gt_marsh");
+          continue;
+        }
+        if (ford(y)) {
+          L.g[i] = FLOOR;
+          sv(x, y, "bs_gravel");
+          continue;
+        }
+        sv(x, y, "gt_water");
+        L.g[i] = WALL;
+      }
+    }
+    for (let x = x0; x < x0 + 36; x++) for (const y of [y0 - 1, y0 + 6]) L.g[y * N + x] = WALL;
+    for (let k = 0; k < 16; k++) {
+      const y = 3 + rnd(H - 6), [a, b] = bank(y);
+      if (deck(y) || deck(y + 1) || deck(y - 1) || ford(y)) continue;
+      L.props.push({ x: k & 1 ? a : b, y, name: "fp_reeds", solid: 0, rot: 0 });
+    }
+    L.props.push({ x: Math.round(cx - 3), y: y0 - 3 - fs * 14 + 3, name: "fp_boat", solid: 0, rot: 0 });
+    L.br9 = [x0, x0 + 32, y0, 0, 2, 0];
+    L.brf9 = { fy: (fy + 0.5) * T, cx: cx * T, a: (cx - 14) * T, b: (cx + 14) * T };
+    L.cv9 = null;
+    L.low = null;
+    L.flow9 = null;
+    L.floorC = null;
+  }
+  function brFord9(ctx, G) {
+    const F = G.L && G.L.brf9;
+    if (!F || Math.abs(F.fy - G.cam.y) > 800 || Math.abs(F.cx - G.cam.x) > 1500) return;
+    ctx.save();
+    const h = 5 * T, g = ctx.createLinearGradient(0, F.fy - h / 2 - 20, 0, F.fy + h / 2 + 20);
+    g.addColorStop(0, "rgba(62,72,48,0.85)");
+    g.addColorStop(0.3, "rgba(74,86,60,0.5)");
+    g.addColorStop(0.7, "rgba(74,86,60,0.5)");
+    g.addColorStop(1, "rgba(62,72,48,0.85)");
+    ctx.fillStyle = g;
+    ctx.fillRect(F.a - 40, F.fy - h / 2 - 20, F.b - F.a + 80, h + 40);
+    ctx.strokeStyle = "rgba(214,222,190,0.24)";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const x = F.a + i * 173 % (F.b - F.a), y = F.fy - h / 2 + (i * 97 + G.time * 26) % h, w = 16 + i * 7 % 26;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + w / 2, y - 4, x + w, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+    for (const u of [...G.players, ...G.enemies, ...G.survivors]) {
+      if (u.hp <= 0 || u.inCar || Math.abs(u.y - F.fy) > h / 2 || u.x < F.a || u.x > F.b) continue;
+      ctx.strokeStyle = "rgba(230,236,210,0.42)";
+      ctx.lineWidth = 2;
+      const q = (G.time * 1.4 + u.x % 7) % 1;
+      ctx.globalAlpha = 1 - q;
+      ctx.beginPath();
+      ctx.ellipse(u.x, u.y + 10, 16 + q * 18, 9 + q * 10, 0, 0, 6.283);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  function brTick9(G, dt, S, B, U) {
+    const F = G.L.brf9;
+    if (!F) return;
+    F.t = F.t ?? { 1: 28 + rnd(14), 2: 28 + rnd(14) };
+    for (const sd of [1, 2]) {
+      if (B.rout[sd]) continue;
+      for (const u of U[sd]) if (u.fk9) {
+        const d = Math.hypot(u.x - u.fk9.x, u.y - u.fk9.y);
+        if (d < 2.4 * T || G.time > u.fk9.t || u.rou9) {
+          u.fk9 = null;
+          u.post9 = null;
+          u.bp9 = null;
+        }
+      }
+      F.t[sd] -= dt;
+      if (F.t[sd] > 0) continue;
+      F.t[sd] = 40 + rnd(25);
+      const near2 = axP9(G.L, sd, axN9(G.L) / 2 - 20, 0)[0], far = axP9(G.L, sd, axN9(G.L) / 2 + 21, 0)[0], c = B.cmd[sd], C = U[sd].filter((u) => !G.players.includes(u) && !u.comp && !u.fk9 && !u.post9 && !u.rou9 && !u.ir9 && !u.wkr9 && !u.cm9 && u !== c && !B.ic[sd].includes(u) && axD9(G.L, sd, u) > axN9(G.L) / 2 - 48 && axD9(G.L, sd, u) < axN9(G.L) / 2 - 8).sort((a, b) => Math.abs(a.y - F.fy) - Math.abs(b.y - F.fy)).slice(0, 5);
+      void near2;
+      if (C.length < 3) {
+        F.t[sd] = 9;
+        continue;
+      }
+      C.forEach((u, i) => {
+        u.fk9 = { x: far, y: F.fy + (i - 2) * 34, t: G.time + 70 };
+        u.post9 = { x: far, y: F.fy + (i - 2) * 34, p: 1 };
+        u.t9 = null;
+        u.bp9 = null;
+      });
+      if (!S.spec && !S.gh && sd === 2) {
+        G.banner = { text: "THEY'RE WADING ACROSS", sub: "Down at the shallow part. It's up to their knees", t: 3.5 };
+        sfx("alarm");
+      }
     }
   }
   function svUp9(G, dt) {
@@ -156853,6 +156989,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     tuDraw9(ctx, G, 0);
     sjDraw9(ctx, G);
     brFl9(ctx, G);
+    brFord9(ctx, G);
     pkDraw9(ctx, G, 0);
     drawGuns(ctx, G);
     drawHazards(ctx, G);
