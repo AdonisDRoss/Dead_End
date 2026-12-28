@@ -93970,6 +93970,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.rmT = 1;
       rmDaily(G);
       fmTk9(G);
+      lyTk9(G);
       fmPut9(G);
     }
     const M9 = G.movie9;
@@ -132567,7 +132568,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wEnd9(G, b, won) {
     const W = G.war9, w = wAt9(W, b.a, b.b), f = won === "a" ? b.a : b.b, l = won === "a" ? b.b : b.a;
     W.bt = W.bt.filter((q) => q !== b);
-    const done9 = () => wOutc9(G, b, won);
+    const done9 = () => {
+      wOutc9(G, b, won);
+      lyFight9(G, b, won);
+    };
     try {
       return wEnd9b(G, b, won, W, w, f, l);
     } finally {
@@ -132625,6 +132629,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wDay9(G) {
     foDay9(G);
     fmWar9(G);
+    lyDay9(G);
     wSpyDay9(G);
     rkDay9(G);
     rsDay9(G);
@@ -132751,7 +132756,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const h = m / 60, k = 0.034 * h;
       const cr = (i) => {
         const z = i && wCom9(G, i);
-        return z ? 1 + z[0].r * 0.07 : 0.92;
+        return z ? 1 + z[0].r * 0.07 + (z[0].L9 ? (z[0].L9.l - 55) / 450 : 0) : 0.92;
       };
       const am = (f) => f === "me" ? armK9w(G) : 1;
       const la = am(b.b) * cr(b.cb) * b.nb * k * (0.6 + Math.random() * 0.8) * 1.12, lb = am(b.a) * (b.a === "me" ? sqPow9(G, b.ca) : 1) * cr(b.ca) * b.na * k * (0.6 + Math.random() * 0.8);
@@ -133501,6 +133506,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (c.lv >= 10) c.x = 0;
     if (up) {
       G.jf9 = null;
+      lyPass9(G, c, c.lv - 1);
       wSay9(G, c.n + " IS PROMOTED", RKN9[c.lv].charAt(0) + RKN9[c.lv].slice(1).toLowerCase() + ", level " + c.lv + ". " + RKP9[c.lv], 1);
     }
   }
@@ -133523,6 +133529,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const c of wCos9(G, "me")) if (c.st === "hurt" && dayNo(G) >= (c.hd || 0)) {
       c.st = "home";
       c.hd = null;
+      c.off9 = 0;
     }
   }
   var wBrk9 = (G, ci) => {
@@ -133537,6 +133544,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (c.cid) {
       v.spr = "co_" + c.cid;
       v.mate9 = c.cid;
+    } else if (c.was9 && cmOf9(c)) {
+      v.uni9 = 0;
+      v.spr = "cms_" + cmOf9(c);
     } else if (c.tn != null && SWH9["surv_" + c.tn]) v.tint = v.type = c.tn;
     v.hp = v.max = Math.round(v.max * (1 + 0.07 * c.lv));
   }
@@ -133610,8 +133620,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.banner = { text: "BACKUP'S COMING", sub: "Somebody got on the radio", t: 3 };
     }
   }
-  var rkPic9 = (c) => c.held ? null : uniOn9(c.cid ? { mate: c.cid } : { tint: c.tn != null && SWH9["surv_" + c.tn] ? c.tn : uniFc9(0, c.i) }, rkUni9(c.lv));
-  var rkSt9 = (G, c) => c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at : c.st === "out" ? "Leading the others" : c.st === "hurt" ? "In bed till day " + c.hd : "At home";
+  var rkPic9 = (c) => c.held ? null : c.was9 && cmOf9(c) && !c.cid ? ART["cms_" + cmOf9(c)] || null : uniOn9(c.cid ? { mate: c.cid } : { tint: c.tn != null && SWH9["surv_" + c.tn] ? c.tn : uniFc9(0, c.i) }, rkUni9(c.lv));
+  var rkSt9 = (G, c) => c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at : c.st === "out" ? "Leading the others" : c.st === "hurt" ? (c.off9 ? "Day off, till day " : "In bed till day ") + c.hd : "At home";
   function wRanks9(G) {
     const row = (lv2) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 9, padding: "7px 9px", borderRadius: 8, background: "rgba(255,255,255,0.06)" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 26, textAlign: "center", fontSize: 18, color: "#ffd23f", flex: "none" }, children: lv2 }),
@@ -133636,21 +133646,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var wCoN9 = (G) => [3, 4, 7, 10, 14][Math.min(4, wLv9(G))];
   function wMyCo9(G) {
     const L = wCos9(G, "me").slice().sort((a, b) => b.lv - a.lv), n = wCoN9(G);
-    return wPg(G, "YOUR SOLDIERS \xB7 " + L.length + " OF " + n, "Everybody else is a number. These ones have got names. Win, and they move up. It takes a sergeant to lead anybody anywhere.", [...L.map((c) => Object.assign([c.n, "Level " + c.lv + (c.lv < 10 ? " \xB7 " + (c.x || 0) + " of " + RKW9[c.lv] + (RKW9[c.lv] === 1 ? " win" : " wins") : "") + " \xB7 " + rkSt9(G, c), (g) => wTo9(g, wOneCo9(g, c.i))], { im: () => rkPic9(c) })), L.length < n ? ["\u2605 Sign somebody up \xB7 $60", "Anybody who lives in your town", (g) => wTo9(g, wPickCo9(g))] : ["No room for another", "A bigger town can have more", () => "Everybody'd be giving orders and nobody'd be doing them. Grow the town, and you can have more."], ["The ranks", "All ten, and what each one's good for", (g) => wTo9(g, wRanks9(g))]], null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
+    return wPg(G, "YOUR SOLDIERS \xB7 " + L.length + " OF " + n, "Everybody else is a number. These ones have got names. Win, and they move up. It takes a sergeant to lead anybody anywhere. " + (L.length ? "Everybody together costs you $" + Math.round(lyTot9(G)) + " a day." : ""), [...L.map((c) => Object.assign([c.n, "Level " + c.lv + (c.lv < 10 ? " \xB7 " + (c.x || 0) + " of " + RKW9[c.lv] + (RKW9[c.lv] === 1 ? " win" : " wins") : "") + " \xB7 " + rkSt9(G, c) + " \xB7 " + lyWd9(lyOf9(G, c, "me").l).toLowerCase(), (g) => wTo9(g, wOneCo9(g, c.i))], { im: () => rkPic9(c) })), L.length < n ? ["\u2605 Sign somebody up \xB7 $60", "Anybody who lives in your town", (g) => wTo9(g, wPickCo9(g))] : ["No room for another", "A bigger town can have more", () => "Everybody'd be giving orders and nobody'd be doing them. Grow the town, and you can have more."], ["The ranks", "All ten, and what each one's good for", (g) => wTo9(g, wRanks9(g))]], null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
   }
-  function wOneCo9(G, i) {
+  function wOneCo9b(G, i) {
     const [c] = wCom9(G, i), cap = rkCap9(c.lv);
-    return { pic: cmPic9(c), title: c.n + " \xB7 LEVEL " + c.lv, text: (c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at + ". They're good at waiting." : c.st === "out" ? "They're out with the others." : c.st === "hurt" ? "They're in bed till day " + c.hd + ". They've asked for the paper." : cap ? "At home, telling somebody to tuck their shirt in." : "At home, tucking their shirt in.") + " " + (cap ? "Can lead " + (cap > 99 ? "everybody you've got" : "up to " + cap) + ". " : "Can't lead anybody yet. That starts at sergeant. ") + (c.lv < 10 ? (RKW9[c.lv] - (c.x || 0) === 1 ? "One more win" : RKW9[c.lv] - (c.x || 0) + " more wins") + " to " + RKN9[c.lv + 1].toLowerCase() + ": " + RKP9[c.lv + 1].charAt(0).toLowerCase() + RKP9[c.lv + 1].slice(1) + "." : "There's nowhere left to promote them to."), node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "flex-start", margin: "8px 0", maxHeight: "34vh", overflowY: "auto" }, children: [
-      (() => {
-        const im = rkPic9(c);
-        return im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 116, width: 82, objectFit: "contain", flex: "none" } }) : null;
-      })(),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13.5, lineHeight: 1.45 }, children: RKP9.slice(1, c.lv + 1).map((t, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: k + 1 }),
-        " ",
-        t
-      ] }, k)) })
-    ] }), opts: [...c.st === "home" ? [["Send them back to work", "They go back to their old job, and they lose the rank", (g) => {
+    return { pic: cmPic9(c), title: c.n + " \xB7 LEVEL " + c.lv, text: (c.st === "held" ? wNm9(G, c.by) + " have them at " + c.at + ". They're good at waiting." : c.st === "out" ? "They're out with the others." : c.st === "hurt" ? c.off9 ? "They've got till day " + c.hd + " off. They're fishing." : "They're in bed till day " + c.hd + ". They've asked for the paper." : cap ? "At home, telling somebody to tuck their shirt in." : "At home, tucking their shirt in.") + " " + (cap ? "Can lead " + (cap > 99 ? "everybody you've got" : "up to " + cap) + ". " : "Can't lead anybody yet. That starts at sergeant. ") + (c.lv < 10 ? (RKW9[c.lv] - (c.x || 0) === 1 ? "One more win" : RKW9[c.lv] - (c.x || 0) + " more wins") + " to " + RKN9[c.lv + 1].toLowerCase() + ": " + RKP9[c.lv + 1].charAt(0).toLowerCase() + RKP9[c.lv + 1].slice(1) + "." : "There's nowhere left to promote them to."), node: () => lyNode9(G, c, "me", { im: () => rkPic9(c) }), opts: [...c.st === "held" ? [] : lyActs9(G, c, (g, t) => lyRe9(g, i, t)), ...c.st === "home" ? [["Send them back to work", "They go back to their old job, and they lose the rank", (g) => {
       g.war9.co.me = g.war9.co.me.filter((q) => q !== c);
       g.jf9 = null;
       return "They hand the hat over. They've polished it.";
@@ -133868,16 +133868,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function wJail9(G) {
     const L = wHeldBy9(G, "me");
-    return wPg(G, "WHO YOU'RE HOLDING", L.length ? "They're in your jail. They've asked for a pillow." : "Nobody. It's just the one mop in there.", L.flatMap(([c, f]) => [["Ransom " + c.n + " \xB7 +$" + (120 + c.r * 60), wStar9(c) + " \xB7 " + wNm9(G, f), (g) => {
-      const v = 120 + c.r * 60;
-      g.cash += v;
-      wLet9(g, c, f, "It cost them $" + v);
-      return "They pay. They count it out in ones, on purpose.";
-    }], ["Let " + c.n + " go", wFt9(f) ? "+12 with " + wNm9(G, f) : "They'll remember it", (g) => {
-      wLet9(g, c, f, "You opened the door, and that was that");
-      wRep9(g, f, 12);
-      return "They don't believe you till they're at the gate. Then they run.";
-    }]]));
+    return wPg(G, "WHO YOU'RE HOLDING", L.length ? "They're in your jail. They've asked for a pillow." : "Nobody. It's just the one mop in there.", L.map(([c, f]) => Object.assign([c.n + " " + wStar9(c), wNm9(G, f) + " \xB7 " + lyWd9(lyOf9(G, c, f).l).replace("follow you", "follow them").toLowerCase(), (g) => wTo9(g, lyThem9(g, c.i, (h) => wTo9(h, wJail9(h))))], { im: () => ART[cmPic9(c)] })), null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
   }
   function wBadge9(ctx, G, w, h, toScreen, ui) {
     const S = G.w9f;
@@ -133915,7 +133906,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (o.t9) o.t9.r = "ln";
     const c = q[0], f = q[1], a = cmOf9(c);
     if (f === "me") {
-      if (o.uni9) {
+      if (a && c.was9 && !c.cid && ART["cms_" + a]) {
+        o.uni9 = 0;
+        o.spr = "cms_" + a;
+        o.nameSet = c.n;
+      } else if (o.uni9) {
         o.uni9 = rkUni9(c.lv);
         o.lv9 = c.lv;
         o.nameSet = c.n;
@@ -139816,6 +139811,500 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var FMJ9 = { dee: [2, 5, 1], raider: [5, 6, 2], mechanic: [6, 1, 2], storms: [4, 3, 1], plug: [1, 2, 4] };
   var fmPj9 = (G, id) => FMJ9[id] ? "sq_rn_" + LOVE9[id].art + "_" + FMJ9[id][dayNo(G) % 3] : "sq_rm_" + LOVE9[id].art + "_p";
   Object.assign(BEDS, { hf_bed: { heads: [[0.3, 0.17], [0.7, 0.17]], cov: [0.04, 0.33, 0.96, 0.93] }, hk_rkt: { heads: [[0.5, 0.2]], cov: [0.06, 0.38, 0.94, 0.92] }, hk_sun: { heads: [[0.5, 0.2]], cov: [0.06, 0.38, 0.94, 0.92] }, hk_teen: { heads: [[0.5, 0.2]], cov: [0.06, 0.4, 0.94, 0.92] }, hk_bunk: { heads: [[0.5, 0.19]], cov: [0.07, 0.34, 0.93, 0.78] } });
+  var LYT9 = { proud: ["proud", "Say something nice where people can hear it"], greedy: ["greedy", "They counted the change"], loyal: ["loyal", "It takes a lot"], jealous: ["jealous", "They know what everybody else got"], kind: ["kind", "They remember how you treat people"], cruel: ["cruel", "They think you're soft"], careful: ["careful", "They'd like fewer funerals"], reckless: ["reckless", "They'd like to be out there"] };
+  var LYW9 = { pay: ["a raise", "Four dollars a day more"], rank: ["to move up", "One rank, today. The others will notice"], off: ["two days off", "They'll be gone two days"], house: ["a house of their own", "$250. The barracks snores"], gun: ["a better gun", "$150. Theirs has tape on it"], pic: ["their picture on the wall", "$40, with the frame"] };
+  var LYF9 = /* @__PURE__ */ new Set(["portrait_r_3", "pf_hl_1", "pf_mc_0", "pf_mc_1", "pf_no_1", "pf_gr_1", "pf_rk_1", "pf_ip_1", "pf_gg_1"]);
+  var lyShe9 = (c) => LYF9.has(c.p) || /ANNIE|CHERYL|IRENE|WIDOW|DEB$|MARY$|MOTHER/.test(c.n) || /^portrait_surv_/.test(c.p || "") && FEM9.has(+c.p.slice(14));
+  var LYG9 = [["loyal", "careful"], ["greedy", "kind"], ["kind", "careful"], ["proud", "reckless"], ["proud", "careful"], ["greedy", "jealous"], ["loyal", "careful"], ["kind", "reckless"]];
+  var lyAlt9 = { kind: "cruel", cruel: "kind", careful: "reckless", reckless: "careful" };
+  function lyOf9(G, c, f, gi) {
+    if (c.L9) return c.L9;
+    const h = strHash(String(gi != null ? "gov" + gi : c.n) + (c.i || 0)), K = Object.keys(LYT9);
+    let a = K[h % 8], b = K[(h >> 4) % 8];
+    if (gi != null) [a, b] = LYG9[gi];
+    else {
+      while (b === a || lyAlt9[a] === b) b = K[(K.indexOf(b) + 1) % 8];
+    }
+    const W = ["pay", "rank", "off", "house", "gun", "pic"];
+    let w = a === "greedy" || b === "greedy" ? "pay" : a === "proud" || b === "proud" ? "pic" : a === "jealous" ? "rank" : W[(h >> 8) % 6];
+    if (gi != null && !["pay", "house", "pic", "off"].includes(w)) w = "house";
+    return c.L9 = { a, b, w, l: 52 + (h >> 12) % 26 + (a === "loyal" || b === "loyal" ? 12 : 0), o: wFt9(f) ? Math.round((rep1(G, f) || 0) / 5) : 0, wd: dayNo(G) };
+  }
+  var lyHas9 = (L, t) => L.a === t || L.b === t;
+  var lyUp9 = (G, c, f, n, why, k) => {
+    if (!c || !c.g9 && ldr9(c)) return 0;
+    const L = lyOf9(G, c, f);
+    if (n < 0) {
+      if (lyHas9(L, "loyal")) n *= 0.5;
+      if (k === "loss" && lyHas9(L, "careful")) n *= 1.7;
+      if (k === "pass") n *= lyHas9(L, "proud") || lyHas9(L, "jealous") ? 1.8 : 1;
+      if (k === "pay" && lyHas9(L, "greedy")) n *= 1.8;
+    } else {
+      if (k === "gift" && lyHas9(L, "greedy")) n *= 1.7;
+      if (k === "gift" && lyHas9(L, "proud")) n *= 0.7;
+      if (k === "nice" && lyHas9(L, "proud")) n *= 1.8;
+      if (k === "win" && lyHas9(L, "reckless")) n *= 1.4;
+    }
+    L.l = clamp(L.l + n, 0, 100);
+    if (why && Math.abs(n) >= 2) L.h = { t: why, n: Math.round(n), d: dayNo(G) };
+    if (L.l >= 42 && L.sg != null) L.sg = null;
+    return n;
+  };
+  var lyOp9 = (G, c, f, n) => {
+    const L = lyOf9(G, c, f);
+    L.o = clamp((L.o || 0) + n, -50, 50);
+    return L;
+  };
+  var lyMd9 = (l) => l >= 82 ? 4 : l >= 62 ? 3 : l >= 42 ? 2 : l >= 25 ? 1 : 0;
+  var LYM9 = ["Looking at the door", "Not happy", "Fine. They said fine", "Happy enough", "Would follow you into a lake"];
+  var lyWd9 = (l) => LYM9[lyMd9(l)];
+  var lyFace9 = (l, z = 54) => {
+    const m = lyMd9(l), C = ["#c8503a", "#d98a3c", "#d9c08a", "#b6c46a", "#7fbf6a"][m], M = ["M20 46 Q32 34 44 46", "M20 44 Q32 38 44 43", "M21 43 L43 43", "M20 40 Q32 49 44 40", "M18 38 Q32 56 46 38 Z"][m];
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { viewBox: "0 0 64 64", width: z, height: z, style: { flex: "none" }, role: "img", "aria-label": LYM9[m], children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M32 5 C49 4 59 16 58 32 C58 49 47 59 32 58 C16 59 6 48 6 32 C5 15 16 5 32 5Z", fill: C, stroke: "#17110d", strokeWidth: "3.4" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M12 40 C16 52 28 56 40 54 C28 60 13 54 12 40Z", fill: "rgba(0,0,0,0.16)" }),
+      m === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M15 20 L27 26 M49 20 L37 26", stroke: "#17110d", strokeWidth: "3.6", strokeLinecap: "round" }) }) : m === 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M16 23 L27 21 M48 23 L37 21", stroke: "#17110d", strokeWidth: "3", strokeLinecap: "round" }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", { cx: "23", cy: "29", rx: "3.2", ry: m === 4 ? 4.6 : 3.8, fill: "#17110d" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ellipse", { cx: "41", cy: "29", rx: "3.2", ry: m === 4 ? 4.6 : 3.8, fill: "#17110d" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: M, fill: m === 4 ? "#7a2418" : "none", stroke: "#17110d", strokeWidth: "3.4", strokeLinecap: "round", strokeLinejoin: "round" })
+    ] });
+  };
+  var lyNode9 = (G, c, f, o = {}) => {
+    const L = lyOf9(G, c, f), im = o.im && o.im(), boss = LDR9[f] ? LDR9[f][0] : "";
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, alignItems: "center", margin: "6px 0", padding: "6px 10px", borderRadius: 10, background: "rgba(255,255,255,0.06)", border: "1px solid #4a4036" }, children: [
+      im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: 70, width: 50, objectFit: "contain", flex: "none" } }) : null,
+      o.hide ? null : lyFace9(L.l),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13.5, lineHeight: 1.4 }, children: [
+        o.hide ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+          "Nobody knows what they think of ",
+          boss ? niceName(boss) : "anybody",
+          ". A spy could find out."
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: o.boss ? LYM9[lyMd9(L.l)].replace("follow you", "follow " + niceName(boss)) : lyWd9(L.l) }),
+        !o.hide && L.h && dayNo(G) - L.h.d < 9 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: L.h.n < 0 ? "#ffb08a" : "#b8e0a0" }, children: [
+          " \xB7 ",
+          L.h.t,
+          "."
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          cap9(LYT9[L.a][0]),
+          " and ",
+          LYT9[L.b][0],
+          ". ",
+          LYT9[L.a][1],
+          ".",
+          !o.hide && L.w ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+            " Wants ",
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: LYW9[L.w][0] }),
+            "."
+          ] }) : null
+        ] }),
+        o.boss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: L.o >= 20 ? "They like you." : L.o >= 8 ? "They don't mind you." : L.o > -8 ? "They know who you are." : "They don't like you." }) : null
+      ] })
+    ] });
+  };
+  var lyPg9 = (E) => {
+    const card = E.node, end = E.opts.slice(-1), list = E.opts.slice(0, -1).map((q) => Object.assign([q[0], q[1], (g) => {
+      const r = q[2](g);
+      return typeof r === "string" ? wTo9(g, { pic: E.pic, title: E.title, text: r, low: 1, opts: end }) : r;
+    }], { im: q.im }));
+    return { ...E, low: 1, opts: E.opts.slice(-1), node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      card(g),
+      list.length ? wNode9(g, { title: E.title, list }, redo || (() => {
+      })) : null
+    ] }) };
+  };
+  function wOneCo9(G, i) {
+    return lyPg9(wOneCo9b(G, i));
+  }
+  var LYSA9 = { proud: [`"I had a horse named after me once," they say. You say you'd heard. You hadn't.`, `"I'm not saying anybody has to notice," they say.`], greedy: ["They're counting something in their pocket while you talk. It seems to be all there.", `"I'm not saying it's about money," they say. They say the number, though.`], loyal: [`"I said I'd be here," they say. "I'm here." That's the whole talk. It's a good one.`, `"I'll stay," they say. "I just want you to know I thought about it."`], jealous: ["They ask what you talked to the others about. You say weather. They seem all right with weather.", '"I see who gets the good boots," they say.'], kind: ["They ask after somebody you'd forgotten to ask after.", `"You could've been nicer about it," they say. They don't say about what. You know, though.`], cruel: ["They tell you a story about a goose. You wish they hadn't.", `"My last boss would've hit somebody by now," they say. They miss it.`], careful: ["They show you a list. It's called WAYS THIS GOES WRONG. It's pretty good.", `"We lost people we didn't have to," they say. "I wrote them down."`], reckless: [`They'd like to know when. You say soon. "How soon?" they say, with their coat on.`, `"I've cleaned this gun nine times," they say. "It's Tuesday."`] };
+  var lyRe9 = (g, i, t) => {
+    const E = wOneCo9(g, i);
+    E.text = t;
+    return wTo9(g, E);
+  };
+  var lyPay9 = (c) => (c.g9 ? 10 : c.lv || 1) + (c.L9 && c.L9.p || 0);
+  var lyTot9 = (G) => wCos9(G, "me").filter((c) => c.st !== "held").reduce((a, c) => a + lyPay9(c), 0) + lyGov9(G).reduce((a, [, g]) => a + lyPay9(g), 0);
+  var lyGov9 = (G) => {
+    const W = G.war9, out = [];
+    for (const n of wHeld9(G, "me")) if (TWC9[n] && (W.gov || {})[n] && W.gov[n].mine) {
+      const g = W.gov[n];
+      g.g9 = 1;
+      g.n = govNm9(g);
+      lyOf9(G, g, "me", g.i);
+      out.push([n, g]);
+    }
+    return out;
+  };
+  var lyGive9 = (g, c, k) => {
+    const L = lyOf9(g, c, "me"), $ = { house: 250, gun: 150, pic: 40 }[k] || 0;
+    if (g.cash < $) return ["It's $" + $ + ". You've got $" + Math.floor(g.cash) + ". They say it's fine. It isn't."];
+    g.cash -= $;
+    let t = "";
+    if (k === "pay") {
+      L.p = (L.p || 0) + 4;
+      t = `They write the number down, and look at it. "That's better," they say. It's $` + lyPay9(c) + " a day now.";
+    } else if (k === "rank") {
+      if (!c.lv || c.lv >= 10) {
+        L.w = "pay";
+        return ["There's nothing above that but you. They say they'll think of something else."];
+      }
+      rkSet9(c, c.lv + 1);
+      c.x = 0;
+      g.jf9 = null;
+      lyPass9(g, c, c.lv - 1);
+      t = "You pin it on. It's crooked. They don't let you fix it.";
+    } else if (k === "off") {
+      if (!c.g9) {
+        c.st = "hurt";
+        c.hd = dayNo(g) + 2;
+        c.off9 = 1;
+        g.jf9 = null;
+      }
+      t = "They're packed before you've finished the sentence. They've got a fishing rod. There's nowhere to fish.";
+    } else if (k === "house") t = "It's got a door and most of a porch. They stand in it for a while with the lights off.";
+    else if (k === "gun") t = "They say it's too much. They've already got the old one in the trash.";
+    else t = "It goes up in the hall. They walk past it eleven times before supper.";
+    const w = L.w === k;
+    if (w) {
+      L.w = null;
+      L.wn = dayNo(g) + 8 + rnd(7);
+    }
+    lyUp9(g, c, "me", w ? 26 : 8, "You gave them " + (k === "rank" ? "a promotion" : k === "pic" ? "a picture on the wall" : LYW9[k][0]));
+    return [t, 1];
+  };
+  function lyPass9(G, c, was) {
+    const f = "me";
+    for (const q of wCos9(G, f)) if (q !== c && q.st !== "held") {
+      if (q.lv > was && q.lv <= c.lv) lyUp9(G, q, f, -5, c.n + " moved up and they didn't", "pass");
+      else if (lyHas9(lyOf9(G, q, f), "jealous")) lyUp9(G, q, f, -2.5, c.n + " moved up and they didn't", "pass");
+    }
+    lyUp9(G, c, f, 10, "They moved up");
+  }
+  var lyActs9 = (G, c, re, own) => {
+    const L = lyOf9(G, c, "me"), d = dayNo(G);
+    return [
+      ["Talk to them", L.td === d ? "You did that today" : "Once a day. Your Talking helps", (g) => {
+        if (L.td === d) return re(g, "You've already talked today. They look at you like there might've been something you forgot.");
+        L.td = d;
+        learn(g, "talk", 8);
+        const lo = L.l < 45, t = pick([L.a, L.b]);
+        lyUp9(g, c, "me", 3 + teamLv(g, "talk") * 0.6, "You sat down with them", "talk");
+        return re(g, LYSA9[t][lo ? 1 : 0]);
+      }],
+      ["Give them $100", "Some people like it more than others", (g) => {
+        if (g.cash < 100) return re(g, "You haven't got $100. You pat your pockets, and they watch you do it.");
+        if (L.gd === d) return re(g, "Twice in a day looks like something else.");
+        L.gd = d;
+        g.cash -= 100;
+        lyUp9(g, c, "me", 9, "You slipped them $100", "gift");
+        return re(g, lyHas9(L, "greedy") ? "It's in their boot before you've let go of it." : lyHas9(L, "proud") ? "They take it. They'd rather you'd said something." : `"You didn't have to," they say. They say it while folding it.`);
+      }],
+      ["Say it in front of everybody", "They'll like it. Anybody jealous won't", (g) => {
+        if (L.sd != null && d - L.sd < 3) return re(g, "You did that the other day. If you do it too much it's just talking.");
+        L.sd = d;
+        lyUp9(g, c, "me", 6, "You said it in front of everybody", "nice");
+        for (const q of wCos9(g, "me")) if (q !== c && lyHas9(lyOf9(g, q, "me"), "jealous")) lyUp9(g, q, "me", -5, "You said nice things about " + c.n);
+        return re(g, "You say it at supper, standing up. Somebody claps too early. " + niceName(c.n) + " looks at the floor, and at everybody, and at the floor.");
+      }],
+      ...L.w ? [["\u2605 Give them " + (L.w === "rank" ? "the next rank" : L.w === "pic" ? "a picture on the wall" : LYW9[L.w][0]), "It's what they want. " + LYW9[L.w][1], (g) => re(g, lyGive9(g, c, L.w)[0])]] : []
+    ];
+  };
+  function lyGvP9(G, n) {
+    const g = G.war9.gov[n], S = GVL9[g.i], re = (h, t) => {
+      const E = lyGvP9(h, n);
+      E.text = t;
+      return wTo9(h, E);
+    };
+    return lyPg9({ pic: govPic9(g), title: g.n + " \xB7 GOVERNOR OF " + n, text: S[3] + " " + govLean9(g) + ". $" + lyPay9(g) + " a day.", node: () => lyNode9(G, g, "me"), opts: [...lyActs9(G, g, re), ["Back", "", (h) => wTo9(h, lyGvL9(h))]] });
+  }
+  function lyGvL9(G) {
+    return wPg(G, "YOUR GOVERNORS", "They run it while you're out. An unhappy one still runs it. They just start looking at who else might like it.", lyGov9(G).map(([n, g]) => Object.assign([g.n + " \xB7 " + n, lyWd9(g.L9.l), (h) => wTo9(h, lyGvP9(h, n))], { im: () => ART[govPic9(g)] })), null, ["Back", "", (g) => wTo9(g, wMe9(g))]);
+  }
+  function lyFight9(G, b, won) {
+    const f = won === "a" ? b.a : b.b, l = won === "a" ? b.b : b.a, cw = won === "a" ? b.ca : b.cb, cl = won === "a" ? b.cb : b.ca, nm = b.n ? niceName(mapNm9(G, wLoc9(G, b.n))) : "the road";
+    for (const c of wCos9(G, f)) lyUp9(G, c, f, c.i === cw ? 6 : 1.2, c.i === cw ? "They won at " + nm : null, "win");
+    for (const c of wCos9(G, l)) lyUp9(G, c, l, c.i === cl ? -8 : -2.2, "You lost at " + nm, "loss");
+    for (const k of [f, l]) if (k !== "me") {
+      for (const c of wCos9(G, k)) if (c.L9 && c.L9.h && k === l && c.L9.h.d === dayNo(G)) c.L9.h.t = "They lost at " + nm;
+    }
+  }
+  var lyMe9 = (G) => G.war9.me && G.war9.me.on;
+  var LYQ9 = ["raider", "reaper", "asheaters"];
+  var lyKn9 = (G, c, f) => f === "me" || c.st === "held" && c.by === "me" || c.L9 && c.L9.k >= dayNo(G);
+  var LYS9 = [["{n} DIDN'T COME TO SUPPER", "Their plate was still there at breakfast"], ["{n} HAS BEEN PACKING", "It's one bag. It's a good-sized bag"], ["{n} WAS ON THE PHONE", "There isn't anybody to call. They hung up when they saw you"], ["{n} STOPPED SALUTING", "They nod now. It's more of a chin thing"], ["{n} GAVE THEIR DOG AWAY", "It's a nice dog. They said it was only for a while"]];
+  function lyDay9(G) {
+    const W = G.war9, d = dayNo(G);
+    if (!W || !W.co) return;
+    wCos9(G, "me");
+    if (lyMe9(G)) {
+      const L = wCos9(G, "me"), GV = lyGov9(G), all = [...L.filter((c) => c.st !== "held"), ...GV.map((q) => q[1])], tot = Math.round(lyTot9(G));
+      if (tot) {
+        if (G.cash >= tot) {
+          G.cash -= tot;
+          W.up9 = 0;
+        } else {
+          W.up9 = (W.up9 || 0) + 1;
+          for (const c of all) lyUp9(G, c, "me", -7, "They didn't get paid", "pay");
+          wSay9(G, "YOUR PEOPLE DIDN'T GET PAID", "It's $" + tot + " a day. They've started bringing it up", 1);
+        }
+      }
+      const war = W.w.some((w) => w.a === "me" || w.b === "me");
+      for (const c of all) {
+        const q = lyOf9(G, c, "me");
+        if (q.l < 55 && !W.up9) q.l += 0.8;
+        else if (q.l > 70) q.l -= 0.5;
+        if (war && lyHas9(q, "reckless") && c.st === "home" && !(c.ld9 > d - 5)) lyUp9(G, c, "me", -1.2);
+        if (!q.w && d >= (q.wn || 0)) {
+          q.w = pick(["pay", "rank", "off", "house", "gun", "pic"].filter((k) => !(c.g9 && (k === "rank" || k === "gun")) && !(k === "rank" && c.lv >= 10)));
+          q.wd = d;
+        }
+        if (q.w && d - (q.wd || d) > 7) lyUp9(G, c, "me", -1.4);
+        if (q.w && d - (q.wd || d) > 13) {
+          q.w = null;
+          q.wn = d + 7 + rnd(5);
+          q.h = { t: "They've stopped asking for things", n: -3, d };
+        }
+        if (q.w && d - (q.wd || d) === 8) q.h = { t: "They asked for " + LYW9[q.w][0] + " a week ago", n: -5, d };
+      }
+      for (const c of L) if (c.st === "held") lyUp9(G, c, "me", -3, "Nobody's come to get them");
+      for (const c of [...all]) lyLook9(G, c, "me", GV.find((q) => q[1] === c));
+    }
+    {
+      const F = Object.keys(W.co).filter((f2) => f2 !== "me" && !wGone9(G, f2) && !LYQ9.slice(1).includes(f2)), f = F[rnd(F.length)], c = pick(W.co[f].filter((q) => !ldr9(q) && q.st !== "held").concat([null]));
+      if (c && Math.random() < 0.3) lyUp9(G, c, f, -14 - rnd(16), pick(["They had words with " + (LDR9[f] ? niceName(LDR9[f][0]) : "the boss"), "Somebody else got the room with the window", "They were promised a truck. They got a bicycle", "Their brother's in the cells, and nobody'll say why"]));
+    }
+    for (const f in W.co) {
+      if (f === "me" || wGone9(G, f) || f === "reaper" || f === "asheaters") continue;
+      const own0 = Object.keys(WOWN9).filter((n) => WOWN9[n] === f).length, own = wHeld9(G, f).length, base = clamp(56 + (own - own0) * 5 + ((W.pow[f] || 0) / WPOW9[f] - 0.8) * 22, 12, 88);
+      for (const c of [...W.co[f]]) {
+        if (ldr9(c)) continue;
+        const L = lyOf9(G, c, f);
+        if (c.st === "held") {
+          L.l = Math.max(0, L.l - 1.6);
+          continue;
+        }
+        const n = (base + (lyHas9(L, "loyal") ? 10 : 0) - (lyHas9(L, "jealous") ? 9 : 0) - (lyHas9(L, "greedy") ? 5 : 0) - L.l) * 0.05 + (Math.random() - 0.5) * 5;
+        lyUp9(G, c, f, n);
+        if (n < -2 && own < own0) L.h = { t: "They haven't been paid, and there are fewer places to go home to", n: -2, d };
+        lyLook9(G, c, f);
+      }
+    }
+  }
+  function lyLook9(G, c, f, gv) {
+    const W = G.war9, L = c.L9, d = dayNo(G);
+    if (!L || c.st === "out") return;
+    if (L.l < 27 && L.sg == null) {
+      L.sg = d;
+      const s = LYS9[rnd(LYS9.length)];
+      if (f === "me") wSay9(G, s[0].replace("{n}", c.n), s[1] + ". You might want to go and talk to them", 1);
+      else if (lyKn9(G, c, f)) wSay9(G, s[0].replace("{n}", c.n), "They're " + wNm9(G, f) + "'s, for now", 1);
+      return;
+    }
+    if (L.sg == null || d < L.sg + 3 || L.l > 32 || Math.random() > (f === "me" ? 0.45 : d < (L.nw || 0) ? 0 : 0.16)) return;
+    if (gv) return lyKeys9(G, gv[0], c);
+    if (f === "me") return lyQuit9(G, c);
+    lyOver9(G, c, f);
+  }
+  var lyInto9 = (G, c, f, e) => {
+    const W = G.war9;
+    W.co[f] = wCos9(G, f).filter((q) => q !== c);
+    c.st = "home";
+    c.by = c.at = c.hd = null;
+    c.was9 = f;
+    const L = lyOf9(G, c, f);
+    L.l = 58 + rnd(16);
+    L.sg = null;
+    L.h = null;
+    L.wn = dayNo(G) + 6;
+    L.nw = dayNo(G) + 30;
+    if (e === "me") {
+      L.w = null;
+      if (!c.lv) {
+        c.x = 0;
+        if (c.tn == null) {
+          const m = /^portrait_surv_(\d+)$/.exec(c.p || "");
+          c.tn = m && SWH9["surv_" + m[1]] ? +m[1] : uniFc9(lyShe9(c), c.i * 7 + 3);
+        }
+        if (cmOf9(c)) {
+          c.lv = [5, 5, 7, 8, 9, 9][c.r] || 5;
+        } else rkSet9(c, [5, 5, 7, 8, 9, 9][c.r] || 5);
+      }
+    } else if (f === "me") {
+      const r = Math.min(4, c.r || rkR9(c.lv));
+      c.n = cmOf9(c) ? c.n : (RK9[r] || "SGT.") + " " + String(c.n).replace(RKX9, "");
+      c.r = r;
+      c.x = 0;
+      delete c.lv;
+    }
+    wCos9(G, e).push(c);
+    G.jf9 = null;
+  };
+  function lyQuit9(G, c) {
+    const W = G.war9, foe = W.w.filter((w) => w.a === "me" || w.b === "me").map((w) => w.a === "me" ? w.b : w.a).filter((e2) => !LYQ9.includes(e2) && !wGone9(G, e2) && wCos9(G, e2).length < 6), cz = c.u && citOf(G, c.u), stay = c.cid || cz && cz.f && (cz.f.fm9 || cz.f.pa);
+    if (stay || !foe.length || Math.random() < 0.25) {
+      W.co.me = W.co.me.filter((q) => q !== c);
+      G.jf9 = null;
+      wSay9(G, c.n + " QUITS", "They left the hat on your chair. " + (cz || c.cid ? "They're still in town. They cross the road when they see you" : "Nobody saw which way"), 1);
+      return;
+    }
+    const e = pick(foe), n = Math.min(8, Math.floor((W.pow.me || 0) * 0.15));
+    if (cz && cz.f) thGone(G, cz.f);
+    lyInto9(G, c, "me", e);
+    c.u = null;
+    W.pow.me -= n;
+    W.pow[e] = (W.pow[e] || 0) + n;
+    wSay9(G, c.n + " WENT OVER TO " + wNm9(G, e), (n ? "They took " + (n === 1 ? "one" : n) + " of your fighters, and the good radio" : "They took the good radio") + ". You'll be seeing them", 1);
+    for (const q of wCos9(G, "me")) lyUp9(G, q, "me", -2, c.n + " left");
+  }
+  function lyKeys9(G, n, g) {
+    const W = G.war9, foe = W.w.filter((w) => w.a === "me" || w.b === "me").map((w) => w.a === "me" ? w.b : w.a), e = foe[0] || (WOWN9[n] !== "me" && !wGone9(G, WOWN9[n]) ? WOWN9[n] : null);
+    if (!e) {
+      delete W.gov[n];
+      wSay9(G, g.n + " QUITS", "There's somebody new behind the desk at " + n + ". They can't find the stapler", 1);
+      return;
+    }
+    g.mine = 0;
+    g.L9 = null;
+    W.own[n] = e;
+    W.map = 0;
+    wSay9(G, g.n + " HANDED OVER " + n, "They gave " + wNm9(G, e) + " the keys. They'd labeled them", 1);
+  }
+  function lyOver9(G, c, f) {
+    const W = G.war9, L = c.L9;
+    if (lyMe9(G) && L.o >= 6 && !(W.lq || []).some((q) => q.i === c.i) && Math.random() < 0.45 + L.o / 80) {
+      (W.lq = W.lq || []).push({ i: c.i, f, d: dayNo(G) });
+      return;
+    }
+    const E = Object.keys(WPOW9).filter((e2) => e2 !== f && !LYQ9.includes(e2) && !wGone9(G, e2) && wCos9(G, e2).length < 5 && !(CREED[c.was9 || f] && CREED[f] && CREED[f][1].includes(e2) && Math.random() < 0.5)), at = E.filter((e2) => wAt9(W, e2, f));
+    if (!E.length) return;
+    const e = pick(at.length && Math.random() < 0.7 ? at : E), n = Math.min(9, Math.floor((W.pow[f] || 0) * 0.15));
+    lyInto9(G, c, f, e);
+    W.pow[f] -= n;
+    W.pow[e] = (W.pow[e] || 0) + n;
+    wSay9(G, c.n + " WALKS OUT ON " + wNm9(G, f), "They're with " + wNm9(G, e) + " now. They took " + (n > 1 ? n + " people and a pie" : "a pie"), 1);
+  }
+  var lyTake9 = (g, c, f, n, rp) => {
+    const W = g.war9;
+    if (wCos9(g, "me").length >= wCoN9(g)) return "There's no bed for another officer. You'd need a bigger town, or one less officer.";
+    lyInto9(g, c, f, "me");
+    W.pow[f] = Math.max(0, (W.pow[f] || 0) - n);
+    W.pow.me = (W.pow.me || 0) + n;
+    wRep9(g, f, rp);
+    wSay9(g, c.n + " IS WITH YOU NOW", wNm9(g, f) + " are looking for them", 1);
+    return "";
+  };
+  function lyTk9(G) {
+    const W = G.war9;
+    if (!W || !(W.lq || []).length || G.wev || G.wantWev || G.fade9 || G.sim9 || G.sos || !G.L || G.L.field || (G.enemies || []).some((e) => e.awake) || !(G.L.home || G.L.homeIn)) return;
+    const Q = W.lq.shift(), z = wCom9(G, Q.i);
+    if (!z || z[1] !== Q.f || z[0].st === "out" || z[0].st === "held" || !lyMe9(G)) return;
+    const [c, f] = z, n = 3 + rnd(4), was = LDR9[f] ? niceName(LDR9[f][0]) : "them";
+    mePage(G, { pic: cmPic9(c), title: c.n + " IS AT YOUR GATE", text: "They've got their hands where you can see them. There are " + n + ` people behind them, and a goat. "I'm done with ` + was + `," they say. "I'd like to work for somebody who writes things down."`, node: () => lyNode9(G, c, f), opts: [['"Come in"', n + " fighters, and them. " + wRepTx9(f, -12), (g) => {
+      const no = lyTake9(g, c, f, n, -12);
+      return no || "They come in. The goat comes in. You hadn't agreed to the goat.";
+    }], ['"Not today"', "They'll go somewhere", (g) => {
+      lyOp9(g, c, f, -10);
+      return "They nod. They stand there a while, in case you were joking.";
+    }], ["Send a note to " + was, wRepTx9(f, 12), (g) => {
+      wRep9(g, f, 12);
+      W.co[f] = wCos9(g, f).filter((q) => q !== c);
+      return "Somebody comes for them before dark. They don't say anything to you on the way past. They look, though.";
+    }]] });
+    if (G.area === "world" && G.wev) G.wev.back = "world";
+  }
+  function lyThem9(G, i, back) {
+    const z = wCom9(G, i);
+    if (!z) return wMain9(G);
+    const [c, f] = z, L = lyOf9(G, c, f), d = dayNo(G), kn = lyKn9(G, c, f), re = (g, t) => {
+      const E = lyThem9(g, i, back);
+      E.text = t;
+      return wTo9(g, E);
+    }, held = c.st === "held" && c.by === "me", bk = back || ((g) => wTo9(g, lySide9(g, f))), v = 120 + c.r * 60, odd = clamp(0.06 + (60 - L.l) / 75 + (L.o || 0) / 70 + teamLv(G, "talk") * 0.03, 0.02, 0.92), say2 = odd > 0.65 ? "They'd probably say yes" : odd > 0.38 ? "They might" : odd > 0.15 ? "They probably wouldn't" : "They'd laugh";
+    const O = held ? [
+      ["Sit down with them", L.td === d ? "You did that today" : "Once a day. It wears them down", (g) => {
+        if (L.td === d) return re(g, "They've turned their chair round. Tomorrow.");
+        L.td = d;
+        learn(g, "talk", 8);
+        L.l = Math.max(0, L.l - (lyHas9(L, "loyal") ? 4 : 8) - teamLv(g, "talk") * 0.5);
+        lyOp9(g, c, f, 4);
+        return re(g, pick(["You bring two coffees. They drink both.", "They tell you nobody's written. You say the mail's slow. The mail isn't slow.", "You play cards through the bars. They cheat. You let them."]));
+      }],
+      ['\u2605 "Work for me"', say2, (g) => {
+        if (L.jd === d) return re(g, "You asked today. They're still laughing.");
+        L.jd = d;
+        if (wCos9(g, "me").length >= wCoN9(g)) return re(g, "You haven't got room for another officer.");
+        if (Math.random() < odd) {
+          lyTake9(g, c, f, 0, -10);
+          return `They hold the hat a while. "Does it come in another color?" they say. It doesn't. They put it on.`;
+        }
+        lyOp9(g, c, f, -2);
+        return re(g, pick([`"No," they say. They're nice about it.`, "They say they'll think about it. They think about it for no seconds.", `"What's the food like?" You tell them. "No," they say.`]));
+      }],
+      ["Ransom them \xB7 +$" + v, "They pay in ones, on purpose", (g) => {
+        g.cash += v;
+        wLet9(g, c, f, "It cost them $" + v);
+        return "They pay. They count it out in ones, on purpose.";
+      }],
+      ["Let them go", wFt9(f) ? "+12 with " + wNm9(G, f) + ". Your kind people like it" : "They'll remember it", (g) => {
+        wLet9(g, c, f, "You opened the door, and that was that");
+        wRep9(g, f, 12);
+        lyOp9(g, c, f, 22);
+        lyJdg9(g, 1);
+        return "They don't believe you till they're at the gate. Then they run.";
+      }],
+      ...ldr9(c) ? [] : [["Shoot them", "Everybody hears about it", (g) => {
+        karmaAdd(g, -2.5);
+        wRep9(g, f, -25);
+        wDead9(g, i, "me");
+        lyJdg9(g, -1);
+        return "It's early. Hardly anybody's up. By breakfast they all know.";
+      }]]
+    ] : ldr9(c) ? [] : [
+      ["Send them something nice \xB7 $60", L.gd === d ? "You did that today" : "They'll like you better. Their boss doesn't have to know", (g) => {
+        if (L.gd === d) return re(g, "One basket a day. Two's an ambush.");
+        if (g.cash < 60) return re(g, "It's $60 for a basket. There's a ham in it.");
+        if (c.st === "held") return re(g, "They're in a cell at " + c.at + ". Somebody else'd get the ham.");
+        L.gd = d;
+        g.cash -= 60;
+        lyOp9(g, c, f, lyHas9(L, "greedy") ? 12 : 7);
+        return re(g, pick(["You get a card back. It says thanks, and it isn't signed.", "The basket comes back empty and washed. That's a good sign.", "They sent the jam back. They kept the ham."]));
+      }],
+      ["Ask them to come over", !lyMe9(G) ? "You haven't got a side to come over to" : kn ? say2 : "Nobody knows what they'd say. It might get back to their boss", (g) => {
+        if (!lyMe9(g)) return re(g, "Come over to what? You need a flag first.");
+        if (c.st !== "home") return re(g, "You can't get a letter to them right now.");
+        if (L.jd != null && d - L.jd < 4) return re(g, "You asked already. Let them sleep on it.");
+        L.jd = d;
+        if (Math.random() < odd * 0.75) {
+          const n = 2 + rnd(4), no = lyTake9(g, c, f, n, -12);
+          return no ? re(g, no) : "They turn up at breakfast with " + n + ` friends and a toolbox. "You said there'd be eggs," they say. You hadn't said that.`;
+        }
+        if (Math.random() < 0.45) {
+          wRep9(g, f, -10);
+          L.l = Math.min(100, L.l + 6);
+          return re(g, "They showed the letter to " + (LDR9[f] ? niceName(LDR9[f][0]) : "their boss") + ". " + (LDR9[f] ? "It's been read out at supper." : "") + (wFt9(f) ? " (" + wNm9(g, f) + " -10)" : ""));
+        }
+        return re(g, "They didn't write back. The kid who took it says they read it twice.");
+      }]
+    ];
+    return lyPg9({ pic: cmPic9(c), title: c.n + (c.r ? " " + wStar9(c) : ""), text: wNm9(G, f) + ". " + (held ? "They're in your jail. They've asked for a pillow." : c.st === "held" ? "Held by " + wNm9(G, c.by) + " at " + c.at + "." : c.st === "out" ? "Out with an army." : "At home.") + (c.was9 ? " Used to be " + (c.was9 === "me" ? "yours." : "with " + wNm9(G, c.was9) + ".") : ""), node: ldr9(c) ? () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 14, margin: "8px 0" }, children: "They run the place. They aren't going anywhere." }) : () => lyNode9(G, c, f, { boss: 1, hide: !kn }), opts: [...O, ["Back", "", bk]] });
+  }
+  var lyJdg9 = (G, s) => {
+    for (const c of [...wCos9(G, "me"), ...lyGov9(G).map((q) => q[1])]) {
+      const L = lyOf9(G, c, "me");
+      if (lyHas9(L, "kind")) lyUp9(G, c, "me", s > 0 ? 6 : -13, s > 0 ? "You let a prisoner go" : "You shot a prisoner");
+      if (lyHas9(L, "cruel")) lyUp9(G, c, "me", s > 0 ? -5 : 7, s > 0 ? "You let a prisoner go" : "You shot a prisoner");
+    }
+  };
+  function lySide9(G, f) {
+    return wPg(G, wNm9(G, f), (LDR9[f] ? niceName(LDR9[f][0]) + " runs it. " : "") + "These are the ones who get listened to.", wCos9(G, f).map((c) => {
+      lyOf9(G, c, f);
+      return Object.assign([c.n + " " + wStar9(c), (ldr9(c) ? "In charge" : lyKn9(G, c, f) ? LYM9[lyMd9(c.L9.l)].replace("follow you", "follow them") : LYT9[c.L9.a][0] + " and " + LYT9[c.L9.b][0]) + " \xB7 " + (c.st === "held" ? "held at " + c.at : c.st === "out" ? "out with an army" : "at home"), (g) => wTo9(g, lyThem9(g, c.i))], { im: () => ART[cmPic9(c)] });
+    }), wPic9(f), ["Back", "", (g) => wTo9(g, lyAll9(g))]);
+  }
+  function lyAll9(G) {
+    wCos9(G, "me");
+    return wPg(G, "THE COMMANDERS", "One person runs each side. These are the ones they listen to. Some of them have started looking around.", Object.keys(G.war9.co).filter((f) => f !== "me" && !wGone9(G, f)).map((f) => [wNm9(G, f) + (LDR9[f] ? " \xB7 " + LDR9[f][0] : ""), wCos9(G, f).filter((c) => !ldr9(c)).map((c) => c.n + (c.st === "held" ? " (HELD)" : "")).join(", ") || "nobody else, just now", (g) => wTo9(g, lySide9(g, f))]));
+  }
   var HLA9 = { "hl9_round": [576, 541], "hl9_roundt": [419, 395], "hl9_ridge": [720, 282], "hl9_ridget": [575, 174], "hl9_bluff": [576, 491], "hl9_blufft": [454, 371], "hl9_mound": [420, 261], "hl9_moundt": [305, 184], "hl9_bank": [660, 265], "hl9_bankt": [529, 128], "hl9_burn": [576, 512], "hl9_burnt": [431, 365], "cv9_truck": [355, 159], "cv9_ruin": [400, 380], "cv9_silo": [365, 177], "cv9_traps": [340, 112], "cv9_pole": [400, 228], "cv9_hay": [270, 231], "cv9_bar": [310, 62], "cv9_tree": [370, 302], "nk_d1": [250, 156], "nk_c1": [130, 169], "nk_bed": [150, 245], "nk_gun": [120, 201], "nk_map": [215, 164], "nk_d2": [270, 185], "nk_c2": [130, 183], "nk_t1": [165, 349], "nk_tr": [190, 214], "nk_pn": [225, 280], "cr9_card": [620, 508], "cr9_pawn": [340, 525], "cr9_still": [620, 484], "cr9_gar": [540, 418], "cr9_boat": [620, 435], "cr9_fun": [620, 413] };
   for (const k in HLA9) DEFAULT_ART[k] = "art/" + k + ".png";
   var HLK9 = { round: [12.6, 11.8, 0.7], ridge: [15.6, 6.1, 0.7], bluff: [12.8, 10.9, 0.5], mound: [9.2, 5.7, 0.78], bank: [14, 5.6, 0.72], burn: [12.6, 11.2, 0.62] };
@@ -146380,10 +146869,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return { pic: "portrait_white", low: 1, title: "THE WAR", text: W.w.length + (W.w.length === 1 ? " war" : " wars") + " on, and " + W.bt.length + (W.bt.length === 1 ? " fight" : " fights") + " right now." + (W.log[0] ? " Last thing anybody heard: " + W.log[0].t.toLowerCase() + "." : ""), opts: [...nx ? [["\u2605 Nearest fight: " + (nx.n ? mapNm9(G, wLoc9(G, nx.n)) : "on the road"), Math.round(wDist9(G, nx)) + " miles \xB7 " + wNm9(G, nx.a) + " and " + wNm9(G, nx.b), (g) => {
       g.wstate.cam = { x: nx.x, y: nx.y };
       return wTo9(g, wBat9(g, nx));
-    }]] : [], W.me && W.me.on ? ["\u2605 " + wNm9(G, "me"), Math.round(W.pow.me) + " fighters \xB7 " + wHeld9(G, "me").length + " places", (g) => wTo9(g, wMe9(g))] : ["\u2605 Raise your own flag", lv2 >= 5 ? "You're big enough for people to mind" : "Your town has to be " + TOWN9[5].nm.toLowerCase() + " first (" + TOWN9[5].n + " people)", (g) => wLv9(g) >= 5 ? wTo9(g, wRaise9(g)) : "You've got a flagpole and an opinion. You need " + TOWN9[5].n + " people before anybody calls it a side."], ...O, ["\u2605 What everybody runs on", "Fuel, scrap, food, ammo, medicine, power", (g) => wTo9(g, rsAll9(g))], ["\u2605 The spies", "Break people out, read their mail, start something", (g) => wTo9(g, wSpy9(g))], ["The commanders", "Who's leading who, and who's in a cell", (g) => {
-      wCos9(g, "me");
-      return wTo9(g, wPg(g, "THE COMMANDERS", "One person runs each side. The commanders are the ones they listen to. Win, and they get a star. Lose, and somebody's got a new prisoner.", Object.keys(g.war9.co).filter((f) => f !== "me" && !wGone9(g, f)).map((f) => [wNm9(g, f) + (LDR9[f] ? " \xB7 " + LDR9[f][0] : ""), (LDR9[f] ? "Inner circle: " : "") + (wCos9(g, f).filter((c) => !LDR9[f] || c.n !== LDR9[f][0]).map((c) => c.n + " " + wStar9(c) + (c.st === "held" ? " (HELD)" : "")).join(", ") || "nobody, just now"), () => wCos9(g, f).map((c) => c.n + ": " + (c.st === "held" ? "held by " + wNm9(g, c.by) + " at " + c.at : c.st === "out" ? "out with an army" : "at home")).join(". ") + "."])));
-    }], ["Who wants what", "Everybody's reasons, and what they hold", (g) => wTo9(g, wWho9(g))], ["What's happened lately", "", (g) => wTo9(g, wPg(g, "LATELY", g.war9.log.slice(0, 7).map((q) => "Day " + q.d + ". " + q.t + ". " + (q.s || "")).join("\n\n") || "Nothing. It's early.", []))], [W.tint ? "Hide the colors on the map" : "Show the colors on the map", "", (g) => {
+    }]] : [], W.me && W.me.on ? ["\u2605 " + wNm9(G, "me"), Math.round(W.pow.me) + " fighters \xB7 " + wHeld9(G, "me").length + " places", (g) => wTo9(g, wMe9(g))] : ["\u2605 Raise your own flag", lv2 >= 5 ? "You're big enough for people to mind" : "Your town has to be " + TOWN9[5].nm.toLowerCase() + " first (" + TOWN9[5].n + " people)", (g) => wLv9(g) >= 5 ? wTo9(g, wRaise9(g)) : "You've got a flagpole and an opinion. You need " + TOWN9[5].n + " people before anybody calls it a side."], ...O, ["\u2605 What everybody runs on", "Fuel, scrap, food, ammo, medicine, power", (g) => wTo9(g, rsAll9(g))], ["\u2605 The spies", "Break people out, read their mail, start something", (g) => wTo9(g, wSpy9(g))], ["\u2605 The commanders", "Who leads who, who's in a cell, and who might leave", (g) => wTo9(g, lyAll9(g))], ["Who wants what", "Everybody's reasons, and what they hold", (g) => wTo9(g, wWho9(g))], ["What's happened lately", "", (g) => wTo9(g, wPg(g, "LATELY", g.war9.log.slice(0, 7).map((q) => "Day " + q.d + ". " + q.t + ". " + (q.s || "")).join("\n\n") || "Nothing. It's early.", []))], [W.tint ? "Hide the colors on the map" : "Show the colors on the map", "", (g) => {
       g.war9.tint = g.war9.tint ? 0 : 1;
       wPg9(g, wMain9(g));
       return { again: true };
@@ -146439,6 +146925,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         const L = wCos9(G, "me");
         return L.length ? L.map((c) => c.n).join(", ") : "You haven't got any. You'll need a sergeant to send anybody";
       })(), (g) => wTo9(g, wMyCo9(g))],
+      ...lyGov9(G).length ? [["\u2605 Your governors", lyGov9(G).map(([n2, g]) => g.n + ", " + n2).join(". "), (g) => wTo9(g, lyGvL9(g))]] : [],
       ["Who you're holding", wHeldBy9(G, "me").length + " in your jail", (g) => wTo9(g, wJail9(g))],
       ["Declare war", "They'll remember who started it", (g) => wTo9(g, wPg(g, "ON WHOM?", "You say a name out loud. Everybody writes it down.", Object.keys(WPOW9).filter((f) => !wGone9(g, f) && !wAt9(W, "me", f) && !(f === "militia" && !g.indie) && (W.tr[wKey9("me", f)] || 0) <= dayNo(g)).map((f) => [wNm9(g, f), Math.round(W.pow[f]) + " fighters \xB7 " + wHeld9(g, f).length + " places" + (wFt9(f) ? " \xB7 -15 with them" : ""), (h) => {
         wRep9(h, f, -15);
