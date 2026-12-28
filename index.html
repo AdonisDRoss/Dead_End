@@ -21385,6 +21385,7 @@
     const p = G.fieldParty, ws = G.wstate;
     G.fieldParty = null;
     if (!p) return;
+    if (p.esq) esWn9(G, p);
     const F = PFAC[p.fac], c = p.cargo || {}, horde = p.fac === "horde";
     qHit(G, "beat", p.fac);
     jobBeat(G, p);
@@ -21426,6 +21427,7 @@
     const bus9 = sbRide(G);
     if (bus9 && sbOf(G).trip === 2) sbHomeward(G);
     if (!bus9) {
+      if (esS9(G) && esTk9(G)) return "wevent";
       if (G.hyTell && hyWorld(G)) return "wevent";
       if (G.rm && !G.wev && !G.enc && rmWorld(G)) return "wevent";
       if (G.vl && !G.wev && !G.enc && valWorld(G, dt)) return "wevent";
@@ -132950,6 +132952,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wTick9(G) {
     const r = wTk09(G);
     knHr9(G);
+    if (G.area !== "world") esTk9(G);
     return r;
   }
   function wTk09(G) {
@@ -142502,7 +142505,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!q) return wSpy9(G);
     const v = 60 + q.s.reduce((a, b) => a + b, 0) * 5, H = q.st === "held" ? wHeldBy9(G, "me").find((z) => z[1] === q.by) : null, re = (t) => (g) => t;
     void re;
-    return lyPg9({ pic: q.p, title: q.n, text: (q.st === "held" ? wNm9(G, q.by) + " have them at " + prAt9(G, q.by) + ". The food's all right, apparently." : q.st === "job" ? spSt9(G, q) + "." : "At home, reading a newspaper with holes in it.") + (q.fr ? " A friend with a bicycle." : "") + " " + spNat9(q).map((z) => SPR9[z]).join(", ").replace(/^./, (z) => z.toUpperCase()) + ".", node: () => spBar9(q), opts: [...q.st === "held" ? [["Pay for them \xB7 $" + v, "They come home tonight", (g) => {
+    return lyPg9({ pic: q.p, title: q.n, text: (q.st === "held" ? dlU9(knN9(G, q.by)) + dlA9(q.by, " have", " has") + " them at " + niceName(esPl9(G, q.by)) + ". The food's all right, apparently." : q.st === "job" ? spSt9(G, q) + "." : "At home, reading a newspaper with holes in it.") + (q.fr ? " A friend with a bicycle." : "") + " " + spNat9(q).map((z) => SPR9[z]).join(", ").replace(/^./, (z) => z.toUpperCase()) + ".", node: () => spBar9(q), opts: [...q.st === "held" ? [["\u2605 Get them out", "The drain, a coat, or a riot" + (dayNo(G) <= (q.hd || 0) + 1 && !q.tk ? ". Or stop the truck" : ""), (g) => wTo9(g, esSp9(g, i))], ["Pay for them \xB7 $" + v, "They come home tonight", (g) => {
       if (g.cash < v) return "It's $" + v + ". They won't take a lawnmower.";
       g.cash -= v;
       q.st = "home";
@@ -142743,6 +142746,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function sjLb9(G, p) {
     const Q = sjOut9(G);
     if (!Q || p.down || Q.end) return null;
+    if (Q.k === "out") return esLb9(G, p, Q);
     if (Q.h > 0) return "WAIT";
     if (Q.sp && !Q.dn) {
       const q = sjCv9(G, p);
@@ -142756,6 +142760,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const k = sjLb9(G, p), Q = sjOut9(G);
     if (!k) return false;
     if (k === "WAIT") return true;
+    if (Q.k === "out" && !k.startsWith("NAP")) return esUse9(G, p, Q, k);
     if (k === "LEAVE") {
       sjEnd9(G);
       return true;
@@ -142782,6 +142787,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const Q = sjOut9(G);
     if (!Q || Q.end) return;
     const L = G.L, p = G.players[0], J = SJO9[Q.k];
+    if (Q.k === "out") {
+      if (p.down) return esBust9(G, Q, null);
+      if (esTick9(G, dt, Q)) return;
+    }
     if (p.down) return sjEnd9(G);
     if (Q.h > 0) {
       if (Math.hypot(p.x - Q.o[0], p.y - Q.o[1]) > (Q.k === "wire" ? 3.5 : Q.sp ? 2.8 : 2.1) * T) {
@@ -142824,7 +142833,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         s.zz = 0;
         addText(G, v.x, v.y - 40, "I WASN'T ASLEEP", "#ffd9a0");
       }
-      const hd = p.crouch && Math.hypot(p.x - Q.ex[0], p.y - Q.ex[1]) < 2 * T, dx = p.x - v.x, dy = p.y - v.y, d = Math.hypot(dx, dy) / T, a = Math.atan2(dy, dx), off = Math.abs(angDiff(a, v.face)), R = Math.min(sjSee9(p) * su * (s.sit ? 0.6 : 1), p.crouch && inTall(G, p) ? 1.4 : 99), los = d < 9 && hasLOS(L, v.x, v.y, p.x, p.y);
+      const hd = Q.hid || Q.rio > G.time || p.crouch && Math.hypot(p.x - Q.ex[0], p.y - Q.ex[1]) < 2 * T, dx = p.x - v.x, dy = p.y - v.y, d = Math.hypot(dx, dy) / T, a = Math.atan2(dy, dx), off = Math.abs(angDiff(a, v.face)), R = Math.min(sjSee9(p) * su * (s.sit ? 0.6 : 1), p.crouch && inTall(G, p) ? 1.4 : 99), los = d < 9 && hasLOS(L, v.x, v.y, p.x, p.y);
       let r = 0;
       if (hd) r = 0;
       else if (los && d < R && off < SEE_ARC) r = 0.5 + 1.5 * (1 - d / R);
@@ -142883,7 +142892,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function sjDraw9(ctx, G) {
     const Q = sjOut9(G);
     if (!Q) return;
-    if (Q.k === "jail") prDraw9(ctx, G, Q);
+    if (Q.k === "jail" || Q.k === "out") prDraw9(ctx, G, Q);
     const p = G.players[0], pc = (n, w, x, y) => {
       const im = ART[n];
       if (!im || !im.width) return;
@@ -142970,6 +142979,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           ctx.textAlign = "center";
           ctx.fillText("?", v.x, v.y - 36);
         }
+      }
+      if (Q.k === "out") {
+        esDraw9(ctx, G, Q);
+        ctx.textAlign = "left";
+        return;
       }
       const cv = Q.sp && !Q.dn && Q.sp.filter((s) => !s.ck).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       const [x, y] = Q.dn ? Q.ex : cv ? [cv.x, cv.y] : Q.o, r = (Q.dn ? 30 : k === "tank" ? 120 : 54) + Math.sin(G.time * 4) * 4;
@@ -143058,6 +143072,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function sjBust9(G, v) {
     const Q = sjOut9(G);
     if (!Q || Q.end) return;
+    if (Q.k === "out") return esBust9(G, Q, v);
     Q.end = 1;
     const { f, dn, k, t } = Q, nm = wNm9(G, f), tk = clamp(0.28 + skillLv(G, "talk") * 0.07 + (Q.su ? 0.2 : 0), 0.1, 0.9), rn = clamp(0.4 + skillLv(G, "run") * 0.07, 0.2, 0.9), S = spS9(G);
     if (v) {
@@ -143066,9 +143081,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     sfx("nope");
     const out = (T9, X) => (g) => {
-      const [a, b] = X(g);
+      const [a, b, cp] = X(g);
       sjOff9(g);
       void T9;
+      if (cp) return esCap9(g, f, a, b);
       return wTo9(g, { pic: null, low: 1, title: a, text: b, opts: [["Back to the car", "", () => ({ go: "world" })]] });
     }, got = (g) => {
       if (!dn) return "";
@@ -143091,18 +143107,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         bad(g, -10);
         const c = Math.min(g.cash, 60);
         g.cash -= c;
-        return ["THERE ISN'T A KITCHEN", "There's a pot. They take $" + c + " off you, and they walk you to the road. " + nm + " will be talking about it for a week."];
+        return ["THERE ISN'T A KITCHEN", "There's a pot. They take $" + c + " off you, for the pot, and they walk you to a truck.", 1];
       })],
       ["Run for it", spPc9(rn) + ". It's dark, and you know where the car is", out(0, (g) => {
         bad(g, -6);
         if (Math.random() < rn) return ["YOU'RE FASTER THAN HIM", "He'd only just sat down." + got(g)];
         const p = g.players[0];
         p.hp = Math.max(12, p.hp - 45);
-        return ["THERE WAS A TENT ROPE", "There were four of them, and they weren't careful. You got to the car. You'll be sore till Thursday."];
+        return ["THERE WAS A TENT ROPE", "There were four of them, and they weren't careful. They've got a truck, too. You're going in the back of it.", 1];
       })],
-      ["Give him $80", "He's got a cousin who needs a transmission", (g) => {
+      ["Give him $80 \xB7 70%", "He's got a cousin who needs a transmission", (g) => {
         if (g.cash < 80) return "You haven't got $80. He waits while you check.";
         g.cash -= 80;
+        if (Math.random() > 0.7) return out(0, () => ["HE TOOK THE MONEY", "Then he blew the whistle. He says it's nothing personal. He holds the tailgate down for you.", 1])(g);
         return out(0, (h) => ["HE DIDN'T SEE ANYTHING", "He goes back to his sandwich." + got(h)])(g);
       }]
     ] });
@@ -150754,7 +150771,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     wCos9(G, "me");
     for (const f in W.co) for (const c of W.co[f]) if (c.st === "held" && c.at === n) out.push({ c, f, n: c.n, p: cmPic9(c) });
     if (W.sp) {
-      for (const q of W.sp.L) if (q.st === "held" && prAt9(G, q.by) === n) out.push({ q, f: "me", n: q.n, p: q.p });
+      for (const q of W.sp.L) if (q.st === "held" && esPl9(G, q.by) === n) out.push({ q, f: "me", n: q.n, p: q.p });
     }
     return out;
   }
@@ -150856,7 +150873,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function prBar9(ctx, G) {
     const L = G.L;
     if (!L || !L.pri9) return;
-    for (const v of G.survivors || []) if (v.cel9 && v.lnPin) for (const [w, c] of [[4.4, "#1b1c20"], [2.2, "#62666d"]]) {
+    for (const v of [...G.survivors || [], ...L.sj9 && L.sj9.hid ? [{ cel9: 1, lnPin: 1, x: L.sj9.cl[0], y: L.sj9.cl[1] }] : []]) if (v.cel9 && v.lnPin) for (const [w, c] of [[4.4, "#1b1c20"], [2.2, "#62666d"]]) {
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
       ctx.beginPath();
@@ -155901,6 +155918,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function spFx9(G, Q, p) {
     const w = spWn9(G);
+    if (Q.coat) return p.crouch ? [0.7, 0.9] : [0.4, 0.65];
     if (w && w === Q.f) return spHt9(G, w) ? [0.86, 0.9] : p.crouch ? [0.68, 0.8] : [0.38, 0.65];
     if (w === "me") return [0.84, 1];
     return fitFac(G) === Q.f ? [0.72, 0.85] : [1, 1];
@@ -155947,6 +155965,640 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wearIt(g, "sp_" + f);
       return wTo9(g, spCo9(g));
     }], { im: spIm9(f) })), null, spBk9);
+  }
+  SJO9.out = { p: "out", s: 3, lb: "PICK IT", say: "Get out", ok: "" };
+  var esS9 = (G) => G.war9 && G.war9.sp && G.war9.sp.ih || null;
+  var esPl9 = (G, f) => {
+    plSync9(G);
+    const o = prOf9(G, f)[0];
+    if (o) return o;
+    const W = G.war9, h = wLoc9(G, WH9[f]) || { x: 0, y: 0 }, D = (n) => {
+      const l = wLoc9(G, n);
+      return Math.hypot(l.x - h.x, l.y - h.y);
+    }, L = Object.keys(PRD9).filter((n) => W.own[n] && W.own[n] !== "me" && !mkOut9(G, n) && !wAt9(W, f, W.own[n]) && wLoc9(G, n)).sort((a, b) => D(a) - D(b));
+    return L[0] || WH9[f];
+  };
+  var esFr9 = (G) => {
+    const S = spS9(G);
+    S.ih = null;
+    learn(G, "sneak", 14);
+  };
+  var esNx9 = (g) => esS9(g) ? cfTo9(g, esCl9(g)) : { go: "world" };
+  var esFt9 = (G) => clamp(150 + (G.day || dayNo(G)) * 6, 150, 450);
+  function esCap9(G, f, a, b) {
+    const S = spS9(G), n = esPl9(G, f), W = G.war9;
+    S.ih = { by: f, n, d: dayNo(G), rd: 1, tr: 0, nt: 0, c: rnd(6), ct: 0 };
+    if (W.own[n] === "me") S.ih.n = WH9[f];
+    return wTo9(G, { pic: null, low: 1, title: a, text: b, opts: [["Get in", "There isn't another choice", (g) => cfTo9(g, esRd9(g))]] });
+  }
+  function EsRide9({ f, pim, gim }) {
+    const R = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      let on = true;
+      const t0 = performance.now(), cv = R.current, W = 640, H = 150, TR = Array.from({ length: 9 }, (_, i) => [i * 92 + i * 37 % 40, i % 2 ? -12 + i * 13 % 14 : 158 + i * 7 % 12, 46 + i * 17 % 22]);
+      const go = () => {
+        if (!on || !cv) return;
+        const x = cv.getContext("2d"), t = (performance.now() - t0) / 1e3, v = 190, m = ART["trp_" + f] || ART.trp_order, tr = ART.prop_tree, bob = Math.sin(t * 9) * 0.9 + Math.sin(t * 2.3) * 1.6;
+        x.fillStyle = "#171d16";
+        x.fillRect(0, 0, W, H);
+        x.fillStyle = "#26251f";
+        x.fillRect(0, 30, W, 92);
+        x.fillStyle = "#34322a";
+        x.fillRect(0, 30, W, 4);
+        x.fillRect(0, 118, W, 4);
+        x.fillStyle = "rgba(214,190,96,0.55)";
+        for (let i = -1; i < 12; i++) x.fillRect(i * 64 - t * v % 64 | 0, 74, 32, 4);
+        const X = 268, Y = 76 + bob;
+        {
+          const g = x.createLinearGradient(X + 120, 0, W, 0);
+          g.addColorStop(0, "rgba(255,240,180,0.5)");
+          g.addColorStop(1, "rgba(255,240,180,0)");
+          x.fillStyle = g;
+          x.beginPath();
+          x.moveTo(X + 118, Y - 22);
+          x.lineTo(W, Y - 74);
+          x.lineTo(W, Y + 74);
+          x.lineTo(X + 118, Y + 22);
+          x.closePath();
+          x.fill();
+        }
+        if (m && m.width) {
+          const L = 262, w = L * m.width / m.height;
+          x.fillStyle = "rgba(0,0,0,0.42)";
+          x.beginPath();
+          x.ellipse(X + 8, Y + 12, L * 0.5, w * 0.5, 0, 0, 6.283);
+          x.fill();
+          x.save();
+          x.translate(X, Y);
+          x.rotate(Math.PI / 2 + Math.sin(t * 1.7) * 8e-3);
+          x.drawImage(m, -w / 2, -L / 2, w, L);
+          x.restore();
+        }
+        const pp = (im, px, py, h) => {
+          if (!im || !im.width) return;
+          const w = h * im.width / im.height;
+          x.fillStyle = "rgba(0,0,0,0.35)";
+          x.beginPath();
+          x.ellipse(px + 3, py + h * 0.36, w * 0.42, h * 0.16, 0, 0, 6.283);
+          x.fill();
+          x.drawImage(im, px - w / 2, py - h / 2, w, h);
+        };
+        pp(pim && pim(), X - 40, Y - 4 + Math.sin(t * 9 + 1), 46);
+        pp(gim && gim(), X - 96, Y + 6 + Math.sin(t * 9 + 2), 48);
+        for (const [a, b, s] of TR) {
+          const px = ((a - t * v) % 840 + 840) % 840 - 80;
+          if (tr && tr.width) x.drawImage(tr, px - s, b - s, s * 2, s * 2 * tr.height / tr.width);
+          else {
+            x.fillStyle = "#223019";
+            x.beginPath();
+            x.arc(px, b, s * 0.6, 0, 6.283);
+            x.fill();
+          }
+        }
+        requestAnimationFrame(go);
+      };
+      go();
+      return () => {
+        on = false;
+      };
+    }, [f]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: R, width: 640, height: 150, style: { width: "100%", display: "block", borderRadius: 10, margin: "4px 0 6px" } });
+  }
+  function esRd9(G) {
+    const I = esS9(G), f = I.by, nf = knN9(G, f), own = G.war9.own[I.n] || f, ro = clamp(0.26 + skillLv(G, "run") * 0.05 + skillLv(G, "tough") * 0.02, 0.1, 0.82), tk = clamp(0.18 + skillLv(G, "talk") * 0.055, 0.1, 0.78), p = G.players[0], arr = (g) => {
+      if (!esS9(g)) return;
+      I.rd = 0;
+      const l = wLoc9(g, I.n), ws = g.wstate;
+      evHours(g, 2);
+      if (l && ws) {
+        ws.x = l.x + 0.5;
+        ws.y = l.y + 0.5;
+        ws.cam = { x: ws.x, y: ws.y };
+        ws.path = null;
+        ws.travelling = false;
+        l.known = true;
+      }
+    }, E = wPg(G, "THE BACK OF THE TRUCK", "They're driving you to " + niceName(I.n) + "." + (own !== f ? " " + dlU9(nf) + " haven't got a prison. They rent a bed in this one." : "") + " There's a man by the tailgate, and he's nearly asleep.", [
+      ["\u2605 Roll out at the next bend \xB7 " + spPc9(ro), "It'll hurt either way", (g) => {
+        if (Math.random() < ro) {
+          p.hp = Math.max(14, p.hp - 14);
+          esFr9(g);
+          evHours(g, 3);
+          return "You're in a ditch. It's a nice ditch. The truck goes over the hill, and it doesn't come back. You walk to the car.";
+        }
+        p.hp = Math.max(12, p.hp - 28);
+        arr(g);
+        return "You land in the road. The truck stops. Everybody's very disappointed. They shut the tailgate this time.";
+      }],
+      ["\u2605 Talk to the driver \xB7 " + spPc9(tk), "There's a little window", (g) => {
+        if (Math.random() < tk) {
+          esFr9(g);
+          evHours(g, 2);
+          return "His name's Dale. He's got a daughter who doesn't call. He stops to check a tire, and he checks it for a very long time. You leave him a note.";
+        }
+        arr(g);
+        return `"That's what the last one said," says the driver. He turns the radio up. It's the farm report.`;
+      }],
+      ["\u2605 Watch the road, and count", "You might need it, once you're in", (g) => {
+        I.ct = 1;
+        arr(g);
+        return "Left at the silo. Four minutes. A smell of soap, and a creek. That'll be the drain. There's one less guard on that side, too.";
+      }]
+    ], null, ["", "", esNx9]);
+    E.opts = E.opts.slice(0, 3);
+    E.pic = null;
+    E.low = 1;
+    const gm = () => FCL9[f] && FCL9[f][4] && fcArt9({ fm9: [f, 4] }) || spIm9(f)();
+    E.node = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EsRide9, { f, pim: () => fitTop(G, p) || personArt(G, p), gim: gm });
+    return dlW9(E, esNx9);
+  }
+  function esCl9(G) {
+    const I = esS9(G), S = spS9(G), d = dayNo(G), f = I.by;
+    if (I.rd) return esRd9(G);
+    const n = niceName(I.n), wait = I.nt > d, v = esFt9(G), H = wHeldBy9(G, "me").find((z) => z[1] === f), q = S.L.filter((z) => z.st === "home").sort((a, b) => b.s[0] + b.s[4] - a.s[0] - a.s[4])[0], sp = q && clamp(0.3 + (q.s[0] + q.s[4]) * 0.037 - SPY9[f] * 0.35 + spMl9(G) * 0.018, 0.05, 0.92), day = (g, k) => {
+      evHours(g, 24 * k);
+      g.wokeAt = nowMin(g);
+      {
+        const N = needs(g);
+        N.f = Math.max(N.f, 0.6);
+        N.w = Math.max(N.w, 0.7);
+        N.t = wNow(g);
+      }
+      g.players[0].hp = g.players[0].max || g.players[0].hp;
+    }, dn = d - I.d;
+    return dlW9(wPg(G, "A CELL IN " + I.n, (dn ? "You've been here " + dn + (dn === 1 ? " day. " : " days. ") : "They took your boots, and gave you different boots. ") + (wait ? "They're watching you tonight. Everybody waves." : pick(["Somebody's scratched a calendar on the wall. They gave up in March.", "There's a bunk, a bucket, and a book. The book's about boats.", "The man next door says he's innocent. He says it about every eleven minutes."])), [
+      ["\u2605 Get out tonight", wait ? "Tomorrow. They're watching" : "Pick the lock. Then it's the drain, a guard's coat, or a riot", (g) => {
+        if (wait) return "The man on the landing hasn't blinked since supper. Leave it till tomorrow.";
+        return esGo9(g, null);
+      }],
+      ["\u2605 Dig with a spoon \xB7 3 days", "It always works. It's just slow", (g) => {
+        day(g, 3);
+        esFr9(g);
+        return "You come up in a field of beans. You're a bit off. You'd been aiming for the road. They'd towed your car here, so that's something.";
+      }],
+      ...q ? [["\u2605 Get word to " + niceName(q.n) + " \xB7 " + spPc9(sp), "Sneak and Nerve. You could both end up here", (g) => {
+        day(g, 1);
+        if (Math.random() < sp) {
+          esFr9(g);
+          spGrow9(q, "free", 2);
+          return niceName(q.n) + " comes in with the bread. You leave with the empty trays. Nobody counts the trays.";
+        }
+        if (Math.random() < 0.4) {
+          q.st = "held";
+          q.by = f;
+          q.hd = dayNo(g);
+          return "There's somebody new two cells down. It's " + niceName(q.n) + ". " + niceName(q.n) + " waves.";
+        }
+        return "It's been a day. You get a postcard. It says SORRY, and there's a duck on it.";
+      }]] : [],
+      ["Pay the fine \xB7 $" + v, "Home tonight", (g) => {
+        if (g.cash < v) return "It's $" + v + ". They'll take a check. They won't take yours.";
+        g.cash -= v;
+        esFr9(g);
+        return "They give you a receipt, and your own boots. One of them holds the door.";
+      }],
+      ...H ? [["Swap yourself for " + niceName(H[0].n), "You're holding one of theirs", (g) => {
+        wLet9(g, H[0], H[1], "It was a trade");
+        wRep9(g, f, 4);
+        esFr9(g);
+        return "You pass each other in the parking lot. You both nod. It's been a long week.";
+      }]] : []
+    ], inAtlas("wmi_pris") ? "wmi_pris" : null, ["Lie on the bunk", "It's another day", (g) => {
+      day(g, 1);
+      I.tr = Math.max(0, I.tr - 1);
+      return pick(["You read the book about boats. You know a lot about boats now.", "There was soup. There was a potato in it, on its own.", "You learned a card game. You owe a man eleven matches.", "Somebody sang. Somebody asked them not to."]);
+    }]), esNx9);
+  }
+  function esGo9(G, as) {
+    if (!["world", "base", "settle"].includes(G.area) || G.L && G.L.sj9 || G.siege) return "Finish what you're doing here first.";
+    const S = spS9(G), I = as ? { by: as.by, n: esPl9(G, as.by), tr: 0, c: rnd(6), ct: 0 } : esS9(G), n = I.n, W = G.war9, f = W.own[n] && W.own[n] !== "me" ? W.own[n] : I.by;
+    if (G.area !== "world") enterWorld(G, null);
+    lnClock(G, 23.5);
+    soloGate(G);
+    const l0 = wLoc9(G, n);
+    plGo9(G, { id: -9, name: n, blurb: "" }, genPr9(n), []);
+    const L = G.L;
+    L.fo9.own = f;
+    L.doors = [];
+    for (let x = 0; x < L.W; x++) L.g[(L.H - 1) * L.W + x] = WALL;
+    void l0;
+    G.convoy = [...G.convoy || [], ...G.survivors.filter((s) => s.state === "follow" && !s.comp)];
+    G.survivors = [];
+    G.car = null;
+    const [ex, ey] = putNear(L, 37.6 * T, 35.4 * T, 16), V = [], dn = Math.PI / 2, add = (pts, face, q) => {
+      const i = V.length, v = plMan9(G, f, pts[0][0], pts[0][1], i, armLv9(12)[i % 12], { line: "" });
+      [v.x, v.y] = putNear(L, v.x, v.y, 15);
+      v.lnPin = [v.x, v.y];
+      v.face = v.ang = face;
+      v.sj = { pts, p0: pts, n: 0, w: 0.5 + i * 0.4, f0: face, s: 0, off: i * 1.7, ...q || {} };
+      V.push(v);
+    };
+    add([[18.6, 13.4], [31.6, 13.4]], 0);
+    add([[23.6, 16], [23.6, 30], [19, 34.6], [19, 16]], dn);
+    if (!I.ct) add([[30, 22], [30, 33], [20, 33], [20, 22]], dn);
+    add([[12, 24.6], [12, 34]], dn);
+    add([[23, 36.4]], dn, { swp: 1 });
+    if (I.tr > 0) add([[31.4, 31], [31.4, 15], [27, 15]], -dn);
+    if (I.tr > 1) add([[27, 30], [35, 30]], 0);
+    const C = [0, 1, 2, 3, 4, 5].filter((k) => k !== I.c), P9 = prIn9(G, n).filter((z) => !as || z.q !== as).slice(0, 4), P = [], fs = Object.keys(SPX9).filter((q) => q !== "me" && q !== f && !wGone9(G, q));
+    for (let k = 0; k < Math.max(3, P9.length); k++) {
+      const z = P9[k], [x, y] = PRC9[C[k]], v = prSit9(plMan9(G, z ? z.f : pick(fs), x, y, k, z ? 4 : 1 + rnd(3), { nameSet: z ? z.n : "", ...z ? { qPic: z.p } : {}, keep: 1, line: "" }), x, y);
+      P.push({ v, z: z || null, at: [x * T, y * T], o: 0 });
+    }
+    const p = G.players[0], [ox, oy] = PRC9[I.c];
+    if (as) {
+      if (!S.w0) S.w0 = { w: G.wear || null };
+      G.wear = "sp_me";
+    }
+    p.inCar = null;
+    p.crouch = false;
+    p.x = p.lastX = ox * T;
+    p.y = p.lastY = (oy - 2.7) * T;
+    G.cam.x = p.x;
+    G.cam.y = p.y;
+    L.start = { x: ox * T, y: oy * T };
+    L.sj9 = { k: "out", f, by: I.by, n, as: as ? as.i : 0, t: null, o: [ox * T, oy * T], cl: [ox * T, (oy - 2.7) * T], ex: [ex, ey], cx: [21.2 * T, 20.6 * T], gt: [25.5 * T, 37 * T], P, V, dn: 0, h: 0, su: 0, zz: 1, t0: G.time, was: 1, hid: 1, sl: { x: 25 * T, y: 26 * T } };
+    {
+      const c = putNear(L, L.sj9.cx[0], L.sj9.cx[1], 14);
+      L.sj9.cx = c;
+    }
+    G.dex = null;
+    G.banner = { text: as ? "YOU'RE " + as.n : "LIGHTS OUT", sub: "Pick the lock when nobody's coming past", t: 5 };
+    return { go: "play" };
+  }
+  var esNr9 = (p, a, r) => Math.hypot(p.x - a[0], p.y - a[1]) < r * T;
+  function esLb9(G, p, Q) {
+    if (Q.ac) return "WAIT";
+    if (Q.hid) return "PICK IT";
+    if (esNr9(p, Q.ex, 1.5)) return "DOWN THE DRAIN";
+    if (esNr9(p, Q.gt, 2.1)) return Q.rio > G.time ? "WALK OUT" : Q.coat ? "SAY GOODNIGHT" : "TRY THE GATE";
+    if (!Q.coat && esNr9(p, Q.cx, 1.6)) return "TAKE THE COAT";
+    if (!(Q.rio > G.time) && Q.P.some((z) => !z.o && esNr9(p, z.at, 1.7))) return "LET THEM OUT";
+    return Q.zz > 0 && p.crouch && sjGrd9(G, p) ? "NAP \xB7 " + Q.zz : null;
+  }
+  function esUse9(G, p, Q, k) {
+    if (k === "PICK IT") {
+      Q.ac = { k: "lock", t: 0, d: clamp(4.4 - skillLv(G, "sneak") * 0.22, 2, 4.4), at: null };
+      sfx("place");
+    } else if (k === "DOWN THE DRAIN") esEnd9(G, Q, "drain");
+    else if (k === "WALK OUT") esEnd9(G, Q, "riot");
+    else if (k === "TAKE THE COAT") {
+      Q.ac = { k: "coat", t: 0, d: 1.4, at: Q.cx };
+      sfx("pick");
+    } else if (k === "LET THEM OUT") {
+      const z = Q.P.filter((q) => !q.o).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.y) - Math.hypot(b.at[0] - p.x, b.at[1] - p.y))[0];
+      Q.ac = { k: "cell", t: 0, d: 2.2, at: z.at, z };
+      sfx("place");
+    } else if (k === "TRY THE GATE") {
+      sfx("nope");
+      addText(G, p.x, p.y - 40, "LOCKED. HE'S GOT THE KEY", "#ffd9a0");
+    } else if (k === "SAY GOODNIGHT") {
+      if (Math.random() < clamp(0.52 + skillLv(G, "talk") * 0.06, 0.5, 0.97)) esEnd9(G, Q, "coat");
+      else {
+        const g = Q.V.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+        Q.gd = 1;
+        esBust9(G, Q, g);
+      }
+    }
+    return true;
+  }
+  function esTick9(G, dt, Q) {
+    const L = G.L, p = G.players[0], a = Q.ac;
+    if (Q.hid) {
+      p.x = p.lastX = Q.cl[0];
+      p.y = p.lastY = Q.cl[1];
+      p.crouch = false;
+      p.walkAmt = 0;
+    }
+    if (a) {
+      if (a.at && !esNr9(p, a.at, 2.1)) {
+        Q.ac = null;
+        addText(G, p.x, p.y - 40, "NOT FINISHED", "#ffb08a");
+      } else if (a.k === "lock" && Q.V.some((v) => {
+        const dx = Q.o[0] - v.x, dy = Q.o[1] - v.y, d = Math.hypot(dx, dy) / T;
+        return !(v.sj.zz > G.time) && d < 5.2 && Math.abs(angDiff(Math.atan2(dy, dx), v.face)) < SEE_ARC && hasLOS(L, v.x, v.y, Q.o[0], Q.o[1]);
+      })) {
+        Q.ac = null;
+        sfx("nope");
+        addText(G, p.x, p.y - 46, pick(["SOMEBODY'S COMING", "YOU'RE ASLEEP", "YOU WERE JUST LEANING"]), "#ffd9a0");
+      } else if ((a.t += dt / a.d) >= 1) {
+        Q.ac = null;
+        sfx("open");
+        if (a.k === "lock") {
+          Q.hid = 0;
+          p.x = p.lastX = Q.o[0];
+          p.y = p.lastY = Q.o[1];
+          p.crouch = true;
+          G.banner = { text: "IT'S OPEN", sub: "The drain, the coat, or the other cells. Pick one", t: 4.5 };
+        } else if (a.k === "coat") {
+          const S = spS9(G), id = Object.keys(FIT).find((k) => FIT[k][1] === Q.f && !isSp9(k) && k !== "iron") || "sp_" + Q.f;
+          if (!S.w0) S.w0 = { w: G.wear || null };
+          G.wear = id;
+          Q.coat = id;
+          p.crouch = false;
+          for (const v of Q.V) v.sj.s = 0;
+          G.banner = { text: "IT FITS", sub: "Stand up and walk. Say goodnight to the man on the gate", t: 4.5 };
+        } else {
+          a.z.o = 1;
+          Q.nop = (Q.nop || 0) + 1;
+          if (Q.nop < 2) {
+            addText(G, a.at[0], a.at[1] - 60, pick(["ONE MORE", "GET THE OTHERS"]), "#9dffb0");
+          } else {
+            for (const z of Q.P) {
+              z.o = 1;
+              const v = z.v;
+              v.line = "";
+              v.cel9 = 0;
+              v.lnPin = null;
+              v.x = z.at[0];
+              v.y = z.at[1];
+            }
+            Q.rio = G.time + 34;
+            for (const v of Q.V) {
+              v.sj.zz = 0;
+              v.sj.s = 0;
+            }
+            sfx("alarm");
+            G.banner = { text: "IT'S A RIOT", sub: "Nobody's watching the gate. You've got half a minute", t: 4 };
+          }
+        }
+      }
+    }
+    if (Q.rio) {
+      const on = Q.rio > G.time;
+      for (const z of Q.P) {
+        const v = z.v;
+        if (z.go || v.lnPin) continue;
+        const k = Q.P.indexOf(z);
+        z.t = (z.t || 0) - dt;
+        if (z.t <= 0 || !z.g) {
+          z.t = 1.6 + Math.random() * 2;
+          const late = Q.rio - G.time < 20 - k * 3;
+          z.g = late ? Q.gt : [(16 + Math.random() * 18) * T, (15 + Math.random() * 17) * T];
+        }
+        const dx = z.g[0] - v.x, dy = z.g[1] - v.y, d = Math.hypot(dx, dy);
+        if (d < 1.6 * T && z.g === Q.gt) {
+          z.go = 1;
+          G.survivors = G.survivors.filter((q) => q !== v);
+          continue;
+        }
+        if (d > 12) {
+          const x0 = v.x, y0 = v.y;
+          moveCircle(L, v, dx / d * 132 * dt, dy / d * 132 * dt);
+          const m = Math.hypot(v.x - x0, v.y - y0);
+          if (m < 30 * dt) z.t = 0;
+          v.walk = (v.walk || 0) + m * 0.085;
+          v.walkAmt = 0.9;
+          v.face = v.ang = Math.atan2(dy, dx);
+        }
+        v.lastX = v.x;
+        v.lastY = v.y;
+        if (v.p9) {
+          v.p9.x = v.x;
+          v.p9.y = v.y;
+        }
+        if (Math.random() < dt * 0.12) addText(G, v.x, v.y - 40, pick(["WOO", "FREEDOM", "WHERE'S THE GATE", "MIND THE BUCKET", "I LIVE IN THERE"]), "#ffe9a0");
+      }
+      const R = Q.P.filter((z) => !z.go && !z.v.lnPin);
+      Q.V.forEach((v, i) => {
+        const s = v.sj;
+        if (on && R.length) {
+          const z = R[i % R.length].v;
+          s.pts = [[z.x / T, z.y / T], [z.x / T, z.y / T]];
+          s.w = 0;
+          s.st = 0;
+          s.s = 0;
+          v.x9 = v.x;
+        } else if (s.pts !== s.p0) {
+          s.pts = s.p0;
+          s.n = 0;
+        }
+      });
+      if (on && !Q.hid) {
+        const run = Q.V;
+        for (const v of run) {
+          const t9 = v.sj.pts[0], dx = t9[0] * T - v.x, dy = t9[1] * T - v.y, d = Math.hypot(dx, dy);
+          if (d > 40) moveCircle(L, v, dx / d * 60 * dt, dy / d * 60 * dt);
+        }
+      }
+      if (!on && !Q.rq) {
+        Q.rq = 1;
+        G.banner = { text: "IT'S GONE QUIET", sub: "They've remembered about you", t: 3 };
+      }
+    }
+    if (!Q.hid && !(Q.rio > G.time)) prTick9(G, dt, Q);
+    return !!Q.end;
+  }
+  function esWr9(G) {
+    const S = spS9(G);
+    if (S.w0) {
+      G.wear = S.w0.w;
+      S.w0 = null;
+    }
+  }
+  function esEnd9(G, Q, how) {
+    if (Q.end) return;
+    Q.end = 1;
+    const S = spS9(G), as = Q.as && S.L.find((q) => q.i === Q.as), W = G.war9;
+    let sub = { drain: "You come out in a creek, by a shopping cart. You smell of soap. It's a big improvement.", coat: `"Night, Gary," says the man on the gate. "Night," you say. You've never been so fond of anybody.`, riot: "Everybody walked out together. A few of them stopped to shut the gate." }[how];
+    let k = 0;
+    if (Q.nop >= 2) {
+      for (const z of Q.P) if (z.z) {
+        prOut9(G, z.z, "There was a riot. They went out with it");
+        k++;
+      }
+    }
+    if (k) sub += " " + (k === 1 ? "Somebody you know" : k + " people you know") + " got out as well.";
+    esWr9(G);
+    if (Q.coat) {
+      if (isSp9(Q.coat)) S.suit[Q.f] = 1;
+      else (G.fits = G.fits || {})[Q.coat] = 1;
+      sub += " You've still got the coat.";
+    }
+    if (as) {
+      as.st = "home";
+      as.tx = 0;
+      spGrow9(as, "free", 2);
+      sub += " " + niceName(as.n) + "'s home by breakfast.";
+    } else {
+      esFr9(G);
+      sub += " They'd towed your car here. It's been washed.";
+    }
+    esXp9(G);
+    if (as) wSay9(G, as.n + " IS OUT", "They walked out of " + niceName(Q.n) + " on their own", 0);
+    void W;
+    sjOff9(G);
+    wTo9(G, { pic: null, low: 1, title: { drain: "OUT WITH THE LAUNDRY", coat: "GOODNIGHT, GARY", riot: "EVERYBODY WENT HOME" }[how], text: sub, opts: [["Drive home", "The heater's working", () => ({ go: "world" })]] });
+    G.wantWev = true;
+  }
+  function esXp9(G) {
+    learn(G, "sneak", 18);
+    learn(G, "talk", 6);
+  }
+  function esBust9(G, Q, v) {
+    if (Q.end) return;
+    Q.end = 1;
+    const S = spS9(G), as = Q.as && S.L.find((q) => q.i === Q.as), p = clamp(0.24 + skillLv(G, "talk") * 0.055 + (Q.coat ? 0.1 : 0), 0.1, 0.85);
+    if (v) {
+      v.sj.s = 1;
+      addText(G, v.x, v.y - 46, "!", "#ff5a3a");
+    }
+    sfx("nope");
+    const back = (g, t) => {
+      esWr9(g);
+      if (as) {
+        as.tx = dayNo(g) + 3;
+        sjOff9(g);
+        return wTo9(g, { pic: null, low: 1, title: "BACK IN THE CELL", text: t + " They'll be watching " + niceName(as.n) + " for three days.", opts: [["All right", "", () => ({ go: "world" })]] });
+      }
+      const I = esS9(g);
+      if (I) {
+        I.tr++;
+        I.nt = dayNo(g) + 1;
+        I.c = rnd(6);
+      }
+      sjOff9(g);
+      return wTo9(g, { pic: null, low: 1, title: "BACK IN THE CELL", text: t, opts: [["Lie down", "", esNx9]] });
+    };
+    wTo9(G, { pic: wPic9(Q.f), low: 1, title: v ? '"WHERE ARE YOU GOING?"' : "THAT WAS LOUD", text: v ? Q.gd ? `"You're not Gary," says the man on the gate. He's thought about it for a while.` : "He's got a flashlight, and a mug. He looks more surprised than you do." : "That's every light in the building.", opts: [...v && !Q.sw ? [["Say you're sleepwalking \xB7 " + spPc9(p), "Shut your eyes. Hold your arms out", (g) => {
+      Q.sw = 1;
+      if (Math.random() < p) {
+        Q.end = 0;
+        for (const o of Q.V) o.sj.s = 0;
+        v.sj.zz = g.time + 14;
+        if (Q.sl) Q.sl.s = 0;
+        return { go: "play" };
+      }
+      return back(g, `"With your shoes on?" says the man. He walks you back. He's very nice about it.`);
+    }]] : [], ["Put your hands up", "", (g) => back(g, "They've put you in a different one. It's got a better view of the wall.")]] });
+    G.wantWev = true;
+  }
+  function esSp9(G, i) {
+    const S = spS9(G), q = S.L.find((z) => z.i === i);
+    if (!q || q.st !== "held") return wSpy9(G);
+    const d = dayNo(G), n = esPl9(G, q.by), sf = SPY9[q.by] * 0.3, wt = q.tx > d, nm = niceName(q.n), pr = { drain: clamp(0.2 + (q.s[0] + q.s[2]) * 0.034 - sf, 0.05, 0.9), coat: clamp(0.2 + (q.s[1] + q.s[4]) * 0.034 - sf, 0.05, 0.9), riot: clamp(0.14 + (q.s[4] + q.s[3]) * 0.034 - sf, 0.05, 0.85) }, T9 = { drain: ["They come out in a creek. They walk home along it.", "The drain's got a bend in it. " + nm + " hasn't."], coat: ["They say goodnight to everybody. One of the guards asks after their mother.", "It was the captain's coat. The captain was behind them."], riot: ["Everybody goes home. Nobody was really watching the gate.", "It was a very small riot. It was mostly " + nm + "."] }, go = (k) => (g) => {
+      if (wt) return "They're being watched. Give it " + (q.tx - d) + (q.tx - d === 1 ? " more day." : " more days.");
+      if (Math.random() < pr[k]) {
+        q.st = "home";
+        q.tx = 0;
+        spGrow9(q, "free", 2);
+        if (k === "riot") prOpen9(g, n, "me", "There was a riot. They went out with it");
+        return T9[k][0];
+      }
+      q.tx = dayNo(g) + 3;
+      return T9[k][1] + " They'll be watched for three days.";
+    };
+    return syPg9(G, "GETTING " + q.n + " OUT", (wt ? "They're watching " + nm + " just now. " : "") + nm + "'s in " + niceName(n) + ". There are three ways out of a prison, and nobody's supposed to know about any of them.", [["\u2605 Be " + nm + ", tonight", "Pick the lock, and find your own way", (g) => wt ? go("drain")(g) : esGo9(g, q)], ["Down the drain \xB7 " + spPc9(pr.drain), "Sneak and Hands", go("drain")], ["In a guard's coat \xB7 " + spPc9(pr.coat), "Talk and Nerve", go("coat")], ["Start a riot \xB7 " + spPc9(pr.riot), "Nerve and Brains. Anybody else of yours gets out as well", go("riot")], ...d <= (q.hd || 0) + 1 && !q.tk && PFAC[q.by] ? [["\u2605 Stop the truck", "They're still on the road. You could be in the way of it", (g) => esTr9(g, q)]] : []], q.p, ["Back", "", (g) => wTo9(g, spOne9(g, i))]);
+  }
+  function esTr9(G, q) {
+    if (!["world", "base", "settle"].includes(G.area) || G.siege || G.L && G.L.sj9) return "Finish what you're doing here first.";
+    if (G.area !== "world") enterWorld(G, null);
+    const ws = G.wstate, p = mkParty(G, q.by, Math.floor(ws.x), Math.floor(ws.y), 0);
+    q.tk = 1;
+    p.units = p.units.slice(0, 6);
+    partyStr(p);
+    p.str0 = p.str;
+    p.esq = q.i;
+    p.angry = true;
+    (G.parties = G.parties || []).push(p);
+    if (wFt9(q.by)) wRep9(G, q.by, -10);
+    G.enc = null;
+    G.wev = null;
+    G.wantWev = false;
+    enterField(G, p, "attack");
+    G.banner = { text: "THERE'S A TREE ACROSS THE ROAD", sub: "You put it there. " + niceName(q.n) + "'s in the back", t: 5 };
+    return { go: "play" };
+  }
+  function esWn9(G, p) {
+    const S = spS9(G), q = S.L.find((z) => z.i === p.esq);
+    if (q && q.st === "held") {
+      q.st = "home";
+      wSay9(G, q.n + " IS OUT", "They were in the back, under a blanket. They'd done most of the knots", "cd_run");
+    }
+  }
+  function esTk9(G) {
+    const I = esS9(G);
+    if (!I || G.wev || G.wantWev || G.fade9 || G.sim9 || cdOn9(G) || G.enc || G.L && G.L.sj9 || G.L && G.L.field && G.area !== "world") return;
+    if (!I.rd && G.war9.own[I.n] === "me") {
+      esFr9(G);
+      wSay9(G, "THE DOOR'S OPEN", "It's your prison now. They've asked if you'd like to stay for lunch", "cd_run");
+      return;
+    }
+    cfTo9(G, esCl9(G));
+    if (G.area === "world") {
+      G.wantWev = false;
+      return true;
+    }
+    G.wantWev = true;
+  }
+  function esDraw9(ctx, G, Q) {
+    const p = G.players[0], C = ART.fr_coat, a = Q.ac;
+    if (!Q.coat) {
+      const [x, y] = Q.cx;
+      if (C && C.width) {
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.beginPath();
+        ctx.ellipse(x + 5, y + 8, 17, 9, 0, 0, 6.283);
+        ctx.fill();
+        ctx.drawImage(C, x - 15, y - 24, 30, 36);
+      }
+    }
+    if (a) {
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = "#9dffb0";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 34, -1.57, -1.57 + Math.min(1, a.t) * 6.283);
+      ctx.stroke();
+    }
+    if (Q.hid) return;
+    const rio = Q.rio > G.time, L = [[Q.ex, "THE DRAIN", "#8fd0ff"], ...!Q.coat && !rio ? [[Q.cx, "A COAT", "#ffd23f"]] : [], ...Q.coat || rio ? [[Q.gt, "THE GATE", "#9dffb0"]] : [], ...!rio && !Q.rq ? Q.P.filter((z) => !z.o).sort((q, w) => Math.hypot(q.at[0] - p.x, q.at[1] - p.y) - Math.hypot(w.at[0] - p.x, w.at[1] - p.y)).slice(0, 1).map((z) => [z.at, "A CELL", "#ffb08a"]) : []];
+    ctx.textAlign = "center";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    for (const [q, t, c] of L) {
+      const d = Math.hypot(q[0] - p.x, q[1] - p.y), r = 34 + Math.sin(G.time * 4) * 3;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([9, 7]);
+      ctx.beginPath();
+      ctx.arc(q[0], q[1], r, 0, 6.283);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      let tx = q[0], ty = q[1] - 44;
+      if (d > 5 * T) {
+        const an = Math.atan2(q[1] - p.y, q[0] - p.x), x = p.x + Math.cos(an) * 84, y = p.y + Math.sin(an) * 84;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(an);
+        ctx.fillStyle = c;
+        ctx.strokeStyle = "#17110d";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(13, 0);
+        ctx.lineTo(-8, -9);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-8, 9);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+        tx = x + Math.cos(an) * 34;
+        ty = y + Math.sin(an) * 22 + 4;
+      }
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#17110d";
+      ctx.strokeText(t, tx, ty);
+      ctx.fillStyle = c;
+      ctx.fillText(t, tx, ty);
+    }
+    if (rio) {
+      ctx.font = "bold 15px system-ui, sans-serif";
+      const t = Math.ceil(Q.rio - G.time) + "";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#17110d";
+      ctx.strokeText(t, p.x, p.y - 44);
+      ctx.fillStyle = "#9dffb0";
+      ctx.fillText(t, p.x, p.y - 44);
+    }
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
