@@ -94067,6 +94067,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       scTk9(G);
       ptTk9(G);
       cfTick9(G);
+      dlTk9(G);
       fmPut9(G);
     }
     const M9 = G.movie9;
@@ -132603,6 +132604,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const W = G.war9;
     if (rbNo9(G, w)) return;
     W.w = W.w.filter((q) => q !== w);
+    how = how || dlAi9(G, w);
     W.tr[wKey9(w.a, w.b)] = dayNo(G) + 9;
     const bk = (i) => {
       const z = i && wCom9(G, i);
@@ -132685,6 +132687,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     W.bt = W.bt.filter((q) => q !== b);
     const done9 = () => {
       cfBet9(G, b, won);
+      dlEnd9(G, b, won);
       wOutc9(G, b, won);
       lyFight9(G, b, won);
     };
@@ -132802,6 +132805,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     scDay9(G);
     ptDay9(G);
     cfDay9(G);
+    dlDay9(G);
   }
   function wAi9(G) {
     const W = G.war9;
@@ -132881,6 +132885,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           const z = q.c && wCom9(G, q.c);
           if (z) z[0].st = "home";
         };
+        if (dlMeet9(G, q, on)) continue;
         if (o !== q.e || on && on.a !== q.f) {
           W.pow[q.f] += q.n;
           hm();
@@ -153156,6 +153161,509 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     R.sp = C.fr >= 2 && own > axN9(L) * 0.3 ? 0.78 : 1;
     return R;
   }
+  var dlS9 = (G) => {
+    const W = G.war9;
+    return W.dl = W.dl || { tb: {}, no: {}, hl: null, hc: {}, jt: null, of: null, od: 0, d: null };
+  };
+  var dlN9 = (G, f) => niceName(wNm9(G, f)).replace(/^The /, "the ");
+  var dlU9 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  var dlA9 = (f, a, b) => wIs9(f) === "ARE" ? a : b;
+  var dlFs9 = (G) => Object.keys(WPOW9).filter((f) => !wGone9(G, f) && !(f === "militia" && !G.indie));
+  var dlPw9 = (G, f) => Math.max(0, G.war9.pow[f] || 0) + G.war9.ar.filter((q) => q.f === f).reduce((a, q) => a + q.n, 0);
+  var dlRk9 = (G, f) => Math.round((dlPw9(G, f) * 7 + wHeld9(G, f).length * 45) / 50) * 50;
+  var dlSc9 = (G, f) => {
+    const w = wAt9(G.war9, "me", f);
+    return w ? w.a === "me" ? w.sa - w.sb : w.sb - w.sa : 0;
+  };
+  var dlMn9 = (G, f) => wHeldBy9(G, "me").filter((z) => z[1] === f).map((z) => z[0]);
+  var dlTh9 = (G, f) => [...wHeldBy9(G, f).filter((z) => z[1] === "me").map((z) => ({ k: "com", i: z[0].i })), ...((G.war9.sp || { L: [] }).L || []).filter((q) => q.st === "held" && q.by === f).map((q) => ({ k: "spy", i: q.i }))];
+  function dlTx9(G, t) {
+    if (t.k === "peace") return "peace";
+    if (t.k === "cash") return "$" + t.$;
+    if (t.k === "trib") return "$" + t.$ + " every four days";
+    if (t.k === "city") return niceName(mapNm9(G, wLoc9(G, t.n)));
+    if (t.k === "join") return "a war with " + dlN9(G, t.e);
+    if (t.k === "spy") {
+      const q = ((G.war9.sp || {}).L || []).find((z2) => z2.i === t.i);
+      return q ? niceName(q.n) : "somebody";
+    }
+    const z = wCom9(G, t.i);
+    return z ? niceName(z[0].n) : "somebody";
+  }
+  function dlOk9(G, f, t, mine) {
+    const W = G.war9;
+    if (t.k === "peace") return !!wAt9(W, "me", f) && !rbNo9(G, wAt9(W, "me", f));
+    if (t.k === "cash") return mine ? G.cash >= t.$ : dlRk9(G, f) >= t.$;
+    if (t.k === "trib") return !dlS9(G).tb[f];
+    if (t.k === "city") return W.own[t.n] === (mine ? "me" : f) && !W.bt.some((b) => b.n === t.n) && (mine || !isPl9(t.n) || wHeld9(G, "me").length < wMax9(G));
+    if (t.k === "join") return !wAt9(W, f, t.e) && !wGone9(G, t.e);
+    if (t.k === "spy") {
+      const q = ((W.sp || {}).L || []).find((z2) => z2.i === t.i);
+      return !!q && q.st === "held" && q.by === f;
+    }
+    const z = wCom9(G, t.i);
+    return !!z && z[0].st === "held" && z[0].by === (mine ? "me" : f) && z[1] === (mine ? f : "me");
+  }
+  function dlVl9(G, f, t, mine) {
+    const W = G.war9;
+    if (t.k === "peace") {
+      const w = wAt9(W, "me", f);
+      if (!w) return 0;
+      const ot = W.w.filter((q) => q !== w && (q.a === f || q.b === f)).length;
+      return clamp((dlPw9(G, "me") - dlPw9(G, f)) * 4, -260, 280) + dlSc9(G, f) * 85 + ot * 45 + (dayNo(G) - w.d) * 7 - 70 + (dlPw9(G, f) < 12 ? 300 : dlPw9(G, f) < 24 ? 150 : 0);
+    }
+    if (t.k === "cash") return t.$ * (mine ? 1 : -1.05);
+    if (t.k === "trib") return t.$ * (mine ? 4.6 : -5);
+    if (t.k === "join") return W.me && (W.me.al || []).includes(f) ? -60 : CREED[f] && CREED[f][1].includes(t.e) ? -170 : CREED[f] && CREED[f][2].includes(t.e) ? -900 : -340;
+    if (t.k === "city") {
+      const v = isPl9(t.n) && !ISGAS9.has(t.n) ? 620 + Object.keys(VLP9).filter((x) => VLP9[x] === t.n).length * 80 : LMK9[t.n] || PRD9[t.n] ? 380 : ISGAS9.has(t.n) ? 190 : 300, hm = WOWN9[t.n] === f ? mine ? 260 : 300 : 0;
+      return mine ? v * 0.9 + hm : -(v * (wAt9(W, "me", f) ? 0.78 : 2.2) + hm * 0.7);
+    }
+    if (t.k === "spy") return -130;
+    const z = wCom9(G, t.i);
+    if (!z) return 0;
+    const c = z[0];
+    return mine ? ldr9(c) ? 620 : 120 + c.r * 75 : -(110 + c.r * 60);
+  }
+  function dlOd9(G, D, raw) {
+    const f = D.f, W = G.war9, g = D.g.reduce((a, t) => a + dlVl9(G, f, t, 1), 0), w = D.w.reduce((a, t) => a + dlVl9(G, f, t, 0), 0);
+    let s = g + w + (wFt9(f) ? rep1(G, f) * 1.4 : LYQ9.includes(f) ? -70 : 0) + teamLv(G, "talk") * 11 + ctLv9(G, "amb") * 9 + (D.bn || 0) - 35;
+    const at = wAt9(W, "me", f);
+    if (at && ![...D.g, ...D.w].some((t) => t.k === "peace") && D.w.some((t) => !["com", "spy", "cash"].includes(t.k))) s -= 500;
+    if (!at) {
+      const r = dlPw9(G, "me") / Math.max(8, dlPw9(G, f));
+      if (r > 1.3) s += Math.min(260, (r - 1.3) * 210);
+    }
+    if (raw) return s;
+    if (!D.g.length && !D.w.length) return 0;
+    return clamp(1 / (1 + Math.exp(-s / 115)), 0.02, 0.97);
+  }
+  var dlSy9 = (p) => p > 0.85 ? "They'd be mad not to" : p > 0.62 ? "They'd probably say yes" : p > 0.38 ? "It could go either way" : p > 0.15 ? "They'd want more than that" : "They'd laugh, and then they'd leave";
+  var dlLs9 = (G, L) => {
+    const a = L.map((t) => dlTx9(G, t));
+    return a.length ? a.reduce((s, x, i) => s + (i ? i === a.length - 1 ? " and " : ", " : "") + x, "") : "nothing";
+  };
+  function dlGv9(G, f, t, mine) {
+    const W = G.war9, d = dayNo(G);
+    if (t.k === "peace") {
+      const w = wAt9(W, "me", f);
+      if (w) {
+        wPeace9(G, w, "It's written down. Everybody signed it, and somebody drew a little boat");
+        W.tr[wKey9("me", f)] = d + 16;
+      }
+    } else if (t.k === "cash") G.cash += mine ? -t.$ : t.$;
+    else if (t.k === "trib") {
+      dlS9(G).tb[f] = { $: t.$, o: mine ? 1 : 0, nx: d + 4, n: 6 };
+      W.tr[wKey9("me", f)] = Math.max(W.tr[wKey9("me", f)] || 0, d + 26);
+    } else if (t.k === "city") {
+      W.own[t.n] = mine ? f : "me";
+      if (W.gov) delete W.gov[t.n];
+      W.map = 0;
+      plSync9(G);
+      foSync9(G);
+      wSay9(G, mine ? wNm9(G, f) + dlA9(f, " HAVE ", " HAS ") + "GOT " + t.n : "YOU'VE GOT " + t.n, mine ? "You signed it over. Your people carried the flag home folded" : "It came with the paperwork. Nobody fired a shot", 1);
+    } else if (t.k === "join") wDecl9(G, f, t.e);
+    else if (t.k === "spy") {
+      const q = W.sp.L.find((z) => z.i === t.i);
+      if (q) prOut9(G, { q, n: q.n }, "They were part of a deal. They'd like to know what they went for");
+    } else {
+      const z = wCom9(G, t.i);
+      if (!z) return;
+      if (mine) {
+        wLet9(G, z[0], z[1], null);
+        lyOp9(G, z[0], z[1], 8);
+      } else {
+        wLet9(G, z[0], "me", "You traded for them. They've asked what they were worth");
+        lyUp9(G, z[0], "me", 15, "You traded to get them back");
+      }
+    }
+  }
+  function dlDo9(G, D) {
+    const f = D.f;
+    for (const t of D.g) dlGv9(G, f, t, 1);
+    for (const t of D.w) dlGv9(G, f, t, 0);
+    wRep9(G, f, 5);
+    learn(G, "talk", 16);
+    const S = dlS9(G);
+    S.d = null;
+    S.no[f] = dayNo(G) + 1;
+  }
+  var dlW9 = (E, nx) => ({ ...E, opts: E.opts.map((q) => Object.assign([q[0], q[1], (g) => {
+    const r = q[2](g);
+    return typeof r === "string" ? cfTo9(g, { pic: E.pic, title: E.title, text: r, low: 1, opts: [["Go on", "", nx]] }) : r;
+  }], { im: q.im })) });
+  var dlTb9 = (G) => {
+    const D = dlS9(G).d, f = D && D.f;
+    return f ? dlW9(dlTb0(G), (g) => cfTo9(g, dlSd9(g, f))) : dlAl9(G);
+  };
+  var dlSd9 = (G, f) => dlW9(dlSd0(G, f), (g) => cfTo9(g, dlSd9(g, f)));
+  var dlOf9 = (G) => dlW9(dlOf0(G), (g) => dlS9(g).of ? cfTo9(g, dlOf9(g)) : { go: cfFt9(g) ? "play" : "world" });
+  var dlBk9 = (f) => ["Back", "", (g) => cfTo9(g, dlSd9(g, f))];
+  var dlIm9 = (f) => ({ im: () => f === "me" ? null : (lgo9(f) || [])[1] || null });
+  function dlNew9(G, f, g, w, bn) {
+    const D = dlS9(G).d = { f, g: (g || []).filter((t) => dlOk9(G, f, t, 1)), w: (w || []).filter((t) => dlOk9(G, f, t, 0)), bn: bn || 0 };
+    return D;
+  }
+  function dlTb0(G) {
+    const S = dlS9(G), D = S.d;
+    if (!D) return dlAl9(G);
+    const f = D.f;
+    D.g = D.g.filter((t) => dlOk9(G, f, t, 1));
+    D.w = D.w.filter((t) => dlOk9(G, f, t, 0));
+    const p = dlOd9(G, D), any = D.g.length + D.w.length, no = (S.no[f] || 0) > dayNo(G);
+    return { ...wPg(G, "THE TABLE \xB7 " + wNm9(G, f), "You'd give: " + dlLs9(G, D.g) + ". They'd give: " + dlLs9(G, D.w) + "." + (any ? " " + dlSy9(p) + "." : " There's a jug of water on it. Nobody's touched the water."), [
+      ...any ? [[no ? "Put it to them" : "\u2605 Put it to them \xB7 " + spPc9(p), no ? "They've gone home for today" : "If they say no, that's it till tomorrow", (g) => {
+        if ((S.no[f] || 0) > dayNo(g)) return "Their chair's empty. It's still warm. Try tomorrow.";
+        if (Math.random() < p) {
+          const pc = [...D.g, ...D.w].some((t) => t.k === "peace");
+          dlDo9(g, D);
+          return pick(["They read it twice. They ask to borrow a pen. They keep the pen.", "Everybody stands up at the same time, and then nobody knows what to do. You shake on it.", '"Done," they say, a bit too quickly. You wonder what you missed.']) + (pc ? " It's over. Somebody opens a window." : "");
+        }
+        S.no[f] = dayNo(g) + 1;
+        wRep9(g, f, -2);
+        learn(g, "talk", 7);
+        return pick(["They fold it up, very small, and give it back.", `"We'll think about it," they say. They're already in the truck.`, "They laugh. They stop. They look at you to see if you were joking."]);
+      }]] : [],
+      ["Put something on your side", "Money, a place, or somebody you're holding", (g) => cfTo9(g, dlPk9(g, 1))],
+      ["Ask for something", "Peace, money, a place, or your people back", (g) => cfTo9(g, dlPk9(g, 0))],
+      ...any ? [["Take something off", "There's " + any + (any === 1 ? " thing" : " things") + " on it", (g) => cfTo9(g, { ...wPg(g, "WHAT COMES OFF?", "You reach across. They watch your hand.", [...D.g.map((t) => ["Yours: " + dlTx9(g, t), "", (h) => {
+        D.g = D.g.filter((x) => x !== t);
+        return cfTo9(h, dlTb9(h));
+      }]), ...D.w.map((t) => ["Theirs: " + dlTx9(g, t), "", (h) => {
+        D.w = D.w.filter((x) => x !== t);
+        return cfTo9(h, dlTb9(h));
+      }])], wPic9(f), ["Back", "", (h) => cfTo9(h, dlTb9(h))]) })]] : []
+    ], wPic9(f), dlBk9(f)) };
+  }
+  function dlPk9(G, mine) {
+    const S = dlS9(G), D = S.d, f = D.f, L = mine ? D.g : D.w, has = (t) => L.some((x) => x.k === t.k && x.n === t.n && x.i === t.i && x.e === t.e), T9 = [], add = (t, s) => {
+      if (dlOk9(G, f, t, mine) && !has(t)) T9.push([t, s]);
+    };
+    if (!mine) add({ k: "peace" }, "They leave you alone for sixteen days");
+    const c0 = L.find((t) => t.k === "cash");
+    for (const $ of [100, 250, 500, 1e3]) if (!c0 || $ > c0.$) add({ k: "cash", $, n: "$" + $ }, mine ? "You've got $" + Math.floor(G.cash) : "They could find it");
+    const tb = [...D.g, ...D.w].some((t) => t.k === "trib");
+    if (!tb) for (const $ of [30, 60, 100]) add({ k: "trib", $, n: "t" + $ }, "Six times. Nobody fights while it's coming");
+    if (mine) for (const c of dlMn9(G, f)) add({ k: "com", i: c.i }, "They're in your jail. " + wStar9(c));
+    else for (const t of dlTh9(G, f)) add(t, t.k === "spy" ? "One of your spies" : "One of your officers");
+    const own = wAll9(G, mine ? "me" : f).filter((n) => !VLP9[n] && !isFo9(n) && n !== WH9[f]), hm = wLoc9(G, OLD) || { x: 0, y: 0 };
+    for (const n of own.sort((a, b) => {
+      const p = wLoc9(G, a), q = wLoc9(G, b);
+      return Math.hypot(p.x - hm.x, p.y - hm.y) - Math.hypot(q.x - hm.x, q.y - hm.y);
+    }).slice(0, 8)) add({ k: "city", n }, (LMK9[n] ? "A landmark" : PRD9[n] ? "A prison" : ISGAS9.has(n) ? "A gas station" : RSN9[n] ? dlU9(RSK9[RSN9[n]][0].toLowerCase()) : isPl9(n) ? "A city" : "A place") + (WOWN9[n] === f ? ". It used to be theirs" : WOWN9[n] === "me" ? ". It used to be yours" : ""));
+    if (!mine) {
+      for (const e of spFoe9(G)) if (e !== f) add({ k: "join", e }, "They'd fight them, too");
+    }
+    return wPg(G, mine ? "WHAT ARE YOU GIVING?" : "WHAT DO YOU WANT?", mine ? "You empty your pockets, a bit at a time." : "They've got their arms folded. Ask anyway.", T9.map(([t, s]) => [dlU9(dlTx9(G, t)), s, (g) => {
+      const A = mine ? "g" : "w";
+      if (t.k === "cash") D[A] = D[A].filter((x) => x.k !== "cash");
+      D[A].push(t);
+      return cfTo9(g, dlTb9(g));
+    }]), wPic9(f), ["Back", "", (g) => cfTo9(g, dlTb9(g))]);
+  }
+  function dlSd0(G, f) {
+    const W = G.war9, S = dlS9(G), d = dayNo(G), at = wAt9(W, "me", f), al = (W.me.al || []).includes(f), r = wFt9(f) ? rep1(G, f) : 0, mn = dlMn9(G, f), th = dlTh9(G, f), T9 = S.tb[f], pw = Math.round(dlPw9(G, f)), my = Math.round(dlPw9(G, "me")), fr = al || r >= 25, sc2 = dlSc9(G, f), go = (g, a, b) => {
+      dlNew9(g, f, a, b);
+      return cfTo9(g, dlTb9(g));
+    };
+    return { ...wPg(G, wNm9(G, f), (at ? "You're at war. " + (sc2 > 0 ? "You're ahead by " + sc2 + "." : sc2 < 0 ? "They're ahead by " + -sc2 + "." : "Nobody's winning.") : al ? "You've shaken hands." : "You're not fighting. That's nice.") + " They've got about " + pw + " fighters. You've got " + my + "." + (T9 ? (T9.o ? " You pay them $" : " They pay you $") + T9.$ + ", next in " + Math.max(1, T9.nx - d) + (T9.nx - d > 1 ? " days." : " day.") : "") + (mn.length ? " You're holding " + mn.map((c) => niceName(c.n)).join(" and ") + "." : "") + (th.length ? " They've got " + dlLs9(G, th) + "." : ""), [
+      ...at ? [["\u2605 Talk peace", rbNo9(G, at) ? "It's too soon. They were family" : "Put it on the table, and see what it costs", (g) => go(g, [], [{ k: "peace" }])]] : [["\u2605 Make a deal", "Money, places, people, or a favor", (g) => go(g, [], [])]],
+      ...mn.length && th.length ? [["\u2605 Swap " + niceName(mn[0].n) + " for " + dlTx9(G, th[0]), "One of theirs for one of yours", (g) => go(g, [{ k: "com", i: mn[0].i }], [th[0]])]] : [],
+      ...!at && !T9 && my > pw * 1.15 ? [["\u2605 Ask them to pay you", "You've got more people than they have. They can count, too", (g) => go(g, [], [{ k: "trib", $: 60 }])]] : [],
+      ...!at && fr && !S.jt ? [["\u2605 Hit somewhere together", "Same place, same day. One of you keeps it", (g) => cfTo9(g, dlJt9(g, f))]] : [],
+      ...!at && fr && !S.hl && !((S.hc[f] || 0) > d) ? [["\u2605 Borrow ten fighters \xB7 $80", "Four days. They'll want them back, with the same number of arms", (g) => {
+        if (g.cash < 80) return "It's $80, for the sandwiches. Ten people eat a lot of sandwiches.";
+        if (dlPw9(g, f) < 22) return "They'd like to help. They've got nobody to help with.";
+        g.cash -= 80;
+        W.pow[f] = Math.max(0, W.pow[f] - 10);
+        W.pow.me = (W.pow.me || 0) + 10;
+        S.hl = { f, d: d + 4, w: 7 };
+        S.hc[f] = d + 12;
+        return "Ten of them turn up in one truck. It's a small truck. It takes them a while to get out.";
+      }]] : [],
+      ...T9 && T9.o ? [["Stop paying them", "They'll notice. They count it", (g) => {
+        delete S.tb[f];
+        W.tr[wKey9("me", f)] = 0;
+        wRep9(g, f, -12);
+        if (Math.random() < 0.6) wDecl9(g, f, "me");
+        return "You don't send it. On the fourth day there's a man at the end of your road. He's just standing there.";
+      }]] : [],
+      ...!at && !al && r >= 30 ? [["Shake hands \xB7 $150", "They join your wars, and you're meant to join theirs", (g) => {
+        if (g.cash < 150) return "There's supper first. Supper's $150.";
+        g.cash -= 150;
+        (W.me.al = W.me.al || []).push(f);
+        return "There's a supper. There's a speech, and it's short. They're with you now.";
+      }]] : []
+    ], wPic9(f), ["Back", "", (g) => cfTo9(g, dlAl9(g))]) };
+  }
+  function dlAl9(G) {
+    const W = G.war9, S = dlS9(G), d = dayNo(G), L = dlFs9(G).sort((a, b) => (wAt9(W, "me", b) ? 1 : 0) - (wAt9(W, "me", a) ? 1 : 0) || (S.tb[b] ? 1 : 0) - (S.tb[a] ? 1 : 0) || (wFt9(b) ? rep1(G, b) : -50) - (wFt9(a) ? rep1(G, a) : -50));
+    return { ...wPg(G, "WHO DO YOU WANT TO TALK TO?", "There's a table in the yard, two chairs, and a flag that's meant to be white." + (S.jt ? " " + dlJw9(G) : "") + (S.hl ? " You've borrowed ten from " + dlN9(G, S.hl.f) + "." : ""), [...S.of ? [["\u2605 " + dlU9(dlN9(G, S.of.f)) + dlA9(S.of.f, " have", " has") + " made you an offer", "It's good till " + (S.of.e - d <= 0 ? "tonight" : S.of.e - d === 1 ? "tomorrow" : "the day after tomorrow"), (g) => cfTo9(g, dlOf9(g))]] : [], ...L.map((f) => Object.assign([wNm9(G, f), (wAt9(W, "me", f) ? "At war" : (W.me.al || []).includes(f) ? "Friends" : "Not fighting") + " \xB7 " + Math.round(dlPw9(G, f)) + " fighters" + (S.tb[f] ? (S.tb[f].o ? " \xB7 you pay $" : " \xB7 pays you $") + S.tb[f].$ : "") + (dlTh9(G, f).length ? " \xB7 holding " + dlTh9(G, f).length + " of yours" : ""), (g) => cfTo9(g, dlSd9(g, f))], dlIm9(f)))], "portrait_white", ["Back", "", (g) => cfFt9(g) ? { go: "play" } : wTo9(g, wMe9(g))]) };
+  }
+  var dlJw9 = (G) => {
+    const J = dlS9(G).jt, n = J.d - dayNo(G);
+    return "You and " + dlN9(G, J.f) + " are hitting " + niceName(J.n) + (n > 1 ? " in " + n + " days." : n === 1 ? " tomorrow." : " today.") + (J.k === "me" ? " You keep it." : " They keep it, and you get $300.");
+  };
+  function dlJo9(G, f, e, keep) {
+    const W = G.war9, r = wFt9(f) ? rep1(G, f) : 0;
+    return clamp(1 / (1 + Math.exp(-((r - 12) * 4 + (wAt9(W, f, e) ? 110 : -30) + (CREED[f] && CREED[f][1].includes(e) ? 90 : 0) - (CREED[f] && CREED[f][2].includes(e) ? 600 : 0) + clamp((dlPw9(G, "me") - 25) * 2, -60, 90) + (keep === "me" ? -70 : 130) + teamLv(G, "talk") * 9 + ctLv9(G, "amb") * 8) / 110)), 0.03, 0.96);
+  }
+  function dlJt9(G, f) {
+    const hm = wLoc9(G, OLD) || { x: 0, y: 0 }, W = G.war9, E = spFoe9(G).filter((e) => e !== f && !wGone9(G, e)), T9 = E.flatMap((e) => wAll9(G, e).filter((n) => !VLP9[n] && !W.bt.some((b) => b.n === n) && !(RSN9[n] && rsH9(G, n) < 1)).map((n) => [n, e, wLoc9(G, n)])).filter((q) => q[2]).map((q) => [...q, Math.hypot(q[2].x - hm.x, q[2].y - hm.y)]).sort((a, b) => a[3] - b[3]).slice(0, 8);
+    return wPg(G, "WHERE?", T9.length ? "You both look at the map. They've brought their own map. It's the same map." : "You'd have to be at war with somebody first.", T9.map(([n, e, , m]) => [niceName(mapNm9(G, wLoc9(G, n))), dlU9(dlN9(G, e)) + " \xB7 " + Math.round(m) + " miles from you \xB7 about " + wGar9(G, e, n) + " of them", (g) => cfTo9(g, dlW9(wPg(g, "WHO KEEPS " + n + "?", "This is the bit people fall out over. They'll come in two days. Send your squads so they get there the same day, or go yourself.", [["me", "\u2605 You keep it", "They get to break some windows"], ["them", "\u2605 They keep it, you get $300", "They'll be keener"]].map(([k, a, b]) => [a + " \xB7 " + spPc9(dlJo9(g, f, e, k)), b, (h) => {
+      const S = dlS9(h);
+      if ((S.no[f] || 0) > dayNo(h)) return "You asked today. They're still thinking about the last one.";
+      if (Math.random() < dlJo9(h, f, e, k)) {
+        S.jt = { f, e, n, d: dayNo(h) + 2, k };
+        if (!wAt9(W, f, e)) wDecl9(h, f, e, 1);
+        wSay9(h, "IT'S ON FOR " + n, "You and " + dlN9(h, f) + ", the day after tomorrow. Don't be late", "cd_meet");
+        return "You both set your watches. Theirs is wrong, but they set it anyway.";
+      }
+      S.no[f] = dayNo(h) + 1;
+      return `"Not that one," they say. They don't say which one. They put their map away.`;
+    }]), wPic9(f), ["Back", "", (h) => cfTo9(h, dlJt9(h, f))]), (h) => cfTo9(h, dlSd9(h, f))))]), wPic9(f), dlBk9(f));
+  }
+  function dlMeet9(G, q, on) {
+    const W = G.war9, J = W.dl && W.dl.jt;
+    if (!J || !on || on.n !== J.n || q.to !== J.n || q.f === on.a || ![J.f, "me"].includes(q.f) || ![J.f, "me"].includes(on.a)) return false;
+    const free = (i) => {
+      const z = i && wCom9(G, i);
+      if (z && z[0].st === "out") z[0].st = "home";
+    };
+    if (q.f === "me" && !on.you) {
+      on.hp9 = { f: J.f, n: on.na0 };
+      on.a = "me";
+      free(on.ca);
+      on.ca = q.c || 0;
+    } else if (q.f === "me") {
+      on.hp9 = { f: "me", n: q.n };
+      free(q.c);
+    } else {
+      on.hp9 = { f: J.f, n: q.n };
+      free(q.c);
+    }
+    on.na += q.n;
+    on.na0 += q.n;
+    wSay9(G, "BOTH OF YOU ARE AT " + J.n, "They saved you a parking space", 1);
+    return true;
+  }
+  function dlEnd9(G, b, won) {
+    const W = G.war9;
+    if (G.sim9 || !W || !W.dl) return;
+    const J = W.dl.jt;
+    if (b.hp9) {
+      const k = b.hp9.n / Math.max(1, b.na0), bk = Math.min(b.hp9.n, Math.round(Math.max(0, b.na) * k));
+      W.pow[b.a] = Math.max(0, (W.pow[b.a] || 0) - bk);
+      W.pow[b.hp9.f] = (W.pow[b.hp9.f] || 0) + bk;
+    }
+    if (!J || b.n !== J.n || ![J.f, "me"].includes(b.a)) return;
+    W.dl.jt = null;
+    const here = b.a === "me" || !!b.hp9 || !!b.me9, nm = dlN9(G, J.f);
+    if (won !== "a") {
+      wSay9(G, "IT DIDN'T WORK AT " + J.n, here ? "Both of you are blaming the map" : dlU9(nm) + " went without you, and they'd like a word", 1);
+      if (!here) wRep9(G, J.f, -10);
+      return;
+    }
+    if (!here) {
+      wRep9(G, J.f, -8);
+      wSay9(G, "THEY DID IT WITHOUT YOU", dlU9(nm) + " took " + niceName(J.n) + ". They saved you a parking space. Nobody parked in it", 1);
+      return;
+    }
+    const to = J.k === "me" && (!isPl9(J.n) || wHeld9(G, "me").filter((n) => n !== J.n).length < wMax9(G)) ? "me" : J.f;
+    if (W.own[J.n] === "me" || W.own[J.n] === J.f) {
+      W.own[J.n] = to;
+      W.map = 0;
+      plSync9(G);
+      foSync9(G);
+    }
+    if (to !== "me") G.cash += 300;
+    wRep9(G, J.f, to === "me" ? 6 : 12);
+    wSay9(G, to === "me" ? J.n + " IS YOURS" : wNm9(G, J.f) + dlA9(J.f, " KEEP ", " KEEPS ") + J.n, to === "me" ? dlU9(nm) + " shook your hand, and took a chair" : "You got $300, and a wave", "cd_shake");
+  }
+  function dlField9(G, b, s) {
+    if (G.sim9 || !b || !b.hp9 || s !== "a" || !G.w9f) return;
+    const f = b.hp9.f === "me" ? "me" : b.hp9.f, P = G.players[0], n = clamp(Math.round(b.hp9.n * 0.7), 3, 11);
+    if (f === "me") return;
+    const L = G.L, dx = P.x < L.W * T / 2 ? 1 : -1, sp = [];
+    for (let r = 0; r < 14 && sp.length < n; r++) for (const s2 of [-1, 1]) for (let c = 0; c < 4 && sp.length < n; c++) {
+      const tx = Math.floor(P.x / T) + dx * (2 + c), ty = Math.floor(P.y / T) + s2 * (3 + r);
+      if (tx > 1 && ty > 1 && tx < L.W - 2 && ty < L.H - 2 && !solid(L, tx, ty) && !solid(L, tx + 1, ty) && !solid(L, tx - 1, ty) && !sp.some((q) => Math.abs(q[0] - tx) < 1.4 && Math.abs(q[1] - ty) < 1.4)) sp.push([tx, ty]);
+    }
+    for (let k = 0; k < sp.length; k++) {
+      const v = wAlly9(G, f, (sp[k][0] + 0.5) * T, (sp[k][1] + 0.5) * T, k, armLv9(n)[k]);
+      v.dl9 = 1;
+    }
+  }
+  function dlDay9(G) {
+    const W = G.war9;
+    if (!W || !W.own || G.sim9 || !lyMe9(G)) return;
+    const S = dlS9(G), d = dayNo(G);
+    for (const f in S.tb) {
+      const t = S.tb[f];
+      if (wGone9(G, f) || wAt9(W, "me", f)) {
+        delete S.tb[f];
+        continue;
+      }
+      if (d < t.nx) continue;
+      if (t.o) {
+        if (G.cash < t.$) {
+          delete S.tb[f];
+          W.tr[wKey9("me", f)] = 0;
+          wRep9(G, f, -8);
+          wSay9(G, "YOU COULDN'T PAY " + wNm9(G, f), "They were very understanding. They're coming round to talk about how understanding they were", 1);
+          if (Math.random() < 0.55) wDecl9(G, f, "me");
+          continue;
+        }
+        G.cash -= t.$;
+      } else {
+        if (dlPw9(G, f) > dlPw9(G, "me") * 1.6 && Math.random() < 0.5) {
+          delete S.tb[f];
+          W.tr[wKey9("me", f)] = 0;
+          wSay9(G, wNm9(G, f) + dlA9(f, " HAVE", " HAS") + " STOPPED PAYING", "They sent an empty envelope. They'd licked it shut", 1);
+          continue;
+        }
+        G.cash += t.$;
+      }
+      t.n--;
+      t.nx = d + 4;
+      wSay9(G, t.o ? "YOU PAID " + wNm9(G, f) + " $" + t.$ : wNm9(G, f) + " PAID YOU $" + t.$, t.n > 0 ? t.n + " more to go" : "That's the last one. You're both a bit sad about it", 1);
+      if (t.n <= 0) delete S.tb[f];
+    }
+    if (S.hl && d >= S.hl.d) {
+      W.pow.me = Math.max(0, W.pow.me - S.hl.w);
+      W.pow[S.hl.f] = (W.pow[S.hl.f] || 0) + S.hl.w;
+      wSay9(G, "YOU GAVE THEM BACK", S.hl.w + " of the ten you borrowed from " + dlN9(G, S.hl.f) + ". Nobody's asked about the other " + (10 - S.hl.w), 1);
+      S.hl = null;
+    }
+    const J = S.jt;
+    if (J) {
+      if (wGone9(G, J.f) || wGone9(G, J.e) || wAt9(W, "me", J.f) || !W.bt.some((b) => b.n === J.n) && W.own[J.n] !== J.e) {
+        S.jt = null;
+        wSay9(G, "IT'S OFF AT " + J.n, "Somebody else got there, or somebody changed their mind", 1);
+      } else if (d >= J.d && !J.s) {
+        J.s = 1;
+        const n = clamp(W.pow[J.f] * 0.5, 8, 26), q = wSend9(G, J.f, J.e, n, J.n, "take");
+        if (!q) {
+          S.jt = null;
+          wSay9(G, "THEY AREN'T COMING", dlU9(dlN9(G, J.f)) + " can't spare anybody to lead it. They sent a pie", 1);
+        } else {
+          q.jt = 1;
+          wSay9(G, wNm9(G, J.f) + dlA9(J.f, " ARE", " IS") + " ON THE WAY TO " + J.n, "That's " + q.n + " of them. Where's yours?", 1);
+        }
+      } else if (d > J.d + 3 && !W.bt.some((b) => b.n === J.n) && !W.ar.some((q) => q.to === J.n && (q.jt || q.f === "me"))) S.jt = null;
+    }
+    if (S.of && (S.of.e < d || wGone9(G, S.of.f))) {
+      if (S.of.k === "trib" && Math.random() < 0.4 && !wAt9(W, "me", S.of.f)) wDecl9(G, S.of.f, "me");
+      S.of = null;
+      S.od = d + 3;
+    }
+    if (!S.of && d >= S.od && d > 5) dlAsk9(G, S, d);
+  }
+  function dlAsk9(G, S, d) {
+    const W = G.war9, F = dlFs9(G).filter((f) => f !== "reb" && !(S.no[f] > d)), my = dlPw9(G, "me"), set = (f, k, g, w, tx) => {
+      S.of = { f, k, g, w, tx, e: d + 2, s: 0 };
+      wSay9(G, wNm9(G, f) + dlA9(f, " WANT", " WANTS") + " A WORD WITH YOU", "They've sent somebody with a folder", 1);
+    };
+    for (const f of F.sort(() => Math.random() - 0.5)) {
+      const at = wAt9(W, "me", f), mn = dlMn9(G, f), th = dlTh9(G, f), pw = dlPw9(G, f), sc2 = dlSc9(G, f), R = Math.random();
+      if (mn.length && th.length && R < 0.3) return set(f, "swap", [th[0]], [{ k: "com", i: mn[0].i }], "They'd like their officer back, and they've brought one of yours.");
+      if (mn.length && R < 0.16) return set(f, "buy", [{ k: "cash", $: Math.round((90 + mn[0].r * 70) / 25) * 25 }], [{ k: "com", i: mn[0].i }], "They'd like somebody back. They say the place isn't the same without them.");
+      if (at && dayNo(G) - at.d > 3 && !LYQ9.includes(f) && !rbNo9(G, at)) {
+        const v = dlVl9(G, f, { k: "peace" }, 1);
+        if (v > 90 && R < 0.22) {
+          const pl = wAll9(G, f).filter((n) => !VLP9[n] && !isFo9(n) && n !== WH9[f] && !W.bt.some((b) => b.n === n) && (!isPl9(n) || wHeld9(G, "me").length < wMax9(G))), g = [{ k: "peace" }];
+          if (v > 330 && pl.length > 2) g.push({ k: "city", n: pick(pl) });
+          else if (v > 170) g.push({ k: "cash", $: Math.min(500, Math.round(v / 50) * 50) });
+          return set(f, "peace", g, [], "They've had enough. They'd rather not say it like that.");
+        }
+        if (v < -190 && R < 0.12) return set(f, "peace", [{ k: "peace" }], [{ k: "cash", $: 300 }], "They think they're winning. They've brought a chart.");
+      }
+      if (!at && !S.tb[f] && WWANT9[f][0] >= 0.5 && pw > my * 1.7 && (W.tr[wKey9("me", f)] || 0) <= d && !(W.me.al || []).includes(f) && (!wFt9(f) || rep1(G, f) < 15) && R < 0.05) return set(f, "trib", [], [{ k: "trib", $: pw > 70 ? 60 : 40 }], "They've counted your fighters. They'd hate for anything to happen to them. Six payments, and nothing will.");
+      if (!at && !S.jt && wFt9(f) && ((W.me.al || []).includes(f) || rep1(G, f) >= 20) && R < 0.07) {
+        const E = spFoe9(G).filter((e) => e !== f && wAt9(W, f, e)), T9 = E.flatMap((e) => wHeld9(G, e).filter((n) => !W.bt.some((b) => b.n === n)).map((n) => [n, e]));
+        if (T9.length) {
+          const [n, e] = pick(T9);
+          S.of = { f, k: "joint", n, e, g: [], w: [], tx: "They're hitting " + niceName(n) + " in two days, and they'd like company. They'd keep it. You'd get $300.", e: d + 2, s: 0, en: e };
+          wSay9(G, wNm9(G, f) + dlA9(f, " WANT", " WANTS") + " A WORD WITH YOU", "They've brought a map", 1);
+          return;
+        }
+      }
+    }
+  }
+  function dlOf0(G) {
+    const S = dlS9(G), O = S.of;
+    if (!O) return dlAl9(G);
+    const f = O.f, d = dayNo(G), end = (n) => {
+      S.of = null;
+      S.od = dayNo(G) + (n || 4);
+    }, bad = !O.g.every((t) => dlOk9(G, f, t, 0)) || !O.w.every((t) => dlOk9(G, f, t, 1) || t.k === "cash");
+    if (bad) {
+      end(1);
+      return dlAl9(G);
+    }
+    const W = G.war9;
+    void d;
+    if (O.k === "joint") return wPg(G, wNm9(G, f), O.tx, [[`\u2605 "We'll be there"`, "Send your squads so they land the same day, or go yourself", (g) => {
+      end(6);
+      S.jt = { f, e: O.en, n: O.n, d: dayNo(g) + 2, k: "them" };
+      return "They draw a cross on the map. Then they draw another one, because the first one was a coffee stain.";
+    }], ['"Not this time"', "", (g) => {
+      end(6);
+      wRep9(g, f, -2);
+      return "They nod. They leave you the map, in case.";
+    }]], wPic9(f), ["Back", "", (g) => cfTo9(g, dlAl9(g))]);
+    return wPg(G, wNm9(G, f), O.tx + " They'd give: " + dlLs9(G, O.g) + (O.k === "trib" ? ", for now" : "") + ". You'd give: " + dlLs9(G, O.w) + ".", [["\u2605 Take it", O.k === "trib" ? "Nobody fights while you're paying" : "As it is, today", (g) => {
+      if (O.w.some((t) => t.k === "cash" && g.cash < t.$)) return "You haven't got it. They wait while you check your other pockets.";
+      end(5);
+      dlDo9(g, { f, g: O.w, w: O.g });
+      return pick(["You sign it. They sign it. The pen runs out halfway through a name.", "They shake your hand with both of theirs. It's a lot of hand.", '"Good," they say. Everybody breathes out.']);
+    }], ["\u2605 Change it", "Put it on the table and move things about", (g) => {
+      end(3);
+      const D = dlNew9(g, f, O.w, O.g, 0);
+      D.bn = Math.max(60, 290 - dlOd9(g, D, 1));
+      return cfTo9(g, dlTb9(g));
+    }], ['"No"', O.k === "trib" ? "They might take that badly" : "They'll go home", (g) => {
+      end(6);
+      if (O.k === "trib") {
+        if (Math.random() < 0.45) {
+          wDecl9(g, f, "me");
+          return "They close the folder. They thank you for the coffee. By supper you're at war.";
+        }
+        return `They close the folder. "We'll see," they say. You listen to the truck all the way down the road.`;
+      }
+      return "They close the folder. They'd brought two pens. They take both.";
+    }]], wPic9(f), ["Think about it", "", (g) => ({ go: cfFt9(g) ? "play" : "world" })]);
+  }
+  function dlTk9(G) {
+    const S = G.war9 && G.war9.dl, O = S && S.of;
+    if (!O || O.s === 2 || cdOn9(G) || G.wev || G.wantWev || G.fade9 || G.sim9 || G.sos || !G.L || G.L.field || (G.enemies || []).some((e) => e.awake) || !(G.L.home || G.L.homeIn) || !lyMe9(G)) return;
+    void ART[wPic9(O.f)];
+    if (!O.s) {
+      O.s = 1;
+      if (cdShow9(G, "cd_demand", wNm9(G, O.f) + dlA9(O.f, " WANT", " WANTS") + " TO TALK", "There's a table in your yard. You haven't got a table", 3.4)) {
+        sfx("open");
+        return;
+      }
+    }
+    O.s = 2;
+    const E = dlOf9(G);
+    if (!S.of) return;
+    cfTo9(G, E);
+    G.wantWev = true;
+  }
+  function dlAi9(G, w) {
+    const W = G.war9;
+    if (w.a === "me" || w.b === "me" || w.a === "reb" || w.b === "reb" || Math.abs(w.sa - w.sb) < 2 || Math.random() > 0.5) return null;
+    const f = w.sa > w.sb ? w.a : w.b, l = f === w.a ? w.b : w.a, H = wAll9(G, l).filter((n2) => !VLP9[n2] && !isFo9(n2) && n2 !== WH9[l] && !W.bt.some((b) => b.n === n2));
+    if (H.length < 4 || wHeld9(G, f).length > 11) return null;
+    const h = wLoc9(G, WH9[f]);
+    if (!h) return null;
+    const n = H.map((x) => [wLoc9(G, x), x]).filter((q) => q[0]).sort((p, q) => Math.hypot(p[0].x - h.x, p[0].y - h.y) - Math.hypot(q[0].x - h.x, q[0].y - h.y))[0];
+    if (!n) return null;
+    W.own[n[1]] = f;
+    W.map = 0;
+    return dlU9(dlN9(G, l)) + " gave up " + niceName(n[1]) + " to make it stop";
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -153937,6 +154445,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return wTo9(G, bnPage9(G, b, s, []));
   }
   function wJoin0(G, b, s, pk) {
+    const r = wJn09(G, b, s, pk);
+    b.me9 = s === "a" ? 1 : b.me9;
+    dlField9(G, b, s);
+    return r;
+  }
+  function wJn09(G, b, s, pk) {
     const f = s === "a" ? b.a : b.b, e = s === "a" ? b.b : b.a, nf = s === "a" ? b.na : b.nb, ne = (s === "a" ? b.nb : b.na) * (pk.includes("night") ? 0.75 : 1);
     const tw9 = f === "me" ? ST(G).tw || 0 : 0;
     if (tw9 >= 6 && !pk.includes("machine")) pk = [...pk, "machine"];
@@ -154273,6 +154787,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         const S2 = ctS9(G), n2 = CTK9.filter((j) => ctWho9(G, j)).length;
         return S2.pr.length ? S2.pr.length + (S2.pr.length === 1 ? " thing" : " things") + " waiting on your yes" : n2 ? n2 + " of 6 chairs filled" : "Six chairs, and nobody in them";
       })(), (g) => wTo9(g, ctPg9(g))],
+      ["\u2605 Deals", (() => {
+        const S2 = dlS9(G), n2 = Object.keys(S2.tb).length;
+        return S2.of ? wNm9(G, S2.of.f) + " made you an offer" : S2.jt ? dlJw9(G) : at.length ? "Peace, swaps, tribute, and hitting places together" : n2 ? n2 + (n2 === 1 ? " side" : " sides") + " on a payment plan" : "Money, places, people and favors";
+      })(), (g) => wTo9(g, dlAl9(g))],
       ["\u2605 The families", cfAl9(G).length ? cfAl9(G).map((f) => niceName(CFM9[f].n)).join(", ") + (cfS9(G).inc ? ". They've sent you something" : cfS9(G).me ? ". $" + Math.abs(cfS9(G).me) + " a day " + (cfS9(G).me < 0 ? "out" : "in") : "") : "They've all gone", (g) => wTo9(g, cfLs9(g))],
       ["\u2605 Who's not getting along", W.rb ? W.rb.nm + " walked out" : ptSee9(G).length ? ptSee9(G).length + (ptSee9(G).length === 1 ? " meeting" : " meetings") + " you know about" : "Nobody, that you know of", (g) => wTo9(g, ptLs9(g))],
       ["\u2605 The army", "Weapons, side arms, and hiring. " + n + " of " + cap + " fighters", (g) => wTo9(g, wArmP9(g))],
@@ -154302,15 +154820,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         wDecl9(h, "me", f);
         return "You send a letter. You spell it right. Their crews will come at you on the road until there's peace.";
       }])))],
-      ...at.map((q) => {
-        const f = foe(q), c = Math.max(60, 180 + (q.a === "me" ? q.sb - q.sa : q.sa - q.sb) * 60);
-        return ["Make peace with " + wNm9(G, f) + " \xB7 $" + c, "They'll leave you alone for nine days", (g) => {
-          if (g.cash < c) return "They'd like $" + c + ". You'd like that too.";
-          g.cash -= c;
-          wPeace9(g, q, "It cost $" + c + ", and a handshake");
-          return "They count it. They shake your hand. They're both quite nice about it, considering.";
-        }];
-      }),
       ["Shake hands with somebody", "They join your wars, and you're meant to join theirs", (g) => {
         const A = FACS.filter((f) => rep1(g, f) >= 30 && !(W.me.al || []).includes(f) && !wAt9(W, "me", f));
         return !A.length ? "You need +30 with somebody first. " + ((W.me.al || []).length ? "You've already got " + W.me.al.map((f) => wNm9(g, f)).join(", ") + "." : "Fight for them a few times. It helps.") : wTo9(g, wPg(g, "WHO WITH?", "It's only a handshake. People take it very seriously.", A.map((f) => [wNm9(g, f), "$150 for the supper", (h) => {
