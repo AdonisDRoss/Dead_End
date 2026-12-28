@@ -17686,7 +17686,7 @@ function rmTalk(G, id) { const y = G.L && G.L.yard8; if (y === "wed") return wed
    Anything we painted ourselves and kept has to go, so it gets painted again. */
 function artWipe() {
   const each = (f) => { try { f(); } catch (e) { /* not made yet */ } };
-  for (const f of [() => FIT_CACHE, () => LOOKS, () => DADS, () => WORN, () => CIV, () => RAISED_DARK, () => T4S, () => SIL7, () => pat8, () => carAt8.c, () => poster9.c, () => flat9, () => MCP9]) each(() => f().clear());
+  for (const f of [() => FIT_CACHE, () => LOOKS, () => DADS, () => WORN, () => CIV, () => RAISED_DARK, () => T4S, () => SIL7, () => pat8, () => carAt8.c, () => poster9.c, () => flat9, () => MCP9, () => KDC9, () => TROOP_CACHE, () => TPORT_CACHE]) each(() => f().clear());
   for (const f of [() => FLAT8, () => LFLAG, () => slab9, () => AGENT_SKIN]) each(() => { const o = f(); for (const k in o) delete o[k]; });
   each(() => { for (const [r, k] of FAC_LRU.splice(0)) delete r[k]; }); each(() => { WAR.c = null; }); each(() => { BENT8.k = ""; BENT8.c = null; }); each(() => { SCR9.c = null; SCR9.t = -1; }); each(() => { CORN8 = null; }); each(() => { HSHADE = null; }); each(() => { ramp8.c = null; }); each(() => { carIm8.s = null; }); each(() => { meArt.k = null; });
 }
