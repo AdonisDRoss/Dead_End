@@ -22561,7 +22561,7 @@
     }
     if (radioOk(G)) btn2("wade", w - 232, h - 66, 54, 46, "WADE", "#7dff8f");
     btn2("facs", 10, h - 56, 104, 44, "FACTIONS", "#e2b854");
-    btn2("war9", 10, h - 156, 104, 44, "THE WAR", "#ff7a5a");
+    btn2("war9", 10, h - 156, 104, 44, whDot9(G) ? "THE WAR \u25CF" : "THE WAR", whDot9(G) ? "#ff4d3a" : "#ff7a5a");
     btn2("menu", 10, h - 106, 104, 44, perksOpen(G) ? "MENU \u25CF" : "MENU", perksOpen(G) ? "#7dff8f" : "#e2b854");
     btn2("camp", w - 172, h - 120, 52, 46, "CAMP", tiredLv(G) ? "#ffd23f" : "#b8a8ff");
     {
@@ -34321,7 +34321,7 @@
     }
     {
       const P02 = G.players[0], tp = G.tips = G.tips || {};
-      if (!G.banner && !G.siege) {
+      if (false) {
         if (!tp.run && G.time > 6 && G.area !== "base" && !P02.inCar && P02.stam === 100 && G.enemies.some((e) => e.awake && Math.hypot(e.x - P02.x, e.y - P02.y) < 9 * T)) {
           tp.run = 1;
           G.banner = { text: "RUN", sub: "Push the stick out past its ring. Shift on a keyboard, hold LT on a controller", t: 4 };
@@ -59332,6 +59332,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           setTab("HOME");
           sfx("pick");
         }, "aria-label": "All the cards", style: { width: 46, height: 46, flex: "none", border: 0, borderRadius: 8, background: "rgba(0,0,0,0.6)", color: "#ffd58a", font: "700 18px system-ui, sans-serif" }, children: "\u25C2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+          setTab("HOW TO PLAY");
+          if (body.current) body.current.scrollTop = 0;
+          sfx("pick");
+        }, "aria-label": "How to play", style: { width: 46, height: 46, flex: "none", border: 0, borderRadius: 8, background: tab === "HOW TO PLAY" ? "#4a3a1c" : "rgba(0,0,0,0.6)", color: "#ffd58a", font: "800 20px system-ui, sans-serif" }, children: "?" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go("play"), "aria-label": "Back to the game", style: { width: 46, height: 46, flex: "none", border: 0, borderRadius: 8, background: "rgba(0,0,0,0.6)", color: "#ffd58a", font: "700 20px system-ui, sans-serif" }, children: "\u2715" })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 14, alignItems: "center", margin: "6px 4px", fontSize: 12, color: "#cfc6b6", flex: "none", whiteSpace: "nowrap", overflow: "hidden" }, children: [
@@ -59362,7 +59367,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           dayNo(G) + 1
         ] })
       ] }),
-      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QLog9, { G, redo, go }) : tab === "RADIO" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cb9, { G, redo, go }) : tab === "ARMY" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Army9, { G, redo }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G, redo, go }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
+      tab === "HOME" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuHome, { pick: pick2, open }) : tab === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuNotes, { G, redo }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: body, style: { ...frame("panel", 27, 14, 6), flex: 1, minHeight: 0, overflowY: "auto", width: "min(100%, " + (tab === "YOU" || tab === "PEOPLE" ? 706 : tab === "MAP" ? 690 : 560) + "px)" }, children: tab === "HOW TO PLAY" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HnBook9, { G, go }) : tab === "YOU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuYou, { G, redo }) : tab === "PEOPLE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuPeople, { G, redo, go }) : tab === "MISSIONS" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QLog9, { G, redo, go }) : tab === "RADIO" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cb9, { G, redo, go }) : tab === "ARMY" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Army9, { G, redo }) : tab === "MAP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuMap, { G }) : tab === "BASE" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuBase, { G, redo, go }) : tab === "BAG" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: menuRow, children: [
         "Your bag opens when you're out of the car and off the map. You're carrying ",
         (G.loot || []).length,
         " of ",
@@ -102559,7 +102564,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         const P = z.B;
         for (let i = 0; i < 7; i++) G.parts.push({ x: P[0], y: P[1], vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, life: 0.3, max: 0.3, color: "#ffe29a", r: 2 });
         addText(G, p.x, p.y - 40, "IT HOLDS", "#7dffb0");
-        if (!tp.zip9 && !G.banner) {
+        if (HN9.on && !tp.zip9 && !G.banner) {
           tp.zip9 = 1;
           G.banner = { text: "THERE'S YOUR ZIP LINE", sub: "Cross it and they'll follow. When everybody's over, take the hook back", t: 5 };
         }
@@ -102570,7 +102575,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         sfx("pick");
       }
     }
-    if (!tp.edge9 && !G.banner && onRoof9(G, p) && p.human && L.ladders && [0, 1, 2, 3].some((k) => roofAt(L, p.x + DIRS[k][0] * 1.4 * T, p.y + DIRS[k][1] * 1.4 * T) !== 1) && G.time > 3) {
+    if (HN9.on && !tp.edge9 && !G.banner && onRoof9(G, p) && p.human && L.ladders && [0, 1, 2, 3].some((k) => roofAt(L, p.x + DIRS[k][0] * 1.4 * T, p.y + DIRS[k][1] * 1.4 * T) !== 1) && G.time > 3) {
       tp.edge9 = 1;
       G.banner = { text: "MIND THE EDGE", sub: "Walk off and you fall. JUMP clears a close gap. Run first to go further", t: 5.5 };
     }
@@ -158189,6 +158194,374 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     WHA9 = null;
     return wMain9(G);
   };
+  var HN9 = (() => {
+    let d = {};
+    try {
+      d = JSON.parse(localStorage.getItem("deadends_tips") || "{}") || {};
+    } catch (e) {
+    }
+    return { on: d.on !== false, seen: d.seen || {}, nw: !d.seen, cur: null, t: 0, next: 0, ck: 0, k: 0 };
+  })();
+  var hnSave9 = () => {
+    try {
+      localStorage.setItem("deadends_tips", JSON.stringify({ on: HN9.on, seen: HN9.seen }));
+    } catch (e) {
+    }
+  };
+  var hnFoe9 = (G, r, f) => {
+    const p = G.players[0];
+    return (G.enemies || []).some((e) => e.hp > 0 && !e.roof === !p.roof && Math.hypot(e.x - p.x, e.y - p.y) < r * T && f(e));
+  };
+  var hnCtl9 = (S) => S && S.padOn ? 1 : S && !S.touchUsed && !(typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) ? 2 : 0;
+  var HNG9 = ["THE BASICS", "STAYING ALIVE", "FIGHTING", "GETTING AROUND", "YOUR HOME", "FRIENDS", "THE WAR"];
+  var HNT9 = [
+    ["move", 0, "wh_send", "WALKING", ["Put your left thumb down and push the way you want to go.", "The left stick walks.", "W, A, S and D walk."], (G, p) => !p.inCar && G.time > 1.5, { done: (G, p, c) => Math.hypot(p.x - c.x, p.y - c.y) > 2.2 * T }],
+    ["use", 0, "ic_housekey", "USING THINGS", ["Stand close to something and tap the blue button. It says what it'll do.", "Stand close to something and press A.", "Stand close to something and press E."], (G, p) => !p.inCar && !!(p.loot || p.door || p.act || p.talk), { ring: "car0", done: (G, p, c) => (G.loot || []).length > c.n || c.w && !(p.loot || p.door || p.act || p.talk) }],
+    ["shoot", 0, "wh_guns", "SHOOTING", ["Your right thumb aims, and shoots as long as it's down. It's loud, and they can hear.", "The right stick aims and shoots. RT shoots straight ahead. It's loud, and they can hear.", "Hold the mouse button to shoot at the pointer. It's loud, and they can hear."], (G, p) => !p.inCar && hnFoe9(G, 9, (e) => e.awake && !e.sleep), { hot: 1, done: (G) => (G.bullets || []).length > 0 }],
+    ["sneak", 0, "ic_deadcoat", "SNEAKING", ["Tap SNEAK and they won't hear you. The ring's green when nobody's close, and orange when somebody is.", "LB sneaks. The ring's green when nobody's close, and orange when somebody is.", "C sneaks. The ring's green when nobody's close, and orange when somebody is."], (G, p) => !p.inCar && !p.crouch && HN9.seen.move && hnFoe9(G, 12, (e) => !e.awake) && !hnFoe9(G, 12, (e) => e.awake), { ring: "crouch0", done: (G, p) => p.crouch }],
+    ["bag", 0, "ic_backpack", "YOUR BAG", ["Everything you pick up goes in your bag. Tap it to eat, bandage up, or change guns.", "Everything you pick up goes in your bag. The Back button opens it.", "Everything you pick up goes in your bag. I opens it."], (G) => (G.loot || []).length >= 2, { ring: "inv" }],
+    ["arrow", 0, "ic_compass", "WHERE TO GO", "The gold arrow points at the job you're on. To pick a different one, open the menu and go to MISSIONS.", (G) => G.time > 40 && !!trk9(G), {}],
+    ["perk", 0, "ic_notebook", "YOU'VE LEARNED SOMETHING", ["You get better at what you do a lot. Tap the menu, then YOU, and pick something.", "You get better at what you do a lot. Press Start, then YOU, and pick something.", "You get better at what you do a lot. Press Esc, then YOU, and pick something."], (G) => perksOpen(G) > 0, { ring: "pause" }],
+    ["hurt", 1, "ic_bandage", "YOU'RE HURT", "Bandages and first aid kits are in your bag. So's food, and that helps a little.", (G, p) => p.hp < p.max * 0.5, { ring: "inv" }],
+    ["food", 1, "ic_beans", "HUNGRY OR THIRSTY", "The two little bars under your health are food and water. Eat and drink out of your bag. Trading posts sell both, and so do gas stations with the lights on.", (G) => !!G.need && Math.min(G.need.f, G.need.w) < 0.45, { any: 1 }],
+    ["tired", 1, "ic_sleepbag", "GET SOME SLEEP", "After about 17 hours up, you slow down and your aim goes. Sleep in a bed, or tap CAMP on the map.", (G) => tiredLv(G) > 0, { any: 1 }],
+    ["dark", 1, "ic_flashlight", "IT'S DARK", ["If you've got a light, tap it at the top. You'll see them. They'll see you, too.", "Click the right stick for your light. You'll see them. They'll see you, too.", "F turns your light on. You'll see them. They'll see you, too."], (G, p) => !p.inCar && G.wstate && isNight(G.wstate) && lampsOwned(G).length > 0 && !G.light && !(G.L && G.L.inside), { ring: "light", done: (G) => !!G.light }],
+    ["run", 2, "ic_wristwatch", "RUNNING", ["Push the stick out past its ring to run. You can't do it forever.", "Hold LT to run. You can't do it forever.", "Hold Shift to run. You can't do it forever."], (G, p) => !p.inCar && !!HN9.seen.shoot && hnFoe9(G, 6, (e) => e.awake && !e.sleep), { hot: 1 }],
+    ["cover", 2, "ic_binoculars", "GET BEHIND SOMETHING", ["Tap USE by a wall or a car. Push to a side and hold USE to lean out and shoot. Pull back to leave.", "Press A by a wall or a car. Push to a side and hold A to lean out and shoot. Pull back to leave.", "Press E by a wall or a car. Push to a side and hold E to lean out and shoot. Pull back to leave."], (G, p) => !p.inCar && p.hurt > 0 && !p.cover && hnFoe9(G, 20, (e) => e.awake && ENEMY[e.type].raider && !ENEMY[e.type].melee), { hot: 1, ring: "car0" }],
+    ["swap", 2, "ic_magnum", "TWO GUNS", ["You're carrying two. This button switches.", "You're carrying two. Y switches.", "You're carrying two. Q switches."], (G, p) => !p.inCar && !!swapTo(p), { ring: "swap0" }],
+    ["aim", 2, "ic_bullets", "TAKE YOUR TIME", ["This stops the clock and lets you pick where to hit them. The dots are how many shots you've saved up.", "Click the left stick to stop the clock and pick where to hit them.", "T stops the clock and lets you pick where to hit them."], (G, p) => !p.inCar && !!HN9.seen.shoot && !!aimGun(p) && G.area !== "base" && hnFoe9(G, 11, (e) => e.awake), { hot: 1, ring: "aim0" }],
+    ["car", 3, "ic_carkey", "DRIVING", ["Push the left stick where you want to go. MAP takes you out to the road.", "RT is gas and LT is the brake. Y takes you out to the road.", "W, A, S and D drive. M takes you out to the road."], (G, p) => p.inCar === "driver" && !!G.car, { ring: "map0" }],
+    ["map", 3, "wh_near", "THE MAP", "Tap anywhere and you'll go there. Roads are faster. Watch the gas gauge.", () => true, { ui: "world", done: (G) => !!(G.wstate.path && G.wstate.travelling) }],
+    ["gas", 3, "ic_jerrycan", "LOW ON GAS", "Gas stations will fill you up. A siphon gets it out of a wreck. If you run dry, you walk.", (G) => !G.onFoot && G.wstate.fuel < 9 && !isEV(G) && !isHz9(G), { ui: "world" }],
+    ["tail", 3, "ic_binoculars", "SOMEBODY'S FOLLOWING YOU", "Outrun them, or stop and deal with it. Compare the two STRENGTH numbers first.", (G) => (G.parties || []).some((q) => q.mode === "chase" && q.tgt === "you" && partyVisible(G, q)), { ui: "world" }],
+    ["wait", 3, "ic_pocketwatch", "PASSING THE TIME", "WAIT lets the clock run while you sit there. CAMP sleeps. Things happen without you, so don't do it for fun.", (G) => !!HN9.seen.map && dayNo(G) >= 1, { ui: "world", ring: "wait" }],
+    ["fac", 3, "wh_who", "PEOPLE REMEMBER", "Help a side and they like you. Their enemies hear about it, too. FACTIONS shows who thinks what.", (G) => !!HN9.seen.wait && FACS.some((f) => Math.abs(rep1(G, f)) >= 10), { ui: "world", ring: "facs" }],
+    ["make", 4, "ic_wrench", "BUILDING", ["The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "B puts things in your house and yard. It takes scrap, and scrap's everywhere."], (G) => putHere(G) >= 0 && G.hm && HM(G).st > 0 && !G.put, { ring: "make" }],
+    ["town", 4, "wh_towns", "PEOPLE MOVING IN", "People will come and live near you if there's food, water and a bed. Give them jobs and the place starts to run itself.", (G) => !!(G.L && G.L.home) && G.hm && HM(G).st >= 1 && (ST(G).folk || []).length >= 1, {}],
+    ["pal", 5, "wh_friends", "YOU'VE GOT COMPANY", ["Tap their face to tell them what to do. They fight without being asked.", "They fight without being asked. Their page is in the menu, under PEOPLE.", "They fight without being asked. G tells them what to do."], (G) => comps(G).with.length > 0 && !!ordersFace(G), { ring: "orders" }],
+    ["wheel", 6, "wh_wars", "THERE'S A WAR ON", "Everybody's fighting over Iowa. THE WAR shows who. You can stay out of it as long as you like.", (G) => !!G.war9 && dayNo(G) >= 2 && !!HN9.seen.map, { ui: "world", ring: "war9" }],
+    ["need", 6, "wh_lamp", "SOMETHING NEEDS YOU", "When there's a dot on THE WAR, somebody's waiting on an answer. The red light in there shows you who.", (G) => lyMe9(G) && whDot9(G), { ui: "world", ring: "war9" }],
+    ["battle", 6, "wh_squads", "BATTLES", ["Take the zones, one after another. Kills and zones earn points, and BUILD spends them. Your squads fight without you.", "Take the zones, one after another. Kills and zones earn points to build with. Your squads fight without you.", "Take the zones, one after another. Kills and zones earn points, and B spends them. G gives your squads orders."], (G) => !!(G.w9f && G.w9f.bf && !G.w9f.spec && !G.w9f.gh && G.area === "camp"), { hot: 1, ring: "bld0" }],
+    ["own", 6, "wh_flag", "YOUR OWN SIDE", "When 35 people live in your town, you can raise a flag. Then you can hire an army and take places. Nobody makes you.", null, {}],
+    ["gov", 6, "wh_gov", "TOWNS YOU TAKE", "Put somebody in charge of each one. They'll run it, and you won't have to.", null, {}],
+    ["truck", 6, "wh_trucks", "FUEL AND SCRAP", "Every side's supplies go by road. Rob a fuel truck, and that side's tanks stay home for a few days.", null, {}],
+    ["spy", 6, "wh_spy", "SPIES", "Spies read mail, break people out and spoil a fight before it starts. You can go yourself, at night, on foot.", null, {}],
+    ["save", 1, "ic_diary", "SAVING", "It saves by itself every couple of minutes, when it's safe. SETTINGS has a button if you don't trust it.", null, {}]
+  ];
+  var hnTxt9 = (q, c) => Array.isArray(q[4]) ? q[4][c] : q[4];
+  var WHD9 = { t: 0, v: false };
+  var whDot9 = (G) => {
+    const n = performance.now();
+    if (n - WHD9.t > 1500) {
+      WHD9 = { t: n, v: false };
+      try {
+        WHD9.v = !!G.war9 && !!G.war9.co && whNw9(G).length > 0;
+      } catch (e) {
+      }
+    }
+    return WHD9.v;
+  };
+  var hnBusy9 = (G, ui) => !HN9.on || !G || !G.players || !G.players[0] || G.over || G.sim9 || G.pro9 || G.sp9 || G.o9 || G.rd9 || G.rc || G.ch9 || G.pit || G.us9 || G.sleepS || G.gyroLand || G.aimRun || G.mcA || G.w9f && (G.w9f.bm || G.w9f.gm || G.w9f.gh) || G.wev || G.talk || G.banner || G.movie9 || G.cs9 || G.players[0].down || ui !== "play" && ui !== "world" || ui === "world" && (G.enc || G.wstate && G.wstate.msg);
+  function hnEl9() {
+    if (HN9.el && HN9.el.isConnected) return HN9.el;
+    const mk = (t, css, p) => {
+      const e2 = document.createElement(t);
+      e2.style.cssText = css;
+      if (p) p.appendChild(e2);
+      return e2;
+    };
+    if (!document.getElementById("hn-css9")) {
+      const c = document.createElement("style");
+      c.id = "hn-css9";
+      c.textContent = "@keyframes hnr9{0%{transform:scale(.92);opacity:1}70%{transform:scale(1.28);opacity:.15}100%{transform:scale(1.28);opacity:0}}@media (prefers-reduced-motion:reduce){.hnr9{animation:none!important}}";
+      document.head.appendChild(c);
+    }
+    const e = HN9.el = mk("div", "position:fixed;z-index:25;pointer-events:none;display:none;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(23,18,13,.95);border:2px solid #d8b060;box-shadow:0 6px 20px rgba(0,0,0,.6);color:#eee;font-family:system-ui,sans-serif;box-sizing:border-box;transition:opacity .25s;opacity:0", document.body);
+    e.setAttribute("role", "status");
+    HN9.im = mk("img", "width:40px;height:40px;object-fit:contain;flex:none", e);
+    HN9.im.alt = "";
+    const b = mk("div", "flex:1;min-width:0", e);
+    HN9.h = mk("div", "color:#ffd23f;font-weight:800;font-size:13px;letter-spacing:.6px", b);
+    HN9.p = mk("div", "font-size:13px;line-height:1.3;margin-top:1px", b);
+    const col = mk("div", "display:flex;flex-direction:column;gap:4px;flex:none", e), bt = (t, css, fn) => {
+      const x = mk("button", "pointer-events:auto;cursor:pointer;border-radius:8px;padding:0 10px;font:800 12px system-ui,sans-serif;" + css, col);
+      x.textContent = t;
+      x.tabIndex = -1;
+      x.addEventListener("click", fn);
+      x.addEventListener("pointerdown", (v) => v.stopPropagation());
+      return x;
+    };
+    bt("GOT IT", "min-height:36px;background:#d8b060;color:#17120d;border:0", () => {
+      sfx("pick");
+      hnEnd9(1);
+    });
+    bt("TIPS OFF", "min-height:26px;background:none;color:#a89c88;border:0;font-weight:600;font-size:11px", () => {
+      sfx("pick");
+      HN9.on = false;
+      hnEnd9(1);
+    });
+    HN9.rg = mk("div", "position:fixed;z-index:24;pointer-events:none;display:none;border-radius:50%;border:4px solid #ffd23f;box-sizing:border-box;box-shadow:0 0 14px rgba(255,210,63,.8);animation:hnr9 1.3s ease-out infinite", document.body);
+    HN9.rg.className = "hnr9";
+    return e;
+  }
+  function hnEnd9(seen) {
+    const q = HN9.cur;
+    if (q && seen) HN9.seen[q[0]] = 1;
+    hnSave9();
+    HN9.cur = null;
+    HN9.okT = 0;
+    HN9.next = performance.now() + (q && q[1] === 0 ? 3500 : 12e3);
+    hnHide9();
+  }
+  function hnHide9() {
+    if (HN9.el && HN9.vis) {
+      HN9.vis = 0;
+      HN9.el.style.opacity = "0";
+      HN9.el.style.display = "none";
+      HN9.rg.style.display = "none";
+    }
+  }
+  function hnBtn9(G, S, ui, id, w, h) {
+    if (ui === "world") {
+      const b2 = (G.wstate.buttons || []).find((q) => q.id === id);
+      return b2 ? [b2.x + b2.w / 2, b2.y + b2.h / 2, b2.w + 14, b2.h + 14, 14] : null;
+    }
+    const b = touchButtons(w, h, G.mode, S.touchUsed, G.L && G.L.town, S.padOn, canDriveOut(G)).find((q) => q.id === id);
+    return b ? [b.x, b.y, b.r * 2 + 12, b.r * 2 + 12, 99] : null;
+  }
+  function hnTick9(G, ui, now, w, h, S) {
+    const dt = Math.min(0.1, (now - (HN9.lt || now)) / 1e3);
+    HN9.lt = now;
+    if (!G || !HN9.on && !HN9.cur) return;
+    if (hnBusy9(G, ui)) {
+      hnHide9();
+      if (HN9.cur && !HN9.on) HN9.cur = null;
+      return;
+    }
+    if (HN9.nw) {
+      HN9.nw = false;
+      if (G.wstate && dayNo(G) >= 3) for (const k of ["move", "use", "shoot", "sneak", "bag", "arrow", "run", "swap", "car", "map"]) HN9.seen[k] = 1;
+      hnSave9();
+    }
+    const p = G.players[0], ct = hnCtl9(S), q0 = HN9.cur;
+    if (q0) {
+      const o = q0[6];
+      if (!o.any && (o.ui || "play") !== ui) {
+        HN9.off = (HN9.off || 0) + dt;
+        hnHide9();
+        if (HN9.off > 4) {
+          HN9.cur = null;
+          HN9.next = now + 2e3;
+        }
+        return;
+      }
+      HN9.off = 0;
+      HN9.t += dt;
+      const C = HN9.c;
+      if (HN9.okT) {
+        HN9.okT -= dt;
+        if (HN9.okT <= 0) return hnEnd9(1);
+      } else if (o.done && HN9.t > 0.7 && o.done(G, p, C)) {
+        HN9.okT = 0.9;
+        HN9.h.textContent = "\u2713 " + q0[3];
+        HN9.h.style.color = "#8fe08a";
+        HN9.rg.style.display = "none";
+        sfx("pick");
+      } else if (HN9.t > (o.done ? 26 : 12)) return hnEnd9(1);
+      C.w = C.w || HN9.t > 1.5;
+    }
+    if (now > HN9.ck) {
+      HN9.ck = now + 260;
+      const cb = (G.combatT || 0) > 0 || G.siege, hot = (q2) => q2[6].hot;
+      if (!HN9.cur && now > HN9.next || cb && HN9.cur && !hot(HN9.cur) && !HN9.okT) {
+        const n = HNT9.find((q2) => q2[5] && !HN9.seen[q2[0]] && (q2[6].any || (q2[6].ui || "play") === ui) && (!cb || hot(q2)) && (ui !== "play" || HN9.seen.move || p.inCar || q2[0] === "move" || hot(q2)) && (() => {
+          try {
+            return q2[5](G, p);
+          } catch (e2) {
+            return false;
+          }
+        })());
+        if (n && n !== HN9.cur) {
+          HN9.cur = n;
+          HN9.t = 0;
+          HN9.okT = 0;
+          HN9.off = 0;
+          HN9.c = { x: p.x, y: p.y, n: (G.loot || []).length };
+          hnHide9();
+        }
+      }
+    }
+    const q = HN9.cur;
+    if (!q) return;
+    const e = hnEl9();
+    if (!HN9.vis) {
+      HN9.vis = 1;
+      HN9.h.textContent = q[3];
+      HN9.h.style.color = "#ffd23f";
+      HN9.p.textContent = hnTxt9(q, ct);
+      e.style.display = "flex";
+      requestAnimationFrame(() => {
+        if (HN9.vis) e.style.opacity = "1";
+      });
+    }
+    const im = ART[q[2]];
+    if (im && im.width && HN9.ims !== q[2]) {
+      HN9.ims = q[2];
+      HN9.im.src = artSrc(im);
+    }
+    HN9.im.style.display = HN9.ims === q[2] ? "block" : "none";
+    const tall = h > w, key = ui + w + "x" + h;
+    if (HN9.at !== key) {
+      HN9.at = key;
+      const s = e.style;
+      s.top = s.bottom = s.left = s.right = "auto";
+      s.transform = "";
+      if (tall) {
+        s.left = "10px";
+        s.right = "10px";
+        s.width = "auto";
+        s.top = ui === "world" ? "42%" : "150px";
+      } else if (ui === "world") {
+        s.left = "352px";
+        s.width = Math.max(270, Math.min(470, w - 352 - 172)) + "px";
+        s.top = "10px";
+      } else {
+        const W1 = Math.min(460, w - 330);
+        s.width = W1 + "px";
+        s.left = Math.round((w - W1) / 2 - 20) + "px";
+        s.bottom = "calc(10px + env(safe-area-inset-bottom))";
+      }
+    }
+    const r = q[6].ring && ct === 0 && !HN9.okT ? hnBtn9(G, S, ui, q[6].ring, w, h) : null;
+    if (r) {
+      const s = HN9.rg.style;
+      s.display = "block";
+      s.left = r[0] - r[2] / 2 + "px";
+      s.top = r[1] - r[3] / 2 + "px";
+      s.width = r[2] + "px";
+      s.height = r[3] + "px";
+      s.borderRadius = r[4] + "px";
+    } else HN9.rg.style.display = "none";
+  }
+  function HintBox9() {
+    const [n, re] = (0, import_react.useState)(0), left = HNT9.filter((q) => q[5] && !HN9.seen[q[0]]).length;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: HN9.on, onChange: (e) => {
+          HN9.on = e.target.checked;
+          hnSave9();
+          re((k) => k + 1);
+        }, style: { width: 20, height: 20 } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          "Tips",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", color: "#b0b0c8", fontSize: 12.5 }, children: HN9.on ? "A short one, the first time something matters. " + (left ? left + " you haven't seen" : "You've seen them all") : "Off. The ? at the top still has all of them" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...btnAlt, marginTop: 2 }, onClick: () => {
+        HN9.seen = {};
+        HN9.nw = false;
+        HN9.on = true;
+        hnSave9();
+        sfx("pick");
+        re((k) => k + 1);
+      }, children: n && !Object.keys(HN9.seen).length ? "\u2713 You'll see them all again" : "Show every tip again" })
+    ] });
+  }
+  function HnBook9({ G, go }) {
+    const [o, setO] = (0, import_react.useState)(0), ct = hnCtl9(HN9.S);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...btnAlt, width: "100%", marginBottom: 8 }, onClick: () => {
+        sfx("pick");
+        go("help9");
+      }, children: ct === 0 ? "What do all the buttons do?" : ct === 1 ? "What's on the controller?" : "What's on the keyboard?" }),
+      HNG9.map((g, i) => {
+        const L = HNT9.filter((q) => q[1] === i);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginBottom: 6, borderRadius: 8, background: "rgba(0,0,0,.35)", border: "1px solid #5a4e40" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: (e) => {
+            const t = e.currentTarget;
+            sfx("pick");
+            setO(o === i ? -1 : i);
+            requestAnimationFrame(() => t.scrollIntoView({ block: "start" }));
+          }, "aria-expanded": o === i, style: { width: "100%", minHeight: 44, padding: "8px 12px", border: 0, background: "none", color: "#ffd58a", textAlign: "left", font: "800 14px system-ui, sans-serif", letterSpacing: 0.6, display: "flex", justifyContent: "space-between" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: g }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: o === i ? "\u2013" : "+" })
+          ] }),
+          o === i ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { padding: "0 12px 10px" }, children: L.map((q) => {
+            const im = ART[q[2]];
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", padding: "7px 0", borderTop: "1px solid rgba(255,255,255,.08)" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 38, height: 38, flex: "none" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: 38, height: 38, objectFit: "contain" } }) : null }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13.5, lineHeight: 1.35 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#f2ece2" }, children: q[3].charAt(0) + q[3].slice(1).toLowerCase().replace(/\bi'm\b/g, "I'm") }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#cfc6b6" }, children: hnTxt9(q, ct) })
+              ] })
+            ] }, q[0]);
+          }) }) : null
+        ] }, g);
+      })
+    ] });
+  }
+  var HNB9 = {
+    pause: ["Menu", "You, people, missions, settings"],
+    inv: ["Your bag", "Eat, bandage up, change guns"],
+    zoom: ["Zoom", "Closer, or further out"],
+    light: ["Your light", "On, off, or the other one"],
+    make: ["The wrench", "Put things in your house and yard"],
+    orders: ["Orders", "Tell whoever's with you what to do"],
+    rmt0: ["The remote", "Calls your Ironclad"],
+    map0: ["Map", "Drive out to the road"],
+    bomb0: ["Your special", "A bomb, a heal or a turret, whichever you carry"],
+    crouch0: ["Sneak", "Quiet, slow and low. While you're running, it slides"],
+    rad0: ["Radio", "Change the station"],
+    top0: ["The roof", "Up or down"],
+    cb0: ["CB radio", "Call somebody"],
+    swap0: ["Switch guns", "To the other one you're carrying"],
+    sq0: ["Orders", "Tell your squads where to go"],
+    bld0: ["Build", "Spend your points on the battlefield"],
+    str0: ["Artillery", "Pick a spot, then don't be there"],
+    saw0: ["The saw", "It cuts"],
+    aim0: ["Careful aim", "Stops the clock so you can pick where to hit them"],
+    car0: ["Use", "Whatever you're standing next to. It says what it'll do"],
+    horn: ["Horn", "Everybody hears it. Everybody"],
+    zin: ["Closer", ""],
+    zout: ["Further out", ""],
+    car: ["Find yourself", "Back to where you are"],
+    radio: ["Radio", "Pick a station"],
+    wait: ["Wait", "Let the clock run"],
+    foot: ["Walk or drive", "Leave the car, or get back in"],
+    trunk: ["Trunk", "What's in the car"],
+    wade: ["Wade", "Call him up"],
+    facs: ["Factions", "Who thinks what of you"],
+    war9: ["The war", "Your army, your towns, and everybody's fights"],
+    menu: ["Menu", "You, people, missions, settings"],
+    camp: ["Camp", "Sleep by the road"],
+    cbr: ["CB radio", "Call somebody"],
+    enter: ["Go in", "Whatever place you're at"],
+    talk: ["Talk", "To whoever's here"]
+  };
+  var HNK9 = [null, [["Left stick", "Walk, or steer"], ["Right stick", "Aim and shoot"], ["RT", "Shoot straight ahead. Gas, in a car"], ["LT", "Run. Brake, in a car"], ["A", "Use"], ["B or RB", "Your special: a bomb, a heal or a turret"], ["Y", "Switch guns. In a car, drive out to the map"], ["LB", "Sneak"], ["Click left stick", "Careful aim"], ["Click right stick", "Your light"], ["Back", "Your bag"], ["Start", "Menu"]], [["W A S D", "Walk, or drive"], ["Shift", "Run"], ["Mouse", "Aim and shoot"], ["E", "Use"], ["C", "Sneak"], ["Space", "Your special: a bomb, a heal or a turret"], ["Q", "Switch guns"], ["T", "Careful aim"], ["F", "Your light"], ["I", "Your bag"], ["G", "Orders"], ["B", "Build"], ["M", "Drive out to the map"], ["+ and \u2013", "Zoom"], ["Esc", "Menu"]]];
+  function HnLab9({ G, S, close }) {
+    const w = window.innerWidth, h = window.innerHeight, ct = hnCtl9(S), wd = G.area === "world" && G.wstate, B = ct ? [] : wd ? (G.wstate.buttons || []).map((b) => ({ id: b.id, x: b.x + 8, y: b.y + 4 })) : touchButtons(w, h, G.mode, true, G.L && G.L.town, false, canDriveOut(G)).map((b) => ({ id: b.id, x: b.x - b.r * 0.72, y: b.y - b.r * 0.72 })), L = B.filter((b) => HNB9[b.id] && b.id !== "enter" && b.id !== "talk").sort((a, b) => a.y + (a.x > w / 2 ? 0 : 2e3) - b.y - (b.x > w / 2 ? 0 : 2e3)), num = { width: 22, height: 22, borderRadius: 11, background: "#ffd23f", color: "#17120d", font: "900 13px/22px system-ui, sans-serif", textAlign: "center", flex: "none", boxShadow: "0 0 0 2px #17120d" }, rows = ct ? HNK9[ct] : L.map((b) => HNB9[b.id]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, zIndex: 30, background: "rgba(6,5,4,.5)", fontFamily: "system-ui, sans-serif", color: "#eee" }, children: [
+      ct ? null : L.map((b, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { ...num, position: "absolute", left: b.x - 11, top: b.y - 11 }, children: i + 1 }, b.id)),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", left: ct || h > w ? "50%" : wd ? "46%" : "43.5%", top: "50%", transform: "translate(-50%,-50%)", width: ct ? "min(520px, 80vw)" : h > w ? "min(300px, 66vw)" : "min(430px, " + (wd ? 46 : 52) + "vw)", maxHeight: "88vh", overflowY: "auto", background: "rgba(23,18,13,.96)", border: "2px solid #d8b060", borderRadius: 12, padding: "10px 12px", boxSizing: "border-box" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", marginBottom: 4 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { flex: 1, color: "#ffd23f", fontSize: 16, letterSpacing: 1 }, children: ct === 1 ? "ON THE CONTROLLER" : ct === 2 ? "ON THE KEYBOARD" : wd ? "ON THE MAP" : "ON FOOT" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: close, "aria-label": "Back to the game", style: { width: 44, height: 40, border: 0, borderRadius: 8, background: "rgba(255,255,255,.08)", color: "#ffd58a", font: "700 18px system-ui, sans-serif" }, children: "\u2715" })
+        ] }),
+        rows.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 9, alignItems: "center", padding: "4px 0", borderTop: "1px solid rgba(255,255,255,.08)", fontSize: 13, lineHeight: 1.25 }, children: [
+          ct ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 118, flex: "none", color: "#ffd58a" }, children: q[0] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: num, children: i + 1 }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: ct ? q[1] : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: q[0] }),
+            q[1] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#cfc6b6" }, children: [
+              ". ",
+              q[1]
+            ] }) : null
+          ] }) })
+        ] }, i)),
+        !ct ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#a89c88", paddingTop: 6 }, children: wd ? "Tap anywhere on the map to go there." : "Left thumb walks. Right thumb aims and shoots. Other buttons turn up when there's a use for them." }) : null
+      ] })
+    ] });
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -167350,9 +167723,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         } else if (g && uiRef.current === "title") {
           g.time += dt;
         }
-        if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || uiRef.current === "radio" && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
+        if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || (uiRef.current === "radio" || uiRef.current === "help9") && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
         else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current));
         cdDraw9(ctx, g, w, h, dpr);
+        HN9.S = st;
+        try {
+          hnTick9(g, uiRef.current, now, w, h, st);
+        } catch (e) {
+          oops(e);
+        }
         oopsBar(ctx, w, h, dpr);
         {
           const d9 = resBad9();
@@ -169175,6 +169554,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         G.current = newGame("ai");
         setUi("title");
       } }),
+      ui === "help9" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HnLab9, { G: G.current, S: S.current, close: () => {
+        S.current.sticks = { L: null, R: null };
+        setUi(MENU_BACK.v);
+      } }),
       ui === "pause" && G.current && !G.current.sim9 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StartMenu, { G: G.current, redo: () => setEncTick((t) => t + 1), go: (to) => {
         S.current.sticks = { L: null, R: null };
         if (to === "factions") facBack.current = "pause";
@@ -169216,6 +169599,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }, children: loadArm ? "Tap again to load your save" : "Load last save" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: btnAlt, onClick: () => openSlots("pause"), children: "Save slots" }),
         saveNote && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "2px 0 4px", color: "#9fe8b0", fontSize: 13 }, children: saveNote }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HintBox9, {}),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AutoBox9, {}),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { type: "checkbox", checked: aimAssist, onChange: (e) => setAimAssist(e.target.checked), style: { width: 20, height: 20 } }),
