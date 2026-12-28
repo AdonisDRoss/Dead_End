@@ -14925,7 +14925,7 @@
       css.textContent = "[data-padfocus]{outline:3px solid #ffd23f!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,210,63,.25)!important}";
       document.head.appendChild(css);
     }
-    const els = [...document.querySelectorAll("button:not([disabled]), [data-pad], input[type=checkbox]")].filter((e) => e.offsetParent !== null || e.getClientRects().length);
+    const els = [...(document.querySelector("[data-top9]") || document).querySelectorAll("button:not([disabled]), [data-pad], input[type=checkbox]")].filter((e) => e.offsetParent !== null || e.getClientRects().length);
     if (!els.length) return;
     if (st.navUi !== ui) {
       st.navUi = ui;
@@ -38530,7 +38530,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       Object.assign(s, { type: r.type, tint: r.tint || r.type, nameSet: r.name, state: "home", wander: 0, story: true, line, talkT: 0, kid: false, face: Math.PI / 2 });
       G.survivors.push(s);
     };
-    const some = (n, spots, lines, pick0) => (G.residents || []).filter((r) => !r.dead && r.type < KID0 && (pick0 ? pick0(r) : r.duty === duty && !(r.wounded > 0))).slice(0, n).forEach((r, k) => folk(r, spots[k][0], spots[k][1], lines[k % lines.length]));
+    const some = (n, spots, lines, pick02) => (G.residents || []).filter((r) => !r.dead && r.type < KID0 && (pick02 ? pick02(r) : r.duty === duty && !(r.wounded > 0))).slice(0, n).forEach((r, k) => folk(r, spots[k][0], spots[k][1], lines[k % lines.length]));
     L.lamps = (kind === "fh_command" ? [[3, 1], [11, 1], [19, 1], [27, 1], [3, 16], [27, 16], [8, 7.4], [16, 9], [25, 8], [15, 15]] : [[(IK.w - 2) * 0.22, 2], [(IK.w - 2) * 0.75, 2], [(IK.w - 2) * 0.5, IK.h * 0.55]]).map(([u, v]) => [ix0 + u, iy0 + v]);
     if (kind === "fh_command") {
       const sq = frSquad(G);
@@ -50779,6 +50779,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }) : free;
     if (!on.length) return "";
     const f = pick(on), nm = niceName(f.n);
+    trDie9(G, f, gd ? "They were on the wall." : "They were in the wrong place.");
     thGone(G, f);
     partyUp(G, -4);
     return nm;
@@ -56305,6 +56306,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               setSel(null);
               setNote("");
             }, children: "\u25C2 Everybody" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => trGo9(c.id ? "L:" + c.id : c.u), children: "Family tree" }),
             sv && at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               talkPage(G, whoIs(G, sv));
               G.wantWev = false;
@@ -60702,6 +60704,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function MenuPeople({ G, redo, go }) {
     const K = comps(G), dog = dexIn(G), ids = [.../* @__PURE__ */ new Set([...K.with, ...Object.keys(K.home)])].filter((id2) => COMP[id2] && !K.gone[id2]), all = dog ? [...ids.slice(0, K.with.length), "dex", ...ids.slice(K.with.length)] : ids, [at, setAt] = (0, import_react.useState)(all[0]), [tab, setTab] = (0, import_react.useState)("stats"), id = all.includes(at) ? at : all[0], thin = MENU_THIN(), low2 = MENU_LOW();
     if (!all.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => trGo9("me"), style: { ...chip(true), width: "100%", minHeight: 46, marginBottom: 6 }, children: "FAMILY TREES" }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody's with you yet. They come and find you once they've heard what you've done. You can bring two." }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Strangers, { G })
     ] });
@@ -60717,16 +60720,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       sfx("pick");
     }, "aria-pressed": tab === k, style: { ...chip(tab === k), flex: 1 }, children: t }, k);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, overflowX: "auto", marginBottom: 8 }, children: all.map((q) => {
-        const im = ART[q === "dex" ? "pq_dex" : "pq_co_" + q], on = q === id, away = q !== "dex" && !K.with.includes(q);
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
-          setAt(q);
-          sfx("pick");
-        }, "aria-pressed": on, style: { display: "flex", alignItems: "center", gap: 7, minHeight: 44, padding: "2px 12px 2px 3px", borderRadius: 8, border: "2px solid " + (on ? "#ffb84a" : "transparent"), background: on ? "rgba(255,176,70,0.16)" : "rgba(0,0,0,0.4)", color: on ? "#ffd58a" : "#d8cfbf", font: "700 12px system-ui, sans-serif", flex: "none", whiteSpace: "nowrap" }, children: [
-          im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: 36, height: 36, borderRadius: 6, objectFit: "cover", filter: away ? "grayscale(0.8)" : "none" } }) : null,
-          q === "dex" ? "DEX" : COMP[q].name
-        ] }, q);
-      }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, overflowX: "auto", marginBottom: 8 }, children: [
+        all.map((q) => {
+          const im = ART[q === "dex" ? "pq_dex" : "pq_co_" + q], on = q === id, away = q !== "dex" && !K.with.includes(q);
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+            setAt(q);
+            sfx("pick");
+          }, "aria-pressed": on, style: { display: "flex", alignItems: "center", gap: 7, minHeight: 44, padding: "2px 12px 2px 3px", borderRadius: 8, border: "2px solid " + (on ? "#ffb84a" : "transparent"), background: on ? "rgba(255,176,70,0.16)" : "rgba(0,0,0,0.4)", color: on ? "#ffd58a" : "#d8cfbf", font: "700 12px system-ui, sans-serif", flex: "none", whiteSpace: "nowrap" }, children: [
+            im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: 36, height: 36, borderRadius: 6, objectFit: "cover", filter: away ? "grayscale(0.8)" : "none" } }) : null,
+            q === "dex" ? "DEX" : COMP[q].name
+          ] }, q);
+        }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => trGo9("me"), style: { ...chip(false), minHeight: 44, flex: "none", whiteSpace: "nowrap", font: "700 12px system-ui, sans-serif", color: "#ffd58a" }, children: "FAMILY TREES" })
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 14, flexWrap: thin ? "wrap" : "nowrap" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 100%" : "0 0 214px", minWidth: 0, fontSize: 12.5, lineHeight: 1.35, color: "#d8cfbf" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10 }, children: [
@@ -133894,7 +133900,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       g.war9.co.me = g.war9.co.me.filter((q) => q !== c);
       g.jf9 = null;
       return "They hand the hat over. They've polished it.";
-    }]] : [], ["Back", "", (g) => wTo9(g, wMyCo9(g))]] };
+    }]] : [], ["Their family", "Who they came from, and who's left", trOp9("C:" + i)], ["Back", "", (g) => wTo9(g, wMyCo9(g))]] };
   }
   function wPickCo9(G, from = 0) {
     const W = G.war9, L = wCos9(G, "me"), lead = !L.some((q) => q.lv >= 5), C = citizens(G).filter((c) => !c.kid && !L.some((q) => q.u === c.u) && !Object.values(W.gov || {}).some((q) => q.of && q.of.u === c.u)).sort((a, b) => skl9(G, b, "shoot") - skl9(G, a, "shoot")), lv2 = (g, c) => {
@@ -139770,6 +139776,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     (G.news = G.news || []).push({ text: b.n + "'S GROWN UP", sub: "Best at " + fmBest9(G, b, 2).map((k) => SKN9[k].toLowerCase()).join(" and ") + ". Can work, and can sign up to fight", snd: "open" });
   }
   function fmDay9(G, d) {
+    try {
+      trSy9(G);
+    } catch (e) {
+      oops(e);
+    }
     const R = fmR9(G);
     if (R.due && LOVE9[R.due.id].she && COMP[R.due.id] && d >= R.due.d - 7) {
       const K = comps(G), id = R.due.id;
@@ -139868,7 +139879,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         lovePage(g, id);
         return agP(g);
       }], ["\u2605 What " + nm9(P) + " brings", mrTx9(G, id), (g) => wTo9(g, mrPg9(g))]] : [],
-      ...K.filter((b) => !b.gr).slice(0, 6).map((b) => [niceName(b.n), FMG9[fmSt9(G, b)] + (fmSt9(G, b) >= 3 && b.dy !== dayNo(G) ? " \xB7 hasn't had a lesson today" : ""), (g) => {
+      ["\u2605 The family tree", "Yours, the town's, and everybody who runs anything", (g) => {
+        trGo9("me");
+        return agP(g);
+      }],
+      ...K.filter((b) => !b.gr).map((b) => [niceName(b.n), FMG9[fmSt9(G, b)] + (fmSt9(G, b) >= 3 && b.dy !== dayNo(G) ? " \xB7 hasn't had a lesson today" : ""), (g) => {
         kidPg9(g, b.id);
         return agP(g);
       }]),
@@ -140039,6 +140054,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function fmDead9(G, c, f, by) {
+    trDd9(G, c, f, by);
     knDd9(G, c, f, by);
     const W = G.war9, F = fmF9(G), m = (F[c.i] || {}).m, q = m && wCom9(G, m);
     if (q) {
@@ -140293,7 +140309,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       E.text = t;
       return wTo9(h, E);
     };
-    return lyPg9({ pic: govPic9(g), title: g.n + " \xB7 GOVERNOR OF " + n, text: S[3] + " " + gvWh9(G, n) + " They cost $" + lyPay9(g) + " a day.", node: () => lyNode9(G, g, "me"), opts: [...lyActs9(G, g, re), tuBuy9(G, n, re), ["Put somebody else in", g.of ? "They come home, and go back to soldiering" : "They get their things in a box", (h) => wTo9(h, gvPk9(h, n))], ["Back", "", (h) => wTo9(h, gvLs9(h))]] });
+    return lyPg9({ pic: govPic9(g), title: g.n + " \xB7 GOVERNOR OF " + n, text: S[3] + " " + gvWh9(G, n) + " They cost $" + lyPay9(g) + " a day.", node: () => lyNode9(G, g, "me"), opts: [...lyActs9(G, g, re), tuBuy9(G, n, re), ["Put somebody else in", g.of ? "They come home, and go back to soldiering" : "They get their things in a box", (h) => wTo9(h, gvPk9(h, n))], ["Their family", "Who they came from, and who's left", trOp9(g.of ? "C:" + g.of.i : "G:" + g.i + ":" + n)], ["Back", "", (h) => wTo9(h, gvLs9(h))]] });
   }
   function lyFight9(G, b, won) {
     const f = won === "a" ? b.a : b.b, l = won === "a" ? b.b : b.a, cw = won === "a" ? b.ca : b.cb, cl = won === "a" ? b.cb : b.ca, nm = b.n ? niceName(mapNm9(G, wLoc9(G, b.n))) : "the road";
@@ -140561,7 +140577,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         return re(g, "They didn't write back. The kid who took it says they read it twice.");
       }]
     ];
-    return lyPg9({ pic: cmPic9(c), title: c.n + (c.r ? " " + wStar9(c) : ""), text: wNm9(G, f) + ". " + (held ? "They're in your jail. They've asked for a pillow." : c.st === "held" ? "Held by " + wNm9(G, c.by) + " at " + c.at + "." : c.st === "out" ? "Out with an army." : "At home.") + (c.was9 ? " Used to be " + (c.was9 === "me" ? "yours." : "with " + wNm9(G, c.was9) + ".") : ""), node: ldr9(c) ? () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 14, margin: "8px 0" }, children: "They run the place. They aren't going anywhere." }) : () => lyNode9(G, c, f, { boss: 1, hide: !kn }), opts: [...scAll9(G).filter((z2) => z2.w === "c" && z2.i === c.i).map((z2) => ["\u2605 You know something", scTx9(G, z2), (g) => wTo9(g, scOne9(g, z2.id))]), ...O, ["Back", "", bk]] });
+    return lyPg9({ pic: cmPic9(c), title: c.n + (c.r ? " " + wStar9(c) : ""), text: wNm9(G, f) + ". " + (held ? "They're in your jail. They've asked for a pillow." : c.st === "held" ? "Held by " + wNm9(G, c.by) + " at " + c.at + "." : c.st === "out" ? "Out with an army." : "At home.") + (c.was9 ? " Used to be " + (c.was9 === "me" ? "yours." : "with " + wNm9(G, c.was9) + ".") : ""), node: ldr9(c) ? () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 14, margin: "8px 0" }, children: "They run the place. They aren't going anywhere." }) : () => lyNode9(G, c, f, { boss: 1, hide: !kn }), opts: [...scAll9(G).filter((z2) => z2.w === "c" && z2.i === c.i).map((z2) => ["\u2605 You know something", scTx9(G, z2), (g) => wTo9(g, scOne9(g, z2.id))]), ...O, ["Their family", "Who they came from, and who's left", trOp9("C:" + c.i)], ["Back", "", bk]] });
   }
   var lyJdg9 = (G, s) => {
     for (const c of [...wCos9(G, "me"), ...lyGov9(G).map((q) => q[1])]) {
@@ -140578,7 +140594,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function lyAll9(G) {
     wCos9(G, "me");
-    return wPg(G, "THE COMMANDERS", "One person runs each side. These are the ones they listen to. Some of them have started looking around.", Object.keys(G.war9.co).filter((f) => f !== "me" && !wGone9(G, f)).map((f) => [wNm9(G, f) + (LDR9[f] ? " \xB7 " + LDR9[f][0] : ""), wCos9(G, f).filter((c) => !ldr9(c)).map((c) => c.n + (c.st === "held" ? " (HELD)" : "")).join(", ") || "nobody else, just now", (g) => wTo9(g, lySide9(g, f))]));
+    return wPg(G, "THE COMMANDERS", "One person runs each side. These are the ones they listen to. Some of them have started looking around.", [["\u2605 Family trees", "Who's related to who, and who's gone", (g) => {
+      trGo9("me");
+      TRE9.tab = "BIG FAMILIES";
+      window.dispatchEvent(new Event("tre9"));
+      return { again: true };
+    }]].concat(Object.keys(G.war9.co).filter((f) => f !== "me" && !wGone9(G, f)).map((f) => [wNm9(G, f) + (LDR9[f] ? " \xB7 " + LDR9[f][0] : ""), wCos9(G, f).filter((c) => !ldr9(c)).map((c) => c.n + (c.st === "held" ? " (HELD)" : "")).join(", ") || "nobody else, just now", (g) => wTo9(g, lySide9(g, f))])));
   }
   for (const k of ["kt_c4", "kt_smoke", "kt_plate", "kt_boots", "kt_detect", "sj_comp", "sj_soup", "sj_pump"]) DEFAULT_ART[k] = "art/" + k + ".png";
   var KIT9 = { ladder: ["Ladders", "Four seconds to set up. Quick to climb, hard to kick off", 0], rope: ["Ropes", "Up in a second and a half. Slow to climb, easy to kick off", "tu_rope"], nade: ["Grenades", "Everybody gets two, and throws them", "ic_grenade"], band: ["Bandages", "They patch themselves up when nobody's shooting", "ic_bandage"], smoke: ["Smoke", "Two clouds, for when they're in the open", "kt_smoke"], plate: ["Extra plates", "A quarter more health. A bit slower", "kt_plate"], boots: ["Good boots", "A fifth faster, all day", "kt_boots"], belts: ["Extra belts", "They shoot faster and hit harder", "ic_ammobox"], shovel: ["Shovels", "Build twice as fast. Stand still, and they've dug in", "t_shovel"], cutter: ["Wire clippers", "Four seconds, and there's a hole in the wire for everybody", "ic_cutters"], c4: ["C4", "One each. One stops a tank or an Ironclad, two finish it", "kt_c4"], sniper: ["Sniper rifles", "Lets you build snipers' nests. A tree sees two points ahead", "w_sniper"], detect: ["Mine detector", "They find mines before the mines find them", "kt_detect"] };
@@ -154292,6 +154313,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function owDd9(G, f, quiet) {
     const S = ST(G), A = owS9(G), u = "f" + f.u, nm = niceName(f.n), s = she9(f), d = dayNo(G), C = citizens(G), c = C.find((q) => q.u === u), w = c && workList(G).find((q) => q.id === c.j), o = w && owO9(G, w, C), bad = f.rk9 || f.spy9, pals = C.filter((q) => q.f && q.u !== u && !q.kid && relOf(G, u, q.u) >= 3.5);
     evHours(G, 2);
+    trDie9(G, f, "You did it.");
     thGone(G, f);
     if (f.spy9) {
       const V = TH9(G);
@@ -158238,6 +158260,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ["fac", 3, "wh_who", "PEOPLE REMEMBER", "Help a side and they like you. Their enemies hear about it, too. FACTIONS shows who thinks what.", (G) => !!HN9.seen.wait && FACS.some((f) => Math.abs(rep1(G, f)) >= 10), { ui: "world", ring: "facs" }],
     ["make", 4, "ic_wrench", "BUILDING", ["The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "The wrench puts things in your house and yard. It takes scrap, and scrap's everywhere.", "B puts things in your house and yard. It takes scrap, and scrap's everywhere."], (G) => putHere(G) >= 0 && G.hm && HM(G).st > 0 && !G.put, { ring: "make" }],
     ["town", 4, "wh_towns", "PEOPLE MOVING IN", "People will come and live near you if there's food, water and a bed. Give them jobs and the place starts to run itself.", (G) => !!(G.L && G.L.home) && G.hm && HM(G).st >= 1 && (ST(G).folk || []).length >= 1, {}],
+    ["fam", 4, "ic_photo", "A FAMILY", "Marry somebody and they move in and cook. Lie down with them at any bed to try for a baby. Or take in a kid who needs a home. They're grown at 60 days, and what you teach them sticks.", null, {}],
+    ["tree", 4, "ic_polaroid", "FAMILY TREES", "Everybody's got one: you, your town, and everybody who runs anything. Tap a face to see theirs. Gray means they're gone. Look in the menu, under PEOPLE.", null, {}],
     ["pal", 5, "wh_friends", "YOU'VE GOT COMPANY", ["Tap their face to tell them what to do. They fight without being asked.", "They fight without being asked. Their page is in the menu, under PEOPLE.", "They fight without being asked. G tells them what to do."], (G) => comps(G).with.length > 0 && !!ordersFace(G), { ring: "orders" }],
     ["wheel", 6, "wh_wars", "THERE'S A WAR ON", "Everybody's fighting over Iowa. THE WAR shows who. You can stay out of it as long as you like.", (G) => !!G.war9 && dayNo(G) >= 2 && !!HN9.seen.map, { ui: "world", ring: "war9" }],
     ["need", 6, "wh_lamp", "SOMETHING NEEDS YOU", "When there's a dot on THE WAR, somebody's waiting on an answer. The red light in there shows you who.", (G) => lyMe9(G) && whDot9(G), { ui: "world", ring: "war9" }],
@@ -158560,6 +158584,552 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ] }, i)),
         !ct ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#a89c88", paddingTop: 6 }, children: wd ? "Tap anywhere on the map to go there." : "Left thumb walks. Right thumb aims and shoots. Other buttons turn up when there's a use for them." }) : null
       ] })
+    ] });
+  }
+  var TRE9 = { k: null, tab: null, back: [] };
+  var trS9 = (G) => {
+    const S = ST(G);
+    return S.tre = S.tre || { F: {} };
+  };
+  var trWs9 = (G) => G.war9 ? G.war9.tre = G.war9.tre || { C: {} } : { C: {} };
+  var trSd9 = (k, s) => strHash(s + "~" + k);
+  var trGo9 = (k) => {
+    sfx("open");
+    TRE9.back = [];
+    TRE9.k = k;
+    TRE9.tab = null;
+    window.dispatchEvent(new Event("tre9"));
+  };
+  var trOp9 = (k) => (g) => {
+    trGo9(k);
+    return { again: true };
+  };
+  function trSy9(G) {
+    const S = ST(G), F = trS9(G).F, d = dayNo(G), on = /* @__PURE__ */ new Set();
+    for (const c of citizens(G)) {
+      const f = c.f;
+      if (!f || c.id || f.u == null) continue;
+      const r = F[f.u] = F[f.u] || {};
+      on.add(String(f.u));
+      r.n = f.n;
+      r.i = f.i;
+      r.t = f.t;
+      if (f.s) r.s = f.s;
+      if (f.kd) r.kd = f.kd;
+      if (f.fm9) r.fm = f.fm9;
+      if (f.gr) r.gr = 1;
+      if (f.sm != null) r.sm = f.sm;
+      r.kid = c.kid ? 1 : 0;
+      if (f.pa) r.pa = [.../* @__PURE__ */ new Set([...r.pa || [], ...f.pa])];
+      delete r.l;
+      delete r.x;
+      const q = cpOf(G, c.u);
+      if (q && q.s >= 3) {
+        const o = mate9(q, c.u);
+        r.sp = o;
+        r.ss = q.s;
+      } else if (r.sp && !(F[String(r.sp).slice(1)] || {}).x) {
+        delete r.sp;
+        delete r.ss;
+      }
+    }
+    for (const u in F) if (!on.has(u)) {
+      const r = F[u];
+      if (!r.x && r.l == null) r.l = d;
+      const has = r.sp || (r.pa || []).length || Object.values(F).some((q) => (q.pa || []).includes("f" + u) || q.sp === "f" + u);
+      if (!has && !r.x && d - r.l > 20) delete F[u];
+    }
+  }
+  function trDie9(G, f, how) {
+    if (!f || f.u == null) return;
+    try {
+      trSy9(G);
+      const r = trS9(G).F[f.u] = trS9(G).F[f.u] || { n: f.n, i: f.i, t: f.t };
+      setTimeout(() => {
+        r.x = { d: dayNo(G), h: how };
+        delete r.l;
+      }, 0);
+      r.x = { d: dayNo(G), h: how };
+    } catch (e) {
+      oops(e);
+    }
+  }
+  function trDd9(G, c, f, by) {
+    if (!G.war9 || ldr9(c)) return;
+    const m = (fmF9(G)[c.i] || {}).m, p = knS9(G).P.find((q) => q.a === c.i || q.b === c.i);
+    trWs9(G).C[c.i] = { i: c.i, n: c.n, p: cmPic9(c), kd: kdOf9(c), she: lyShe9(c) ? 1 : 0, f, m: m || 0, bro: p ? p.a === c.i ? p.b : p.a : 0, kin: c.kin || null, x: { d: dayNo(G), by: by || null } };
+    const o = m && trWs9(G);
+    if (o) (o.M = o.M || {})[m] = c.i;
+    if (p) (trWs9(G).B = trWs9(G).B || {})[p.a === c.i ? p.b : p.a] = c.i;
+  }
+  var trCan9 = (G, k) => {
+    if (!k) return k;
+    if (k.startsWith("L:")) {
+      const id = k.slice(2), f = GNF9[id];
+      if (f) {
+        const i = CFM9[f].ppl.findIndex((n) => n.includes(id.toUpperCase()));
+        if (i >= 0) return "Z:" + f + ":" + i;
+      }
+    }
+    if (/^C:\d+$/.test(k) && G.war9 && G.war9.co) {
+      const c = trOf9(G, +k.slice(2));
+      if (c && c.u && /^f\d/.test(c.u) && trS9(G).F[c.u.slice(1)]) return trCan9(G, c.u);
+    }
+    if (/^f\d+$/.test(k)) {
+      const r = trS9(G).F[k.slice(1)];
+      if (r && r.fm) return "K:" + r.fm;
+    }
+    return k;
+  };
+  var trOf9 = (G, i) => {
+    const z = wCom9(G, i);
+    if (z) return z[0];
+    const g = Object.values(G.war9.gov || {}).find((q) => q.of && q.of.i === i);
+    return g ? g.of : null;
+  };
+  var trOu9 = (G, u) => G.war9 && G.war9.co ? [...G.war9.co.me || [], ...Object.values(G.war9.gov || {}).filter((q) => q.of).map((q) => q.of)].find((c) => c.u === u) : null;
+  var trKey9 = (u) => /^f\d+$/.test(u) ? u : "L:" + String(u).replace(/^c:?/, "");
+  var trNm9 = (n) => niceName(String(n));
+  var TRH9 = ["The Blowdown, 2030", "The Blowdown, 2030", "The Blowdown, 2030", "The first winter", "The first winter", "Before any of this"];
+  var TRA9 = ["Out west, last anybody heard", "In Ohio, or they were", "Somewhere. There was a postcard", "On the coast. It's a long walk", "Up north, with cows"];
+  function trPk9(G, k, g, sk) {
+    let P = Array.from({ length: 48 }, (_, i) => i).filter((i) => i !== 3 && !YOUNG9.has(i) && FEM9.has(i) === !!g);
+    const Q = P.filter((i) => kdOf9({ tn: i }).sk === sk), N = P.filter((i) => Math.abs(kdOf9({ tn: i }).sk - sk) <= 1);
+    P = Q.length > 2 ? Q : N.length ? N : P;
+    return P[trSd9(k, "face") % P.length];
+  }
+  function trGen9(G, k) {
+    const i = k.lastIndexOf("/"), own = k.slice(0, i), r = k.slice(i + 1), O = trN9(G, own);
+    if (!O) return null;
+    const dp = k.split("/").length - 1, sd = trSd9(k, "x");
+    if (r[0] === "k") {
+      const A = { kd: O.kd }, w = trN9(G, own + "/w"), kd2 = kdMix9(A, { kd: w ? w.kd : O.kd }, k);
+      return { k, n: trNm9(kdNm9(k, kd2.g)) + (O.sn ? " " + O.sn : ""), g: kd2.g, kd: kd2, kid: 1, sn: O.sn, pic: () => kdN9(kd2, "k", 1), sub: "With an aunt, in " + pick0(k, ["Cedar Falls", "Ames", "Decorah", "Moline", "Galena"]) };
+    }
+    if (own === "me") {
+      const d = r === "d", look = d ? { body: "male_mil4", head: 5, skin: fmMe9(G).skin, hair: 0 } : { body: "female_mil2", head: 24, skin: fmMe9(G).skin, hair: fmMe9(G).hair || 0 };
+      return { k, n: d ? "Dad" : "Mom", g: d ? 0 : 1, kd: fmMe9(G).skin != null ? { sk: fmMe9(G).skin, hr: fmMe9(G).hair || 0, hs: "s", g: d ? 0 : 1 } : null, pic: () => survPortrait({ look }), x: { t: "The Blowdown, 2030", h: d ? "He went up to talk to them." : "You count to a thousand, some nights." } };
+    }
+    const g = r[0] === "m" ? 1 : r[0] === "d" ? 0 : r[0] === "w" ? O.g ? 0 : 1 : sd % 2, L = g ? NAMES_F : NAMES_M, sk = r[0] === "w" ? (sd >>> 5) % 6 : O.kd ? O.kd.sk : 1, tn = trPk9(G, k, g, sk), kd = { ...kdOf9({ tn }), sk, g }, first = (j2) => L[(sd + j2) % L.length];
+    const used = new Set(Object.values(trS9(G).F).map((q) => q.n));
+    if (r[0] === "s") for (const q of ["/m", "/d"]) {
+      const z = trGen9(G, own + q);
+      if (z) used.add(String(z.n).split(" ")[0].toUpperCase());
+    }
+    let j = 0;
+    while ((String(O.n).toUpperCase().includes(first(j)) || used.has(first(j))) && j < 25) j++;
+    const wk = r[0] === "w" && O.gv, old = r[0] === "m" || r[0] === "d", die = wk ? 0 : r[0] === "w" ? 100 : dp >= 2 ? 93 : old ? O.kid ? 100 : 68 : 42, dead = (sd >>> 3) % 100 < die;
+    const h = dp >= 2 ? "Before any of this" : TRH9[(sd >>> 7) % (old ? 6 : 5)];
+    return { k, n: trNm9(first(j)) + (O.sn ? " " + O.sn : ""), g, kd, sn: O.sn, pic: () => "portrait_surv_" + tn, x: dead ? { t: h, h: "" } : null, sub: dead ? "" : wk ? "Runs the house. Runs most of it" : TRA9[(sd >>> 9) % TRA9.length] };
+  }
+  var pick0 = (k, L) => L[trSd9(k, "p") % L.length];
+  function trN9(G, k0) {
+    const k = trCan9(G, k0);
+    if (!k) return null;
+    if (k.includes("/")) return trGen9(G, k);
+    const d = dayNo(G), S = ST(G);
+    if (k === "me") {
+      const m = fmMe9(G), p = G.players[0];
+      return { k, n: trNm9(isMe(p) ? ME.name : (agentBy(p.agent) || {}).name || "You"), g: m.f ? 1 : 0, kd: { sk: m.skin || 0, hr: m.hair || 0, hs: "s", g: m.f ? 1 : 0 }, me: 1, pic: () => "portrait_" + p.agent, sub: "You" };
+    }
+    const T0 = k.slice(2);
+    if (k.startsWith("K:")) {
+      const b = fmR9(G).kids.find((q) => q.id === +T0);
+      return b && { k, n: trNm9(b.n), g: b.g, kd: b.kd, kid: b.gr ? 0 : 1, pic: () => fmPic9(G, b, 1), sub: b.gr ? "Grown. Lives in town" : FMG9[fmSt9(G, b)] + (G.rm.heir === b.id ? ", and your heir" : "") };
+    }
+    if (k.startsWith("L:")) {
+      const P = LOVE9[T0], st = P ? st9r(G, T0) : 0;
+      if (!P && !COMP[T0]) return null;
+      return { k, n: P ? nm9(P) : trNm9(COMP[T0].name), g: P ? P.she ? 1 : 0 : KDW9.has(T0) ? 1 : 0, kd: kdOf9({ id: T0 }), pic: () => P ? "pq_rm_" + P.art + "_d" : "pq_co_" + T0, sub: st ? ["", "Going out with you", "Engaged to you", "Married to you"][st] : "Rides with you", quiet: 1 };
+    }
+    if (k.startsWith("B:")) {
+      const b = (S.bb || []).find((q) => q.id === +T0);
+      return b && { k, n: trNm9(b.n), g: b.g, kd: b.kd, kid: 1, pic: () => babyIm(b, 1), sub: "A baby. In your town" };
+    }
+    if (/^f\d+$/.test(k)) {
+      const u = k.slice(1), r = trS9(G).F[u];
+      if (!r) return null;
+      const f = S.folk.find((q) => String(q.u) === u), o = trOu9(G, k), c = f && citizens(G).find((q) => q.u === k), w = c && c.j && workList(G).find((q) => q.id === c.j), cell = !f && (ctS(G).cell || []).some((q) => q.f && String(q.f.u) === u), P = { f: f || r, i: 0 }, kd = kdOf9({ f: f || r });
+      return { k, n: o ? trNm9(o.n) : trNm9(r.n), g: f || !r.kd ? she9(f || r)[0] === "she" ? 1 : 0 : r.kd.g, kd, kid: r.kid && !r.gr ? 1 : 0, town: 1, pic: () => faceOf(G, P), x: !f && r.x ? { t: "Died day " + (r.x.d + 1), h: r.x.h } : null, gone: !f && !r.x && !cell ? "Left on day " + ((r.l || 0) + 1) : null, sub: cell ? "In your jail" : f ? r.kid && !r.gr ? "A kid. In your town" : o ? "One of your soldiers" : w ? cap9(w.job.toLowerCase()) + ", in your town" : "Lives in your town" : "" };
+    }
+    if (k.startsWith("C:")) {
+      const i = +T0, W = G.war9;
+      if (!W || !W.co) return null;
+      const c = trOf9(G, i), r = trWs9(G).C[i];
+      if (!c && !r) return null;
+      const f = c ? (wCom9(G, i) || [0, "me"])[1] : r.f, nm = c ? c.n : r.n, bits = String(nm).split(" ");
+      let sn = RKX9.test(nm) || /^(CPL|PVT|SGT|SSGT|LT|CAPT|MAJ|COL|CMDR|GEN|PFC)\b/.test(nm) || c && c.kin || r && r.kin ? bits[bits.length - 1] : "";
+      const L = c && ldr9(c);
+      if (/^(SISTER|BROTHER|DEACON|FATHER|MOTHER|AUNT|UNCLE|BIG|THE)\b/.test(nm)) sn = "";
+      return { k, n: trNm9(nm), g: c ? lyShe9(c) ? 1 : 0 : r.she, kd: c ? kdOf9(c) : r.kd, sn: L ? "" : trNm9(sn), f, boss: !!L, off: 1, pic: () => c ? cmPic9(c) : r.p, x: c ? null : { t: "Died day " + (r.x.d + 1), h: r.x.by ? r.x.by === "me" ? "You did it." : dlU9(knN9(G, r.x.by)) + " did it." : "" }, sub: c ? (L ? "Runs " + knN9(G, f) : f === "me" ? "One of your officers" : dlU9(knN9(G, f)).replace(/^The /, "With the ")) + (c.st === "held" ? ". In a cell" : "") : "Was with " + knN9(G, f) };
+    }
+    if (k.startsWith("G:")) {
+      const [, i, n] = k.split(":"), Q = GVL9[+i];
+      if (!Q) return null;
+      const nm = Q[0].split(" ");
+      return { k, n: trNm9(Q[0]), g: +GVK9[+i][3], kd: kdG9(GVK9[+i], +GVK9[+i][3]), sn: trNm9(nm[nm.length - 1]), gv: n, pic: () => "tw_g" + (+i + 1), sub: "Runs " + trNm9(n) };
+    }
+    if (k.startsWith("Z:")) {
+      const [, f, i] = k.split(":"), n = CFM9[f].ppl[+i], id = Object.keys(GNF9).find((q) => GNF9[q] === f && n.includes(q.toUpperCase())), g = id ? LOVE9[id].she ? 1 : 0 : /ROSALIND|SISTER|AUNT/.test(n) ? 1 : 0;
+      return { k, n: trNm9(n), g, kd: id ? kdOf9({ id }) : { sk: 1, hr: 0, hs: "s", g }, cf: f, boss: +i === 0, pic: () => "pq_cf_" + f[0] + i, sub: (+i === 0 ? "Runs the " + CFM9[f].sg + "s" : "One of the " + CFM9[f].sg + "s") + (id && st9r(G, id) ? [".", ". Going out with you", ". Engaged to you", ". Married to you"][st9r(G, id)] : ""), quiet: 1 };
+    }
+    if (k.startsWith("T:")) {
+      const [a, b] = T0.split("-").map(Number), t = knS9(G).T.find((q) => q.a === a && q.b === b);
+      if (!t || !t.kid) return null;
+      const g = KNF9.includes(t.kid) ? 1 : 0, A = trN9(G, "C:" + a), B = trN9(G, "C:" + b), kd = { ...kdMix9({ kd: A && A.kd }, { kd: B && B.kd }, k), g };
+      return { k, n: trNm9(t.kid), g, kd, kid: 1, pic: () => kdN9(kd, 0, 1), sub: "A baby, with two flags over the cot" };
+    }
+    return null;
+  }
+  var trBr9 = (G, i) => {
+    const p = knS9(G).P.find((q) => q.a === i || q.b === i), r = trWs9(G).C[i];
+    return p ? p.a === i ? p.b : p.a : r && r.bro ? r.bro : (trWs9(G).B || {})[i] || 0;
+  };
+  var trDp9 = (k) => k.split("/").length - 1;
+  function trPa9(G, k) {
+    const N = trN9(G, k);
+    if (!N) return [];
+    if (k.startsWith("K:")) {
+      const b = fmR9(G).kids.find((q) => q.id === +k.slice(2));
+      return b.pa ? ["me", trCan9(G, "L:" + b.pa)] : ["me"];
+    }
+    if (k.startsWith("B:")) {
+      const b = (ST(G).bb || []).find((q) => q.id === +k.slice(2));
+      return b.pa.map((u) => trCan9(G, trKey9(u)));
+    }
+    if (k.startsWith("T:")) return k.slice(2).split("-").map((i) => trCan9(G, "C:" + i));
+    if (N.quiet) return [];
+    const l = k.split("/").pop();
+    if (k.includes("/")) {
+      const own = k.slice(0, k.lastIndexOf("/"));
+      if (l[0] === "s") return trPa9(G, own);
+      if (l[0] === "k") return [own, own + "/w"];
+      if (l[0] === "w" || trDp9(k) >= 2) return [];
+      return own === "me" || true ? [k + "/m", k + "/d"] : [];
+    }
+    if (/^f/.test(k)) {
+      const r = trS9(G).F[k.slice(1)];
+      if (r && r.pa && r.pa.length) return r.pa.map((u) => trCan9(G, trKey9(u))).filter((q) => trN9(G, q));
+      const o = trOu9(G, k);
+      if (o) {
+        const b = trBr9(G, o.i);
+        if (b) return trMo9(G, k, o.i, b);
+      }
+    }
+    if (k.startsWith("C:")) {
+      const i = +k.slice(2), c = trOf9(G, i) || trWs9(G).C[i];
+      if (c && c.kin) {
+        const r = Object.values(trWs9(G).C).find((q) => q.n === c.kin && q.i !== i);
+        if (r) return trPa9(G, "C:" + r.i);
+      }
+      const b = trBr9(G, i);
+      if (b) return trMo9(G, k, i, b);
+    }
+    return [k + "/m", k + "/d"];
+  }
+  var trMo9 = (G, k, i, b) => {
+    const o = trCan9(G, "C:" + b);
+    return [(i < b ? k : o) + "/m", k + "/d"];
+  };
+  function trSbs9(G, k) {
+    if (k === "me" || k.includes("/") || !/^(f|C|G)/.test(k)) return [];
+    const N = trN9(G, k);
+    if (!N || N.kid || N.boss) return [];
+    if (/^f/.test(k) && (trS9(G).F[k.slice(1)].pa || []).length) return [];
+    const n = [0, 0, 1, 1, 1, 2][trSd9(k, "sib") % 6];
+    return Array.from({ length: n }, (_, i) => k + "/s" + i);
+  }
+  function trCh9(G, k) {
+    const out = [], F = trS9(G).F, add = (q) => {
+      const c = trCan9(G, q);
+      if (c && !out.includes(c) && trN9(G, c)) out.push(c);
+    };
+    if (k === "me") for (const b of fmR9(G).kids) add("K:" + b.id);
+    for (const b of fmR9(G).kids) if (b.pa && trCan9(G, "L:" + b.pa) === k) add("K:" + b.id);
+    if (/^f\d+$/.test(k) || k.startsWith("L:")) {
+      const same = (u) => trCan9(G, trKey9(u)) === k;
+      for (const u in F) if ((F[u].pa || []).some(same)) add("f" + u);
+      for (const b of ST(G).bb || []) if (b.pa.some(same)) add("B:" + b.id);
+    }
+    const o = k.startsWith("C:") ? +k.slice(2) : (trOu9(G, k) || {}).i;
+    if (o && G.war9) {
+      for (const t of knS9(G).T) if (t.kid && (t.a === o || t.b === o)) add("T:" + t.a + "-" + t.b);
+    }
+    if (k.startsWith("C:") && trLt9(G, k)) for (let i = 0; i < trSd9(k, "kids") % 3; i++) add(k + "/k" + i);
+    if (k.startsWith("G:") && !k.includes("/")) {
+      const n = k.split(":")[2], L = govKids9(G, n);
+      L.forEach((_, i) => out.push(k + "/g" + i));
+    }
+    if (k.includes("/")) {
+      const own = k.slice(0, k.lastIndexOf("/")), l = k.split("/").pop();
+      if (l === "w") return trCh9(G, own).filter((q) => q.includes("/"));
+      if (l === "m" || l === "d") {
+        const c = own.includes("/") ? [own] : [own, ...trSbs9(G, own)];
+        if (l === "m" && !own.includes("/")) {
+          const i = own.startsWith("C:") ? +own.slice(2) : (trOu9(G, own) || {}).i, b = i && G.war9 ? trBr9(G, i) : 0;
+          if (b) {
+            const q = trCan9(G, "C:" + b);
+            if (trN9(G, q)) c.push(q, ...trSbs9(G, q));
+          }
+        }
+        if (/^C:\d+$/.test(own)) for (const r of [...Object.keys(G.war9.co).flatMap((f) => G.war9.co[f]), ...Object.values(trWs9(G).C)]) {
+          const D = trWs9(G).C[+own.slice(2)];
+          if (r.kin && D && r.kin === D.n && r.i !== D.i) c.push("C:" + r.i);
+        }
+        for (const q of c) add(q);
+      }
+    }
+    return out;
+  }
+  var trLt9 = (G, k) => {
+    if (k.includes("/")) return false;
+    const N = trN9(G, k);
+    return !!N && !N.boss && trSd9(k, "late") % 100 < 30;
+  };
+  function trSp9(G, k) {
+    const out = [], add = (q, l) => {
+      const c = trCan9(G, q);
+      if (c && trN9(G, c) && !out.some((z) => z[0] === c)) out.push([c, l]);
+    }, W = G.war9;
+    if (k === "me") {
+      const id2 = fmLove9(G);
+      if (id2) add("L:" + id2, ["", "Seeing", "Engaged", null][st9r(G, id2)] || null);
+      for (const b of fmR9(G).kids) if (b.pa && b.pa !== id2) add("L:" + b.pa, "Used to be");
+      return out;
+    }
+    const id = Object.keys(LOVE9).find((q) => trCan9(G, "L:" + q) === k);
+    if (id && (fmLove9(G) === id || fmR9(G).kids.some((b) => b.pa === id))) add("me", st9r(G, id) === 3 ? null : ["", "Seeing", "Engaged"][st9r(G, id)] || "Used to be");
+    if (k === "Z:duchene:2") {
+      out.push([k + "/w0", null], [k + "/w1", null]);
+      return out;
+    }
+    if (/^f\d+$/.test(k)) {
+      const r = trS9(G).F[k.slice(1)];
+      if (r && r.sp) add(trKey9(r.sp), r.ss === 5 ? null : r.ss === 4 ? "Engaged" : "Partner");
+      for (const u in trS9(G).F) {
+        const q = trS9(G).F[u];
+        if (q.sp && trCan9(G, trKey9(q.sp)) === k) add("f" + u, q.ss === 5 ? null : q.ss === 4 ? "Engaged" : "Partner");
+      }
+    }
+    const o = k.startsWith("C:") ? +k.slice(2) : (trOu9(G, k) || {}).i;
+    if (o && W) {
+      const m = (fmF9(G)[o] || {}).m || (trWs9(G).C[o] || {}).m || (trWs9(G).M || {})[o];
+      if (m) add("C:" + m, null);
+    }
+    if (k.startsWith("C:") && trLt9(G, k)) out.push([k + "/w", null]);
+    if (k.startsWith("G:") && !k.includes("/")) out.push([k + "/w", null]);
+    if (k.includes("/")) {
+      const own = k.slice(0, k.lastIndexOf("/")), l = k.split("/").pop();
+      if (l[0] === "w") add(own, null);
+      if (l === "m") {
+        for (const q of trCh9(G, k)) for (const p of trPa9(G, q)) if (p !== k) add(p, null);
+      }
+      if (l === "d") {
+        for (const p of trPa9(G, own)) if (p !== k) add(p, null);
+      }
+    }
+    return out;
+  }
+  function trSib9(G, k) {
+    const out = [];
+    if (k.startsWith("Z:")) {
+      const [, f, i] = k.split(":");
+      return CFM9[f].ppl.map((_, j) => "Z:" + f + ":" + j).filter((q) => q !== k);
+    }
+    for (const p of trPa9(G, k)) for (const c of trCh9(G, p)) if (c !== k && !out.includes(c)) out.push(c);
+    return out;
+  }
+  function trLb9(G, k, q, row) {
+    const N = trN9(G, q);
+    if (!N) return "";
+    if (row === "pa") {
+      const K = k.startsWith("K:") && fmR9(G).kids.find((b) => b.id === +k.slice(2));
+      return N.g ? "Mother" : "Father";
+    }
+    if (row === "ch") return N.g ? "Daughter" : "Son";
+    if (row === "sp") return N.g ? "Wife" : "Husband";
+    if (k.startsWith("Z:")) return /UNCLE/i.test(N.n) ? "Uncle" : /COUSIN/i.test(N.n) ? "Cousin" : N.boss ? "The boss" : "Family";
+    const A = trPa9(G, k), B = trPa9(G, q), n = A.filter((p) => B.includes(p)).length;
+    return (n < 2 && A.length > 1 && B.length > 1 ? "Half " : "") + (N.g ? n < 2 && A.length > 1 && B.length > 1 ? "sister" : "Sister" : n < 2 && A.length > 1 && B.length > 1 ? "brother" : "Brother");
+  }
+  {
+    const g0 = trGen9;
+    trGen9 = function(G, k) {
+      const l = k.split("/").pop(), own = k.slice(0, k.lastIndexOf("/"));
+      if (l[0] === "g" && own.startsWith("G:")) {
+        const q = govKids9(G, own.split(":")[2])[+l.slice(1)];
+        return q ? { k, n: trNm9(q.n), g: q.kd.g, kd: q.kd, kid: 1, pic: () => kdN9(q.kd, "k", 1), sub: "Goes to piano on Tuesdays" } : null;
+      }
+      const r = g0(G, k);
+      if (r && own === "Z:duchene:2") r.x = { t: "Before you met her", h: "It was a lovely service. She did the flowers." };
+      if (r && k.endsWith("/w") && own.startsWith("G:")) {
+        const [, i, n] = own.split(":"), B = kdHalf9(n + i, +GVK9[+i][3]);
+        r.pic = () => "portrait_surv_" + B.tn;
+        r.kd = kdOf9({ tn: B.tn });
+      }
+      return r;
+    };
+  }
+  function Fc9({ pic, z, off }) {
+    const ref = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      let on = 1, n = 0;
+      const go = () => {
+        if (!on || !ref.current) return;
+        const c = ref.current, x = c.getContext("2d"), P = Math.round(z * 2);
+        let q = null;
+        try {
+          q = portraitOf(typeof pic === "function" ? pic() : pic);
+        } catch (e) {
+        }
+        if (c.width !== P) c.width = c.height = P;
+        if (q && q.sw > 0) {
+          const k = Math.max(P / q.sw, P / q.sh);
+          x.clearRect(0, 0, P, P);
+          x.imageSmoothingQuality = "high";
+          x.drawImage(q.img, q.sx, q.sy, q.sw, q.sh, (P - q.sw * k) / 2, 0, q.sw * k, q.sh * k);
+        }
+        if (n++ < 40) setTimeout(go, n < 6 ? 120 : 500);
+      };
+      go();
+      return () => {
+        on = 0;
+      };
+    }, [pic, z]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref, style: { width: z, height: z, display: "block", borderRadius: 9, background: "#14110e", filter: off === 2 ? "grayscale(1) brightness(.62) contrast(.95)" : off ? "saturate(.45) brightness(.8)" : "none" } });
+  }
+  var trCo9 = (N) => N.x ? "#5c5854" : N.me ? "#ffd23f" : N.f ? wCol9(N.f) : N.cf ? CFM9[N.cf].col : N.gv ? "#d8b060" : "#7d705c";
+  function TrTl9({ N, z, lab, big: big2, onClick }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick, "aria-label": N.n + (lab ? ", " + lab : "") + (N.x ? ", deceased" : ""), style: { width: 86, padding: 0, border: 0, background: "none", color: N.x ? "#9a948c" : "#f2ece2", font: "12px/1.15 system-ui, sans-serif", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", cursor: "pointer" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { position: "relative", borderRadius: 11, border: (big2 ? "3px solid " : "2px solid ") + trCo9(N), overflow: "hidden", boxShadow: big2 ? "0 0 14px rgba(255,210,63,.45)" : "none" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: N.pic, z, off: N.x ? 2 : N.gone ? 1 : 0 }, N.k),
+        N.x ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", right: -16, bottom: 5, width: 60, height: 9, background: "#0b0a09", transform: "rotate(-45deg)", boxShadow: "0 0 0 1px rgba(255,255,255,.14)" } }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { marginTop: 3, fontSize: big2 ? 13 : 12, maxWidth: 88, overflow: "hidden", lineHeight: 1.08, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }, children: N.n }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 10.5, color: N.x ? "#8a847c" : "#e0b860", maxWidth: 86, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: lab || "\xA0" })
+    ] });
+  }
+  function FamTr9({ G, k, to, land }) {
+    const box = (0, import_react.useRef)(null), N = trN9(G, k), U = (a) => [...new Set(a)].filter((q) => trN9(G, q)), pa = U(trPa9(G, k)), sib = U(trSib9(G, k)), sp = trSp9(G, k).filter((q) => q[0] !== k && trN9(G, q[0])), ch = U(trCh9(G, k)), ST92 = 92, RH = land ? 100 : 112, z = land ? 54 : 60, R = [...sib.map((q) => [q, "sib"]).reverse(), [k, "me"], ...sp.map((q) => [q[0], "sp", q[1]])], fi = sib.length, X = {}, put = (q, x, y, row, l) => X[row + q] = { q, x, y, row, l };
+    R.forEach(([q, row, l], i) => put(q, (i - fi) * ST92, 1, row, l));
+    const pm = 0, cm = sp.length ? ST92 / 2 : 0;
+    pa.forEach((q, i) => put(q, pm + (i - (pa.length - 1) / 2) * ST92, 0, "pa"));
+    ch.forEach((q, i) => put(q, cm + (i - (ch.length - 1) / 2) * ST92, 2, "ch"));
+    const V = Object.values(X), x0 = Math.min(...V.map((v) => v.x)) - ST92 / 2, x1 = Math.max(...V.map((v) => v.x)) + ST92 / 2, y0 = pa.length ? 0 : 1, rows = (pa.length ? 1 : 0) + 1 + (ch.length ? 1 : 0), w = x1 - x0, h = rows * RH + (rows - 1) * 16, Y = (r) => (r - y0) * (RH + 16), P = (x) => x - x0, L = [], mid = Y(1);
+    (0, import_react.useEffect)(() => {
+      const b = box.current;
+      if (b) b.scrollLeft = P(0) - b.clientWidth / 2;
+    }, [k]);
+    if (pa.length) {
+      const by = mid - 9, py = Y(0) + z / 2;
+      if (pa.length > 1) L.push([P(X["pa" + pa[0]].x), py, P(X["pa" + pa[1]].x), py]);
+      L.push([P(0), pa.length > 1 ? py : Y(0) + RH - 4, P(0), by]);
+      const kin = [k, ...sib].map((q) => X[(q === k ? "me" : "sib") + q].x);
+      L.push([P(Math.min(...kin)), by, P(Math.max(...kin)), by]);
+      for (const x of kin) L.push([P(x), by, P(x), mid]);
+    }
+    if (sp.length) L.push([P(0), mid + z / 2, P(sp.length * ST92), mid + z / 2]);
+    if (ch.length) {
+      const by = Y(2) - 9, xs = ch.map((q) => X["ch" + q].x);
+      L.push([P(cm), mid + (sp.length ? z / 2 : RH - 4), P(cm), by]);
+      L.push([P(Math.min(cm, ...xs)), by, P(Math.max(cm, ...xs)), by]);
+      for (const x of xs) L.push([P(x), by, P(x), Y(2)]);
+    }
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: box, style: { flex: 1, minHeight: 0, overflow: "auto", display: "flex" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "relative", width: w, height: h, flex: "none", margin: "auto" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: w, height: h, style: { position: "absolute", inset: 0 }, "aria-hidden": "true", children: L.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", { x1: l[0], y1: l[1], x2: l[2], y2: l[3], stroke: "#a8864a", strokeWidth: "2.5", strokeLinecap: "round" }, i)) }),
+      V.map((v) => {
+        const M = trN9(G, v.q);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", left: P(v.x) - 43, top: Y(v.y) }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: M, z, big: v.row === "me", lab: v.row === "me" ? N.x ? N.x.t : N.gone || "\xA0" : (v.l || trLb9(G, k, v.q, v.row)) + (M.x && v.row === "sp" ? ", late" : ""), onClick: () => v.row === "me" ? 0 : to(v.q) }) }, v.row + v.q);
+      })
+    ] }) });
+  }
+  function trDir9(G, tab) {
+    const sec = [], F = trS9(G).F;
+    if (tab === "TOWN") {
+      const all = Object.keys(F).map((u) => trCan9(G, "f" + u)).filter((q, i, a) => a.indexOf(q) === i).map((q) => trN9(G, q)).filter(Boolean), ty = (n) => n.x || n.gone;
+      sec.push(["WHO LIVES HERE", "#ffd58a", all.filter((n) => !ty(n)).sort((a, b) => (a.kid || 0) - (b.kid || 0))]);
+      const g = all.filter(ty);
+      if (g.length) sec.push(["WHO USED TO", "#8a847c", g]);
+      return sec;
+    }
+    const W = G.war9;
+    if (W && W.co) for (const f of Object.keys(W.co)) {
+      if (f === "me" || f === "reb" || wGone9(G, f)) continue;
+      const L = [...wCos9(G, f)].sort((a, b) => !!ldr9(b) - !!ldr9(a)).map((c) => trN9(G, "C:" + c.i)), D = Object.values(trWs9(G).C).filter((r) => r.f === f).map((r) => trN9(G, "C:" + r.i)), V = Object.keys(W.gov || {}).filter((n) => W.own[n] === f && !W.gov[n].of).map((n) => trN9(G, "G:" + W.gov[n].i + ":" + n));
+      sec.push([wNm9(G, f), wCol9(f), [...L, ...V, ...D].filter(Boolean)]);
+    }
+    if (W && W.co) {
+      const mine = [...wCos9(G, "me").map((c) => trN9(G, "C:" + c.i)), ...lyGov9(G).map(([n, g]) => trN9(G, g.of ? "C:" + g.of.i : "G:" + g.i + ":" + n)), ...Object.values(trWs9(G).C).filter((r) => r.f === "me").map((r) => trN9(G, "C:" + r.i))].filter(Boolean);
+      if (mine.length) sec.unshift([wNm9(G, "me"), "#f2ece2", mine]);
+    }
+    for (const f in CFM9) sec.push([CFM9[f].n, CFM9[f].col, CFM9[f].ppl.map((_, i) => trN9(G, "Z:" + f + ":" + i))]);
+    return sec;
+  }
+  function TreRoot9({ G }) {
+    const [, re] = (0, import_react.useState)(0), up = () => re((n) => n + 1);
+    (0, import_react.useEffect)(() => {
+      window.addEventListener("tre9", up);
+      return () => window.removeEventListener("tre9", up);
+    }, []);
+    const on = G && TRE9.k;
+    if (!on) return null;
+    const land = window.innerWidth > window.innerHeight;
+    if (TRE9.at !== TRE9.k || !TRE9.sy) {
+      TRE9.at = TRE9.k;
+      TRE9.sy = 1;
+      try {
+        trSy9(G);
+        if (G.war9 && G.war9.co && !G.sim9) knIn9(G);
+      } catch (e) {
+        oops(e);
+      }
+    }
+    const k = trCan9(G, TRE9.k) || "me", N = trN9(G, k), out = () => {
+      sfx("pick");
+      TRE9.k = null;
+      TRE9.sy = 0;
+      up();
+    }, to = (q) => {
+      sfx("pick");
+      TRE9.back.push(TRE9.k);
+      TRE9.k = q;
+      TRE9.tab = null;
+      up();
+    }, bk = () => {
+      sfx("pick");
+      if (TRE9.tab) TRE9.tab = null;
+      else if (TRE9.back.length) TRE9.k = TRE9.back.pop();
+      up();
+    }, tb = (t) => {
+      sfx("pick");
+      if (t === "YOURS") {
+        TRE9.tab = null;
+        if (TRE9.k !== "me") {
+          TRE9.back.push(TRE9.k);
+          TRE9.k = "me";
+        }
+      } else TRE9.tab = t;
+      up();
+    }, bt = { width: 44, height: 40, border: 0, borderRadius: 8, background: "rgba(0,0,0,.5)", color: "#ffd58a", font: "700 18px system-ui, sans-serif", flex: "none" };
+    if (!N) {
+      TRE9.k = "me";
+      return null;
+    }
+    const at = TRE9.tab || (k === "me" ? "YOURS" : N.town || k.startsWith("B:") ? "TOWN" : /^[CGZT]:/.test(k) ? "BIG FAMILIES" : "");
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-top9": "", style: { position: "absolute", inset: 0, zIndex: 45, background: "radial-gradient(circle at 50% 40%, #2a2119, #0e0b08)", color: "#e8dcc8", fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column", padding: "max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flex: "none", flexWrap: land ? "nowrap" : "wrap" }, children: [
+        TRE9.back.length || TRE9.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: bk, "aria-label": "Back one", style: bt, children: "\u25C2" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 130, lineHeight: 1.2 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f", fontSize: 16, letterSpacing: 0.5 }, children: TRE9.tab ? TRE9.tab : k === "me" ? "YOUR FAMILY TREE" : N.n }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: N.x && !TRE9.tab ? "#a8a29a" : "#cfc6b6", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: TRE9.tab ? "Tap anybody" : k === "me" ? "Tap anybody to see theirs. Gray means they're gone" : N.x ? N.x.t + ". " + (N.x.h || "") : N.gone || N.sub })
+        ] }),
+        ["YOURS", "TOWN", "BIG FAMILIES"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => tb(t), "aria-pressed": at === t, style: { minHeight: 40, padding: "0 10px", borderRadius: 8, border: at === t ? "2px solid #ffd23f" : "1px solid #5a4e40", background: at === t ? "#3a3018" : "rgba(20,16,12,.9)", color: at === t ? "#ffd58a" : "#cfc6b6", font: "800 12px system-ui, sans-serif", flex: "none" }, children: t }, t)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: out, "aria-label": "Close the family tree", style: bt, children: "\u2715" })
+      ] }),
+      TRE9.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", marginTop: 6 }, children: trDir9(G, TRE9.tab).map(([t, c, L]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: c, font: "800 13px system-ui, sans-serif", letterSpacing: 0.8, margin: "6px 2px" }, children: t }),
+        L.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: L.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: n, z: 58, lab: n.x ? "Day " + String(n.x.t).replace(/\D/g, "") : n.gone ? "Left" : n.boss ? "In charge" : n.gv ? "Governor" : n.kid ? "Kid" : "", onClick: () => to(n.k) }, n.k)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#a89c88", padding: 6 }, children: "Nobody yet." })
+      ] }, t)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to, land }, k)
     ] });
   }
   var CFM9 = {
@@ -169554,6 +170124,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         G.current = newGame("ai");
         setUi("title");
       } }),
+      (ui === "wevent" || ui === "pause") && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TreRoot9, { G: G.current }),
       ui === "help9" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HnLab9, { G: G.current, S: S.current, close: () => {
         S.current.sticks = { L: null, R: null };
         setUi(MENU_BACK.v);
