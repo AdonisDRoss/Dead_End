@@ -133149,7 +133149,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         if (Math.random() < 0.3 && !(S.cry > G.time)) {
           S.cry = G.time + 1.6;
           const q = WCRY9[st === "back" ? "bk" : T1.r === "fl" ? "fl" : "mv"];
-          addText(G, u.x, u.y - 34, q[rnd(q.length)], u.w9 ? "#9dffb0" : "#ffd9a0");
+          {
+            const B9 = bfOn9(G);
+            if (B9 && !(u.bkc > 0)) {
+              const z = q[rnd(q.length)];
+              bkSay9(G, B9, u, z[0] + z.slice(1).toLowerCase(), 1, 0);
+            }
+          }
         }
       }
     }
@@ -140812,6 +140818,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function spTick9(G, dt, S, B, U) {
     jjBat9(G, dt, S, B, U);
     chTick9(G, dt, S, B, U);
+    bkTick9(G, dt, S, B, U);
     const L = G.L, P02 = G.players[0], near2 = (o, d = 22) => Math.hypot(o.x - G.cam.x, o.y - G.cam.y) < d * T;
     B.fal9 = B.fal9 || [];
     B.rk9 = B.rk9 || [];
@@ -141430,18 +141437,31 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var JJC9 = 4.5;
   var JJH9 = 2.6;
   for (const k of ["f1", "f2", "f3", "d1", "d2", "d3", "sc", "cr"]) if (typeof inAtlas === "function" && inAtlas("jj_" + k)) DEFAULT_ART["jj_" + k] = "art/jj_" + k + ".png";
-  function jjSpot9(G, x, y, a, far, r = 24) {
-    const L = G.L;
+  var jjRf9 = (L) => !!(L && L.roof && L.town && L.buildings && !L.inside && !L.tunnels && !L.base);
+  var jjTop9 = (L, x, y, r = 20) => jjRf9(L) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => roofAt(L, x + a, y + b) === 1);
+  function jjSpot9(G, x, y, a, far, r = 24, up = 0) {
+    const L = G.L, at = (d, s) => [x + Math.cos(a + s) * d * T, y + Math.sin(a + s) * d * T], inb = (tx, ty) => tx > 2.2 * T && ty > 2.2 * T && tx < (L.W - 2.2) * T && ty < (L.H - 2.2) * T;
+    if (up && jjRf9(L)) {
+      const w = [1, 1.6, 2.2].some((d) => roofAt(L, ...at(d, 0)) === 1);
+      if (w) for (let d = 2.6; d <= 6; d += 0.4) for (const s of [0, 0.2, -0.2]) {
+        const [tx, ty] = at(d, s);
+        if (inb(tx, ty) && jjTop9(L, tx, ty, 30)) return [tx, ty, 1];
+      }
+    }
     for (let d = far; d >= 2.6; d -= 0.5) for (const s of [0, 0.16, -0.16]) {
-      const tx = x + Math.cos(a + s) * d * T, ty = y + Math.sin(a + s) * d * T;
-      if (tx < 2.2 * T || ty < 2.2 * T || tx > (L.W - 2.2) * T || ty > (L.H - 2.2) * T || hitsWall(L, tx, ty, r)) continue;
-      if (!L.field && !wBfs9(L, Math.floor(x / T), Math.floor(y / T), Math.floor(tx / T), Math.floor(ty / T))) continue;
-      return [tx, ty];
+      const [tx, ty] = at(d, s);
+      if (!inb(tx, ty)) continue;
+      if (up && jjTop9(L, tx, ty)) return [tx, ty, 1];
+      if (hitsWall(L, tx, ty, r)) continue;
+      if (!L.field && !jup9(L, x, y) && !wBfs9(L, Math.floor(x / T), Math.floor(y / T), Math.floor(tx / T), Math.floor(ty / T))) continue;
+      return [tx, ty, 0];
     }
     return null;
   }
-  function jjGo9(G, u, x, y) {
-    u.jj9 = { t: 0, x0: u.x, y0: u.y, x1: x, y1: y, a: Math.atan2(y - u.y, x - u.x) };
+  var jup9 = (L, x, y) => jjRf9(L) && roofAt(L, x, y) === 1;
+  function jjGo9(G, u, x, y, rf) {
+    const RF = jjRf9(G.L), hh = (on, X, Y) => RF && on ? roofH9(G.L, X, Y) / T : 0;
+    u.jj9 = { t: 0, x0: u.x, y0: u.y, x1: x, y1: y, a: Math.atan2(y - u.y, x - u.x), rf: rf ? 1 : 0, r0: u.roof ? 1 : 0, h0: hh(u.roof, u.x, u.y), h1: hh(rf, x, y) };
     u.jz9 = 0;
     u.tz9 = 0;
     u.bp9 = null;
@@ -141451,7 +141471,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       jjDust9(G, u.x, u.y, 0.6);
     }
     G.jmk9 = (G.jmk9 || []).slice(-9);
-    G.jmk9.push({ x: u.x, y: u.y, t: G.time, L: G.L, k: "sc", a: u.jj9.a });
+    if (!u.jj9.r0) G.jmk9.push({ x: u.x, y: u.y, t: G.time, L: G.L, k: "sc", a: u.jj9.a });
   }
   function jjDust9(G, x, y, k) {
     for (let i = 0; i < 20 * k + 6; i++) {
@@ -141466,7 +141486,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const q = clamp(J.t / JJD9, 0, 1), e = q * q * (3 - 2 * q);
     u.x = J.x0 + (J.x1 - J.x0) * e;
     u.y = J.y0 + (J.y1 - J.y0) * e;
-    u.jz9 = JJH9 * Math.sin(Math.PI * q);
+    if (J.rf || J.r0) {
+      const on = roofAt(G.L, u.x, u.y) === 1;
+      u.roof = J.rf && J.r0 ? on || q < 1 : J.rf ? q > 0.35 && on : on;
+      if (q >= 1) u.roof = !!J.rf;
+    }
+    u.jz9 = Math.max(0.02, JJH9 * Math.sin(Math.PI * q) + J.h0 + (J.h1 - J.h0) * e - (u.roof ? roofH9(G.L, u.x, u.y) / T : 0));
     u.tz9 = 0;
     if (u.p9) {
       u.p9.x = u.x;
@@ -141489,7 +141514,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       jjDust9(G, u.x, u.y, 1);
     }
     G.jmk9 = (G.jmk9 || []).slice(-9);
-    G.jmk9.push({ x: u.x, y: u.y, t: G.time, L: G.L, k: "cr", a: J.a });
+    if (!J.rf) G.jmk9.push({ x: u.x, y: u.y, t: G.time, L: G.L, k: "cr", a: J.a });
+    else if (G.players.includes(u) && !(G.jrf9 > G.time)) {
+      G.jrf9 = G.time + 40;
+      addText(G, u.x, u.y - 60, ["THE ROOF DIDN'T LIKE THAT", "SOMEBODY'S CEILING", "IT'S HOLDING. MOSTLY"][rnd(3)], "#ffd23f");
+    }
     const S = G.w9f, B = bfOn9(G), R = 1.75 * T;
     if (B && B.U) {
       for (const o of bfFoe9(S, B.U, sd)) if (o !== u && !o.jj9 && Math.hypot(o.x - u.x, o.y - u.y) < R + (o.r || 14)) bfHurt9(G, o, 7, 26);
@@ -141497,7 +141526,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const j of B.jam || []) if (j.sd !== sd && Math.hypot(j.x - u.x, j.y - u.y) < R) j.t = Math.min(j.t, 0);
     } else if (sd === 1) for (let i = G.enemies.length - 1; i >= 0; i--) {
       const o = G.enemies[i];
-      if (o.hp > 0 && Math.hypot(o.x - u.x, o.y - u.y) < R + (o.r || 14)) {
+      if (o.hp > 0 && !!o.roof === !!u.roof && Math.hypot(o.x - u.x, o.y - u.y) < R + (o.r || 14)) {
         o.hp -= 7;
         o.flash = 0.15;
         o.awake = true;
@@ -141520,9 +141549,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     p.jc9 = Math.max(0, (p.jc9 || 0) - dt);
     p.crouch = false;
-    if (!c.crouch) return false;
+    const dn = p.roof && c.use && !p.climb;
+    if (dn) c.use = false;
+    if (!c.crouch && !dn) return false;
     c.crouch = false;
-    if (G.suitOff || G.mcA || p.down || p.inCar || p.roof) return false;
+    if (G.suitOff || G.mcA || p.down || p.inCar || p.climb) return false;
     const say2 = (t) => {
       addText(G, p.x, p.y - 60, t, "#ffb03a");
       sfx("nope");
@@ -141531,24 +141562,41 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       say2("THERE'S A CEILING");
       return false;
     }
-    if (p.jc9 > 0) {
+    if (p.jc9 > 0 && !dn) {
       say2("STILL HOT");
       return false;
     }
-    const m = Math.hypot(c.mx || 0, c.my || 0), a = m > 0.25 ? Math.atan2(c.my, c.mx) : p.ang ?? p.face ?? 0, s = jjSpot9(G, p.x, p.y, a, 7.5);
+    const m = Math.hypot(c.mx || 0, c.my || 0), a = m > 0.25 ? Math.atan2(c.my, c.mx) : p.ang ?? p.face ?? 0, s = dn ? jjDown9(G, p, a) : jjSpot9(G, p.x, p.y, a, 7.5, 24, 1);
     if (!s) {
       say2("NOWHERE TO LAND");
       return false;
     }
-    p.ang = p.face = a;
-    jjGo9(G, p, s[0], s[1]);
+    p.ang = p.face = Math.atan2(s[1] - p.y, s[0] - p.x);
+    jjGo9(G, p, s[0], s[1], s[2]);
     for (const v of G.survivors || []) {
       const id = v.comp || v.mate;
       if (!id || v.hp <= 0 || v.sa9 || v.jj9 || !rmHas9(G, id) || (rmSut9(G) || {})[id] || Math.hypot(v.x - p.x, v.y - p.y) > 9 * T) continue;
+      if (s[2]) {
+        const q2 = [[80, 0], [-80, 0], [0, 80], [0, -80], [70, 70]].map(([b, d]) => [s[0] + b, s[1] + d]).find((z) => jjTop9(G.L, z[0], z[1]));
+        if (q2) jjGo9(G, v, q2[0], q2[1], 1);
+        continue;
+      }
       const q = putNear(G.L, s[0] + 80, s[1] + 46, 24);
       if (!hitsWall(G.L, q[0], q[1], 22)) jjGo9(G, v, q[0], q[1]);
     }
     return true;
+  }
+  function jjDown9(G, p, a) {
+    const L = G.L;
+    for (let k = 0; k < 16; k++) {
+      const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.4;
+      for (let d = 1.6; d < 8; d += 0.4) {
+        const x = p.x + Math.cos(b) * d * T, y = p.y + Math.sin(b) * d * T;
+        if (x < 2 * T || y < 2 * T || x > (L.W - 2) * T || y > (L.H - 2) * T) break;
+        if (roofAt(L, x, y) !== 1 && !hitsWall(L, x, y, 24)) return [x, y, 0];
+      }
+    }
+    return null;
   }
   function jjAll9(G, dt) {
     if (!dt) return;
@@ -142043,6 +142091,278 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     Z.wr[C.k] = 1;
     G.mcQ = null;
     (G.news = G.news || []).push({ text: CHN9[C.k][0] + "'S YOURS", sub: "They're hauling what's left of it to your place. It needs fixing", snd: "mcstart" });
+  }
+  var BKF9 = {
+    // whoever just went down was a friend
+    like: ["{N}! Oh, no. No, no.", "{N}? Come on. Get up.", "{N} owed me lunch. I don't care about the lunch.", "Somebody help {N}!", "I told {n} to stay behind me.", "{N} has a kid.", "That was {N}. That was my friend {N}.", "I've got {p} harmonica. Why have I got {p} harmonica?", "You'll be sorry you did that.", "We were going to open a diner."],
+    hate: ["{N}'s down. Huh.", "I never liked {N}. I didn't want THAT.", "{N} still has my good socks.", "Well, now I feel bad.", "{N} hummed. All night. Every night.", "I said something mean to {N} this morning.", "Great. Now I have to miss {N}.", "I'm not saying anything about {N}. I'm just not.", "{N} was a jerk. Get the guy who did it."],
+    who: ["Who was that?", "Did anybody know that one?", "I think that was Kevin. Was that Kevin?", "New guy's down.", "Somebody ought to know the name.", "I never even said hello.", "Man down! I don't know which man!", "That one just got here."]
+  };
+  var BKW9 = {
+    // things anybody would say
+    walk: ["My boots are wet.", "How far is it?", "Is it Tuesday?", "Whose idea was this?", "I've got a rock in my shoe.", "Did anybody lock the truck?", "Stay together.", "Keep it spread out. No, more than that.", "I used to sell insurance out here.", "Don't look at me. I'm following him.", "Smells like rain.", "I left the stove on in 2030.", "If I don't make it, tell my brother he was wrong.", "This was a soybean field.", "Nobody said it would be this flat."],
+    fight: ["They're shooting at us!", "Is that all of them? It doesn't look like all of them.", "Keep your head down!", "I'm out! No, wait. I'm not.", "Anybody hit?", "Behind the crates!", "Quit bunching up!", "I can't see anything!", "Who's shooting at ME?", "Left! Your other left!", "I'd like to go home now.", "That one almost had my name on it. It was spelled wrong.", "Hold still so I can shoot you!"],
+    hurt: ["I'm hit. It's fine. It isn't fine.", "Ow. Ow. OW.", "That's a lot of blood. Is that mine?", "It only hurts when I'm shot.", "Medic! Or anybody!", "I liked this shirt."],
+    few: ["Is it just us?", "Where'd everybody go?", "We've been in worse. Haven't we?", "Two's still a squad. Technically."],
+    tank: ["TANK!", "That's a tank. That's a whole tank.", "Get off the road!", "I've got a rifle. What am I supposed to do with a rifle?", "Does anybody have the pipe?"],
+    mine: ["Stay behind it!", "I love that thing.", "Ours is bigger. Is ours bigger?"],
+    dig: ["Get in the hole.", "It's muddy in here.", "Somebody lived down here.", "I'm never leaving this trench.", "Watch the ladder."],
+    up: ["I'm up. Who won?", "I saw my grandma. She was mad.", "Was I out long?", "That's coming out of my pay."],
+    medic: ["You're fine. Walk it off.", "Don't look at it.", "I was a vet. You're basically a goat.", "Hold still. I've only done this on dolls."],
+    won: ["It's ours!", "We've got it. Now what?", "Put the flag somewhere nice.", "That's one. How many are there?"],
+    lost: ["They've got it back.", "We just HAD that.", "Fall back! Not you. Okay, you too."],
+    pod: ["It's coming down! Move!", "Look up. LOOK UP.", "That's ours. I hope that's ours."],
+    podf: ["What is THAT?", "They've got one of those?", "Shoot it before somebody gets in it!"],
+    run: ["Everybody out!", "I'm not being paid enough. I'm not being paid.", "Don't wait for me! Wait for me!", "This is me leaving."],
+    chase: ["They're running!", "Yeah, keep going!", "Is that it? Did we win?"],
+    fire: ["Stand back. No, behind me's worse.", "Pipe's loaded!", "This is the part I'm good at."],
+    shell: ["Fingers in your ears.", "Up it goes.", "I aimed that. Sort of."],
+    night: ["Who's that? Say something.", "I can't see my own feet.", "Something's moving out there. Tell me it's a cow."],
+    dead: ["The dead are coming!", "Don't let them bite you. Obviously.", "Shoot the slow ones first. They're all slow ones."],
+    suit: ["I can stand behind that all day.", "Watch your feet around it."],
+    suitf: ["It isn't stopping!", "Aim for the little window!", "Run. Just run."]
+  };
+  var BKS9 = {
+    me: ["That's OUR town back there.", "My house is eleven miles that way.", "I grew these boots myself. You know what I mean.", "We've got pie at home.", "Somebody feed my dog if this goes bad.", "We built a wall. We built a WHOLE wall."],
+    order: ["Stay in formation.", "The Marshal's watching.", "Order first. Lunch second.", "I signed up for the hat.", "Did you iron that? You ironed that.", "Payday's Friday. If there's a Friday."],
+    militia: ["I was a volunteer fireman. It was mostly pancakes.", "Leave the hose. LEAVE THE HOSE.", "For the valley!", "I've got chores after this.", "My mom thinks I'm at practice."],
+    river: ["I can't swim. Don't tell the King.", "It's too dry out here.", "I miss the boat.", "River always wins. Takes a while.", "Who fights on LAND?"],
+    grange: ["Mind the beans!", "Aunt June'll hear about this.", "I've got cows to milk at five.", "You're standing on somebody's dinner.", "Harvest's in a week. Hurry up."],
+    haulers: ["We parked too far away.", "Watch the paint!", "I've driven worse roads than this.", "Eighteen wheels, and I'm walking.", "Earl says there's chili after."],
+    mercy: ["First, do no harm. Second, duck.", "I've got clean bandages and one bullet.", "I'll patch you up right after I shoot you.", "Does anybody have a fever? Besides me?"],
+    owls: ["I haven't slept since Thursday.", "It's too bright out here.", "You're listening to the end of the world, with me, Dale.", "Radio's picking up a polka."],
+    patrol: ["You were doing sixty in a thirty.", "Step out of the trench, sir.", "I'll need to see some paperwork.", "I had a partner once. He got a desk."],
+    guard: ["This is a state matter!", "The Governor sends his regards. He isn't coming.", "I did one weekend a month. ONE.", "Is this overtime?"],
+    company: ["Ten hours down, and now this.", "It's safer in the mine. It isn't, but still.", "They're docking us for the bullets.", "I miss the dark."],
+    raider: ["Dibs on his boots!", "I'm keeping that truck!", "Witness\u2014 no, that's the other guys.", "Who wants some?", "I was a dentist!"],
+    saints: ["Bless this engine!", "Rust to rust!", "Father says we can't die on a Sunday.", "I polished my skull for this."],
+    reaper: ["Reap what you\u2014 ow.", "The corn told me you'd come.", "It's nearly harvest."]
+  };
+  var BKTK9 = [["Do you think they've got mothers?", "Everybody's got a mother."], ["What are you doing after this?", "Lying down."], ["You scared?", "No. Yes. Are you?"], ["Did you bring the sandwiches?", "I ate the sandwiches."], ["How many are there?", "More than us."], ["Stop breathing on me.", "I'm not stopping."], ["Is that thing loaded?", "I thought it was yours."], ["What's the plan?", "That way."], ["I had a dream about this.", "How'd it end?"], ["You ever been shot?", "Only emotionally."], ["Do you know where we are?", "Iowa."], ["My knee hurts.", "It's always your knee."], ["Did you write home?", "I drew them a picture."], ["What day's it?", "The last one, if you don't move."], ["I think I left the gate open.", "What gate?"]];
+  var bkNm9 = (G, u) => {
+    if (u.nk9) return u.nk9;
+    const n = String(u.nameSet || "").replace(RKX9, "").split(" ").slice(-1)[0];
+    u.nk9 = n && !/^(PILOT|MEDIC|SHIELD|MORTAR|LOADER|ENGINEER|HUNTER|YOURS)$/.test(n) ? n[0] + n.slice(1).toLowerCase() : ((q) => q[0] + q.slice(1).toLowerCase())(SUR9[rnd(SUR9.length)]);
+    return u.nk9;
+  };
+  var bkId9 = (u) => u.bi9 || (u.bi9 = 1 + rnd(99991));
+  var bkRel9 = (a, b) => {
+    const x = Math.min(bkId9(a), bkId9(b)), y = Math.max(bkId9(a), bkId9(b)), h = (x * 7919 + y * 104729) % 10;
+    return h < 4 ? "like" : h < 7 ? "hate" : "who";
+  };
+  var bkOk9 = (G, u) => !!u && u.hp > 0 && !u.tpr9 && !u.bo9 && !u.yl9 && !u.zb9 && !u.away && !G.players.includes(u) && Math.abs(u.x - G.cam.x) < (G.view ? G.view.w / 2 / G.view.s : 600) - 40 && u.y - G.cam.y < (G.view ? G.view.h / 2 / G.view.s : 340) - 20 && u.y - G.cam.y > -(G.view ? (G.view.h / 2 - 112) / G.view.s : 240);
+  function bkPick9(K, L) {
+    const U = K.used = K.used || [], F = L.filter((t2) => !U.includes(t2)), t = (F.length ? F : L)[rnd((F.length ? F : L).length)];
+    U.push(t);
+    if (U.length > 70) U.splice(0, U.length - 70);
+    return t;
+  }
+  function bkSay9(G, B, u, t, p = 1, wait = 0) {
+    if (!t || !u) return;
+    const K = B.bk = B.bk || { q: [], z: {} };
+    if (K.q.length > 7) return;
+    K.q.push({ u, t, p, w: wait });
+  }
+  function bkTick9(G, dt, S, B, U) {
+    const K = B.bk = B.bk || { q: [], z: {} };
+    K.gap = (K.gap || 0) - dt;
+    const all = [...U[1], ...U[2]].filter((u) => !G.players.includes(u));
+    let live = 0;
+    for (const u of all) if (u.bk9) {
+      u.bk9.t -= dt;
+      if (u.bk9.t <= 0) u.bk9 = null;
+      else live++;
+      if (u.bkc > 0) u.bkc -= dt;
+    } else if (u.bkc > 0) u.bkc -= dt;
+    const say2 = (u, L, p, w) => {
+      if (bkOk9(G, u) && L) bkSay9(G, B, u, bkPick9(K, L), p, w);
+    }, some = (sd, f, x, y, r = 9) => {
+      const C = U[sd].filter((u) => bkOk9(G, u) && !(u.bkc > 0) && (!f || f(u)) && (x == null || Math.hypot(u.x - x, u.y - y) < r * T));
+      return C[rnd(C.length)];
+    }, once = (k, sec) => {
+      if ((K.z[k] || 0) > G.time) return false;
+      K.z[k] = G.time + sec;
+      return true;
+    };
+    for (const d of K.pu || []) if (d.hp <= 0 && !d.bkd) {
+      d.bkd = 1;
+      const M = all.filter((u2) => u2 !== d && (d.fq9 ? u2.fq9 === d.fq9 : u2.team === d.team && G.survivors.includes(u2) === d.w9s) && bkOk9(G, u2) && Math.hypot(u2.x - d.x, u2.y - d.y) < 11 * T && !(u2.bkc > 0));
+      if (!M.length) continue;
+      const u = M[rnd(M.length)], r = bkRel9(u, d), n = bkNm9(G, d);
+      if (r === "like" || Math.random() < 0.6) bkSay9(G, B, u, bkPick9(K, BKF9[r]).replace(/\{N\}/g, n).replace(/\{n\}/g, n).replace(/\{p\}/g, n + "'s"), 3, 0.35 + Math.random() * 0.7);
+    }
+    K.pu = all.slice();
+    for (const u of K.pu) u.w9s = G.survivors.includes(u);
+    K.sc = (K.sc || 0) - dt;
+    if (K.sc <= 0) {
+      K.sc = 0.4;
+      for (const p of B.pt) {
+        const w0 = K["w" + p.k];
+        if (w0 !== void 0 && w0 !== p.w && p.w) {
+          say2(some(p.w, null, p.x, p.y, 10), BKW9.won, 3, 0.2);
+          if (w0) say2(some(3 - p.w, null, p.x, p.y, 14), BKW9.lost, 2, 1.4);
+        }
+        K["w" + p.k] = p.w;
+      }
+      for (const P of B.pods || []) if (!P.bk && P.t > 1) {
+        P.bk = 1;
+        say2(some(P.sd, null, P.x, P.y, 12), BKW9.pod, 3, 0);
+        say2(some(3 - P.sd, null, P.x, P.y, 16), BKW9.podf, 2, 1.8);
+      }
+      for (const m of B.wm) if (!m.dead && !(m.w > 0)) {
+        if (once("tk" + m.sd, 26)) say2(some(3 - m.sd, null, m.x, m.y, 13), BKW9.tank, 3, 0);
+        if (once("tm" + m.sd, 34)) say2(some(m.sd, null, m.x, m.y, 6), BKW9.mine, 1, 0.8);
+      }
+      for (const sd of [1, 2]) {
+        if (B.rout[sd] === 2 && once("rt" + sd, 5)) {
+          say2(some(sd, (u) => u.rou9), BKW9.run, 3, 0);
+          say2(some(3 - sd), BKW9.chase, 2, 1.2);
+        }
+        for (const u of U[sd]) {
+          if (!bkOk9(G, u) || u.bkc > 0) continue;
+          if (u.am9 > 0 && once("pi" + sd, 12)) {
+            say2(u, BKW9.fire, 2, 0);
+            break;
+          }
+          if (u.mk9 > 0 && once("mo" + sd, 14)) {
+            say2(u, BKW9.shell, 2, 0.1);
+            break;
+          }
+          if (u.trn9 === 1 && !u.bkt) {
+            u.bkt = 1;
+            if (once("tr" + sd, 9)) {
+              say2(u, BKW9.dig, 1, 0.3);
+              break;
+            }
+          }
+          if (u.pg9 && u.pg9.f && u.pg9.f.p > 0.25 && once("md" + sd, 8)) {
+            say2(u, BKW9.medic, 2, 0);
+            break;
+          }
+          if (u.rv9 === 1) {
+            u.rv9 = 2;
+            say2(u, BKW9.up, 3, 0.4);
+            break;
+          }
+          const mx = u.h09 || u.max || 1;
+          if (!u.ir9 && u.hp < mx * 0.4 && !u.bkh) {
+            u.bkh = 1;
+            if (Math.random() < 0.35) {
+              say2(u, BKW9.hurt, 2, 0);
+              break;
+            }
+          }
+          if (u.ir9 && once("su" + sd, 24)) {
+            say2(some(sd, (o) => !o.ir9, u.x, u.y, 5), BKW9.suit, 1, 0);
+            say2(some(3 - sd, (o) => !o.ir9, u.x, u.y, 11), BKW9.suitf, 2, 1);
+            break;
+          }
+        }
+      }
+      if (U[3].length > 3 && once("zz", 25)) say2(some(1 + rnd(2)), BKW9.dead, 3, 0);
+    }
+    K.id = (K.id ?? 3) - dt;
+    if (K.id <= 0 && !K.q.length) {
+      K.id = 2.2 + Math.random() * 3;
+      const sd = 1 + rnd(2), u = some(sd), f = B.f[sd];
+      if (u) {
+        const q = u.fq9, hot = q && q.ct, r = Math.random(), mate = q && q.U.find((o) => o !== u && bkOk9(G, o) && !(o.bkc > 0) && Math.hypot(o.x - u.x, o.y - u.y) < 5 * T);
+        if (q && q.U.length <= 2 && Math.random() < 0.3) say2(u, BKW9.few, 1, 0);
+        else if (hot) say2(u, r < 0.3 && BKS9[f] ? BKS9[f] : BKW9.fight, 1, 0);
+        else if (mate && r < 0.36) {
+          const c = bkPick9(K, BKTK9);
+          bkSay9(G, B, u, c[0], 1, 0);
+          bkSay9(G, B, mate, c[1], 2, 1.9);
+        } else if (spNt9(G) && r < 0.5) say2(u, BKW9.night, 1, 0);
+        else say2(u, r < 0.72 && BKS9[f] ? BKS9[f] : BKW9.walk, 1, 0);
+      }
+    }
+    K.q.forEach((q) => {
+      q.w -= dt;
+    });
+    K.q.sort((a, b) => b.p - a.p);
+    const i = K.q.findIndex((q) => q.w <= 0 && (K.gap <= 0 || q.p >= 3));
+    if (i >= 0 && live < (K.q[i].p >= 3 ? 4 : 3)) {
+      const q = K.q.splice(i, 1)[0];
+      if (bkOk9(G, q.u) && !q.u.bk9) {
+        q.u.bk9 = { s: q.t, t: 1.7 + q.t.length * 0.05, a: 0 };
+        q.u.bkc = 9 + Math.random() * 6;
+        K.gap = 1.1;
+      }
+    }
+    K.q = K.q.filter((q) => q.w > -3);
+  }
+  function bkDraw9(ctx, G) {
+    const B = bfOn9(G);
+    if (!B || !B.bk || G.wev || G.w9f && (G.w9f.gm || G.w9f.bm)) return;
+    const k = 1 / ((G.view || {}).s || 1), R = [];
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "600 " + 12 * k + "px system-ui, sans-serif";
+    for (const [L, sd] of [[G.survivors, 1], [G.enemies, 2]]) for (const u of L) {
+      const b = u.bk9;
+      if (!b || u.hp <= 0) continue;
+      if (!b.L || b.k !== k) {
+        b.k = k;
+        const W = [];
+        let l = "";
+        for (const w of b.s.split(" ")) {
+          const n = l ? l + " " + w : w;
+          if (l && ctx.measureText(n).width > 150 * k) {
+            W.push(l);
+            l = w;
+          } else l = n;
+        }
+        W.push(l);
+        b.L = W;
+        b.w = Math.max(...W.map((q) => ctx.measureText(q).width)) + 16 * k;
+        b.h = (W.length * 15 + 9) * k;
+      }
+      b.a = Math.min(1, b.a + 0.14);
+      const al = Math.min(b.a, clamp(b.t / 0.35, 0, 1)), z = (u.jz9 || 0) * 40;
+      let x = u.x - b.w / 2, y = u.y - 34 - z - b.h - 8 * k;
+      for (let g = 0; g < 5; g++) {
+        const o = R.find((r) => x < r[0] + r[2] + 3 * k && x + b.w + 3 * k > r[0] && y < r[1] + r[3] + 3 * k && y + b.h + 3 * k > r[1]);
+        if (!o) break;
+        y = o[1] - b.h - 5 * k;
+      }
+      R.push([x, y, b.w, b.h, u, b, sd, al, z]);
+    }
+    R.sort((p, q) => p[1] - q[1]);
+    for (const [x, y, , , u, b, sd, al, z] of R) {
+      const col = smCol9(B.f[sd]), pop = 0.86 + 0.14 * b.a;
+      ctx.save();
+      ctx.globalAlpha = al;
+      ctx.translate(u.x, y + b.h);
+      ctx.scale(pop, pop);
+      ctx.translate(-u.x, -(y + b.h));
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      rr(ctx, x + 2 * k, y + 3 * k, b.w, b.h, 6 * k);
+      ctx.fill();
+      ctx.fillStyle = "#f6eed9";
+      ctx.strokeStyle = "#1c1510";
+      ctx.lineWidth = 1.6 * k;
+      ctx.beginPath();
+      rr(ctx, x, y, b.w, b.h, 6 * k);
+      ctx.fill();
+      ctx.stroke();
+      const ty = y + b.h;
+      ctx.beginPath();
+      ctx.moveTo(u.x - 5 * k, ty - 0.8 * k);
+      ctx.lineTo(u.x + 1 * k, Math.max(ty + 7 * k, Math.min(u.y - 24 - z, ty + 60 * k)));
+      ctx.lineTo(u.x + 5 * k, ty - 0.8 * k);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f6eed9";
+      ctx.fillRect(u.x - 4.2 * k, ty - 2.4 * k, 8.4 * k, 2.6 * k);
+      ctx.fillStyle = col;
+      ctx.fillRect(x + 1.4 * k, y + 6 * k, 3 * k, b.h - 12 * k);
+      ctx.fillStyle = "#1c1510";
+      b.L.forEach((q, i) => ctx.fillText(q, x + 9 * k, y + (16 + i * 15) * k));
+      ctx.restore();
+    }
+    ctx.restore();
   }
   var TZR9 = 0.3;
   var TZD9 = 0.62;
@@ -146242,7 +146562,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (p.swm) return swDraw9(ctx, G, p);
     if (p.away || p.abed || G.sos && G.sos.cab) return;
-    if ((G.mcA || G.wear === "iron") && !p.climb && !p.vault && jjDraw9(ctx, G, p, () => mcMe9(ctx, G, p))) return;
+    if ((G.mcA || G.wear === "iron") && (!p.climb || airy9(p.climb)) && !p.vault && jjDraw9(ctx, G, p, () => mcMe9(ctx, G, p))) return;
     if (G.dogP) {
       if (p === G.players[0]) dogDraw(ctx, G);
       return;
@@ -148178,6 +148498,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.arc(b.x - ux * 1.5, b.y - uy * 1.5, b.r * 0.4, 0, 6.283);
       ctx.fill();
     }
+    bkDraw9(ctx, G);
     ctx.textAlign = "center";
     ctx.font = "bold 12px system-ui, sans-serif";
     drawSteam(ctx, G);
