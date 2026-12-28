@@ -33589,6 +33589,7 @@
   }
   function drawSurvivor(ctx, G, sv) {
     if (sv.tpr9 && !TKD9) return;
+    if (sv.tz9 && tzDo9(ctx, G, sv, () => drawSurvivor(ctx, G, sv))) return;
     if (sv.ir9 && sqIron9(ctx, G, sv)) return;
     if (sv.sa9 && rmAnim9(ctx, G, sv)) return;
     if (!CRU9 && !KN9 && (sv.cr9 || sv.comp || sv.state === "follow")) {
@@ -129492,6 +129493,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function drawEnemy(ctx, G, e) {
     if (e.tpr9 && !TKD9) return;
+    if (e.tz9 && tzDo9(ctx, G, e, () => drawEnemy(ctx, G, e))) return;
     const ko = e.ko8 && e.stun9 > 0;
     if (ko) {
       const f = e.face;
@@ -134763,7 +134765,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         let y = (M * T - hh * seq.length) / 2, u = u0 + 30 * g;
         const t = { sd, v, P: [], S: [], y0: y + 30, y1: 0 };
         for (const [n, fy, m] of seq) {
-          const w = BTA9[n][0], mir = m0 !== !!m, o0 = n === "z" ? 167 : n === "p" ? 153 : w / 2, o1 = n === "z" ? 91 : o0, nu = u + (m ? o0 - o1 : o1 - o0) * K * g;
+          const w = BTA9[n][0], mir = m0 !== !!m, o0 = n === "z" ? 155.5 : n === "p" ? 155.5 : 95.5, o1 = n === "z" ? 92.5 : o0, nu = u + (m ? o0 - o1 : o1 - o0) * K * g;
           t.P.push([n, u, y, fy, mir, o0]);
           t.S.push([u, y, nu, y + hh]);
           u = nu;
@@ -135381,6 +135383,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (G.enemies.some((e) => e.zb9 && e.hp <= 0)) G.enemies = G.enemies.filter((e) => !(e.zb9 && e.hp <= 0));
     for (const sd of [1, 2]) for (const u of U[sd]) {
       const d = u.trn9 = bfDug9(B, u);
+      tzTick9(G, u, u.ir9 && d === 1 ? 3 : d, dt);
       if (G.players.includes(u)) {
         u.pop9 = Math.max(0, (u.pop9 || 0) - dt);
         u.low9 = d && u.crouch && !(u.pop9 > 0) ? 1 : 0;
@@ -135603,7 +135606,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     psLow9(ctx, G, B);
     const L = G.L, near2 = (x, y, r = 900) => Math.abs(x - G.cam.x) < r && Math.abs(y - G.cam.y) < r;
     for (const c of B.cr) if (near2(c.x, c.y)) bfPic9(ctx, "crater", c.x, c.y, c.s, c.a);
-    for (const t of B.tr) for (const [n, cu, y, fy, mir, off] of t.P) {
+    trDraw9(ctx, G, B);
+    for (const t of B.tr) if (t.v) for (const [n, cu, y, fy, mir, off] of t.P) {
       const im = ART["btn_" + n];
       if (!im || !im.width) continue;
       const K = 0.78, w = im.width * K, h = im.height * K, wx = t.v ? y + h / 2 : cu, wy = t.v ? -cu : y + h / 2;
@@ -135620,6 +135624,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const [x, y] = axP9(L, t.sd, 26, 0);
       if (!near2(x, y)) continue;
       ctx.save();
+      {
+        const k9 = trK9(TZR9);
+        ctx.translate(G.cam.x * (1 - k9), G.cam.y * (1 - k9));
+        ctx.scale(k9, k9);
+      }
       ctx.translate(x, y);
       if (t.v) ctx.rotate(-Math.PI / 2);
       for (const o of [-2.9, -0.9]) {
@@ -136157,7 +136166,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       bfClear9(L, x / T - (v ? 7.6 : 2), y / T - (v ? 2 : 7.6), x / T + (v ? 7.6 : 2), y / T + (v ? 2 : 7.6));
       const [u0, s0] = uv9(v, { x, y }), e = v ? [0, -1] : [1, 0], F = axF9(L, sd), m0 = e[0] * F[0] + e[1] * F[1] < 0, hh = 304 * 0.78 - 11, t = { sd, v, P: [], S: [], y0: 0, y1: 0, sm: 1 };
       [["e", 1], ["p", 0], ["e", 0]].forEach(([n, fy], i) => {
-        const yy = s0 + (i - 1.5) * hh, o = n === "p" ? 153 : BTA9[n][0] / 2;
+        const yy = s0 + (i - 1.5) * hh, o = n === "p" ? 155.5 : 95.5;
         t.P.push([n, u0, yy, fy, m0, o]);
         t.S.push([u0, yy, u0, yy + hh]);
       });
@@ -138899,6 +138908,232 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.fillRect(x + iw * 0.12 + 1, y - 8, (iw * 0.76 - 2) * up, 4);
     }
     ctx.restore();
+    return true;
+  }
+  var TZR9 = 0.42;
+  var TZD9 = 1.3;
+  var TZG9 = {
+    // the picture, in layers: the lip and the floor on each side, top to bottom
+    s: { L: [[38, 0], [38, 304]], l: [[62, 0], [62, 304]], R: [[152, 0], [152, 304]], r: [[128, 0], [128, 304]] },
+    e: { L: [[38, 0], [38, 257]], l: [[62, 0], [62, 222]], R: [[153, 0], [153, 257]], r: [[130, 0], [130, 222]], end: 1 },
+    z: { L: [[101, 0], [101, 94], [35, 172], [35, 304]], l: [[123, 0], [123, 98], [60, 176], [60, 304]], R: [[210, 0], [210, 128], [150, 206], [150, 304]], r: [[187, 0], [187, 126], [125, 203], [125, 304]] },
+    p: { L: [[98, 0], [98, 75], [37, 75], [37, 211], [98, 211], [98, 304]], l: [[122, 0], [122, 100], [49, 100], [49, 207], [122, 207], [122, 304]], R: [[213, 0], [213, 304]], r: [[189, 0], [189, 304]] }
+  };
+  var trK9 = (z) => LEAN.Z / (LEAN.Z - z * T);
+  var TZC9 = {};
+  function trCut9(n, k) {
+    const id = n + k;
+    if (TZC9[id]) return TZC9[id];
+    const im = ART["btn_" + n];
+    if (!im || !im.width) return null;
+    const g = TZG9[n], c = document.createElement("canvas");
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext("2d"), poly = (A, B) => {
+      x.beginPath();
+      [...A, ...[...B].reverse()].forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b));
+      x.closePath();
+    };
+    if (k === "floor") {
+      x.fillStyle = "#54402a";
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(im, 0, 24, im.width, (g.end ? 304 : 292) - 24, 0, 0, im.width, im.height);
+    } else x.drawImage(im, 0, 0);
+    if (k === "floor") {
+      x.globalCompositeOperation = "destination-in";
+      const w = (A, d) => A.map(([a, b], i) => [a + d, b]);
+      poly(w(g.l, -1.5), w(g.r, 1.5));
+      x.fillStyle = "#000";
+      x.fill();
+    } else {
+      x.globalCompositeOperation = "destination-out";
+      const e = g.end ? 0 : 6, ex = (A) => A.map(([a, b], i) => [a, b + (i === 0 ? -6 : i === A.length - 1 ? e : 0)]);
+      poly(ex(g.L), ex(g.R));
+      x.fill();
+      if (k !== "rim") {
+        x.globalCompositeOperation = "source-in";
+        x.fillStyle = k === "side" ? "#3a2c1c" : "#000";
+        x.fillRect(0, 0, c.width, c.height);
+      }
+    }
+    return TZC9[id] = c;
+  }
+  function trPath9(G, t, z) {
+    const P = new Path2D(), cx = G.cam.x, cy = G.cam.y, k = trK9(z), K = 0.78;
+    for (const [n, cu, y, fy, mir, off] of t.P) {
+      const g = TZG9[n], im = BTA9[n], h = im[1] * K, m = mir ? -1 : 1, f = fy ? -1 : 1, e = g.end ? 0 : 6;
+      let A = [...g.L.map((q, i) => i === 0 ? [q[0], -6] : i === g.L.length - 1 ? [q[0], q[1] + e] : q), ...[...g.R].reverse().map((q, i, V) => i === V.length - 1 ? [q[0], -6] : i === 0 ? [q[0], q[1] + e] : q)];
+      if (m * f < 0) A = A.reverse();
+      A.forEach(([a, b], i) => {
+        const X = cu + m * (a - off) * K, Y = y + h / 2 + f * (b - im[1] / 2) * K, U = cx + (X - cx) * k, V = cy + (Y - cy) * k;
+        i ? P.lineTo(U, V) : P.moveTo(U, V);
+      });
+      P.closePath();
+    }
+    return P;
+  }
+  function trDraw9(ctx, G, B) {
+    const cx = G.cam.x, cy = G.cam.y, K = 0.78;
+    for (const t of B.tr) {
+      t.pp9 = null;
+      if (t.v) continue;
+      const x0 = Math.min(...t.P.map((q) => q[1])), x1 = Math.max(...t.P.map((q) => q[1]));
+      if (x1 < cx - 1e3 || x0 > cx + 1e3) continue;
+      const V = t.P.filter((q) => Math.abs(q[2] + 119 - cy) < 700 && trCut9(q[0], "rim"));
+      if (!V.length) continue;
+      const lay = (q, z, im, dx = 0, dy = 0) => {
+        if (!im) return;
+        const [n, cu, y, fy, mir, off] = q, k = trK9(z), h = im.height * K;
+        ctx.save();
+        ctx.translate(cx * (1 - k) + dx, cy * (1 - k) + dy);
+        ctx.scale(k, k);
+        ctx.translate(cu, y + h / 2);
+        ctx.scale(mir ? -1 : 1, fy ? -1 : 1);
+        ctx.drawImage(im, -off * K, -h / 2, im.width * K, h);
+        ctx.restore();
+        void n;
+      }, at = (q, a, b, z) => {
+        const [n, cu, y, fy, mir, off] = q, k = trK9(z), H = BTA9[n][1], X = cu + (mir ? -1 : 1) * (a - off) * K, Y = y + H * K / 2 + (fy ? -1 : 1) * (b - H / 2) * K;
+        return [cx + (X - cx) * k, cy + (Y - cy) * k];
+      };
+      const hole = t.pp9 = trPath9(G, t, TZR9);
+      ctx.save();
+      ctx.clip(hole);
+      ctx.fillStyle = "#1a110a";
+      ctx.fill(hole);
+      for (const q of V) lay(q, -TZD9, trCut9(q[0], "floor"));
+      ctx.fillStyle = "rgba(10,5,2,0.2)";
+      ctx.fill(hole);
+      for (const q of V) {
+        const g = TZG9[q[0]], im = ART["btn_" + q[0]], W = [];
+        for (const [A, a] of [[g.L, g.l], [g.R, g.r]]) for (let i = 0; i < A.length - 1; i++) W.push([A[i], A[i + 1], a[i], a[i + 1]]);
+        if (g.end) W.push([g.L[1], g.R[1], g.l[1], g.r[1]]);
+        for (const [A, B1, a, b] of W) {
+          const p = at(q, A[0], A[1], TZR9), r = at(q, B1[0], B1[1], TZR9), s = at(q, a[0], a[1], -TZD9), u = at(q, b[0], b[1], -TZD9), dx = r[0] - p[0], dy = r[1] - p[1], sg = (mx, my) => dx * (my - p[1]) - dy * (mx - p[0]), o0 = (B1[0] - A[0]) * (a[1] - A[1]) - (B1[1] - A[1]) * (a[0] - A[0]), fl = (q[4] ? -1 : 1) * (q[3] ? -1 : 1), mid = sg((s[0] + u[0]) / 2, (s[1] + u[1]) / 2);
+          if (Math.sign(mid) !== Math.sign(o0 * fl)) continue;
+          const ex = B1[0] - A[0], ey = B1[1] - A[1], fx = (a[0] + b[0]) / 2 - (A[0] + B1[0]) / 2, fy = (a[1] + b[1]) / 2 - (A[1] + B1[1]) / 2, D = ex * fy - ey * fx;
+          if (Math.abs(D) < 1) continue;
+          const Fx = (s[0] + u[0]) / 2 - (p[0] + r[0]) / 2, Fy = (s[1] + u[1]) / 2 - (p[1] + r[1]) / 2, m11 = (dx * fy - Fx * ey) / D, m12 = (dy * fy - Fy * ey) / D, m21 = (Fx * ex - dx * fx) / D, m22 = (Fy * ex - dy * fx) / D;
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p[0], p[1]);
+          ctx.lineTo(r[0], r[1]);
+          ctx.lineTo(u[0], u[1]);
+          ctx.lineTo(s[0], s[1]);
+          ctx.closePath();
+          ctx.fillStyle = "#4a3421";
+          ctx.fill();
+          ctx.clip();
+          ctx.save();
+          ctx.transform(m11, m12, m21, m22, p[0] - m11 * A[0] - m21 * A[1], p[1] - m12 * A[0] - m22 * A[1]);
+          ctx.drawImage(im, 0, 0);
+          ctx.restore();
+          const gx = (p[0] + r[0]) / 2, gy = (p[1] + r[1]) / 2, z = ctx.createLinearGradient(gx, gy, gx + Fx, gy + Fy), lit = Math.abs(dy) > Math.abs(dx) ? Fx < 0 ? 0 : 0.16 : Fy < 0 ? 0 : 0.2;
+          z.addColorStop(0, "rgba(8,4,2," + (0.12 + lit) + ")");
+          z.addColorStop(1, "rgba(8,4,2," + (0.55 + lit) + ")");
+          ctx.fillStyle = z;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(14,8,4,0.7)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(s[0], s[1]);
+          ctx.lineTo(u[0], u[1]);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      ctx.lineJoin = "round";
+      for (const [w, a] of [[44, 0.13], [26, 0.17], [12, 0.24]]) {
+        ctx.strokeStyle = "rgba(6,3,1," + a + ")";
+        ctx.lineWidth = w;
+        for (const q of V) for (const S of [TZG9[q[0]].L, TZG9[q[0]].R]) {
+          ctx.beginPath();
+          S.forEach(([a1, b1], i) => {
+            const [X, Y] = at(q, a1, b1, TZR9);
+            i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+          });
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.3;
+      for (const q of V) lay(q, 0, trCut9(q[0], "dark"), 9, 11);
+      ctx.restore();
+      for (const z of [0.06, 0.18, 0.3]) for (const q of V) lay(q, z, trCut9(q[0], "side"));
+      for (const q of V) lay(q, TZR9, trCut9(q[0], "rim"));
+    }
+  }
+  var tzPlk9 = (G, B, u) => {
+    const cy = axM9(G.L) * T;
+    return B.pl.some((q) => Math.abs(u.x - q.x) < 104 && Math.abs(u.y - q.y) < 62) || !B.tr.some((t) => t.v) && (Math.abs(u.y - cy + 2.9 * T) < 18 || Math.abs(u.y - cy + 0.9 * T) < 18) && B.tr.some((t) => !t.sm && Math.abs(u.x - axP9(G.L, t.sd, 26, 0)[0]) < 104);
+  };
+  function tzTick9(G, u, d, dt) {
+    if (d === 1 && tzPlk9(G, bfOn9(G), u)) d = 0;
+    const want = d === 1 ? 1 : d === 3 ? 0.3 : 0, z = u.tz9 || 0;
+    if (z < want) {
+      u.tv9 = (u.tv9 || 0) + 22 * dt;
+      u.tz9 = Math.min(want, z + u.tv9 * dt);
+      if (u.tz9 >= want) {
+        u.tz9 = want;
+        if (want === 1 && u.tv9 > 2.5) {
+          const me = u === G.players[0];
+          for (let i = 0; i < (me ? 9 : 5); i++) {
+            const a = Math.random() * 6.283, s = 30 + Math.random() * 60;
+            G.parts.push({ x: u.x, y: u.y + 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5, max: 0.5, color: "rgba(128,102,72,0.55)", size: 5 + Math.random() * 6 });
+          }
+          if (me) {
+            G.shake = Math.max(G.shake || 0, 0.12);
+            sfx("thud");
+          }
+          u.tl9 = 0.16;
+        }
+        u.tv9 = 0;
+      }
+    } else if (z > want) {
+      u.tz9 = Math.max(want, z - dt * 4.2);
+      u.tv9 = 0;
+      if (G.players.includes(u) && u.tzx9 != null && want < 0.5) {
+        const mx = u.x - u.tzx9, my = u.y - u.tzy9, m = Math.hypot(mx, my);
+        if (m > 0.1 && m < 30) {
+          u.x = u.tzx9 + mx * 0.5;
+          u.y = u.tzy9 + my * 0.5;
+        }
+      }
+    }
+    u.tl9 = Math.max(0, (u.tl9 || 0) - dt);
+    u.tzx9 = u.x;
+    u.tzy9 = u.y;
+  }
+  var TZF9 = 0;
+  function tzDo9(ctx, G, u, go) {
+    const z = u.tz9 || 0;
+    if (TZF9 || z < 0.02 || u.tpr9 || u.inCar) return false;
+    const B = bfOn9(G);
+    if (!B) return false;
+    const cx = G.cam.x, cy = G.cam.y, me = G.players.includes(u), lo = u.low9 ? me ? 0.85 : 1.05 : 0.62, k = trK9(-lo * z), s = (1 - 0.13 * z) * (1 + (u.tl9 || 0) * 0.5), X = cx + (u.x - cx) * k, Y = cy + (u.y - cy) * k;
+    TZF9 = 1;
+    ctx.save();
+    try {
+      if (z > 0.8 && u.low9) {
+        const t = B.tr.find((q) => q.pp9 && Math.abs((bfCx9(q, u.y) ?? 1e9) - u.x) < 60);
+        if (t) ctx.clip(t.pp9);
+      }
+      ctx.translate(X, Y);
+      ctx.scale(s, s);
+      ctx.translate(-u.x, -u.y);
+      go();
+      if (z > 0.8 && !me) {
+        ctx.globalAlpha = u.low9 ? 0.2 : 0.07;
+        ctx.fillStyle = "#0a0502";
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, 22, 0, 6.283);
+        ctx.fill();
+      }
+    } finally {
+      TZF9 = 0;
+      ctx.restore();
+    }
     return true;
   }
   var FLR9 = 6;
@@ -142818,6 +143053,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function drawPlayer(ctx, G, p, label) {
     if (p.tpr9 && !TKD9) return;
+    if (p.tz9 && tzDo9(ctx, G, p, () => drawPlayer(ctx, G, p, label))) return;
     if (p.pop9 > 0 && p.crouch && p.trn9) {
       p.crouch = false;
       try {
