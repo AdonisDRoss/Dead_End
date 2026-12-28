@@ -34418,6 +34418,10 @@
         c.use = false;
         continue;
       }
+      if (c.use && p.human && rnUse9(G, p)) {
+        c.use = false;
+        continue;
+      }
       if (c.use && p.human && lkUse9(G, p)) {
         c.use = false;
         continue;
@@ -34687,6 +34691,7 @@
     if (G.area !== "world") {
       tuTick9(G, dt);
       if (G.L && G.L.sj9) sjTick9(G, dt);
+      if (G.sge9) rnTick9(G, dt);
     }
     if (G.area === "base") {
       updateGuns(G, dt);
@@ -133468,7 +133473,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         m = { x: (tg9.x - p.x) / q, y: (tg9.y - p.y) / q };
       }
       if (m) {
-        moveCircle(G.L, p, m.x * (v.ir9 ? 78 : 125) * dt, m.y * (v.ir9 ? 78 : 125) * dt);
+        moveCircle(G.L, p, m.x * (v.ir9 ? 78 : 125) * moK9(G, 1) * dt, m.y * (v.ir9 ? 78 : 125) * moK9(G, 1) * dt);
         v.walk = (v.walk || 0) + dt * 9;
         v.walkAmt = 1;
         v.face = v.ang = Math.atan2(m.y, m.x);
@@ -133526,7 +133531,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }
       }
       if (m) {
-        const v = (S.brk === e.team ? 150 : 120) * dt;
+        const v = (S.brk === e.team ? 150 : 120 * moK9(G, e.team)) * dt;
         moveCircle(L, e, m.x * v, m.y * v);
         e.walkAmt = 1;
         e.walk = (e.walk || 0) + dt * 9;
@@ -134558,7 +134563,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var bfUp9 = (u, L) => !!u && u.hp > 0 && L.includes(u);
   function bfWho9(G, B, u) {
     const q = u && u.cm9 && wCom9(G, u.cm9);
-    return q ? q[0].n : "THEIR COMMANDER";
+    return q ? q[0].n : u && u.bn9 || "THEIR COMMANDER";
   }
   function bfRout9(G, B, sd, half, t, sub) {
     const S = G.w9f, U = bfU9(G, S)[sd];
@@ -134608,7 +134613,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         B.cmd[sd] = null;
         const sec = bfUp9(I[0], L9);
         if (sd === 2 && !S.spec) S.kld9 = 1;
-        bfRout9(G, B, sd, sec, nm + (sd === 1 && !S.spec ? " IS DOWN" : "'S DOWN"), sec ? "Half of them are running. The second's telling the other half not to" : sd === 1 && !S.spec ? "Your side's running. Nobody'd blame you" : "Everybody else is going home");
+        moDead9(G, S, B, sd, sec, nm);
       }
     }
     if (!S.spec && !B.rout[2] && B.t > 14 && S.pool <= 0 && bfMen9(G) <= Math.max(2, Math.round((S.n0 || 12) * 0.2)) && U[2].length && !U[2].includes(B.cmd[2])) bfRout9(G, B, 2, 0, "THEY'RE RUNNING", "There aren't enough of them left to argue");
@@ -134626,7 +134631,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (!S.spec && !S.goal9 && B.t > 9 && B.cmd[2]) {
       S.goal9 = 1;
-      G.banner = { text: "GET " + bfWho9(G, B, B.cmd[2]), sub: "They're in the post at G. Kill them or catch them, and the rest go home", t: 5 };
+      G.banner = { text: "GET " + bfWho9(G, B, B.cmd[2]), sub: "They're in the post at G. Kill them or catch them, and the rest lose heart. Only hurt them, and it makes the rest angry", t: 5 };
     }
     if (!S.spec && B.t > 75 && B.cmd[1] && !B.rout[2] && B.pt.filter((q) => q.w === 2).length >= 4) {
       B.hn = (B.hn ?? 4) - dt;
@@ -135022,7 +135027,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         B.dump.push({ sd, x, y });
       }
       if (has("sniper") && !(sd === 1 && B.f[1] === "me" && !sqGo9(G, sqOf9(G)).some((q) => (q.kt || []).includes("sniper")))) {
-        const K9 = ["stand", "tree", "junk", "bush"].sort(() => Math.random() - 0.5).slice(0, 2), at = { stand: [23.4, 7.5], tree: [30.5, 13], junk: [34, -13], bush: [(L.rs9 ? 38 : 50) + Math.random() * (L.rs9 ? 9 : 12), (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 8)] };
+        const K9 = ["stand", "tree", "junk", "bush"].filter((q) => q !== "tree" || !snCty9(G)).sort(() => Math.random() - 0.5).slice(0, 2), at = { stand: [23.4, 7.5], tree: [30.5, 13], junk: [34, -13], bush: [(L.rs9 ? 38 : 50) + Math.random() * (L.rs9 ? 9 : 12), (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 8)] };
         for (const k of K9) {
           const [d, s] = at[k];
           clr(d, s, 5, 5);
@@ -135351,12 +135356,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     avHud9(ctx, G, w, h);
     const B = bfOn9(G);
     if (!B || G.wev || G.w9f.bm || G.w9f.gm) return;
-    const Z = [["A", 1], ...B.pt.map((p) => [p.k, p.w, p.o, p.c]), [G.L.rs9 ? "E" : "G", 2]], n = Z.length, s = Math.min(26, w / 20), g = 5, x0 = w / 2 - (n * (s + g) - g) / 2, y = h - s - 9, my = !G.w9f.spec;
+    const Z = [["A", 1], ...B.pt.map((p) => [p.k, p.w, p.o, p.c]), [G.L.rs9 ? "E" : "G", 2]], n = Z.length, s = Math.min(25, w / 20), g = 5, x0 = w / 2 - (n * (s + g) - g) / 2, y = h - s - 13, my = !G.w9f.spec;
     if (G.talk && G.talk.t > 0) return;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.5)";
     ctx.beginPath();
-    rr(ctx, x0 - 7, y - 6, n * (s + g) - g + 14, s + 12, 9);
+    rr(ctx, x0 - 7, y - 5, n * (s + g) - g + 14, s + 16, 9);
     ctx.fill();
     Z.forEach(([k, o, m, c], i) => {
       const x = x0 + i * (s + g), C = o === 1 ? my ? "#3fae72" : "#5b86d6" : o === 2 ? "#c9472f" : "#5d5a54";
@@ -135385,6 +135390,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.textBaseline = "middle";
       ctx.fillText(k, x + s / 2, y + s / 2 + 1);
     });
+    {
+      const wd = (n * (s + g) - g) / 2 - 5;
+      moBar9(ctx, G, x0, y + s + 4, wd, 1, my ? "#3fae72" : "#5b86d6");
+      moBar9(ctx, G, x0 + wd + 10, y + s + 4, wd, 2, "#c9472f");
+    }
     ctx.restore();
   }
   function wmNew9(G, f, sd) {
@@ -135683,6 +135693,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     trWays9(G, dt, B, U);
     wrTick9(G, dt, S, B, U);
     c4Tick9(G, dt, S, B, U);
+    moTick9(G, dt, S, B, U);
     spMach9(G, dt, S, B, U);
     if (!S.fdk && !S.spec && !S.gh && G.war9.fdn && G.war9.fdn.f === B.f[2] && dayNo(G) - G.war9.fdn.d < 3 && B.t > 2) {
       S.fdk = 1;
@@ -136448,6 +136459,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const z = spOk9(G, B, sd, k, x, y);
       if (z !== void 0) return z;
     }
+    if (k === "sntree" && snCty9(G)) return "There aren't any trees in town. Use a rooftop, once you're in";
     if (SNB9[k] && sd === 1 && !S.gh && !S.spec && !snGot9(G, B)) return "No squad brought sniper rifles";
     if (AVB9[k]) return avOk9(G, B, sd, k);
     if (!BDN9[k]) return k === "radio" && S.radio9 ? "You've got one" : "";
@@ -136626,7 +136638,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const own = B.pt.filter((p) => p.w === sd), at = own.length ? own[sd === 2 ? 0 : own.length - 1] : null, keep = U[sd].some((u) => u.pil9 && !u.ir9 && !u.pod9) ? 15 : 0, O = (at ? ["nest", "turret", "turret", "sniper", "wire", "medic", "trench", "mines", "truck", "arty", "machine", "machine", ...Object.keys(AVB9).filter((k2) => !avOk9(G, B, sd, k2)).flatMap((k2) => [k2, k2]), ...spWant9(G, B, S, U, sd)] : ["truck", "arty", "machine"]).filter((k2) => CPC9[k2] <= S.cp[sd] - keep && (k2 !== "machine" || !B.wm.some((m) => m.sd === sd && !m.dead)) && !(G.sim9 && (k2 === "truck" || k2 === "machine" && !G.sim9[sd === 1 === (S.s === "a") ? "a" : "b"].tk)));
     if (!O.length) return;
     let k = O[rnd(O.length)];
-    if (k === "sniper" && Math.random() < 0.4 && S.cp[sd] >= CPC9.sntree) k = "sntree";
+    if (k === "sniper" && Math.random() < 0.4 && S.cp[sd] >= CPC9.sntree && !snCty9(G)) k = "sntree";
     if (SPB9.includes(k) && k !== "jam") {
       if (!spAi9(G, B, S, U, sd, k, at)) A[sd] = 1.5;
       return;
@@ -141882,6 +141894,138 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.fill();
     }
   }
+  var RNX9 = 3;
+  var rnOn9 = (G) => {
+    const Q = G.sge9, L = G.L;
+    return Q && Q.st === "city" && L && L.town && !L.inside && !L.field ? Q : null;
+  };
+  var rnMe9 = (Q) => (Q.rn || []).filter((n) => n.sd === 1 && n.hp > 0);
+  function rnLb9(G, p) {
+    const Q = rnOn9(G);
+    if (!Q || !p.roof || p.climb || p.down || p.inCar || roofAt(G.L, p.x, p.y) !== 1 || rnMe9(Q).length >= RNX9) return null;
+    if ((G.L.ladders || []).some((l) => Math.hypot((l.rx + 0.5) * T - p.x, (l.ry + 0.5) * T - p.y) < 2.2 * T) || (Q.rn || []).some((n) => Math.hypot(n.x - p.x, n.y - p.y) < 5 * T)) return null;
+    for (const [dx, dy] of [[-30, 0], [30, 0], [0, -26], [0, 26]]) if (roofAt(G.L, p.x + dx, p.y + dy) !== 1) return null;
+    return "SNIPER NEST";
+  }
+  function rnUse9(G, p) {
+    if (!rnLb9(G, p)) return false;
+    const Q = rnOn9(G), k = (Q.rn = Q.rn || []).length, v = wAlly9(G, Q.f, p.x, p.y, k, 5);
+    v.w9 = 0;
+    v.rn9 = 1;
+    v.roof = true;
+    v.state = "home";
+    v.still = 1;
+    v.wander = 0;
+    v.actor = 1;
+    v.gun = { w: WEAPONS.sniper ? "sniper" : "assault", ammo: 9e3 };
+    v.lnPin = [p.x, p.y];
+    v.face = v.ang = p.face || 0;
+    Q.rn.push({ sd: 1, x: p.x, y: p.y, a: p.face || 0, cd: 2, hp: 10, v });
+    sfx("place");
+    const n = RNX9 - rnMe9(Q).length;
+    G.banner = { text: "SNIPER ON THE ROOF", sub: n ? n + (n === 1 ? " more to put up. Rooftops only" : " more to put up. Rooftops only") : "That's all of them. They've got sandwiches", t: 3.5 };
+    return true;
+  }
+  function rnFoe9(G, Q) {
+    const L = G.L, C = L.cty9;
+    if (Q.rnf || !C || !L.buildings) return;
+    Q.rnf = 1;
+    const gx = (C.gx + 1.5) * T, gy = C.Y * T, B = L.buildings.filter((b) => b.w > 4 && b.h > 4 && !twIn9(C, (b.x + b.w / 2) * T, (b.y + b.h / 2) * T, 2)).map((b) => [b, Math.hypot((b.x + b.w / 2) * T - gx, (b.y + b.h / 2) * T - gy)]).filter(([b, d]) => d < 60 * T && roofAt(L, (b.x + b.w / 2) * T, (b.y + b.h / 2) * T) === 1 && Math.hypot((b.x + b.w / 2) * T - G.players[0].x, (b.y + b.h / 2) * T - G.players[0].y) > 14 * T).sort((a, b) => a[1] - b[1]);
+    for (const [b] of B.filter((_, i) => i % 2 === 0).slice(0, C.F.lv > 1 ? 2 : 1)) {
+      const x = (b.x + b.w / 2) * T, y = (b.y + b.h / 2) * T, e = mkFoe(G, "r_sniper", x, y);
+      fcSet9(G, e, Q.e, 2, 6);
+      e.sg9 = 1;
+      e.roof = true;
+      e.rn9 = 1;
+      G.enemies.push(e);
+      (Q.rn = Q.rn || []).push({ sd: 2, x, y, a: Math.PI / 2, hp: 10, e });
+    }
+  }
+  function rnTick9(G, dt) {
+    const Q = rnOn9(G);
+    if (!Q) return;
+    rnFoe9(G, Q);
+    for (const n of Q.rn || []) {
+      if (n.hp <= 0) continue;
+      if (n.sd === 2) {
+        if (!G.enemies.includes(n.e)) n.hp = 0;
+        else {
+          n.a = n.e.face;
+        }
+        continue;
+      }
+      const v = n.v;
+      if (v && !G.survivors.includes(v)) G.survivors.push(v);
+      n.cd -= dt;
+      let t = null, bd = 17 * T;
+      for (const e of G.enemies) {
+        if (e.hp <= 0 || e.under || e.yl9) continue;
+        const d2 = Math.hypot(e.x - n.x, e.y - n.y) - (e.roof ? 3 * T : 0);
+        if (d2 < bd && (e.awake || e.sg9)) {
+          bd = d2;
+          t = e;
+        }
+      }
+      if (!t) continue;
+      n.t = t;
+      const a = Math.atan2(t.y - n.y, t.x - n.x);
+      n.a += clamp(angDiff(a, n.a), -4 * dt, 4 * dt);
+      if (v) {
+        v.ang = v.face = n.a;
+        v.recoil = Math.max(0, (v.recoil || 0) - dt * 4);
+      }
+      if (n.cd > 0 || Math.abs(angDiff(a, n.a)) > 0.1) continue;
+      n.cd = 2.7 + Math.random() * 1.1;
+      if (v) v.recoil = 1;
+      const hit = Math.random() < 0.8, d = Math.hypot(t.x - n.x, t.y - n.y);
+      for (let k = 0; k < 12; k++) G.parts.push({ x: n.x + Math.cos(a) * (30 + k * d / 13), y: n.y + Math.sin(a) * (30 + k * d / 13), vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, life: 0.12, max: 0.12, color: "#fff2b0", size: 2.8 });
+      shotSnd(G, "sniper", n.x, n.y, { key: "rn", far: 1, k: 0.8 }) || sfx("shot");
+      if (!hit) continue;
+      t.hp -= Math.max(12, (t.max || 20) * 0.6);
+      t.awake = true;
+      t.flash = 0.1;
+      burst(G, t.x, t.y, "#7a2020", 7, 110);
+      const i = G.enemies.indexOf(t);
+      if (t.hp <= 0 && i >= 0) killEnemy(G, t, i);
+    }
+  }
+  function rnDraw9(ctx, G, camX, camY) {
+    const Q = rnOn9(G);
+    if (!Q || !Q.rn) return;
+    const im = ART.po_sandbags;
+    if (!im || !im.width) return;
+    for (const n of Q.rn) {
+      if (Math.abs(n.x - G.cam.x) > 1e3 || Math.abs(n.y - G.cam.y) > 700) continue;
+      ctx.save();
+      leanXf(ctx, G.L, camX, camY, n.x, n.y, 1);
+      ctx.translate(n.x, n.y);
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(6, 9, 58, 50, 0, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#4c4a3c";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 40, 36, 0, 0, 6.283);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(20,18,12,0.6)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.rotate(Math.round(n.a / 0.7854) * 0.7854 + Math.PI / 2);
+      const w = 88, h = w * im.height / im.width;
+      for (const [r, x, y, s] of [[-1.15, -42, -4, 0.86], [1.15, 42, -4, 0.86], [0, 0, -40, 1]]) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(r);
+        ctx.drawImage(im, -w * s / 2, -h * s / 2, w * s, h * s);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  }
+  var snCty9 = (G) => {
+    const S = G.w9f, b = S && G.war9 && G.war9.bt.find((q) => q.id === S.b), n = b && b.n;
+    return !!(n && (TWC9[n] || CITIES[n] && CITIES[n].f9));
+  };
   var SYN9 = ["Sneak", "Talk", "Hands", "Brains", "Nerve"];
   var SPJ9 = {
     // name, which two, days, what it costs, how hard, what you get
@@ -146570,6 +146714,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.strokeText(k, x, y + 10);
       ctx.fillStyle = "#fff";
       ctx.fillText(k, x, y + 10);
+      moBar9(ctx, G, al === "left" ? x : x - 96, y + 22, 96, al === "left" ? sd : sd, col(sd));
     };
     const l9 = ghFl9(G) ? 2 : 1;
     F(l9, 14, "left");
@@ -151411,6 +151556,156 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
+  var moLv9 = (m) => m >= 74 ? 0 : m >= 44 ? 1 : m >= 24 ? 2 : 3;
+  var MOQ9 = ["I LEFT THE STOVE ON", "THAT'S ME DONE", "I'M A COOK", "I'LL WALK, THANKS", "SOMEBODY ELSE'S TURN", "I'VE GOT A COUSIN IN OHIO", "I ONLY CAME FOR THE BOOTS"];
+  function moGet9(G, S, B) {
+    if (B.mo) return B.mo;
+    const b = G.war9 && G.war9.bt.find((q) => q.id === S.b), lead = (i) => {
+      const z = i && !G.sim9 && wCom9(G, i);
+      return z ? z[0].r * 2.2 + (z[0].L9 ? (z[0].L9.l - 55) / 9 : 0) : 0;
+    }, a = b ? lead(S.s === "b" ? b.cb : b.ca) : 0, c = b ? lead(S.s === "b" ? b.ca : b.cb) : 0;
+    return B.mo = { m: { 1: clamp(62 + a, 45, 85), 2: clamp(62 + c, 45, 85) }, c: null, an: { 1: -1, 2: -1 }, hu: {}, pw: B.pt.map((p) => p.w), wm: /* @__PURE__ */ new Set(), wt: { 1: 3, 2: 3 } };
+  }
+  function moAdd9(B, sd, n) {
+    const M = B.mo;
+    if (M) M.m[sd] = clamp(M.m[sd] + n, 0, 100);
+  }
+  var moAn9 = (G, B, sd) => B && B.mo && B.mo.an[sd] > G.time;
+  var moK9 = (G, sd) => {
+    const B = G.w9f && G.w9f.bf;
+    if (!B || !B.mo) return 1;
+    if (moAn9(G, B, sd)) return 1.16;
+    const l = moLv9(B.mo.m[sd]);
+    return l === 0 ? 1.1 : l === 1 ? 1 : l === 2 ? 0.9 : 0.8;
+  };
+  var moNm9 = (G, S, sd) => sd === 1 && !S.spec ? "Your side" : (() => {
+    const b = G.war9.bt.find((q) => q.id === S.b), f = b && (sd === 1 === (S.s !== "b") ? b.a : b.b);
+    return f ? niceName(wNm9(G, f)) : "Their side";
+  })();
+  function moTick9(G, dt, S, B, U) {
+    const M = moGet9(G, S, B), live = { 1: U[1].filter((u) => !u.rou9).length, 2: U[2].filter((u) => !u.rou9).length };
+    if (!M.c) {
+      M.c = { ...live };
+      M.n = { 1: Math.max(8, live[1] + (S.mates || S.pa || 0)), 2: Math.max(8, live[2] + (S.pool || S.pb || 0)) };
+      return;
+    }
+    for (const sd of [1, 2]) {
+      const k = M.c[sd] - live[sd];
+      if (k > 0 && !B.rout[sd]) {
+        moAdd9(B, sd, -k * 52 / M.n[sd]);
+        moAdd9(B, 3 - sd, k * 24 / M.n[sd]);
+      }
+      M.c[sd] = live[sd];
+      if (live[sd] > M.n[sd]) M.n[sd] = live[sd];
+    }
+    if (S.sql && !S.spec) {
+      M.ld = M.ld || /* @__PURE__ */ new Map();
+      for (const v of G.survivors) if (v.sl9 === 1) M.ld.set(v, v.nameSet);
+      for (const [v, nm] of M.ld) if (!G.survivors.includes(v)) {
+        M.ld.delete(v);
+        if (!v.ran9 && !v.cv9) {
+          moAdd9(B, 1, -14);
+          moAdd9(B, 2, 7);
+          G.banner = { text: (nm || "YOUR SERGEANT") + " IS DOWN", sub: "Their squad just saw it", t: 3 };
+        }
+      }
+    }
+    B.pt.forEach((p, i) => {
+      if (p.w !== M.pw[i]) {
+        if (p.w) {
+          moAdd9(B, p.w, 6);
+          moAdd9(B, 3 - p.w, -6);
+        }
+        M.pw[i] = p.w;
+      }
+    });
+    for (const m of B.wm) if (m.dead && !M.wm.has(m)) {
+      M.wm.add(m);
+      moAdd9(B, m.sd, -10);
+      moAdd9(B, 3 - m.sd, 8);
+    }
+    for (const sd of [1, 2]) {
+      const c = B.cmd[sd];
+      if (c && c.hp > 0 && !c.yl9) {
+        const mx = c.hm9 || c.hp;
+        if (c.hp < mx * 0.6 && !M.hu[sd]) {
+          M.hu[sd] = 1;
+          M.an[sd] = G.time + 26;
+          moAdd9(B, sd, 20);
+          G.banner = { text: "THEY HURT " + bfWho9(G, B, c), sub: S.spec || sd === 2 ? moNm9(G, S, sd) + " didn't like that. They're coming harder" : "Your side didn't like that. Look at them go", t: 4 };
+          sfx("alarm");
+          for (const u of U[sd]) if (!G.players.includes(u) && Math.random() < 0.3) addText(G, u.x, u.y - 40, pick(["HEY!", "THAT'S OUR BOSS", "RIGHT.", "OH, NOW YOU'VE DONE IT"]), "#ffd23f");
+        }
+      }
+      const an = moAn9(G, B, sd), l = moLv9(M.m[sd]);
+      M.m[sd] += (M.m[sd] < 55 ? 0.35 : -0.12) * dt;
+      const f = an ? 0.45 : l === 0 ? 0.2 : l === 2 ? -0.22 : l === 3 ? -0.4 : 0;
+      if (f) for (const u of U[sd]) {
+        if (G.players.includes(u)) continue;
+        if (S.spec) {
+          if (u.gT !== void 0) u.gT -= f * dt;
+        } else if (u.gcool !== void 0) u.gcool -= f * dt;
+        else if (typeof u.cool === "number") u.cool -= f * dt;
+      }
+      if (l === 3 && !an && !B.rout[sd]) {
+        M.wt[sd] -= dt;
+        if (M.wt[sd] <= 0) {
+          M.wt[sd] = 2.6 + Math.random() * 2.4;
+          const F = U[sd].filter((u) => !G.players.includes(u) && !u.rou9 && !u.ir9 && !u.comp && u !== c && !B.ic[sd].includes(u) && !u.cm9 && !u.sl9);
+          if (F.length > 3) {
+            const u = pick(F);
+            u.rou9 = 1;
+            u.t9 = null;
+            u.bp9 = null;
+            addText(G, u.x, u.y - 42, pick(MOQ9), "#ffb08a");
+          }
+        }
+        if (M.m[sd] < 5 && B.t > 25) bfRout9(G, B, sd, 0, sd === 1 && !S.spec ? "THEY'VE HAD ENOUGH" : "THEY'RE RUNNING", moNm9(G, S, sd) + " would rather be somewhere else");
+      }
+    }
+  }
+  function moDead9(G, S, B, sd, sec, nm) {
+    moGet9(G, S, B);
+    moAdd9(B, sd, (sec ? -31 : -46) - (B.mo.hu[sd] ? 16 : 0));
+    moAdd9(B, 3 - sd, 20);
+    B.mo.an[sd] = -1;
+    const m = B.mo.m[sd], us = sd === 1 && !S.spec, t = nm + (us ? " IS DOWN" : "'S DOWN");
+    if (m < 14 || !sec && m < 26) return bfRout9(G, B, sd, 0, t, us ? "Your side's running. Nobody'd blame you" : "The heart's gone out of them. They're going home");
+    if (m < 34) return bfRout9(G, B, sd, 1, t, sec ? "Half of them are running. The second's telling the other half not to" : "Half of them are running. The rest haven't decided");
+    G.banner = { text: t, sub: us ? "They're still fighting. They keep looking round, though" : "They're still fighting. They were winning, and they'd like to finish", t: 4.5 };
+    sfx("open");
+  }
+  function moBar9(ctx, G, x, y, w, sd, C) {
+    const B = G.w9f && G.w9f.bf, M = B && B.mo;
+    if (!M) return;
+    const m = M.m[sd], an = moAn9(G, B, sd), c = B.rout[sd] === 2 ? "#6b6b72" : an ? Math.sin(G.time * 10) > 0 ? "#ffd23f" : "#ff8a3a" : m >= 44 ? C : m >= 24 ? "#d9a23c" : "#d8553a";
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    rr(ctx, x - 2, y - 2, w + 4, 9, 4);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    rr(ctx, x, y, w, 5, 2.5);
+    ctx.fill();
+    ctx.fillStyle = c;
+    const q = Math.max(5, w * (B.rout[sd] === 2 ? 0 : m) / 100);
+    rr(ctx, sd === 2 ? x + w - q : x, y, q, 5, 2.5);
+    ctx.fill();
+    ctx.restore();
+  }
+  var moBs9 = (G, L, f) => {
+    const u = L.find((v) => !v.ir9 && !v.pil9 && !v.sp9 && !(v.type && trpBig9(v)));
+    if (!u) return null;
+    u.bn9 = "COL. " + SUR9[rnd(SUR9.length)].replace(/^.* /, "");
+    u.hp *= 2.1;
+    u.max = u.mx9 = u.mc9 = u.hp;
+    if (f === "me") {
+      u.uni9 = rkUni9(10);
+      u.lv9 = 10;
+    } else if (FCL9[f]) u.fm9 = [f, 10];
+    u.nameSet = u.bn9;
+    return u;
+  };
   function wField9(G, b, f, n) {
     const p = mkParty(G, PFAC[f] ? f : "raider", b.x, b.y, 0);
     p.units = wUnits9(f, n);
@@ -151493,9 +151788,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (f !== "me" || sm9) ilFoes9(G, A9, f, sm9 ? sm9[s].il || 0 : void 0);
       spGive9(G, G.enemies, e, sm9 ? sm9[s === "a" ? "b" : "a"].sp ?? 1 : 1);
       if (f !== "me" || sm9) spGive9(G, A9, f, sm9 ? sm9[s].sp ?? 1 : 1);
-      S.qe = trpSide9(G, 2, e, G.enemies.slice(), ce ? G.enemies[0] : null, -3.6, 1.3);
+      S.qe = trpSide9(G, 2, e, G.enemies.slice(), ce ? G.enemies[0] : sm9 ? moBs9(G, G.enemies, e) : null, -3.6, 1.3);
       const mates92 = mine9.filter((v) => v.state === "follow" && v.hp > 0), gd = f === "me" ? [...mates92, ...A9.filter((v) => !v.ir9)].slice(0, Math.max(0, 5 - G.players.filter((p) => !p.away && !p.down).length)) : mates92.slice(0, 4), rode = G.ghN9 ? null : trpMe9(G, gd);
-      S.qa = trpSide9(G, 1, f, A9.filter((v) => !rode || !gd.includes(v)), f === "me" ? null : cf ? A9[0] : null, -3.9, 4.4);
+      S.qa = trpSide9(G, 1, f, A9.filter((v) => !rode || !gd.includes(v)), sm9 ? moBs9(G, A9, f) : f === "me" ? null : cf ? A9[0] : null, -3.9, 4.4);
     }
     G.banner = { text: "WITH " + wNm9(G, f), sub: "Against " + wNm9(G, e) + ". They've got " + (pe.length ? pe.map((k) => BNP9[k][0].toLowerCase()).join(" and ") : "nothing much"), t: 5 };
     G.cam.x = G.players[0].x;
@@ -156752,6 +157047,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       drawPickup(ctx, G, pk);
       ctx.restore();
     }
+    rnDraw9(ctx, G, camX, camY);
     for (const e of G.enemies) if (e.hop) drawHop(ctx, G, L, e, camX, camY);
     else if (e.roof && !e.under || deckUp9(L, e) > 0.01) {
       ctx.save();
@@ -157677,7 +157973,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {
