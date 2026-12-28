@@ -34682,7 +34682,7 @@
     if (L.town) updateCar(G, dt, inp);
     if (canDriveOut(G) && (G.players.some((p) => p.inCar && inp[p.id] && inp[p.id].map) || offTheEdge(G))) driveOut(G);
     wedgeTick(G, dt);
-    if (G.survivors && G.survivors.length) updateSurvivors(G, dt);
+    if (G.survivors && G.survivors.length) svUp9(G, dt);
     if (G.turrets && G.turrets.length || G.turretCool > 0) updateTurrets(G, dt);
     if (G.area !== "world") {
       tuTick9(G, dt);
@@ -151338,6 +151338,79 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.drawImage(im, X(gx, k) - W9 / 2, Yy(gy - 0.35, k), W9, 1.7 * T * k);
     }
   }
+  function svUp9(G, dt) {
+    const S = G.w9f, F = S && !S.spec && G.L && G.L.field, H = F ? G.survivors.filter((v) => v.w9 && v.hp > 0 && !v.tpr9).map((v) => {
+      const p = v.p9 || (v.p9 = { x: v.x, y: v.y, r: 11 });
+      p.x = v.x;
+      p.y = v.y;
+      return [v, v.x, v.y, v.walk, v.walkAmt, v.lf9 ?? v.face, v.face];
+    }) : null;
+    updateSurvivors(G, dt);
+    if (!H) return;
+    for (const [v, x, y, wk, wa, f0, fm] of H) {
+      if (v.hp <= 0) continue;
+      v.x = x;
+      v.y = y;
+      v.lastX = x;
+      v.lastY = y;
+      v.walk = wk;
+      v.walkAmt = wa;
+      v.stuckT = 0;
+      const go = wa > 0.5 ? fm : v.face, f = f0 + clamp(angDiff(go, f0), -9 * dt, 9 * dt);
+      v.lf9 = v.face = f;
+    }
+  }
+  function sdOn9(G) {
+    const S = G && G.w9f;
+    if (!S || !G.L || !G.L.field) return null;
+    const D = 2.6, t = G.time, H = [];
+    for (const u of [...G.enemies, ...G.survivors]) {
+      if (u.hp <= 0 || u.tpr9 || u.clb9 || u.riding || !u.w9 && !u.type) continue;
+      const s = u.sd9;
+      if (!s || Math.hypot(u.x - s.x, u.y - s.y) > 40 || t < s.t) {
+        u.sd9 = { x: u.x, y: u.y, t, ax: u.x, ay: u.y, at: t, go: 1, f: u.face };
+        continue;
+      }
+      if (t > s.t) {
+        const dx = u.x - s.x, dy = u.y - s.y, d = Math.hypot(dx, dy), dt = Math.min(0.1, t - s.t);
+        if (d > D) {
+          s.x += dx * (d - D) / d;
+          s.y += dy * (d - D) / d;
+        }
+        if (t - s.at > 0.22) {
+          s.go = Math.hypot(s.x - s.ax, s.y - s.ay) / (t - s.at) > 16 ? 1 : 0;
+          s.ax = s.x;
+          s.ay = s.y;
+          s.at = t;
+        }
+        if (typeof u.face === "number") {
+          const q = angDiff(u.face, s.f ?? u.face);
+          s.f = (s.f ?? u.face) + (Math.abs(q) < 0.05 ? 0 : clamp(q, -10 * dt, 10 * dt));
+        }
+        s.t = t;
+      }
+      H.push([u, u.x, u.y, u.walkAmt, u.face]);
+      u.x = s.x;
+      u.y = s.y;
+      if (!s.go) u.walkAmt = 0;
+      if (typeof u.face === "number") u.face = s.f;
+    }
+    return H;
+  }
+  function render(...a) {
+    const H = sdOn9(a[3]);
+    if (!H) return renderB9(...a);
+    try {
+      return renderB9(...a);
+    } finally {
+      for (const [u, x, y, w, f] of H) {
+        u.x = x;
+        u.y = y;
+        u.walkAmt = w;
+        u.face = f;
+      }
+    }
+  }
   function wField9(G, b, f, n) {
     const p = mkParty(G, PFAC[f] ? f : "raider", b.x, b.y, 0);
     p.units = wUnits9(f, n);
@@ -155929,7 +156002,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var BEYOND = { k: "grass", r: 0, rd: 0 };
   BEYOND.roads = new Proxy({}, { get: () => BEYOND.rd });
   BEYOND.L = { W: 0, manholes: [], vis: new Proxy({}, { get: () => BEYOND.k }), rot: new Proxy({}, { get: () => BEYOND.r }) };
-  function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
+  function renderB9(ctx, lctx, light, G, w, h, dpr, S, ui) {
     ARROWS.length = 0;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;

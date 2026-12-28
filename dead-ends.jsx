@@ -8293,7 +8293,7 @@ function update(G, dt, inp) {
 
   if (L.town) updateCar(G, dt, inp);
   if (canDriveOut(G) && (G.players.some((p) => p.inCar && inp[p.id] && inp[p.id].map) || offTheEdge(G))) driveOut(G);
-  wedgeTick(G, dt); if (G.survivors && G.survivors.length) updateSurvivors(G, dt);
+  wedgeTick(G, dt); if (G.survivors && G.survivors.length) svUp9(G, dt);
   if (G.turrets && G.turrets.length || G.turretCool > 0) updateTurrets(G, dt); if (G.area !== "world") { tuTick9(G, dt); if (G.L && G.L.sj9) sjTick9(G, dt); }
   if (G.area === "base") { updateGuns(G, dt); if (G.siege) updateSiege(G, dt); }
   if (cityMap(G)) cityTick(G, dt);
@@ -23687,6 +23687,14 @@ function brDraw9(ctx, G) { const L = G.L, q = L && L.br9; if (!q) return; const 
   wall(y0 - 0.45); wall(y0 + 6.45); if (C && C.width) for (let i = 1; i < A.length; i += 2) { const a = A[i]; if (gap(a) || Math.abs(a * T - cx) > V) continue; const k = trK9(z), w = 0.95 * T * k, t = Yy(y0 - 0.7, k), b = Yy(y0 + 6.7, k), px = X(a, k), nr = p && Math.abs(p.x - px) < 58 && p.y > t && p.y < b; q[6] = q[6] || {}; q[6][i] = (q[6][i] ?? 1) + ((nr ? 0.3 : 1) - (q[6][i] ?? 1)) * 0.12; ctx.globalAlpha = 0.3 * q[6][i]; ctx.fillStyle = "#000"; ctx.fillRect(px - w / 2 + 26, (y0 + 0.1) * T, w, 5.8 * T); ctx.globalAlpha = q[6][i]; ctx.drawImage(C, px - w / 2, t, w, b - t); ctx.globalAlpha = 1; }
   if (snap) return; const P = ART.br_pole, X9 = ART.br_box; if (!P || !P.width || !X9 || !X9.width) return; const gx = 14.5, gy = y0 + 6.1, near = G.players.some((o) => !o.away && Math.abs(o.x - gx * T) < 2.6 * T && o.y > (y0 - 1) * T && o.y < (y0 + 7) * T); q[5] += ((near ? 1 : 0) - q[5]) * 0.05; const u = q[5] * 1.32, len = 6.2, N = 26, w = 0.46 * T; for (let i = 0; i < N; i++) { const s = len * i / N, h = 0.85 + s * Math.sin(u) * 0.9, k = trK9(h), y = gy - s * Math.cos(u), h2 = 0.85 + s * Math.sin(u) * 0.9 + len / N * Math.sin(u) * 0.9, k2 = trK9(h2), y2 = gy - (s + len / N) * Math.cos(u); ctx.fillStyle = "rgba(0,0,0," + (0.24 - u * 0.12) + ")"; ctx.fillRect(gx * T - w / 2 + 14 + h * 9, y2 * T + 14 + h * 9, w, (y - y2) * T + 1); const a = Yy(y, k), b = Yy(y2, k2); ctx.drawImage(P, 0, P.height * (1 - (i + 1) / N), P.width, P.height / N, X(gx, k) - w * k / 2, Math.min(a, b) - 0.6, w * k, Math.abs(a - b) + 1.8); }
   for (let i = 0; i < 6; i++) { const k = trK9(0.95 * i / 5), W9 = 1.05 * T * k, im = i < 5 ? tinted("br_box", "#241d18") || X9 : X9; ctx.drawImage(im, X(gx, k) - W9 / 2, Yy(gy - 0.35, k), W9, 1.7 * T * k); } }
+/* ===== ONE THING AT A TIME MOVES A SOLDIER ===== */
+function svUp9(G, dt) { // the old follow-the-leader still aims and shoots for them. It doesn't get to walk them about any more
+  const S = G.w9f, F = S && !S.spec && G.L && G.L.field, H = F ? G.survivors.filter((v) => v.w9 && v.hp > 0 && !v.tpr9).map((v) => { const p = v.p9 || (v.p9 = { x: v.x, y: v.y, r: 11 }); p.x = v.x; p.y = v.y; return [v, v.x, v.y, v.walk, v.walkAmt, v.lf9 ?? v.face, v.face]; }) : null; updateSurvivors(G, dt); if (!H) return;
+  for (const [v, x, y, wk, wa, f0, fm] of H) { if (v.hp <= 0) continue; v.x = x; v.y = y; v.lastX = x; v.lastY = y; v.walk = wk; v.walkAmt = wa; v.stuckT = 0; const go = wa > 0.5 ? fm : v.face, f = f0 + clamp(angDiff(go, f0), -9 * dt, 9 * dt); v.lf9 = v.face = f; } }
+function sdOn9(G) { // where they're drawn. Two and a half pixels of fidgeting doesn't count as going anywhere
+  const S = G && G.w9f; if (!S || !G.L || !G.L.field) return null; const D = 2.6, t = G.time, H = []; for (const u of [...G.enemies, ...G.survivors]) { if (u.hp <= 0 || u.tpr9 || u.clb9 || u.riding || (!u.w9 && !u.type)) continue; const s = u.sd9; if (!s || Math.hypot(u.x - s.x, u.y - s.y) > 40 || t < s.t) { u.sd9 = { x: u.x, y: u.y, t, ax: u.x, ay: u.y, at: t, go: 1, f: u.face }; continue; } if (t > s.t) { const dx = u.x - s.x, dy = u.y - s.y, d = Math.hypot(dx, dy), dt = Math.min(0.1, t - s.t); if (d > D) { s.x += dx * (d - D) / d; s.y += dy * (d - D) / d; } if (t - s.at > 0.22) { s.go = Math.hypot(s.x - s.ax, s.y - s.ay) / (t - s.at) > 16 ? 1 : 0; s.ax = s.x; s.ay = s.y; s.at = t; } if (typeof u.face === "number") { const q = angDiff(u.face, s.f ?? u.face); s.f = (s.f ?? u.face) + (Math.abs(q) < 0.05 ? 0 : clamp(q, -10 * dt, 10 * dt)); } s.t = t; }
+    H.push([u, u.x, u.y, u.walkAmt, u.face]); u.x = s.x; u.y = s.y; if (!s.go) u.walkAmt = 0; if (typeof u.face === "number") u.face = s.f; } return H; }
+function render(...a) { const H = sdOn9(a[3]); if (!H) return renderB9(...a); try { return renderB9(...a); } finally { for (const [u, x, y, w, f] of H) { u.x = x; u.y = y; u.walkAmt = w; u.face = f; } } }
 function wField9(G, b, f, n) { const p = mkParty(G, PFAC[f] ? f : "raider", b.x, b.y, 0); p.units = wUnits9(f, n); p.rides9 = []; partyStr(p); p.str0 = p.str; p.cargo = {}; p.bt9 = b.id; p.bt9f = f; p.rs9 = b.n && RSN9[b.n] ? b.n : 0; b.you = 1; G.wev = null; G.wantWev = false; G.enc = null; enterField(G, p, "meet");  for (const e of G.enemies) { const [x, y] = putNear(G.L, e.x, e.y, 14); e.x = x; e.y = y; } return p; }
 function wAlly9(G, f, x, y, k, lv) { let v; { const t = f === "me" ? null : wUnits9(f, 8)[k % 8], E = t && ENEMY[t]; v = lnPal(G, E && E.spr, f === "me" ? "ONE OF YOURS" : SUR9[rnd(SUR9.length)], ["assault", "shotgun", "pistol", "assault"][k % 4], x, y, 0); if (!E) { delete v.spr; v.nameSet = SUR9[rnd(SUR9.length)]; v.tint = v.type = uniTn9(); v.uni9 = "mu1"; armAlly9(G, v, k); } } v.hp = v.max = 170; v.tough = 0; v.w9 = 1; if (f !== "me") { fcSet9(G, v, f, k, lv); wpAl9(v, wUnits9(f, 7)[k % 7]); } return v; }
 function wJoin9(G, b, s) { if (b.sg && s === "a") return sgGo9(G, b); return wTo9(G, bnPage9(G, b, s, [])); }
@@ -25103,7 +25111,7 @@ function drawArrow(ctx, w, h, sx, sy, color, label) {
 }
 
 const BEYOND = { k: "grass", r: 0, rd: 0 }; BEYOND.roads = new Proxy({}, { get: () => BEYOND.rd }); BEYOND.L = { W: 0, manholes: [], vis: new Proxy({}, { get: () => BEYOND.k }), rot: new Proxy({}, { get: () => BEYOND.r }) };
-function render(ctx, lctx, light, G, w, h, dpr, S, ui) {
+function renderB9(ctx, lctx, light, G, w, h, dpr, S, ui) {
   ARROWS.length = 0;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; // big sprite art shrinks cleanly instead of going mushy
