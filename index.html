@@ -19471,6 +19471,7 @@
     if (L0.kind === "gas") return wPg9(G, rsH9(G, L0.name) < 1 ? rsPg9(G, L0) : wGas9(G, L0));
     if (L0.kind === "res") return wPg9(G, rsPg9(G, L0));
     if (L0.kind === "vill") return wPg9(G, vlPg9(G, L0));
+    if (L0.kind === "fort") return wPg9(G, foPg9(G, L0));
     if (L0.kind === "splat") {
       enterSplat(G, L0);
       return "play";
@@ -21613,6 +21614,7 @@
       for (const b of ws.buttons || []) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
         if (b.id === "zin") ws.zoom = Math.min(3, ws.zoom * 1.4);
         else if (b.id === "zout") ws.zoom = Math.max(0.35, ws.zoom / 1.4);
+        else if (b.id === "fobld") return wPg9(G, foNew9(G));
         else if (b.id === "enter") {
           const L0 = worldLocAt(G);
           if (L0) {
@@ -22589,6 +22591,7 @@
         });
       }
     }
+    if (!here && !ws.travelling && foCan9(G)) btn2("fobld", (w - 200) / 2, h - 62, 200, 48, "BUILD A FORT", "#e0b878");
     if (here && !ws.travelling) {
       const K = WLOC_KIND[here.kind], bw = w < 700 ? w - 20 : Math.min(420, w - 372), bx = (w - bw) / 2;
       ctx.font = "12px system-ui, sans-serif";
@@ -22619,7 +22622,7 @@
         const D = deskAt(G, here);
         btn2("enter", w / 2 - 206, h - 62, 200, 48, here.kind === "order" ? "ENTER THE OUTPOST" : "ENTER", K.color);
         btn2("talk", w / 2 + 6, h - 62, 200, 48, "TALK TO " + D.talk, "#ffd23f");
-      } else if (here.kind === "gas" || here.kind === "res" || here.kind === "vill") btn2("enter", (w - 200) / 2, h - 62, 200, 48, here.kind === "res" ? "LOOK IT OVER" : "PULL IN", K.color);
+      } else if (here.kind === "gas" || here.kind === "res" || here.kind === "vill" || here.kind === "fort") btn2("enter", (w - 200) / 2, h - 62, 200, 48, here.kind === "res" ? "LOOK IT OVER" : "PULL IN", K.color);
       else if (here.kind === "home") btn2("enter", (w - 200) / 2, h - 62, 200, 48, "GO HOME", K.color);
       else if (here.kind === "settlement") btn2("enter", (w - 200) / 2, h - 62, 200, 48, "ENTER " + here.name, K.color);
       else if (here.kind === "order") btn2("enter", (w - 240) / 2, h - 62, 240, 48, (G.orderRep || 0) <= BREAK ? "ASSAULT THE OUTPOST" : "ENTER THE OUTPOST", K.color);
@@ -47855,6 +47858,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var mapNm9 = (G, L0) => L0.name === OLD && G.hm && HM(G).st >= 1 && townNm(G) ? townNm(G).toUpperCase() : L0.name;
   var HMB9 = ["", "Where you grew up. There's a fire going most nights now, and people around it.", "It's a street. It's only the one, but there are lamps on it.", "It's got a windmill, and a fence, and people who wave at you.", "It's a town. There's a fountain in the middle. Nobody'll tell you who paid for it."];
   function mapIcon9(G, L0) {
+    if (L0.kind === "fort") return foIcon9(G, L0);
+    if (L0.kind === "vill") return vlBn9(G, L0.name) ? "wmi_villageb" : "wmi_village";
     if (L0.kind === "den") {
       const B = denOf9(G, L0), live = inAtlas("wm_den") ? "wm_den" : "cx_nest";
       WICON_SIZE[L0.name] = 1.15;
@@ -132491,6 +132496,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var wGar9 = (G, f, n) => {
     const W = G.war9;
+    if (isFo9(n)) return Math.max(2, Math.round(W.fo[n].g * foMul9(W.fo[n])));
     return Math.round(Math.max(WH9[f] === n ? 26 : RSN9[n] ? 8 : WOWN9[n] === f ? 20 : 12, Math.min((W.pow[f] || 0) * 0.55, WH9[f] === n ? 48 : RSN9[n] ? 15 : 32)) * (0.8 + Math.random() * 0.45) * (WH9[f] === n ? 1 : clamp(8 / Math.max(1, wHeld9(G, f).length), 0.45, 1)));
   };
   function wSend9(G, f, e, n, to, k, ci) {
@@ -132535,6 +132541,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       else w.sb++;
     }
     const nm = b.n ? mapNm9(G, wLoc9(G, b.n)) : "THE ROAD";
+    if (b.n && foEnd9(G, b, won, f, l)) return;
+    if (b.n) vlEnd9(G, b, won, f, l);
     if (won !== "a") {
       wSay9(G, wNm9(G, f) + " HOLD " + nm, wNm9(G, l) + " went home", b.a === "me" || b.b === "me");
       return;
@@ -132574,6 +132582,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     wSay9(G, wNm9(G, f) + (f === "me" || wIs9(f) === "IS" ? " TAKES " : " TAKE ") + nm, wNm9(G, l) + " lost it. There's a new flag on the roof", 1);
   }
   function wDay9(G) {
+    foDay9(G);
     wSpyDay9(G);
     rkDay9(G);
     rsDay9(G);
@@ -132647,7 +132656,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         P = r && r.path ? r.path.slice() : [];
         WPT9.set(q, P);
       }
-      let left = 15 * m / 60;
+      foStop9(G, q);
+      let left = 15 * m / 60 * foSpd9(G, q);
       while (left > 1e-3) {
         const g = P.length ? [P[0][0] + 0.5, P[0][1] + 0.5] : [t.x + 0.5, t.y + 0.5], d = Math.hypot(g[0] - q.x, g[1] - q.y);
         if (d > 0.01) q.a = Math.atan2(g[1] - q.y, g[0] - q.x);
@@ -132711,6 +132721,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function wTick9(G) {
     if (!G.worldMap || !G.wstate) return;
     const W = wInit9(G);
+    if (W.fo || G.area === "world") {
+      const t = performance.now();
+      if (!(W.fsT > t)) {
+        Object.defineProperty(W, "fsT", { value: t + 900, enumerable: false, configurable: true, writable: true });
+        foSync9(G);
+      }
+    }
     uniSet9(G);
     if (W.me && W.me.on && !(G.hats9 && G.hats9.hmu4)) {
       G.hats9 = G.hats9 || {};
@@ -132857,6 +132874,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ctx.restore();
       }
       if (off(x, y)) continue;
+      if (cmMap9(ctx, G, q, x, y, cell)) continue;
       ctx.fillStyle = wCol9(q.f);
       ctx.strokeStyle = "#120c08";
       ctx.lineWidth = 2.5;
@@ -134240,7 +134258,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.translate(-u.x, -u.y);
       TKD9 = 1;
       try {
-        G.players.includes(u) ? drawPlayer(ctx, G, u, "") : G.survivors.includes(u) ? drawSurvivor(ctx, G, u) : drawEnemy(ctx, G, u);
+        G.players.includes(u) ? drawPlayer(ctx, G, u, "") : G.survivors.includes(u) ? drawSurvivor(ctx, G, u) : ENEMY[u.type] && drawEnemy(ctx, G, u);
       } finally {
         TKD9 = 0;
       }
@@ -134261,7 +134279,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.translate(-u.x, -u.y);
       TKD9 = 1;
       try {
-        G.survivors.includes(u) ? drawSurvivor(ctx, G, u) : drawEnemy(ctx, G, u);
+        G.survivors.includes(u) ? drawSurvivor(ctx, G, u) : ENEMY[u.type] && drawEnemy(ctx, G, u);
       } finally {
         TKD9 = 0;
       }
@@ -134939,6 +134957,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     L.low = null;
     L.flow9 = null;
     cvMake9(G, L, B, M, N, out);
+    foField9(G, L, B, M, N);
     G.w9f.bf = B;
     for (const sd of [1, 2]) for (const k of Object.keys(AVB9)) if (B.pk[sd].includes(k) && !avOk9(G, B, sd, k)) avNew9(G, B, sd, k);
     return B;
@@ -135888,7 +135907,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(axA9(L, s.sd) + Math.PI / 2);
-      if (s.k === "stand") bfPic9(ctx, "stand", 0, 8, 0.5);
+      if (s.fo) hlImg9(ctx, "fo_" + s.fo, 0, 0, 196, 196);
+      else if (s.k === "stand") bfPic9(ctx, "stand", 0, 8, 0.5);
       else if (s.k === "junk") bfPic9(ctx, s.dead ? "junkx" : "junk", 0, 0, 0.62);
       else {
         ctx.rotate(-axA9(L, s.sd) - Math.PI / 2);
@@ -138164,7 +138184,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (f) wFlag9(ctx, f, fx, fy + 4, 150, 0);
   }
   function twLow9(ctx, G) {
-    const L = G.L, C = L && L.cty9;
+    const L = G.L, C = L && (L.cty9 || L.fo9);
     if (!C || L.inside) return;
     const X = C.X * T, Y = C.Y * T, W = C.W * T, H = C.H * T, D = 4 * T, S = C.s, p = C.p, V = S.V, hs = TWA9[p + "bhs"] ? p + "bhs" : p + "bh", [bw, bh, bx, by] = S.bt, e0 = S.nb ? 0 : 60;
     if (twNear9(G, C.rp.x * T, C.rp.y * T, C.rp.w * T, C.rp.h * T)) {
@@ -138240,7 +138260,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function twTop9(ctx, G) {
-    const L = G.L, C = L && L.cty9;
+    const L = G.L, C = L && (L.cty9 || L.fo9);
+    if (L && L.pl9 && !L.inside) twFlag9(ctx, G, L.pl9);
     if (L && L.seat9 && L.sgk) {
       const k = L.sgk, b = Math.sin(G.time * 4) * 4;
       groundRing(ctx, G, k.x, k.y, 0.7 * T, "#ffd23f", 0, "THE KEY");
@@ -138909,7 +138930,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     for (const c of B.cov || []) {
       if (Math.abs(c.x - cx) > 1e3 || Math.abs(c.y - cy) > 760) continue;
-      const n = "cv9_" + c.k;
+      const n = c.n || "cv9_" + c.k;
       if (c.k !== "ruin" && c.k !== "pole" && c.k !== "tree" && c.k !== "traps") {
         ctx.fillStyle = "rgba(0,0,0,0.32)";
         ctx.beginPath();
@@ -138923,8 +138944,610 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         hlImg9(ctx, n, cx + (c.x - cx) * z, cy + (c.y - cy) * z, c.w * z, c.h * z, 0, 0);
       }
     }
+    foWall9(ctx, G, B);
   }
   Object.assign(PROPS, { nk_d1: [4, 2, 1, 4.6, 2.9], nk_d2: [4, 2, 1, 4.5, 3.1], nk_c1: [2, 2, 0, 2, 2.6], nk_c2: [2, 2, 0, 2, 2.8], nk_bed: [2, 4, 1, 2.5, 4.1], nk_gun: [2, 3, 1, 1.9, 3.2], nk_map: [4, 3, 1, 4, 3.1], nk_t1: [3, 6, 1, 3, 6.3], nk_tr: [3, 3, 1, 3.1, 3.5], nk_pn: [4, 4, 1, 3.8, 4.7] });
+  var VGA9 = { "house": [384, 366], "church": [300, 515], "hall": [336, 525], "mill": [480, 479], "smoke": [240, 173], "well": [180, 155], "coop": [340, 260], "ruin": [384, 361], "tent2": [190, 234], "tentl": [200, 341], "tento": [280, 331], "tentc": [230, 294], "wagon": [150, 303], "fire": [190, 189], "rack": [80, 164], "table": [130, 183], "crates": [150, 153], "cage": [160, 192], "tl": [240, 239], "tc": [240, 239], "bar": [480, 340], "hq": [420, 414], "ammo": [280, 266], "bl": [420, 406], "bc": [420, 420], "tlx": [270, 272], "village": [200, 134], "villageb": [200, 149], "acamp": [200, 135], "fortl": [200, 157], "fortlb": [200, 154], "fortc": [200, 161], "fortcb": [200, 145], "fortx": [200, 153] };
+  for (const k in VGA9) {
+    const n = /^(tl|tc|bar|hq|ammo|bl|bc|tlx)$/.test(k) ? "fo_" + k : /^(village|villageb|acamp|fortl|fortlb|fortc|fortcb|fortx)$/.test(k) ? "wmi_" + k : /^(tent|wagon|fire|rack|table|crates|cage)/.test(k) ? "cmp_" + k : "vg_" + k;
+    DEFAULT_ART[n] = "art/" + n + ".png";
+  }
+  Object.assign(PROPS, { cmp_tent2: [3, 4, 1, 3.6, 4.5], cmp_tentl: [3, 6, 1, 3.9, 6.6], cmp_tento: [5, 5, 1, 5.4, 6.4], cmp_tentc: [4, 5, 1, 4.6, 5.9], cmp_wagon: [3, 5, 1, 3, 6], cmp_fire: [4, 4, 0, 4, 4], cmp_rack: [1, 3, 1, 1.6, 3.3], cmp_table: [2, 3, 1, 2.6, 3.7], cmp_crates: [3, 3, 1, 3.1, 3.1], cmp_cage: [3, 4, 1, 3.4, 4], fo_ammo: [6, 6, 1, 6.2, 5.9] });
+  for (const [k, w, h] of [["bar", 11, 8], ["hq", 9, 9], ["bl", 9, 9], ["bc", 9, 9]]) {
+    BUILDINGS["fo_" + k] = [w, h, "roof"];
+    DEFAULT_ART["bld_fo_" + k] = "art/fo_" + k + ".png";
+  }
+  WLOC_KIND.fort = { color: "#e0b878", label: "FORT" };
+  function plBase9(W, H, base, name) {
+    const g = new Uint8Array(W * H), vis = new Array(W * H).fill(base), I = (x, y) => y * W + x, o = { W, H, g, vis, buildings: [], props: [], doors: [], lamps: [], fires: [] };
+    for (let x = 0; x < W; x++) {
+      g[I(x, 0)] = WALL;
+      g[I(x, H - 1)] = WALL;
+    }
+    for (let y = 0; y < H; y++) {
+      g[I(0, y)] = WALL;
+      g[I(W - 1, y)] = WALL;
+    }
+    o.gate = { x: (W >> 1) - 1, w: 3 };
+    o.fl = (k, x0, y0, x1, y1) => {
+      for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) vis[I(x, y)] = k;
+    };
+    o.set = (x, y, v) => {
+      g[I(x, y)] = v;
+    };
+    o.free = (x, y, w, h) => {
+      for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (a < 1 || b < 1 || a > W - 2 || b > H - 2 || g[I(a, b)] !== FLOOR) return false;
+      return true;
+    };
+    o.bld = (n, x, y, q = {}) => {
+      const [w, h] = BUILDINGS[n];
+      for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) g[I(a, b)] = WALL;
+      o.buildings.push({ x, y, w, h, sw: w, sh: h, rot: 0, side: "bottom", kind: n, sprite: n, floorsN: 1, lean: null, ...q });
+    };
+    o.put = (n, x, y) => {
+      const P = PROPS[n];
+      if (!P || !o.free(x, y, P[0], P[1])) return 0;
+      if (P[2]) for (let b = y; b < y + P[1]; b++) for (let a = x; a < x + P[0]; a++) g[I(a, b)] = WALL;
+      o.props.push({ x, y, name: n, solid: P[2], rot: 0 });
+      return 1;
+    };
+    o.sc = (n, k, x0, y0, x1, y1) => {
+      for (let q = 0, m = 0; q < k * 30 && m < k; q++) m += o.put(n, x0 + rnd(Math.max(1, x1 - x0)), y0 + rnd(Math.max(1, y1 - y0)));
+    };
+    o.done = (x) => {
+      for (let q = 0; q < 3; q++) g[I(o.gate.x + q, H - 1)] = FLOOR;
+      o.doors.push({ x: o.gate.x, y: H - 2, w: 3, kind: "leave", label: "LEAVE" });
+      const t = o.doors.find((d) => d.kind === "trade");
+      return { W, H, g, vis, rot: new Uint8Array(W * H), town: true, base: true, settle: name, buildings: o.buildings, doors: o.doors, props: o.props, decals: [], lots: [], gate: o.gate, wires: [], manholes: [], shopDoor: t ? [t.x, t.y] : [o.gate.x, H - 2], roof: new Uint8Array(W * H), ladders: [], lamps: o.lamps, fires: o.fires, seen: new Uint8Array(W * H).fill(1), start: { x: (o.gate.x + 1.5) * T, y: (H - 5) * T }, ...x };
+    };
+    return o;
+  }
+  function plGo9(G, loc, L, folk) {
+    for (const k of ["house", "church", "hall", "mill", "smoke", "ruin", "coopb"]) FLAT_KEEP.add("vg_" + k);
+    for (const k of ["bar", "hq", "bl", "bc"]) FLAT_KEEP.add("fo_" + k);
+    G.settlements = G.settlements || {};
+    G.settlements[loc.name] = { L: gateYard(L), folk, plain: 1, tmp9: 1 };
+    enterSettlement(G, loc);
+    for (const b of G.L.buildings) b.lean = null;
+    G.L.pn9 = 1;
+  }
+  function plMan9(G, f, x, y, k, lv2, o = {}) {
+    const v = wAlly9(G, f, x * T, y * T, k, lv2);
+    Object.assign(v, { state: "home", w9: 1, wander: 0, still: 1, cty9: 1, nameSet: wNm9(G, f).replace(/^THE /, ""), face: Math.PI / 2, ang: Math.PI / 2, talkT: 0 }, o);
+    if (v.still) v.lnPin = [v.x, v.y];
+    if (f === "me" && !o.keep) {
+      v.fm9 = null;
+      v.uni9 = "mu1";
+    }
+    return v;
+  }
+  var VLS9 = ["We've got eggs. That's the news.", "The church bell's for fires and for supper.", "Somebody shot at the windmill. It didn't mind.", "You can have the well. Don't drop anything in it.", "My cousin's in one of them armies. I forget which.", "It's quiet here. We like it quiet.", "They came through last week. They wiped their feet."];
+  var VLB9 = ["That was my kitchen.", "They took the pigs. Why would you take the pigs?", "It'll go back up. It did last time.", "I found one spoon."];
+  function vlBn9(G, n) {
+    const W = G.war9;
+    return W && W.vb && W.vb[n] > dayNo(G) ? W.vb[n] - dayNo(G) : 0;
+  }
+  function genVil9(n, bn) {
+    const o = plBase9(72, 58, bn ? "gt_burnt" : "gt_prairie", n), hs = (x, y) => {
+      const r = bn && (x * 7 + y * 3) % 10 < 7;
+      o.bld(r ? "vg_ruin" : "vg_house", x, y, r ? { inKind: null } : { inKind: "house", inName: "SOMEBODY'S HOUSE" });
+    };
+    o.fl("bs_gravel", 33, 14, 37, 57);
+    o.fl("bs_gravel", 5, 25, 66, 28);
+    o.fl(bn ? "gt_farmyard" : "cobble", 29, 22, 41, 31);
+    o.bld("vg_church", 32, 3, { inKind: bn ? null : "church", inName: "THE CHURCH" });
+    hs(8, 6);
+    hs(20, 10);
+    hs(46, 8);
+    hs(8, 34);
+    hs(48, 34);
+    hs(59, 12);
+    o.bld("vg_hall", 21, 32, { inKind: bn ? null : "bar", inName: "THE HALL" });
+    if (!bn) {
+      o.bld("vg_mill", 58, 38, { inKind: null });
+      o.bld("vg_smoke", 9, 19, { inKind: null });
+      o.bld("vg_coopb", 47, 19, { inKind: null });
+    }
+    o.put("vg_well", 34, 25);
+    if (!bn) {
+      o.fl("gt_corn", 56, 48, 69, 55);
+      o.fl("gt_fallow", 4, 44, 18, 54);
+      o.fl("gt_fallow", 58, 22, 69, 24);
+      for (let y = 45; y < 54; y += 4) o.sc("fp_corn", 2, 5, y, 17, y + 1);
+      o.put("fp_scarecrow", 11, 50);
+      o.put("tn_picnic", 30, 28);
+      o.put("tn_cart", 40, 23);
+      o.put("yd_stall", 38, 29);
+      o.put("tn_notice", 29, 22);
+      o.sc("fp_hay_stack", 2, 54, 30, 68, 34);
+      o.sc("tn_flowers", 4, 6, 14, 66, 34);
+      o.lamps.push([32, 24], [39, 24], [32, 40]);
+      o.doors.push({ x: 39, y: 32, w: 2, kind: "trade", label: "TRADING POST" });
+      o.set(39, 32, SHOPDOOR);
+      o.set(40, 32, SHOPDOOR);
+    } else {
+      o.fires.push([24, 14], [51, 38], [36, 30]);
+      o.sc("fp_rubble", 5, 6, 14, 66, 50);
+    }
+    o.sc("prop_tree", bn ? 3 : 8, 3, 3, 68, 54);
+    o.sc("fp_fence_h", 5, 4, 42, 66, 44);
+    o.sc("prop_barrel", 3, 28, 34, 44, 50);
+    return o.done({ vil9: n });
+  }
+  function vlGo9(G, L0) {
+    const n = L0.name, bn = vlBn9(G, n), f = G.war9.own[n] || "raider";
+    plGo9(G, L0, genVil9(n, bn), null);
+    const S = G.settlements[n];
+    S.folk = G.survivors;
+    if (bn) S.folk.splice(5, S.folk.length);
+    S.folk.forEach((v, k) => {
+      if (!v.story) v.line = (bn ? VLB9 : VLS9)[(k + strHash(n)) % (bn ? VLB9 : VLS9).length];
+    });
+    G.L.pl9 = { pole: [35.5 * T, 6 * T], own: f, fl: 0 };
+    if (!(bn && f !== "me")) {
+      plMan9(G, f, 33.4, 54, 0, 1, { line: f === "me" ? "Nothing to report. There's a duck." : "We're looking after the place. Don't make it hard." });
+      plMan9(G, f, 38, 54, 1, 3, { line: f === "me" ? "They gave us pie, sir. We ate it on duty." : "Buy something and go home." });
+      plMan9(G, f, 31, 15, 2, 5, { line: "The flag's ours. So's the ladder." });
+    }
+    G.banner = { text: n, sub: bn ? "Somebody burned it. " + bn + (bn === 1 ? " day" : " days") + " till it's back on its feet" : L0.blurb, t: 4 };
+    return { go: "play" };
+  }
+  function vlEnd9(G, b, won, f, l) {
+    if (won !== "a" || !ISVIL9.has(b.n)) return;
+    if (b.k !== "raid" && !["raider", "saints", "asheaters", "reaper", "diggers"].includes(f)) return;
+    const W = G.war9;
+    (W.vb = W.vb || {})[b.n] = dayNo(G) + 9;
+    if (f === "me") karmaAdd(G, -2);
+    wSay9(G, b.n + " BURNED", wNm9(G, f) + " did it. You can see it from the highway", f === "me" || l === "me");
+  }
+  function vlOpt9(G, L0) {
+    const W = G.war9, n = L0.name, f = W.own[n] || "raider", hot = f !== "me" && W.me && W.me.on && !!wAt9(W, "me", f), bn = vlBn9(G, n), O = [];
+    if (!hot) O.push(["\u2605 Walk in", bn ? "What's left of it" : "Eleven houses and a windmill", (g) => vlGo9(g, L0)]);
+    if (bn) O.push(["Help them build \xB7 30 scrap", "Two days sooner. They'll remember it", (g) => {
+      if ((g.scrap || 0) < 30) return "You haven't got 30 scrap. You hold a ladder for a while.";
+      g.scrap -= 30;
+      g.war9.vb[n] -= 2;
+      karmaAdd(g, 1);
+      sfx("build");
+      return "You're better with a hammer than you look. Somebody says so.";
+    }]);
+    if (!bn && W.me && W.me.on && !hot) O.push(["Ask for volunteers \xB7 " + (f === "me" ? "free" : "$10 each"), "Three to five of them, every four days", (g) => {
+      const w = g.war9, V = w.vv = w.vv || {};
+      if (V[n] > dayNo(g)) return "They're all out of cousins. Try again in " + (V[n] - dayNo(g)) + (V[n] - dayNo(g) === 1 ? " day." : " days.");
+      const room = Math.floor(wCap9(g) - w.pow.me);
+      if (room < 1) return "You've got nowhere to put them. They look relieved.";
+      let k = Math.min(room, 3 + rnd(3));
+      if (f !== "me") k = Math.min(k, Math.floor(g.cash / 10));
+      if (k < 1) return "They'd come, but they'd like ten dollars.";
+      if (f !== "me") g.cash -= k * 10;
+      w.pow.me += k;
+      V[n] = dayNo(g) + 4;
+      sfx("pick");
+      return k + " of them climb in the back. One's brought his own shovel. (+" + k + " fighters)";
+    }]);
+    return O;
+  }
+  var CMS9 = ["My feet have quit.", "It's beans. It's always beans.", "We walk, we sit, we get shot at. It's a living.", "Somebody snores. We've narrowed it down to six people.", "I've got a letter to write. I've had it to write since June."];
+  function genCmp9(n) {
+    const o = plBase9(50, 44, "gt_prairie", n);
+    o.fl("gt_farmyard", 10, 10, 39, 34);
+    o.fl("bs_gravel", 23, 24, 26, 43);
+    o.put("cmp_tento", 22, 4);
+    o.put("cmp_table", 28, 7);
+    o.put("cmp_fire", 23, 17);
+    for (const [x, y] of [[12, 12], [16, 12], [31, 12], [35, 12], [12, 25], [35, 25]]) o.put("cmp_tent2", x, y);
+    o.put("cmp_tentl", 7, 17);
+    o.put("cmp_tentl", 40, 17);
+    o.put("cmp_tentc", 30, 24);
+    o.put("cmp_wagon", 8, 27);
+    o.put("cmp_wagon", 40, 27);
+    o.put("cmp_crates", 13, 31);
+    o.put("cmp_crates", 35, 31);
+    o.put("cmp_cage", 18, 31);
+    o.put("cmp_rack", 19, 12);
+    o.put("cmp_rack", 29, 12);
+    o.sc("prop_tree", 9, 2, 2, 47, 40);
+    o.fires.push([25, 19]);
+    return o.done({ cmp9: 1 });
+  }
+  function cmGo9(G, a) {
+    const f = a.f, z = a.c && wCom9(G, a.c), loc = { id: -9, name: (wNm9(G, f) + " CAMP").replace("GUARD'S", "GUARD"), blurb: a.n + " of them, and one coffee pot" };
+    plGo9(G, loc, genCmp9(loc.name), []);
+    const at = [[22, 16.5], [28, 17], [22.4, 21.6], [27.6, 21.4], [20.6, 19], [29.6, 19.4], [15, 18], [34, 19], [23, 36], [27.2, 36], [31, 31], [17.4, 28.6]];
+    at.slice(0, clamp(Math.round(a.n / 2.5), 4, 12)).forEach(([x, y], k) => {
+      const v = plMan9(G, f, x, y, k, armLv9(12)[k], { line: CMS9[k % 5] });
+      if (k < 6) v.face = v.ang = Math.atan2(19 - y, 25 - x);
+    });
+    if (z) {
+      const v = plMan9(G, f, 25.4, 11.6, 0, 10, { nameSet: z[0].n, qPic: cmPic9(z[0]), line: "We're going to " + (wLoc9(G, a.to) ? mapNm9(G, wLoc9(G, a.to)) : "work") + ". It'll be loud. Have some coffee." });
+      void v;
+    }
+    G.L.pl9 = { pole: [30.5 * T, 5.4 * T], own: f, fl: 0 };
+    G.banner = { text: loc.name, sub: loc.blurb, t: 4 };
+    return { go: "play" };
+  }
+  function foNite9(G) {
+    return !!G.wstate && isNight(G.wstate);
+  }
+  function cmOpt9(G, a) {
+    if (!foNite9(G)) return [];
+    const ws = G.wstate, W = G.war9, d = Math.hypot(a.x - ws.x, a.y - ws.y), hot = a.f !== "me" && !!wAt9(W, "me", a.f);
+    if (d > 3.5) return [["Drive over to their camp", Math.round(d) + " miles. They're not going anywhere till morning", (g) => {
+      wGo9(g, Math.floor(a.x), Math.floor(a.y));
+      return { go: "world" };
+    }]];
+    return hot ? [["Look at them through the binoculars", "You're not walking in there", () => a.n + " of them. " + Math.max(1, Math.round(a.n / 7)) + " fires. Two on watch, and one of those is asleep."]] : [["\u2605 Walk into the camp", "Somebody's got coffee on", (g) => cmGo9(g, a)]];
+  }
+  function cmMap9(ctx, G, q, x, y, cell) {
+    if (!foNite9(G)) return false;
+    const im = ART.wmi_acamp;
+    if (!im || !im.width) return false;
+    const w = Math.max(44, Math.min(74, cell * 4.4)), h = w * im.height / im.width;
+    ctx.fillStyle = wCol9(q.f);
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.ellipse(x, y + 5, w * 0.56, h * 0.52, 0, 0, 6.283);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.drawImage(im, x - w / 2, y - h * 0.55, w, h);
+    wFlag9(ctx, q.f, x + w * 0.3, y - 2, 22, 28);
+    wPlate9(ctx, wNm9(G, q.f) + " \xB7 " + q.n + " CAMPED", x, y + h * 0.42, "#ffd9a0");
+    return true;
+  }
+  var FON9 = ["FORT MARGE", "FORT PLYWOOD", "FORT TUESDAY", "FORT GRAVY", "FORT ENOUGH", "FORT DARLENE", "FORT PAPERWORK", "FORT LEMONADE", "FORT MAYBE", "FORT NOPE", "FORT CHILLY", "FORT SECOND BASE", "FORT GOODBYE", "FORT HAROLD", "FORT DINNER", "FORT UNCLE RAY"];
+  var FOT9 = { l: ["LOG FORT", 3, 40, 0], c: ["CONCRETE FORT", 6, 120, 300] };
+  var FOM9 = 7;
+  function isFo9(n) {
+    return !!(WR9 && WR9.fo && WR9.fo[n]);
+  }
+  function foMul9(q) {
+    return q.bl ? 0.75 : q.k === "c" ? 1.9 : 1.5;
+  }
+  function foL9(G, f) {
+    const W = G.war9;
+    return Object.keys(W.fo || {}).filter((n) => !W.fo[n].x9 && (!f || W.own[n] === f));
+  }
+  function foCap9(G, f) {
+    return f === "me" ? Math.floor(wLv9(G) / 2) : f === "order" ? 3 : wHeld9(G, f).length > 3 ? 2 : 1;
+  }
+  function foSync9(G) {
+    const W = G.war9, Wd = G.worldMap;
+    if (!Wd) return;
+    if (G.area === "world" && G.settlements) {
+      for (const k in G.settlements) if (G.settlements[k].tmp9) delete G.settlements[k];
+    }
+    for (const n in W.fo || {}) {
+      const q = W.fo[n];
+      if (!Wd.locs.some((l2) => l2.name === n)) Wd.locs.push({ id: Wd.locs.length, name: n, kind: "fort", x: q.x, y: q.y, known: !!q.kn, blurb: "" });
+      const l = wLoc9(G, n);
+      l.x = q.x;
+      l.y = q.y;
+      WICON_SIZE[n] = 1.12;
+      if (l.known) q.kn = 1;
+      else if (q.kn) l.known = true;
+      l.blurb = foTx9(G, n);
+    }
+    for (const l of Wd.locs) if (l.kind === "fort" && !(W.fo || {})[l.name]) {
+      l.known = false;
+      l.x = l.y = -90;
+    }
+  }
+  function foTx9(G, n) {
+    const q = G.war9.fo[n], d = dayNo(G);
+    return q.x9 ? "It was a fort. Now it's a lot of firewood." : (q.k === "c" ? "Concrete. " : "Logs, and a lot of rope. ") + (q.bl ? "Half built. " + Math.max(1, q.dn - d) + (q.dn - d > 1 ? " days" : " day") + " to go." : q.g >= FOM9 ? q.g + " people live in it." : q.g > 0 ? "There's " + q.g + " in there. That's not enough." : "Nobody's home.");
+  }
+  function foIcon9(G, L0) {
+    const q = ((G.war9 || {}).fo || {})[L0.name];
+    return !q ? "wmi_fortx" : q.x9 ? "wmi_fortx" : "wmi_fort" + q.k + (q.bl ? "b" : "");
+  }
+  function foAdd9(G, f, x, y, k, kn) {
+    const W = G.war9;
+    W.fo = W.fo || {};
+    const n = FON9.find((q) => !W.fo[q]) || "FORT " + W.id++;
+    W.fo[n] = { x: Math.floor(x), y: Math.floor(y), k, d0: dayNo(G), dn: dayNo(G) + FOT9[k][1], g: 10, bl: 1, kn: kn ? 1 : 0 };
+    W.own[n] = f;
+    W.map = 0;
+    foSync9(G);
+    return n;
+  }
+  function foSite9(G, x, y) {
+    const Wd = G.worldMap, I = Math.floor(y) * Wd.W + Math.floor(x);
+    if (Wd.locs.some((l) => l.x > 0 && !l.off && Math.hypot(l.x + 0.5 - x, l.y + 0.5 - y) < (l.kind === "res" || l.kind === "gas" ? 2.3 : l.known || l.kind === "fort" ? 4 : 0))) return 0;
+    const rd = (Wd.rd || Wd.road || [])[I], br = (Wd.bridge || [])[I];
+    return br ? 3 : rd ? 2 : Wd.locs.some((l) => l.kind === "res" && Math.hypot(l.x - x, l.y - y) < 6) ? 1 : 0;
+  }
+  function foCan9(G) {
+    const W = G.war9;
+    return !!(W && W.me && W.me.on) && foL9(G, "me").length < foCap9(G, "me") && foSite9(G, G.wstate.x, G.wstate.y) > 0;
+  }
+  function foNew9(G) {
+    const W = G.war9, ws = G.wstate, s = foSite9(G, ws.x, ws.y), c = foCap9(G, "me"), h = foL9(G, "me").length, go = (k) => (g) => {
+      const w = g.war9, [, , sc2, ca] = FOT9[k];
+      if (w.pow.me < 10) return "It takes ten people. You've got " + Math.round(w.pow.me) + " at home, and one of them's on the phone.";
+      if ((g.scrap || 0) < sc2) return "You need " + sc2 + " scrap.";
+      if (g.cash < ca) return "You need $" + ca + ".";
+      g.scrap -= sc2;
+      g.cash -= ca;
+      w.pow.me -= 10;
+      const n = foAdd9(g, "me", ws.x, ws.y, k, 1);
+      sfx("build");
+      wSay9(g, "BUILDING " + n, "Ten people and a radio");
+      return n + ". Ten of them get out and look at the ground. Then somebody starts digging. " + (k === "l" ? "Three" : "Six") + " days.";
+    };
+    return { pic: "wmi_fortlb", title: "BUILD A FORT?", text: (s === 3 ? "It's a bridge. Whoever's got this has got everybody who wants across. " : s === 2 ? "It's a road, and roads are how they get to you. " : "There's something worth keeping next door. ") + "An army can't go past one till they've taken it. Ten people build it, and at least seven have to stay. You've got " + h + " of the " + c + " you can look after.", opts: [["Logs \xB7 10 people, 40 scrap", "Three days", go("l")], ["Concrete \xB7 10 people, 120 scrap, $300", "Six days. It's a lot harder to get into", go("c")], ["Not here", "", wBk9]] };
+  }
+  function foPg9(G, L0) {
+    const W = wInit9(G), n = L0.name, q = (W.fo || {})[n], f = W.own[n], b = W.bt.find((z) => z.n === n);
+    if (b) return wBat9(G, b);
+    if (!q) return { pic: "wmi_fortx", title: n, text: "There's nothing here.", opts: [["Drive on", "", wBk9]] };
+    const O = [], me = f === "me", hot = !me && W.me && W.me.on && !!wAt9(W, "me", f), pic = foIcon9(G, L0);
+    if (q.x9) {
+      O.push(["Pick through it", "Somebody left the good nails", (g) => {
+        if (q.lt) return "You've had the good nails.";
+        q.lt = 1;
+        g.scrap = (g.scrap || 0) + 18;
+        sfx("pick");
+        return "+18 scrap, and a boot.";
+      }]);
+    } else {
+      if (!hot) O.push(["\u2605 Walk in", q.bl ? "Mind the ladder" : me ? "They stand up when you do that now" : "Hands where they can see them", (g) => foGo9(g, L0)]);
+      if (me && !q.bl) {
+        O.push(["Send three more", Math.round(W.pow.me) + " at home", (g) => {
+          if (g.war9.pow.me < 3) return "There aren't three.";
+          if (q.g >= 25) return "It's full. They're sleeping in shifts.";
+          g.war9.pow.me -= 3;
+          q.g += 3;
+          return "Three of them get out. One's brought a chair. (" + q.g + " in there)";
+        }], ["Bring three home", "Under seven, anybody can walk in", (g) => {
+          if (q.g < 3) return "There's hardly anybody to bring.";
+          q.g -= 3;
+          g.war9.pow.me += 3;
+          return "They don't ask twice. (" + q.g + " left" + (q.g < FOM9 ? ". That's not enough to hold it" : "") + ")";
+        }]);
+      }
+      if (me) O.push(["Tear it down", "Everybody comes home. You get half the scrap", (g) => {
+        g.war9.pow.me += q.g;
+        g.scrap = (g.scrap || 0) + FOT9[q.k][2] / 2;
+        delete g.war9.fo[n];
+        delete g.war9.own[n];
+        g.war9.map = 0;
+        foSync9(g);
+        sfx("crash");
+        return "It takes three days to put up and an hour to pull down. Everybody enjoys the hour.";
+      }]);
+      if (!me && W.me && W.me.on && q.g < FOM9 && !q.bl) O.push(["Walk in and take it", "Leaves seven of yours here", (g) => {
+        if (g.war9.pow.me < 7) return "You'd need seven to leave behind.";
+        g.war9.pow.me -= 7;
+        W.own[n] = "me";
+        q.g = 7;
+        W.map = 0;
+        if (wFt9(f)) wRep9(g, f, -10);
+        sfx("open");
+        return "The gate's open. There's a kettle on. Nobody's here to mind.";
+      }]);
+      if (hot) O.push(["Send your squads", "Take it, or burn it", (g) => wTo9(g, sqMarch9(g, n, f, []))]);
+    }
+    return { pic, title: n, text: foTx9(G, n) + (q.x9 ? "" : " It's " + (me ? "yours" : wPs9(G, f)) + "." + (me && !q.bl ? " They can see twenty miles from the tower. They'll call you when they see something." : "")), opts: [...O, ["Drive on", "", wBk9]] };
+  }
+  function foDay9(G) {
+    const W = G.war9, d = dayNo(G);
+    if (!W.fo) W.fo = {};
+    for (const n in W.fo) {
+      const q = W.fo[n];
+      if (q.x9) {
+        if (d > q.x9 + 10) {
+          delete W.fo[n];
+          delete W.own[n];
+        }
+        continue;
+      }
+      if (q.bl && d >= q.dn) {
+        q.bl = 0;
+        W.map = 0;
+        if (W.own[n] === "me") wSay9(G, n + " IS UP", "Ten people in it, and a flag. Somebody's already complained about the stairs", 1);
+        else if (q.kn) wSay9(G, n + " IS UP", wNm9(G, W.own[n]) + " finished it");
+      }
+    }
+    const F = [...new Set(W.w.flatMap((w) => [w.a, w.b]))].filter((f) => f !== "me" && WH9[f] && (W.pow[f] || 0) > 34 && foL9(G, f).length < foCap9(G, f));
+    if (F.length && foL9(G).filter((n) => W.own[n] !== "me").length < 8 && Math.random() < 0.45) {
+      const f = F[rnd(F.length)], w = W.w.find((q) => q.a === f || q.b === f), e = w.a === f ? w.b : w.a, H = [WH9[f], ...wHeld9(G, f)].map((n) => wLoc9(G, n)).filter(Boolean), E = wLoc9(G, WH9[e]);
+      if (E && H.length) {
+        const h = H.sort((a, b) => Math.hypot(a.x - E.x, a.y - E.y) - Math.hypot(b.x - E.x, b.y - E.y))[0], r = wPath(G.worldMap, h.x, h.y, E.x, E.y), P = r && r.path;
+        if (P && P.length > 14) for (const k of [0.3, 0.4, 0.22, 0.5]) {
+          const [x, y] = P[Math.floor(P.length * k)];
+          if (foSite9(G, x + 0.5, y + 0.5) < 2) continue;
+          const m = wLoc9(G, WH9.me), near2 = m && Math.hypot(m.x - x, m.y - y) < 60, n = foAdd9(G, f, x, y, ["order", "guard", "company"].includes(f) && Math.random() < 0.6 ? "c" : "l", near2);
+          W.pow[f] -= 10;
+          if (near2 || e === "me") {
+            W.fo[n].kn = 1;
+            foSync9(G);
+            wSay9(G, wNm9(G, f) + " " + (wIs9(f) === "ARE" ? "ARE" : "IS") + " BUILDING " + n, "Between them and " + wNm9(G, e) + ". It's easier to hit before it's finished", e === "me");
+          }
+          break;
+        }
+      }
+    }
+    foSync9(G);
+  }
+  function foSpd9(G, q) {
+    if (foNite9(G)) return 0;
+    let k = 1.4;
+    if (q.k === "raid") for (const n of foL9(G)) {
+      const z = G.war9.fo[n];
+      if (!z.bl && z.g > 0 && wAt9(G.war9, G.war9.own[n], q.f) && Math.hypot(z.x - q.x, z.y - q.y) < 20) {
+        k *= 0.6;
+        break;
+      }
+    }
+    return k;
+  }
+  function foStop9(G, q) {
+    const W = G.war9;
+    for (const n of foL9(G)) {
+      const z = W.fo[n], o = W.own[n];
+      if (o === q.f || !wAt9(W, o, q.f)) continue;
+      const d = Math.hypot(z.x + 0.5 - q.x, z.y + 0.5 - q.y);
+      if (o === "me" && !z.bl && z.g > 0 && d < 20 && !q.sn9 && (W.own[q.to] === "me" || q.to === WH9.me)) {
+        q.sn9 = 1;
+        wSay9(G, n + " CAN SEE THEM", q.n + " of " + (/^THE /.test(wNm9(G, q.f)) ? wNm9(G, q.f) : "THE " + wNm9(G, q.f)).replace("THE GOVERNOR", "GOVERNOR") + ", heading for " + mapNm9(G, wLoc9(G, q.to)), 1);
+      }
+      if (d > 3.2 || q.to === n) continue;
+      if (z.g <= 0 && q.n > 16) {
+        W.own[n] = q.f;
+        z.g = 7;
+        q.n -= 7;
+        W.map = 0;
+        wSay9(G, wNm9(G, q.f) + " WALKED INTO " + n, "There was nobody in it", o === "me");
+        continue;
+      }
+      q.t0 = q.t0 || q.to;
+      q.to = n;
+      q.e = o;
+      WPT9.delete(q);
+      return;
+    }
+  }
+  function foEnd9(G, b, won, f, l) {
+    const W = G.war9, q = (W.fo || {})[b.n];
+    if (!q || q.x9) return false;
+    W.pow[b.b] = (W.pow[b.b] || 0) + (b.nb0 - Math.max(0, Math.round(b.nb))) * 0.6;
+    if (won !== "a") {
+      q.g = Math.max(1, Math.round(Math.max(0, b.nb) / foMul9(q)));
+      return false;
+    }
+    W.map = 0;
+    const mine = f === "me" || l === "me";
+    if (q.bl || b.k === "raid") {
+      q.x9 = dayNo(G);
+      q.g = 0;
+      delete W.own[b.n];
+      wSay9(G, wNm9(G, f) + " BURNED " + b.n, q.bl ? "It wasn't even finished" : "It went up like a fort made of logs", mine);
+      q.bl = 0;
+      foSync9(G);
+      return true;
+    }
+    q.g = Math.min(10, Math.max(0, Math.round(b.na * 0.5)));
+    W.pow[f] = Math.max(0, (W.pow[f] || 0) - q.g);
+    W.own[b.n] = f;
+    wSay9(G, wNm9(G, f) + (f === "me" || wIs9(f) === "IS" ? " TAKES " : " TAKE ") + b.n, q.g + " of them stayed to look after it", mine);
+    foSync9(G);
+    return true;
+  }
+  function genFo9(n, q) {
+    const o = plBase9(50, 50, "gt_prairie", n), X = 8, Y = 3, W = 34, H = 38, p = q.k;
+    o.fl(p === "c" ? "bs_concrete" : "gt_farmyard", X + 3, Y + 3, X + W - 4, Y + H - 4);
+    o.fl("bs_gravel", X + 15, Y + 14, X + 19, 49);
+    if (q.bl) {
+      o.bld(p === "c" ? "fo_bc" : "fo_bl", 11, 8, { inKind: null });
+      o.bld(p === "c" ? "fo_bc" : "fo_bl", 30, 10, { inKind: null });
+      for (const [x, y] of [[13, 24], [17, 24], [31, 25], [35, 25]]) o.put("cmp_tent2", x, y);
+      o.put("cmp_wagon", 12, 33);
+      o.put("cmp_crates", 32, 34);
+      o.put("cmp_crates", 36, 34);
+      o.put("cmp_fire", 23, 22);
+      o.fires.push([25, 24]);
+      o.sc("prop_tree", 6, 2, 2, 47, 46);
+      return o.done({ fob9: 1 });
+    }
+    for (let x = 0; x < W; x++) for (const y of [0, 1, 2, H - 4, H - 3, H - 2, H - 1]) o.set(X + x, Y + y, WALL);
+    for (let y = 0; y < H; y++) for (const x of [0, 1, 2, W - 3, W - 2, W - 1]) o.set(X + x, Y + y, WALL);
+    for (let y = H - 4; y < H; y++) for (let x = 16; x < 19; x++) o.set(X + x, Y + y, FLOOR);
+    o.bld("fo_hq", X + 13, Y + 5, { inKind: "quarters", inName: "HEADQUARTERS", tn9: "HQ" });
+    o.bld("fo_bar", X + 4, Y + 17, { inKind: "quarters", inName: "THE BARRACKS", tn9: "BARRACKS" });
+    o.put("fo_ammo", X + 23, Y + 17);
+    o.put("cmp_rack", X + 21, Y + 18);
+    o.put("cmp_table", X + 23, Y + 9);
+    o.put("cmp_crates", X + 5, Y + 6);
+    o.put("cmp_crates", X + 26, Y + 6);
+    o.put("cmp_tentc", X + 25, Y + 26);
+    o.put("cmp_fire", X + 21, Y + 27);
+    o.fires.push([X + 23, Y + 29]);
+    o.put("cmp_wagon", X + 5, Y + 27);
+    o.put("cmp_cage", X + 9, Y + 28);
+    o.sc("prop_tree", 5, 1, 3, 6, 46);
+    o.sc("prop_tree", 5, 43, 3, 48, 46);
+    const L = o.done({}), G0 = X + 16;
+    L.fo9 = { X, Y, W, H, open: 1, gx: G0, st: [[X + 7, Y], [X + 26, Y]], rp: { x: -99, y: -99, w: 1, h: 1 }, fl: 0, s: TWS9[p], p, pole: [(X + 24.6) * T, (Y + 8) * T] };
+    const rf = (x, y) => {
+      L.roof[y * L.W + x] = 1;
+    };
+    for (let x = 1; x < W - 1; x++) for (const y of [1, 2, H - 3, H - 2]) rf(X + x, Y + y);
+    for (let y = 1; y < H - 1; y++) for (const x of [1, 2, W - 3, W - 2]) rf(X + x, Y + y);
+    for (const [sx, sy] of L.fo9.st) L.ladders.push({ rx: sx, ry: sy + 2, gx: sx, gy: sy + 5, rot: 0, b: -1, hidden: true });
+    for (const x of [9, 24]) L.ladders.push({ rx: X + x, ry: Y + H - 3, gx: X + x, gy: Y + H - 5, rot: 0, b: -1, hidden: true, lad9: 1 });
+    return L;
+  }
+  var FOS9 = ["You can see the whole road from up there. It's mostly road.", "Nobody's come. I'd like to keep it that way.", "We sleep in shifts. I've got the bad shift.", "Whoever built the stairs hadn't met any.", "Every truck that goes by, I wave. Some of them wave."];
+  function foGo9(G, L0) {
+    const n = L0.name, q = G.war9.fo[n], f = G.war9.own[n], L = genFo9(n, q);
+    plGo9(G, { id: L0.id, name: n, blurb: foTx9(G, n) }, L, []);
+    const at = q.bl ? [[21, 20], [28, 21], [21, 26], [22, 14], [28, 16], [26.5, 30], [18, 31], [40, 20]] : [[23.4, 42.6], [28, 42.6], [22, 18.6], [29.4, 28.6], [28, 32.4], [33.4, 33], [15, 30.4], [20, 24], [36, 14], [14, 14]];
+    at.slice(0, clamp(q.g, 0, at.length)).forEach(([x, y], k) => plMan9(G, f, x, y, k, armLv9(10)[k], { line: q.bl ? "Hold this. No, higher." : FOS9[k % 5] }));
+    if (G.L.fo9) G.L.fo9.own = f;
+    else G.L.pl9 = { pole: [25.5 * T, 13 * T], own: f, fl: 0 };
+    return { go: "play" };
+  }
+  function foField9(G, L, B, M, N) {
+    const S = G.w9f, b = G.war9 && G.war9.bt.find((q2) => q2.id === S.b), q = b && b.n && (G.war9.fo || {})[b.n];
+    if (!q || q.x9) return;
+    const sd = S.s === "a" ? 2 : 1, d = 40, v = bax9(L).v, near2 = (o) => Math.abs(axD9(L, sd, o) - d) < 9;
+    B.hill = B.hill.filter((h) => !near2(h));
+    B.cov = B.cov.filter((c) => {
+      if (!near2(c)) return true;
+      bfClear9(L, (c.x - c.w / 2) / T, (c.y - c.h / 2) / T, (c.x + c.w / 2) / T, (c.y + c.h / 2) / T);
+      return false;
+    });
+    B.wood = B.wood.filter((w) => {
+      if (!near2(w)) return true;
+      L.g[Math.floor(w.y / T) * L.W + Math.floor(w.x / T)] = FLOOR;
+      return false;
+    });
+    B.cr = B.cr.filter((c) => !near2(c));
+    const a = axP9(L, sd, d - 4, -M / 2 + 1), z = axP9(L, sd, d + 4, M / 2 - 1);
+    bfClear9(L, Math.min(a[0], z[0]) / T, Math.min(a[1], z[1]) / T, Math.max(a[0], z[0]) / T, Math.max(a[1], z[1]) / T);
+    const site = (k, dd, s, w, h) => {
+      const [x0, y0] = axP9(L, sd, dd, s), x = Math.round(x0 / T), y = Math.round(y0 / T);
+      bfClear9(L, x - w / 2 - 1, y - h / 2 - 1, x + w / 2 + 1, y + h / 2 + 1);
+      for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) L.g[(y - (h >> 1) + j) * L.W + x - (w >> 1) + i] = WALL;
+      B.cov.push({ n: k, k: "ruin", x: x * T, y: y * T, w: w * T, h: h * T, z: 0.4 });
+    };
+    if (q.bl) {
+      site(q.k === "c" ? "fo_bc" : "fo_bl", d, -10, 8, 8);
+      site(q.k === "c" ? "fo_bc" : "fo_bl", d, 10, 8, 8);
+      return;
+    }
+    const seg = [[-M / 2 + 1, -13], [-9.6, -4.8], [4.8, 9.6], [13, M / 2 - 1]];
+    for (const [s0, s1] of seg) for (let s = s0 + 0.5; s < s1; s += 0.5) for (const dd of [-1, 0, 1]) {
+      const [x, y] = axP9(L, sd, d + dd, s), i = Math.floor(x / T), j = Math.floor(y / T);
+      if (i > 0 && j > 0 && i < L.W - 1 && j < L.H - 1) L.g[j * L.W + i] = WALL;
+    }
+    B.fwl9 = { sd, d, seg, p: q.k };
+    for (const s of [-7.2, 7.2]) {
+      const [x, y] = axP9(L, sd, d - 4, s);
+      B.stand.push({ sd, k: "stand", fo: q.k === "c" ? "tc" : "tl", x, y, a: axA9(L, sd), cd: 3 + Math.random() * 3, u: { x: 0, y: 0, face: 0, fm9: FCL9[B.f[sd]] ? [B.f[sd], 6] : null, type: "r_sniper", hp: 9, max: 9, wob: 0, walk: 0, walkAmt: 0, flash: 0, r: 14 }, hp: 14 });
+    }
+    void v;
+  }
+  function foWall9(ctx, G, B) {
+    const F = B.fwl9;
+    if (!F) return;
+    const L = G.L, v = bax9(L).v, f = axF9(L, F.sd), p = F.p;
+    for (const [s0, s1] of F.seg) {
+      const a = axP9(L, F.sd, F.d, s0), z = axP9(L, F.sd, F.d, s1), cx = (a[0] + z[0]) / 2, cy = (a[1] + z[1]) / 2;
+      if (Math.abs(cx - G.cam.x) > 1400 || Math.abs(cy - G.cam.y) > 1100) continue;
+      if (!v) {
+        const x = a[0], y0 = Math.min(a[1], z[1]), y1 = Math.max(a[1], z[1]);
+        ctx.fillStyle = "rgba(0,0,0,0.34)";
+        ctx.fillRect(x - 62, y0 + 16, 154, y1 - y0);
+        twRun9(ctx, p + "bv", x - 75, y0, y1 - y0, 150, 1, f[0] > 0 ? { fx: 1 } : {});
+      } else {
+        const y = a[1], x0 = Math.min(a[0], z[0]), x1 = Math.max(a[0], z[0]);
+        ctx.fillStyle = "rgba(0,0,0,0.34)";
+        ctx.fillRect(x0 + 10, y - 70, x1 - x0, 184);
+        twRun9(ctx, f[1] > 0 ? p + "bhs" : p + "bh", x0, y - 96, x1 - x0, 192, 0);
+      }
+    }
+  }
   var RSW9 = 124;
   var RSM9 = { "etha": [16, 15.52], "junk": [19, 18.23], "fact": [18, 17.71], "farm": [19, 17.84], "elev": [21, 10.99], "ammo": [18, 12.55], "armo": [14, 14.3], "clin": [16, 15.96], "drug": [16, 16.41], "subs": [17, 16.88], "damp": [12, 18.05], "gass": [16, 15.68] };
   for (const k in RSM9) {
@@ -138970,7 +139593,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     damp: { S: [[0.19, 0.02, 0.82, 1], [0.02, 0.2, 0.18, 0.37], [0.08, 0.38, 0.2, 0.54], [0.04, 0.78, 0.18, 0.92], [0.8, 0.1, 0.9, 0.35], [0.8, 0.74, 0.9, 0.95]], C: [], P: [[1.9, "#6a675f", rsB9(0.19, 0.018, 0.808, 0.925)]], f: [0.5, 1.13] },
     gass: { S: [[0.68, 0.05, 0.97, 0.59], [0.1, 0.17, 0.47, 0.24], [0.1, 0.81, 0.47, 0.88]], C: [], P: [[1.5, "#5c5852", rsB9(0.688, 0.045, 0.963, 0.475)], [1.9, "", rsB9(4e-3, 0.29, 0.555, 0.765), 1]], f: [0.75, 0.76] }
   };
-  var isPl9 = (n) => ISGAS9.has(n) || !RSN9[n];
+  var isPl9 = (n) => !isFo9(n) && (ISGAS9.has(n) || !RSN9[n]);
   var wAll9 = (G, f) => Object.keys(G.war9.own).filter((n) => G.war9.own[n] === f);
   var rsH9 = (G, n) => G.war9 && G.war9.rs && G.war9.rs[n] ? G.war9.rs[n].h : 1;
   var rsPic9 = (n, h) => "rs_" + RSN9[n] + (h < 1 ? "x" : "");
@@ -139165,7 +139788,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const W = wInit9(G), n = L0.name, f = W.own[n] || "raider", b = W.bt.find((q) => q.n === n);
     if (b) return wBat9(G, b);
     const hot = f !== "me" && !!wAt9(W, "me", f);
-    return { pic: "wm_farmtown", title: n, text: L0.blurb + " Eleven houses, a church and a pump. The flag on the church is " + (f === "me" ? "yours" : wPs9(G, f)) + ".", opts: [["Have supper \xB7 $12", "Pie's extra. The pie's worth it", (g) => {
+    return { pic: vlBn9(G, n) ? "wmi_villageb" : "wmi_village", title: n, text: L0.blurb + (vlBn9(G, n) ? " It got burned. They're putting it back." : " Eleven houses, a church and a windmill.") + " The flag on the church is " + (f === "me" ? "yours" : wPs9(G, f)) + ".", opts: [...vlOpt9(G, L0), ["Have supper \xB7 $12", "Pie's extra. The pie's worth it", (g) => {
       if (g.cash < 12) return "You're short. She feeds you anyway, and you'll be hearing about it.";
       if (L0.sp9 === dayNo(g)) return "You had supper. She asks if you're all right.";
       g.cash -= 12;
@@ -139173,7 +139796,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const p of g.players) if (!p.away) p.hp = Math.min(p.max || 100, p.hp + 40);
       wTime9(g, 40);
       return "Meatloaf. Nobody talks till it's gone. (You feel better)";
-    }], ...hot ? [["Send your squads", "Take it", (g) => wTo9(g, sqMarch9(g, n, f, []))]] : [], ["Ask who's fighting", "They get the paper. It's a man named Dale", (g) => wTo9(g, wMain9(g))], ["Drive on", "", wBk9]] };
+    }], ...hot ? [["Send your squads", "Take it, or burn it", (g) => wTo9(g, sqMarch9(g, n, f, []))]] : [], ["Ask who's fighting", "They get the paper. It's a man named Dale", (g) => wTo9(g, wMain9(g))], ["Drive on", "", wBk9]] };
   }
   var wPs9 = (G, f) => {
     const n = wNm9(G, f);
@@ -144681,7 +145304,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const a = W.ar.filter((q) => at(q) < 26)[0];
     if (!a) return null;
     const t = wLoc9(G, a.to);
-    return wPg9(G, { pic: (a.c && wCom9(G, a.c) ? cmPic9(wCom9(G, a.c)[0]) : 0) || wPic9(a.f), title: wNm9(G, a.f) + (a.k === "raid" ? " \xB7 RAIDING" : " \xB7 ON THE MARCH"), text: (a.c && wCom9(G, a.c) ? wCom9(G, a.c)[0].n + " " + wStar9(wCom9(G, a.c)[0]) + " and " : "") + a.n + " of them, going to " + mapNm9(G, t) + " to " + (a.k === "raid" ? "help themselves" : "stay") + ". That's " + wNm9(G, a.e) + "'s. They want: " + WWANT9[a.f][1].toLowerCase() + ".", opts: [["Get there first", Math.round(Math.hypot(t.x - ws.x, t.y - ws.y)) + " miles to " + mapNm9(G, t), (g) => {
+    return wPg9(G, { pic: (a.c && wCom9(G, a.c) ? cmPic9(wCom9(G, a.c)[0]) : 0) || wPic9(a.f), title: wNm9(G, a.f) + (a.k === "raid" ? " \xB7 RAIDING" : " \xB7 ON THE MARCH"), text: (a.c && wCom9(G, a.c) ? wCom9(G, a.c)[0].n + " " + wStar9(wCom9(G, a.c)[0]) + " and " : "") + a.n + " of them, going to " + mapNm9(G, t) + " to " + (a.k === "raid" ? "help themselves" : "stay") + ". That's " + wNm9(G, a.e) + "'s. They want: " + WWANT9[a.f][1].toLowerCase() + ".", opts: [...cmOpt9(G, a), ["Get there first", Math.round(Math.hypot(t.x - ws.x, t.y - ws.y)) + " miles to " + mapNm9(G, t), (g) => {
       wGo9(g, t.x, t.y);
       return { go: "world" };
     }], ["Let them go by", "", wBk9]] });
@@ -150240,7 +150863,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           drawArrow(ctx, w, h, sx, sy, "#ffb861", web(G).met ? "CELLAR" : "A VOICE");
         }
       }
-      if (!L.camp && !L.city && !L.home && !L.yard8) {
+      if (!L.camp && !L.city && !L.home && !L.yard8 && !(L.pn9 && !L.doors.some((q) => q.kind === "trade"))) {
         const [sx, sy] = toScreen((L.shopDoor[0] + 0.5) * T, (L.shopDoor[1] + 0.5) * T);
         drawArrow(ctx, w, h, sx, sy, L.inside ? "#7dffb0" : "#ffd23f", L.floor ? "STAIRS" : L.inside ? "EXIT" : L.settle ? "TRADE" : L.base ? "ARMORY" : "SHOP");
       }
@@ -150329,10 +150952,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.shadowColor = "rgba(0,0,0,0.95)";
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 1;
-    ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.den ? " \xB7 INFECTED DEN" : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + (L.yard8 ? "" : " \xB7 SETTLEMENT") : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
+    ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.den ? " \xB7 INFECTED DEN" : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + (L.yard8 ? "" : L.vil9 ? " \xB7 VILLAGE" : L.pn9 ? "" : " \xB7 SETTLEMENT") : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = "#c8c8e0";
-    ctx.fillText(L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved, w / 2, 42);
+    ctx.fillText(L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved, w / 2, 42);
     bfHud9(ctx, G, w, h);
     sgHud9(ctx, G, w);
     if (G.w9f && !G.w9f.spec && !G.w9f.bm && !G.talk && bfOn9(G)) {
