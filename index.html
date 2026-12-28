@@ -45864,9 +45864,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var fitNow = (G) => G && G.wear && FIT[G.wear] ? G.wear : null;
   var fitFac = (G) => {
     const w = fitNow(G);
+    if (isSp9(w) && G.area === "world" && spHt9(G, w.slice(3))) return null;
     return w === "iron" && !suitLent(G) && suitSt(G).paint !== "green" ? null : w ? FIT[w][1] : null;
   };
-  var hasFit = (G, id) => id === "hoodie" || !!(G.fits && G.fits[id]);
+  var hasFit = (G, id) => isSp9(id) ? spHs9(G, id.slice(3)) : id === "hoodie" || !!(G.fits && G.fits[id]);
   var FAC_PRE = [[/^r_/, "raider"], [/^c_/, "reaper"], [/^o_/, "order"], [/^g_rs/, "saints"], [/^g_gd/, "diggers"], [/^g_ae/, "asheaters"], [/^g_co/, "company"], [/^f_hl/, "haulers"], [/^f_mc/, "mercy"], [/^f_no/, "owls"], [/^f_gr/, "grange"], [/^f_rk/, "river"], [/^f_ip/, "patrol"], [/^f_gg/, "guard"], [/^hc_/, "choir"]];
   var facE = (e) => {
     if (e.fac0 === void 0) {
@@ -45884,6 +45885,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function fitTop(G, p) {
     const id = fitNow(G);
     if (!id || p !== G.players[0]) return null;
+    if (isSp9(id)) return spwT9(G, p, id);
     const me = isMe(p), A = AGENT_HEADS[p.agent] || AGENT_HEADS.red, h = me ? ME.head : A[0], sk = me ? ME.skin : A[1], hr = me ? ME.hair : 0, f = me ? ME.f : A[2], wv = f && WV9.has(id) ? "w" : "", ht9 = G.hat9 && ART[G.hat9] && ART[G.hat9].width ? G.hat9 : "", key = [id, h, sk, hr, f ? 1 : 0, ht9].join("|");
     if (id !== "iron" && FIT_CACHE.has(key)) return FIT_CACHE.get(key);
     if (typeof document === "undefined") return null;
@@ -45931,7 +45933,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return S.img;
   }
   var COP = /officer|sergeant|overseer|elder|captain|shepherd|warden|marshal|doctor|dj/;
-  var maskRange = (G, e) => (COP.test(e.type) ? 6.5 : 4.6) * (bedtime(G) ? 0.75 : 1);
+  var maskRange = (G, e) => (COP.test(e.type) ? 6.5 : 4.6) * (bedtime(G) ? 0.75 : 1) * (spWn9(G) ? spHt9(G, spWn9(G)) ? 1.25 : 0.6 : 1);
   function maskTick(G, dt) {
     const f = fitFac(G), p = G.players[0];
     if (G.blown && G.blown.L !== G.L && G.area !== "world") G.blown = null;
@@ -45970,6 +45972,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const f = fitFac(G), p = G.players[0];
     G.blown = { fac: f, L: G.L, at: G.day || 0 };
     G.maskHeat = 0;
+    const sp9 = spBn9(G, f);
     if (f === "order") G.orderHostile = true;
     for (const o of G.enemies) if (facE(o) === f && !o.sleep && Math.hypot(o.x - p.x, o.y - p.y) < 13 * T) {
       o.awake = true;
@@ -45979,7 +45982,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       addText(G, e.x, e.y - 36, "HEY. WHO ARE YOU?", "#ff5a3a");
     }
     sfx("alarm");
-    G.banner = { text: "THEY KNOW", sub: "The clothes won't work in here again. They will somewhere else", t: 3 };
+    G.banner = { text: "THEY KNOW", sub: sp9 ? "They'll be looking for that suit for about six days" : "The clothes won't work in here again. They will somewhere else", t: 3 };
   }
   function sightFan(ctx, L, x, y, face, R, col, a0) {
     const n = 13, pts = [];
@@ -46125,7 +46128,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.fitT = 3;
       for (const k in FIT) {
         const f = FIT[k][1];
-        if (f && k !== "iron" && FRIEND[f] && ((G.frep || {})[f] || 0) >= 50 && !hasFit(G, k) && !G.banner) {
+        if (f && k !== "iron" && !isSp9(k) && FRIEND[f] && ((G.frep || {})[f] || 0) >= 50 && !hasFit(G, k) && !G.banner) {
           fitGive(G, k, FRIEND[f].name + " gave you one of theirs");
           break;
         }
@@ -94092,6 +94095,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       gnTk9(G);
       dgTk9(G);
       knTk9(G);
+      spOf0(G);
       fmPut9(G);
     }
     const M9 = G.movie9;
@@ -121965,7 +121969,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return a < 0 ? null : Math.abs(a - b);
   };
   var cHat9 = (G, id) => (comps(G).hat9 || {})[id] || null;
-  var owns9 = (G, who, f) => HAT9[f] ? who === "me" ? !!(G.hats9 || {})[f] : !!((comps(G).own9 || {})[who] || {})[f] : who === "me" ? hasFit(G, f) : isNew9(f) ? !!((comps(G).own9 || {})[who] || {})[f] : hasFit(G, f) || !!((comps(G).own9 || {})[who] || {})[f];
+  var owns9 = (G, who, f) => HAT9[f] ? who === "me" ? !!(G.hats9 || {})[f] : !!((comps(G).own9 || {})[who] || {})[f] : who === "me" ? hasFit(G, f) : isSp9(f) ? false : isNew9(f) ? !!((comps(G).own9 || {})[who] || {})[f] : hasFit(G, f) || !!((comps(G).own9 || {})[who] || {})[f];
   var hasC9 = (G, f, id) => owns9(G, id, f);
   var wears9 = (G, who, f) => HAT9[f] ? (who === "me" ? G.hat9 : cHat9(G, who)) === f : (who === "me" ? G.wear : (comps(G).wear || {})[who]) === f;
   function gets9(G, who, f) {
@@ -142191,7 +142195,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var spGood9 = (n) => n >= 8 ? "the best anybody's heard of" : n >= 6 ? "very good" : n >= 4 ? "good" : n >= 2 ? "learning" : "new to it";
   function spOdd9(G, q, k, f, of) {
     const J = SPJ9[k], W = G.war9, S = spS9(G);
-    return clamp(0.3 + (q.s[J[1]] + q.s[J[2]]) * 0.037 + J[5] - SPY9[f] * 0.35 - (S.wa[f] || 0) + (wTie9(G) ? 0.06 : 0) + spMl9(G) * 0.018 + (of ? 0.1 : -0.04) + (S.suit[f] ? 0.07 : 0) + (W.tip && W.tip[f] >= dayNo(G) ? 0.04 : 0) + spAd9(G, q, k) + (W.ct && W.ct.a[f] && !W.ct.a[f].spy ? 0.1 : 0), 0.05, 0.95);
+    return clamp(0.3 + (q.s[J[1]] + q.s[J[2]]) * 0.037 + J[5] - SPY9[f] * 0.35 - (S.wa[f] || 0) + (wTie9(G) ? 0.06 : 0) + spMl9(G) * 0.018 + (of ? 0.1 : -0.04) + (S.suit[f] && !spHt9(G, f) ? 0.07 : 0) + (W.tip && W.tip[f] >= dayNo(G) ? 0.04 : 0) + spAd9(G, q, k) + (W.ct && W.ct.a[f] && !W.ct.a[f].spy ? 0.1 : 0), 0.05, 0.95);
   }
   var spRk9 = (G, q, of) => clamp(0.62 - q.s[4] * 0.045 - spMl9(G) * 0.03 - (of ? 0.08 : 0), 0.05, 0.7);
   var spPc9 = (p) => Math.round(p * 100) + "%";
@@ -142372,7 +142376,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const n = pick(SUR9);
       S.suit[I.f] = 1;
       (S.jl = S.jl || []).push({ n, f: I.f, d });
-      wSay9(G, "YOU CAUGHT A SPY", "Calls himself " + niceName(n) + ". " + wPs9(G, I.f) + ". You've got the suit now, too", "cd_caught");
+      wSay9(G, "YOU CAUGHT A SPY", "Calls himself " + niceName(n) + ". " + wPs9(G, I.f) + ". You've got the suit now, too. It's with your clothes", "cd_caught");
       return;
     }
     if (I.k === "soup") {
@@ -142435,6 +142439,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ...S.of.length ? [["\u2605 Work they've found \xB7 " + S.of.length, S.of.map((o) => SPJ9[o.k][0].toLowerCase()).join(". "), (g) => wTo9(g, spOf9(g))]] : m ? [["Work they've found", "Nothing today. They're looking", () => "They've gone for a walk with a newspaper. The newspaper's got holes in it."]] : [],
       ["\u2605 What you know \xB7 " + scAll9(G).length, "Secrets. Each one's worth a favor", (g) => wTo9(g, scLs9(g))],
       ...cfAl9(G).length ? [["\u2605 The crime families", "Find out what they're after, or get in the way of it", (g) => cfTo9(g, cfLs9(g))]] : [],
+      ...Object.keys(SPX9).some((f) => spHs9(G, f)) ? [["\u2605 The suits \xB7 " + Object.keys(SPX9).filter((f) => spHs9(G, f)).length, spWn9(G) ? "You're wearing one" : "Wear one, and walk past them", (g) => wTo9(g, spCo9(g))]] : [],
       ["Pick a job yourself", "Harder. Nobody's looked at it first", (g) => wTo9(g, spBj9(g))],
       ...S.L.map((q) => Object.assign([q.n, spSt9(G, q), (g) => wTo9(g, spOne9(g, q.i))], { im: () => spPic9(q) })),
       ...(S.jl || []).length ? [["The ones you caught \xB7 " + S.jl.length, "They've asked for a lawyer", (g) => wTo9(g, spJl9(g))]] : [],
@@ -142673,9 +142678,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.cam.x = p.x;
     G.cam.y = p.y;
     L.start = { x: ex, y: ey };
-    L.sj9 = { k, f, t, o: [ox, oy], ex: [ex, ey], V, dn: 0, h: 0, su: S.suit[f] ? 1 : 0, zz: 2, t0: G.time, was: o ? 1 : 0 };
+    L.sj9 = { k, f, t, o: [ox, oy], ex: [ex, ey], V, dn: 0, h: 0, su: spOn9(G, f), zz: 2, t0: G.time, was: o ? 1 : 0 };
     G.dex = null;
-    G.banner = { text: nm, sub: J.say + (L.sj9.su ? ". You've got the suit on. It's a bit tight" : ". Stay low, and stay out of the lights"), t: 5 };
+    G.banner = { text: nm, sub: J.say + (L.sj9.su && spWn9(G) === f ? spSy9(G, f) : ". Stay low, and stay out of the lights"), t: 5 };
     return { go: "play" };
   }
   var HUK9 = ["mw_rail", "mw_farm", "mw_river"];
@@ -142724,7 +142729,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     L.start = { x: ex, y: ey };
     const sp = SP.map(([x, y]) => ({ x: (Math.floor(x) + 0.5) * T, y: (Math.floor(y) + 0.5) * T })), rt = sp[rnd(sp.length)];
     rt.it = rnd(3) + 1;
-    L.sj9 = { k, f, t: null, sp, o: [rt.x, rt.y], ex: [ex, ey], V, dn: 0, h: 0, su: S.suit.order ? 1 : 0, zz: 2, t0: G.time, was: 1 };
+    L.sj9 = { k, f, t: null, sp, o: [rt.x, rt.y], ex: [ex, ey], V, dn: 0, h: 0, su: spOn9(G, "order"), zz: 2, t0: G.time, was: 1 };
     G.dex = null;
     G.banner = { text: "IT'S UNDER ONE OF THESE", sub: sp.length + " covers, and the Order's looking too. The corn's tall. Use it", t: 5 };
     return { go: "play" };
@@ -142807,7 +142812,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       sjBust9(G, null);
       return;
     }
-    const mv = p.walkAmt > 0.15 && !p.crouch, su = Q.su ? 0.68 : 1;
+    const fx92 = spFx9(G, Q, p), su = fx92[0], mv = p.walkAmt > 0.15 && !p.crouch && su > 0.4;
+    Q.su = fitFac(G) === Q.f ? 1 : 0;
     for (const v of Q.V) {
       const s = v.sj;
       if (s.zz > G.time) {
@@ -142831,7 +142837,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           addText(G, v.x, v.y - 40, "WAKE UP, " + niceName(v.nameSet || "YOU").toUpperCase(), "#ffd9a0");
         }
       }
-      s.s = clamp(s.s + (r ? r * (1 - 0.05 * sjLv9(G)) : -0.35) * dt, 0, 1);
+      s.s = clamp(s.s + (r ? r * fx92[1] * (1 - 0.05 * sjLv9(G)) : -0.35) * dt, 0, 1);
       if (s.s >= 1) {
         sjBust9(G, v);
         return;
@@ -142957,7 +142963,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           ctx.fillText("Z", v.x + 14 + Math.sin(G.time * 2) * 3, v.y - 26 - G.time * 9 % 12);
           continue;
         }
-        if (Math.hypot(v.x - p.x, v.y - p.y) < 14 * T) sightFan(ctx, G.L, v.x, v.y, v.face, Math.min(sjSee9(p) * (Q.su ? 0.68 : 1) * (s.sit ? 0.6 : 1), p.crouch && inTall(G, p) ? 1.6 : 99) * T, s.s > 0.6 ? "255,90,50" : s.s > 0.05 ? "255,170,50" : "255,220,110", 0.26 + 0.25 * s.s);
+        if (Math.hypot(v.x - p.x, v.y - p.y) < 14 * T) sightFan(ctx, G.L, v.x, v.y, v.face, Math.min(sjSee9(p) * spFx9(G, Q, p)[0] * (s.sit ? 0.6 : 1), p.crouch && inTall(G, p) ? 1.6 : 99) * T, s.s > 0.6 ? "255,90,50" : s.s > 0.05 ? "255,170,50" : "255,220,110", 0.26 + 0.25 * s.s);
         if (s.s > 0.12) {
           ctx.fillStyle = s.s > 0.6 ? "#ff8c42" : "#ffd23f";
           ctx.font = "bold " + Math.round(15 + s.s * 11) + "px system-ui, sans-serif";
@@ -143017,6 +143023,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const L0 = G.L;
     enterWorld(G, null);
     if (L0) L0.sj9 = null;
+    spOf0(G);
     evHours(G, 1.5);
   }
   function sjEnd9(G) {
@@ -143074,6 +143081,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wSay9(g, a, "You nearly got away with it", CDJ9[k] || 1);
       return " They never did find out what you'd done.";
     }, bad = (g, n) => {
+      spBn9(g, f);
       if (wFt9(f)) wRep9(g, f, n);
       S.wa[f] = Math.min(0.3, (S.wa[f] || 0) + 0.1);
     };
@@ -150917,7 +150925,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.cam.x = p.x;
     G.cam.y = p.y;
     L.start = { x: ex, y: ey };
-    L.sj9 = { k: "jail", f, t: null, n, z, o: [ox * T, oy * T], ex: [ex, ey], V, dn: 0, h: 0, su: S.suit[f] ? 1 : 0, zz: 2, t0: G.time, was: 1, sl: { x: 25 * T, y: 26 * T } };
+    L.sj9 = { k: "jail", f, t: null, n, z, o: [ox * T, oy * T], ex: [ex, ey], V, dn: 0, h: 0, su: spOn9(G, f), zz: 2, t0: G.time, was: 1, sl: { x: 25 * T, y: 26 * T } };
     G.dex = null;
     G.banner = { text: "YOU CAME UP THROUGH THE LAUNDRY", sub: niceName(z.n) + "'s in the cell with the ring round it. Mind the light", t: 5 };
     return { go: "play" };
@@ -151172,6 +151180,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       hit(g, 10);
       return go(5)(g);
     }]]], "wmi_brg", home);
+    if (!out && spWn9(G) === f && !spHt9(G, f)) E.opts.unshift(['\u2605 "Evening"', "You're dressed like one of theirs", (g) => {
+      if (Math.random() < 0.88) return go(24)(g);
+      spBn9(g, f);
+      return `"That's Denny's suit," says the man. He puts the pole back down. "Where's Denny?"`;
+    }]);
     wPg9(G, E);
     sfx("open");
     return true;
@@ -155868,6 +155881,72 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (A.length) E.opts = [...A, ...E.opts];
     return E;
+  }
+  var SPX9 = { order: ["ORDER SPY SUIT", "It's been ironed on the inside, too"], guard: ["GUARD SPY SUIT", "There's a flag on it, very small, where only spies would look"], river: ["RIVER KINGS SPY SUIT", "It squeaks a bit. It's always squeaked"], haulers: ["HAULERS SPY SUIT", "It's got a pocket for a sandwich, and there's a sandwich"], owls: ["NIGHT OWLS SPY SUIT", "Somebody's written ON and OFF on the sleeves"], mercy: ["MERCY SPY SUIT", "It's the cleanest thing you own"], grange: ["GRANGE SPY SUIT", "The knees have been patched. The patches have been patched"], patrol: ["PATROL SPY SUIT", "There's a ticket book in it. Half of it's been used"], militia: ["MILITIA SPY SUIT", "It smells of a fire that's been put out"], company: ["COMPANY SPY SUIT", "There's a badge number on it. They'll want it back"], raider: ["RAIDER SPY SUIT", "They've put spikes on it. It's meant to be quiet"], saints: ["RUST SAINTS SPY SUIT", "One of the knees is off a Pontiac"], diggers: ["GRAVE DIGGERS SPY SUIT", "It's very warm. You don't ask"], asheaters: ["ASH EATERS SPY SUIT", "Don't sit on anything white"], reaper: ["REAPERS SPY SUIT", "There's straw in it. There's always going to be straw in it"], me: ["YOUR OWN SPY SUIT", "Your own colors. It doesn't fool anybody, but it's hard to see"] };
+  for (const f in SPX9) FIT["sp_" + f] = [SPX9[f][0], f === "me" ? null : f, null, SPX9[f][1]];
+  var isSp9 = (id) => /^sp_/.test(id || "");
+  var spHs9 = (G, f) => {
+    const S = G.war9 && G.war9.sp;
+    return !!S && (f === "me" ? !!(S.m || S.L.some((q) => !q.fr)) : !!(S.suit || {})[f]);
+  };
+  var spHt9 = (G, f) => {
+    const S = G.war9 && G.war9.sp;
+    return Math.max(0, (S && S.sh && S.sh[f] || 0) - dayNo(G));
+  };
+  var spWn9 = (G) => isSp9(G.wear) ? G.wear.slice(3) : null;
+  function spwT9(G, p, id) {
+    pilIni9();
+    const w = isMe(p) ? ME.f : (AGENT_HEADS[p.agent] || AGENT_HEADS.red)[2];
+    return fcArt9({ fm9: [(w ? "spf_" : "spm_") + id.slice(3), 4] }) || null;
+  }
+  function spFx9(G, Q, p) {
+    const w = spWn9(G);
+    if (w && w === Q.f) return spHt9(G, w) ? [0.86, 0.9] : p.crouch ? [0.68, 0.8] : [0.38, 0.65];
+    if (w === "me") return [0.84, 1];
+    return fitFac(G) === Q.f ? [0.72, 0.85] : [1, 1];
+  }
+  function spOn9(G, f) {
+    const S = spS9(G);
+    if (spWn9(G) === f) {
+      if (!spHt9(G, f)) G.players[0].crouch = false;
+      return 1;
+    }
+    const k = spHs9(G, f) ? f : fitFac(G) === f ? null : spHs9(G, "me") ? "me" : null;
+    if (!k || G.wear === "iron" || G.plt9) return fitFac(G) === f ? 1 : 0;
+    if (!S.w0) S.w0 = { w: G.wear || null };
+    G.wear = "sp_" + k;
+    if (k === f && !spHt9(G, f)) G.players[0].crouch = false;
+    return k === f ? 1 : 0;
+  }
+  function spOf0(G) {
+    const S = G.war9 && G.war9.sp;
+    if (!S || !S.w0 || G.L && G.L.sj9) return;
+    if (isSp9(G.wear)) G.wear = S.w0.w;
+    S.w0 = null;
+  }
+  function spBn9(G, f) {
+    if (spWn9(G) !== f || f === "me") return false;
+    const S = spS9(G);
+    (S.sh = S.sh || {})[f] = dayNo(G) + 6;
+    return true;
+  }
+  var spSy9 = (G, f) => spWn9(G) !== f ? "" : spHt9(G, f) ? ". They're looking for this suit. Stay low" : ". You've got the suit on. Stand up and walk. It's the crouching that looks guilty";
+  var spDy9 = (n) => n + (n === 1 ? " more day" : " more days");
+  var spIm9 = (f) => () => {
+    pilIni9();
+    return fcArt9({ fm9: [(ME.f ? "spf_" : "spm_") + f, 4] });
+  };
+  function spCo9(G) {
+    const H = Object.keys(SPX9).filter((f) => spHs9(G, f)), w = spWn9(G);
+    return syPg9(G, "THE SUITS \xB7 " + H.length + " OF " + Object.keys(SPX9).length, "Catch a spy, and you keep the suit. Wear it, and that side has to get very close to be sure about you. If they do work it out, they'll look for that suit for six days.", H.map((f) => Object.assign([(w === f ? "\u2605 Take off: " : "") + niceName(SPX9[f][0]), spHt9(G, f) ? "They're looking for this one. " + spDy9(spHt9(G, f)) : SPX9[f][1], (g) => {
+      if (g.wear === "iron" || g.plt9) return "It won't go on over an Ironclad. You did try.";
+      if (w === f) {
+        g.wear = null;
+        return wTo9(g, spCo9(g));
+      }
+      wearIt(g, "sp_" + f);
+      return wTo9(g, spCo9(g));
+    }], { im: spIm9(f) })), null, spBk9);
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
