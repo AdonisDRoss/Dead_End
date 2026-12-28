@@ -37793,6 +37793,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (id.startsWith("sv:")) return svTalk(G, id.slice(3));
     if (id.startsWith("rm:")) return rmTalk(G, id.slice(3));
     if (id === "hm:sale!") return salePage(G);
+    if (id === "hm:sup") return hspEat9(G);
     if (id.startsWith("hm:")) return lotTalk(G, id.slice(3));
     if (id.startsWith("fh:")) return fireTalk(G, id.slice(3));
     const w = web(G), open = (E, back = "play") => {
@@ -53507,7 +53508,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (h.id === "fire") return nm + " gets a cot upstairs. Yellow's already told " + nm + " which stair not to step on.";
     return pick(NEW_HOME).replace(/\{N\}/g, nm);
   }
-  function sendHome(G, id) {
+  function sdHm09(G, id) {
     const K = comps(G), s = (G.survivors || []).find((q) => q.comp === id), h = homeOf(G, id), nm = niceName(COMP[id].name), here = isHere(G, id) && G.L && !G.L.inside;
     if (here && s && !s.gated) K.walk = { id, x: s.x, y: s.y };
     compDrop(G, id);
@@ -58787,7 +58788,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function needTick(G, dt) {
     if (!G.wstate || G.pit) return;
-    const N = needs(G), t = wNow(G), d = Math.min(1440, Math.max(0, t - N.t));
+    const N = needs(G), t = wNow(G), d = Math.min(1440, Math.max(0, t - N.t - Math.max(0, Math.min(N.hd || 0, t) - N.t)));
     N.t = t;
     if (d) {
       const cool = G.wstate.sleeping ? 0.5 : 1;
@@ -58799,7 +58800,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       homeScrap(G);
       const S = ST(G);
       if (N.w < 0.8 && (HM(G).st >= 4 || qState(G, "in7") === "done" || putTot(G, "food") || landHas(G, "raincatch") || landHas(G, "watertower"))) N.w = 1;
-      if (N.f < 0.5 && S.food >= 1) {
+      if (N.f < 0.5 && S.food >= 1 && !(G.rm && (G.rm.ml || G.rm.ou9 && wed9(G)))) {
         S.food--;
         N.f = 1;
         G.news = [...G.news || [], { text: "YOU EAT SOMETHING", sub: "Out of your own pantry. " + Math.floor(S.food) + " left", snd: "pick" }];
@@ -93411,6 +93412,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const P = LOVE9[id], R = rmOf(G), h = hr9(G, id), st = st9r(G, id), n = R.n[id] || 0, act = qState(G, "rmx") === "active", mine = Object.keys(R.gf).filter((g) => R.gf[g] > 0), today = R.last[id] === dayNo(G);
     if (!likes9(G, id) && !st) return mePage(G, { pic: P.pic, title: P.nm, text: P.nm + " likes you fine. " + (R.x && R.x[id] > dayNo(G) ? "They need a while. You did that." : "It isn't like that. Not yet, anyway."), opts: [["Okay", "", goP]] });
     mePage(G, { pic: st ? "pq_rm_" + P.art + "_d" : P.pic, title: P.nm, node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart9, { h, st }), text: st === 3 ? pick(["You're married. You forget sometimes, and then you remember, and it's the best part of the day.", P.nm + " straightens your collar. You weren't wearing one a minute ago.", '"Hey, you," says ' + P.nm + "."]) : st ? pick([P.nm + " saved you a seat.", P.nm + " was talking about you. It stopped when you came in.", `"You've got something on your face," says ` + P.nm + ". There's nothing on your face."]) : pick([P.nm + "'s been standing a little closer than " + (P.she ? "she" : "he") + " needs to.", "You and " + P.nm + " both start talking at the same time. You both stop.", P.nm + " laughed at something you said an hour ago."]), opts: [
+      ...hspOp9(G, id),
+      ...hspGo9(G, id),
       ...act ? [["You've got a date", R.who === id ? "It's on your map" : "It's with " + nm9(LOVE9[R.who]) + ". Hm", goP]] : today ? [["You just had one", "Give it a day", goP]] : [["\u2605 " + (st ? "Plan a date" : "Ask " + (P.she ? "her" : "him") + " out"), "Just the two of you", (g) => {
         askOut9(g, id);
         return agP(g);
@@ -94068,6 +94071,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ptTk9(G);
       cfTick9(G);
       dlTk9(G);
+      hspTk9(G);
       fmPut9(G);
     }
     const M9 = G.movie9;
@@ -95858,6 +95862,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const o of others9(G, W).slice(0, 2)) opts.push(["What do you make of " + o.nm + "?", "", say9(() => spoken(W.k === "comp" && o.id && COMP_TALK[id] && COMP_TALK[id][19][o.id] ? COMP_TALK[id][19][o.id] : W.k === "color" ? "They'll do." : theyDo(W, "on", o.nm)))]);
     }
     if (W.k === "comp") {
+      opts.unshift(...hspOp9(G, id));
       const Q = COMPQ[id], act = Q && Q.jobs.some((e) => qState(G, e.id) === "active"), ret = Q && Q.jobs.some((e) => qState(G, e.id) === "return"), n = cqDone(G, id);
       if (Q && !act && (ret || (n < Q.jobs.length ? disp(G, id) >= CQ_AT[n] && !((K.cqT || 0) > wNow(G)) : Q.top && disp(G, id) >= 100 && !palBig(G, id)))) opts.unshift(["\u2605 " + W.nm + " wants a word", "It's something of their own", (g) => cqPage(g, id) ? (backSet(g), agP(g)) : stay()]);
       opts.push(["What are you wearing?", (compFit(G, id) ? cap9(FIT[compFit(G, id)][0].toLowerCase()) : "Their own things") + ". Likes it " + WTN9[(ARL9[id] || ["M"])[0]].toLowerCase(), (g) => {
@@ -137005,6 +137010,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function usOpen9(G, p, c) {
     if (p.id !== 0 || !p.human || !c.use || G.us9 || cfNrM9(G, p)) return false;
+    if (hspNr9(G, p)) {
+      c.use = false;
+      hspEat9(G);
+      return true;
+    }
     const I = usAll9(G, p);
     if (I.length < 2) return false;
     c.use = false;
@@ -139798,7 +139808,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function fmPut9(G) {
     const L = G.L, R = G.rm;
     if (!L || !R || !(L.homeIn || L.home) || L.floor || L.pro9 || G.raid) return;
-    const nt = dayPart(G) === "night", w = wed9(G), S = R.kids || [], sig = [nt, w, L.homeIn ? 1 : 0, L.props.length, ...S.map((b) => b.id + "." + fmSt9(G, b) + (b.gr ? "g" : "") + (b.wr || "") + b.n)].join();
+    const nt = dayPart(G) === "night", w = wed9(G), S = R.kids || [], sig = [nt, w, w && hasComp(G, w) ? 1 : 0, L.sup9 ? 1 : 0, L.homeIn ? 1 : 0, L.props.length, ...S.map((b) => b.id + "." + fmSt9(G, b) + (b.gr ? "g" : "") + (b.wr || "") + b.n)].join();
     if (L.fmS9 === sig && (G.survivors || []).filter((s) => s.fmk9).length === (L.fmN9 || 0)) return;
     L.fmS9 = sig;
     G.survivors = (G.survivors || []).filter((s) => !s.fmk9 && !s.fmw9);
@@ -139839,7 +139849,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       n++;
     }
     if (w && (!COMP[w] || L.homeIn && !hasComp(G, w) && !(G.comp.gone || {})[w] && !(G.survivors || []).some((q) => (q.comp || q.mate) === w))) {
-      const P = LOVE9[w], [x, y] = putNear(L, L.homeIn ? L.start.x + 2.4 * T : L.start.x + 4 * T, L.start.y - 3 * T, 14), s = mkSurvivor(0, 0, false);
+      const P = LOVE9[w], [x, y] = hspSp9(G, L) || putNear(L, L.homeIn ? L.start.x + 2.4 * T : L.start.x + 4 * T, L.start.y - 3 * T, 14), s = mkSurvivor(0, 0, false);
       Object.assign(s, { x, y, nameSet: P.nm, kid: false, state: "home", home: 1, story: true, vip: true, tough: 3, spr: nt ? fmPj9(G, w) : P.spr, face3: P.pic, qPic: P.pic, line: "", face: Math.PI / 2, ang: Math.PI / 2, fmw9: w });
       G.survivors.push(s);
     }
@@ -143515,7 +143525,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!kn) return syPg9(G, nm.toUpperCase(), "You don't know who's in there. Somebody'd have to listen for a day or two.", [["Send somebody to listen", "Find out who's who", (g) => wTo9(g, spWho9(g, "listen", f, null, null))]], null, ["Back", "", (g) => wTo9(g, ctTh9(g))]);
     return syPg9(G, nm.toUpperCase(), L.length ? L.map(([k, w]) => niceName(A[k].n) + " is their " + w + ", and " + spGood9(A[k].lv) + ".").join(" ") : "Both chairs are empty. Somebody's had a bad week.", [...A.arm ? [["Take " + niceName(A.arm.n), "Bring their armorer home. Yours learns what they know", go("take", "arm")], ["Kill " + niceName(A.arm.n), "No more Ironclads from them for a while", go("kill", "arm")]] : [], ...A.spy ? [["Kill " + niceName(A.spy.n), "Their spies get worse, and yours have an easier time", go("kill", "spy")]] : [], ...C.map((c) => Object.assign(["Kill " + niceName(c.n), "One of their commanders", go("kill", "c" + c.i)], { im: () => ART[cmPic9(c)] }))], null, ["Back", "", (g) => wTo9(g, ctTh9(g))]);
   }
-  var MRT9 = { dee: ["loyal", "careful", "jealous"], raider: ["reckless", "proud", "cruel"], mechanic: ["kind", "careful", "proud"], storms: ["greedy", "proud", "loyal"], plug: ["reckless", "kind", "jealous"], reed: ["careful", "loyal", "kind"], wade: ["reckless", "greedy", "kind"] };
+  var MRT9 = { dee: ["loyal", "careful", "jealous"], raider: ["reckless", "proud", "cruel"], mechanic: ["kind", "careful", "proud"], storms: ["greedy", "proud", "loyal"], plug: ["reckless", "kind", "jealous"], deserter: ["careful", "loyal", "kind"], wade: ["reckless", "greedy", "kind"] };
   var MRE9 = { kind: "The town stays calmer", careful: "Saves you $20 a day, and the court's a quarter cheaper", reckless: "Your army hits 6% harder", proud: "One more fighter turns up every day", greedy: "Brings in $35 a day, and now and then spends $80 of it", loyal: "Your officers are slower to get fed up with you", jealous: "Spots other people's spies. Minds who's in the car with you", cruel: "Your enemies give up sooner. The town's not as happy about it" };
   var mrTr9 = (id) => MRT9[id] || ["kind", "careful", "loyal"];
   var mrMe9 = (G) => rmOf(G).me9 || [];
@@ -153664,6 +153674,204 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     W.map = 0;
     return dlU9(dlN9(G, l)) + " gave up " + niceName(n[1]) + " to make it stop";
   }
+  var HSPC_9 = { dee: 4, raider: 2, mechanic: 5, storms: 7, plug: 1, deserter: 6, wade: 5 };
+  var HSPB_9 = {
+    // breakfast first. Then everything else
+    dee: ["It's pancakes. One's shaped like Dex. Dex has seen it, and he's not sure how he feels.", "It's chili. There's a record on, and D's set the table with the good plate. There's one good plate. She's given it to you.", `It's grilled cheese, cut in triangles. "Squares are for people I don't like," says D.`, "It's spaghetti. Dex has had some. It's on his ears."],
+    raider: ["It's an egg. Vix cooked it on a shovel. It's a very good egg.", `It's meat. "Don't ask," says Vix. You don't ask. It's pretty good.`, `It's beans, still in the can, with a flower stuck in it. Vix is looking at the wall. "I saw it in a magazine," she says.`, `It's stew. She cut everything up with a knife you've seen her use for other things. "I washed it," says Vix.`],
+    mechanic: ["It's oatmeal. Rena's timed it. She'd like you to know it was four minutes and ten seconds.", `It's a casserole. Rena made it in a hubcap. "It's a clean hubcap," she says.`, "It's soup, and bread. She fixed the oven to make the bread, and then she fixed the bread.", "It's pot roast. It's been in since noon. She's got a chart."],
+    storms: ["It's biscuits and gravy. Storms is wearing an apron over her gun.", "It's fried chicken. You don't know where she got a chicken. There's a man in town who'd like to know, too.", `It's steak. There's a candle. "I stole the candle," says Storms. "I paid for the steak."`, "It's cornbread and greens. It's her grandmother's recipe, and her grandmother's skillet, and somebody else's stove."],
+    plug: ["It's toast. It's black. Sparkplug's scraped some of it off, and drawn a face on the rest.", "It's noodles, sort of. They've all become one noodle.", `It's a sandwich. There's a washer in it. "Oh, THERE it is," says Sparkplug.`, "It was going to be a pie. There's a dent in the ceiling. You have crackers, and it's a lovely evening."],
+    deserter: ["It's eggs, and coffee, and the paper from 2030. Reed's done the crossword. He's left you one.", "It's a stew. Reed's folded the napkins. There weren't any napkins. He's folded a map.", "It's fish. He caught it, cleaned it, and wrote down how long it was.", `It's meatloaf. "It's regulation," says Reed. It's got a little ketchup heart on it. That isn't regulation.`],
+    wade: ["It's bacon, and there's a lot of it. Wade says he won it.", "It's ribs. Wade's been outside with them since this morning, and he smells like a campfire, and he's very happy.", `It's a baked potato the size of a boot. "Loretta helped," says Wade. Loretta's a car.`, `It's chili. "It ain't hot," says Wade. He's crying. It's hot.`]
+  };
+  var HSPN_9 = ["BREAKFAST", "LUNCH", "SUPPER"];
+  var hspLo9 = (m) => HSPN_9[m.k].toLowerCase();
+  var hspHr9 = (id) => 6 + (HSPC_9[id] || 3);
+  for (const k of ["b", "r", "g"]) DEFAULT_ART["sp_" + k] = "art/kp_bowl" + k + ".png";
+  var hspIn9 = (G) => {
+    const L = G.L;
+    return !!L && G.area === "settle" && !!(L.home || L.homeIn || L.hsIn);
+  };
+  var hspHm9 = (G, w) => {
+    if (!COMP[w]) return true;
+    const K = comps(G), R = G.rm;
+    return !hasComp(G, w) && !K.gone[w] && placeOf(G, w) === OLD && (!compHurt(G, w) || !!(R.due && R.due.id === w));
+  };
+  var hspOn9 = (G, id) => {
+    const m = G.rm && G.rm.ml;
+    return m && m.w === id && hspIn9(G) && !G.raid && !G.sos ? m : null;
+  };
+  function hspTk9(G) {
+    const R = G.rm, L = G.L;
+    if (!R || !L || !G.wstate || G.sim9 || G.pro9 || L.yard8 === "wed") return;
+    const w = wed9(G), now = wNow(G);
+    if (!w) {
+      R.ml = null;
+      R.mv9 = 0;
+      if (L.sup9) hspClr9(L);
+      return;
+    }
+    const P = LOVE9[w], K = comps(G);
+    if (R.mv9 !== w && (!COMP[w] || HM(G).st >= 4 && !K.gone[w]) && !G.wev && !G.sos && !G.raid && !(G.combatT > 0)) {
+      R.mv9 = w;
+      if (COMP[w]) {
+        K.home[w] = 1;
+        hsOf(G)[w] = "house";
+        G.hl9 = null;
+        G.pl9 = null;
+      }
+      if (HM(G).st >= 4) (G.news = G.news || []).push({ text: P.nm + " LIVES WITH YOU NOW", sub: pick(["The plates have moved. They're in a better place", "There's another coat on the hook", "You've got a shelf. It's a good shelf"]), snd: "open" });
+      for (const s of G.survivors || []) if (s.mate === w && L.home) {
+        const [x, y] = matePost(G, L, w, 0);
+        s.post = { x, y };
+        s.still = 0;
+        s.atWork = true;
+      }
+    }
+    if (R.sp0 == null) R.sp0 = now;
+    if (COMP[w] && hasComp(G, w)) R.sp0 = now;
+    if (!hspIn9(G)) {
+      R.ou9 = 1;
+      return;
+    }
+    if (R.lv9 == null) R.lv9 = now;
+    const aw = now - Math.max(R.lv9, R.sp0);
+    if (R.ml && (now - R.ml.t > 1440 || R.ml.w !== w)) R.ml = null;
+    if (R.ou9) {
+      R.ou9 = 0;
+      if (aw >= 240 && hspHm9(G, w) && !G.raid && !G.sos) {
+        const h = now / 60 % 24, S = ST(G), fd = (S.food || 0) >= 1 ? 1 : 0;
+        if (fd) S.food--;
+        const k = h >= 4 && h < 10.5 ? 0 : h >= 10.5 && h < 15 ? 1 : 2;
+        R.ml = { t: now, w, k, v: k ? 1 + rnd(3) : 0, p: fd, lt: h >= 22 || h < 4 ? 1 : 0, f: (R.fgt || 0) > dayNo(G) ? 1 : 0 };
+        (G.news = G.news || []).push({ text: HSPN_9[k] + "'S ON", sub: R.ml.f ? "You two aren't talking. There's a plate, though" : R.ml.lt ? "It's late. " + nm9(P) + " kept yours warm" : pick([nm9(P) + "'s been cooking. You can smell it from the road", "The light's on, and there's a pot going", nm9(P) + " heard the car"]), snd: "pick" });
+      }
+    }
+    R.lv9 = now;
+    hspSet9(G);
+  }
+  function hspClr9(L) {
+    L.sup9 = null;
+    L.talks = (L.talks || []).filter((t) => t.id !== "hm:sup");
+  }
+  function hspSet9(G) {
+    const L = G.L, R = G.rm, m = R.ml, ins = HM(G).st >= 4, ok = m && !L.floor && (ins ? L.homeIn : L.home);
+    if (!ok) {
+      if (L.sup9) hspClr9(L);
+      return;
+    }
+    const A = (q) => {
+      const P = PROPS[q.name];
+      return (q.fw || P[0]) * (q.fh || P[1]);
+    }, tb = L.props.filter((q) => PROPS[q.name] && !q.gone && !/pool|card|work|coffee/.test(q.name) && (/_dine$/.test(q.name) || /table/.test(q.name))).sort((a, b) => (/_dine$/.test(b.name) ? 99 : 0) + A(b) - (/_dine$/.test(a.name) ? 99 : 0) - A(a))[0], key = m.t + (tb ? tb.name + tb.x + "," + tb.y : "-");
+    if (L.sup9 && L.sup9.key === key && (L.talks || []).some((t) => t.id === "hm:sup")) return;
+    hspClr9(L);
+    const n = Math.min(5, G.players.filter((p) => !p.away).length + 1 + (R.kids || []).filter((b) => !b.gr && fmSt9(G, b) >= 2).length);
+    let S;
+    if (tb) {
+      const P = PROPS[tb.name], w = tb.fw || P[0], h = tb.fh || P[1], cx = tb.x + w / 2, cy = tb.y + h / 2, a = Math.min(w, P[3] || w) * 0.27, b = Math.min(h, P[4] || h) * 0.17;
+      S = { cx, cy, z: 0.4, at: [[-a, -b], [a, b], [a, -b], [-a, b], [0, 0]].slice(0, n).map(([u, v]) => [cx + u, cy + v]), t: [cx, tb.y + h + 0.7] };
+    } else {
+      const [x, y] = putNear(L, L.start.x + 2.4 * T, L.start.y - 4 * T, 26);
+      S = { cx: x / T, cy: y / T, z: 0.02, at: [[-0.42, 0], [0.42, 0.1], [0, 0.55], [-0.6, 0.7], [0.6, 0.75]].slice(0, n).map(([u, v]) => [x / T + u, y / T + v]), t: [x / T, y / T + 1.1] };
+    }
+    const [tx, ty] = putNear(L, S.t[0] * T, S.t[1] * T, 12);
+    L.sup9 = { ...S, key };
+    (L.talks = L.talks || []).push({ id: "hm:sup", x: tx, y: ty, r: 1, label: HSPN_9[m.k] });
+    L.fmS9 = null;
+  }
+  function hspSp9(G, L) {
+    if (!L.homeIn) return null;
+    if (L.sup9) return putNear(L, (L.sup9.cx + 2.6) * T, L.sup9.cy * T, 16);
+    if (dayPart(G) === "night") return null;
+    const q = L.props.find((o) => PROPS[o.name] && /stove/.test(o.name));
+    return q ? putNear(L, (q.x + (q.fw || PROPS[q.name][0]) / 2) * T, (q.y + (q.fh || PROPS[q.name][1]) + 0.7) * T, 14) : null;
+  }
+  function hspDraw9(ctx, G) {
+    const L = G.L, S = L && L.sup9, m = G.rm && G.rm.ml;
+    if (!S || !m) return;
+    const hot = wNow(G) - m.t < 300;
+    S.at.forEach(([x, y], i) => {
+      const im = ART["sp_" + "brg"[i % 3]];
+      if (!im || !im.width) return;
+      const w = 0.52 * T, h = w * im.height / im.width;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      lift7(ctx, S.z, () => {
+        ctx.beginPath();
+        ctx.ellipse(x * T + 3, y * T + 4, w * 0.5, h * 0.46, 0, 0, 6.283);
+        ctx.fill();
+      });
+      lift7(ctx, S.z + 0.08, () => ctx.drawImage(im, x * T - w / 2, y * T - h / 2, w, h));
+      if (hot) for (let k = 0; k < 3; k++) {
+        const u = (G.time * 0.32 + k / 3 + i * 0.21) % 1;
+        lift7(ctx, S.z + 0.15 + u * 0.7, () => {
+          ctx.fillStyle = "rgba(255,250,240," + (0.3 * Math.sin(u * Math.PI)).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.ellipse(x * T + Math.sin(u * 6 + i + k) * 5, y * T - u * 9, 4 + u * 5, 3.4 + u * 4, 0, 0, 6.283);
+          ctx.fill();
+        });
+      }
+    });
+  }
+  function hspEat9(G) {
+    const R = G.rm, m = R && R.ml, w = m && m.w, P = w && LOVE9[w];
+    if (!P) return;
+    const nm = nm9(P), he = cap9(fmWho9(P)), cold = wNow(G) - m.t >= 300, hr = Math.max(4, hspHr9(w) - (cold ? 3 : 0) - (m.p ? 0 : 2)), here = hspHm9(G, w) || hasComp(G, w), K = (R.kids || []).filter((b) => !b.gr && fmSt9(G, b) >= 2);
+    mePage(G, { pic: "pq_rm_" + P.art + "_" + (m.lt ? "p" : "d"), title: m.f ? "THERE'S A PLATE" : HSPN_9[m.k] + "'S ON", text: m.f ? "It's on the table. " + nm + "'s in the other room, being quiet at you. It's still your favorite." : (m.lt ? nm + "'s asleep in the chair with a fork in " + fmHs9(P) + " hand. " + he + ` wakes up. "I wasn't asleep." ` : "") + HSPB_9[w][m.v] + (m.p ? "" : " There wasn't much in the pantry. You'd never know. You'd know a bit.") + (cold ? " It's gone cold. " + he + " doesn't mention it. " + he + " looks at the clock." : ""), opts: [
+      ["\u2605 Sit down and eat", "Fills you up and patches you up. You won't get hungry for " + hr + " hours", (g) => {
+        const N = needs(g), r = g.rm;
+        needFill(g);
+        N.t = wNow(g);
+        evHours(g, 0.6);
+        N.hd = wNow(g) + hr * 60;
+        for (const p of g.players) if (!p.away) {
+          p.hp = Math.max(p.hp, p.max || 100);
+          p.stam = 100;
+          p.winded = false;
+        }
+        addH(g, w, m.f ? 4 : cold ? 1 : 3);
+        if (m.f) r.fgt = 0;
+        r.last[w] = r.last[w] || 0;
+        for (const b of K) b.bo = Math.min(10, (b.bo || 0) + 0.2);
+        r.ml = null;
+        if (g.L) {
+          hspClr9(g.L);
+          g.L.fmS9 = null;
+        }
+        sfx("pick");
+        return m.f ? "You eat all of it. You wash the plate. " + nm + ' comes in and dries it. "It was a stupid fight," says ' + nm + ". It was about a spoon." : pick([here ? nm + " asks how your day was. You tell " + fmHer9(P) + " some of it." : "You eat it standing up, and then you sit down, and then you have some more.", "You have seconds. There weren't meant to be seconds.", "Nobody shoots at you the whole time. You'd forgotten what that's like.", nm + " tells you about the neighbors. You didn't know you had neighbors like that."]) + (K.length ? " " + niceName(pick(K).n) + pick([" doesn't like the green bits.", "'s got some in that one ear.", ' would like to know if you killed anybody. "Eat your food," says ' + nm + "."]) : "");
+      }],
+      ["Not yet", cold ? "It isn't getting any warmer" : "It'll stay hot for a few hours", () => ({ go: "play" })]
+    ] });
+    G.wantWev = true;
+  }
+  var hspOp9 = (G, id) => {
+    const m = hspOn9(G, id);
+    return m ? [["\u2605 Sit down to " + hspLo9(m), wNow(G) - m.t < 300 ? "It's hot" : "It was hot", (g) => {
+      hspEat9(g);
+      return agP(g);
+    }]] : [];
+  };
+  var hspGo9 = (G, id) => COMP[id] && st9r(G, id) === 3 && G.L && G.L.homeIn && !hasComp(G, id) && !compHurt(G, id) && comps(G).with.length < COMP_MAX ? [['"Come with me"', COMP[id].perk + ". Nobody'll be home cooking, though", (g) => {
+    compJoin(g, id);
+    g.survivors = (g.survivors || []).filter((s) => s.fmw9 !== id);
+    g.L.fmS9 = null;
+    sfx("pick");
+    return { go: "play" };
+  }]] : [];
+  function sendHome(G, id) {
+    const at = hspIn9(G), t = sdHm09(G, id);
+    if (G.L) G.L.fmS9 = null;
+    if (!wedTo(G, id) || placeOf(G, id) !== OLD) return t;
+    G.rm.sp0 = wNow(G);
+    const P = LOVE9[id], nm = nm9(P);
+    return at ? nm + " hangs " + fmHs9(P) + ' coat back up. "Be home for supper," says ' + nm + `. "I'm making something."` : nm + ` heads home. It's a long way. "I'll have something on when you get there," says ` + nm + ".";
+  }
+  var hspNr9 = (G, p) => {
+    const t = G.L && G.L.sup9 && G.rm.ml && !G.wev && (G.L.talks || []).find((q) => q.id === "hm:sup");
+    return !!t && Math.hypot(p.x - t.x, p.y - t.y) < 1.1 * T;
+  };
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -159550,6 +159758,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     brFord9(ctx, G);
     pkDraw9(ctx, G, 0);
     crDraw9(ctx, G, 0);
+    hspDraw9(ctx, G);
     drawGuns(ctx, G);
     drawHazards(ctx, G);
     drawStairs(ctx, G);
