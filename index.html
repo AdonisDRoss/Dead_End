@@ -29770,7 +29770,7 @@
     }
     const d = ENEMY[e.type];
     e.walkAmt = 0;
-    if (td < d.range * T) {
+    if (td < d.range * T * hlRg9(G, e)) {
       e.ang = Math.atan2(tgt.y - e.y, tgt.x - e.x);
       raiderBark(G, e);
       e.aimT = (e.aimT || 0) + edt;
@@ -33031,7 +33031,7 @@
     sv.gcool = (sv.gcool || 0) - dt;
     sv.recoil = Math.max(0, (sv.recoil || 0) - dt * 6);
     sv.swing = Math.max(0, (sv.swing || 0) - dt);
-    const melee = W.cls === "melee", range = melee ? ((W.reach || 50) + 14) * (C && palHas(G, C, "swing") ? 1.25 : 1) : W.flame ? 3.4 * T : 8.5 * T;
+    const melee = W.cls === "melee", range = melee ? ((W.reach || 50) + 14) * (C && palHas(G, C, "swing") ? 1.25 : 1) : W.flame ? 3.4 * T : 8.5 * T * hlRg9(G, sv);
     let tgt = null, td = range;
     for (const e of G.enemies) {
       if (e.yl9 || G.w9f && G.w9f.truce && !e.zb9 || !!e.roof !== !!sv.roof || e.dead || calmOrder(G, e) || !e.awake && sneaking(G) || sv.state === "follow" && hidFrom(G, e, G.players[0])) continue;
@@ -134919,6 +134919,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (has("arty")) gnNew9(G, B, sd);
     }
     hlMake9(G, L, B, M, N);
+    hlSnip9(L, B);
     const out = (x, y, r) => hitsWall(L, x, y, r) || B.hill.some((h) => hlR9(h, x, y) < 1.12) || rsIn9(L, x, y, 2) || L.rs9 && Math.abs(axS9(L, { x, y }) - L.rs9.ln) < 3.4 || Math.abs(axS9(L, { x, y })) < 4.6 || B.pt.some((c) => Math.hypot(c.x - x, c.y - y) < 4.6 * T) || B.wire.some((w) => Math.abs(axD9(L, w.sd, { x, y }) - w.d) < 2.5);
     for (let k = 0, q = 0; k < 19 && q < 300; q++) {
       const [x, y] = axP9(L, 1, 38 + Math.random() * (N - 76), (Math.random() - 0.5) * (M - 7));
@@ -134942,7 +134943,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const sd of [1, 2]) for (const k of Object.keys(AVB9)) if (B.pk[sd].includes(k) && !avOk9(G, B, sd, k)) avNew9(G, B, sd, k);
     return B;
   }
-  var SNK9 = { stand: [34, 0.6, 9], tree: [46, 0.6, 9], junk: [26, 0.22, 9], bush: [24, 1, 8] };
+  var SNK9 = { stand: [34, 0.6, 9], tree: [50, 0.6, 9], junk: [26, 0.22, 9], bush: [24, 1, 8] };
   var uv9 = (v, u) => v ? [-u.y, u.x] : [u.x, u.y];
   var bfCx9 = (t, y) => {
     for (const [x0, a, x1, b] of t.S) if (y >= a - 2 && y <= b + 2) return x0 + (x1 - x0) * clamp(((y - a) / (b - a) - 0.24) / 0.46, 0, 1);
@@ -135654,7 +135655,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           else bfHurt9(G, u, 9, 34, 0);
         }
       } else if (s.cd <= 0) {
-        const N9 = bfFoe9(S, U, s.sd).map((u) => [Math.hypot(u.x - s.x, u.y - s.y), u]).filter((q) => q[0] < Q[0] * T && !q[1].low9).sort((a, b) => a[0] - b[0]).slice(0, 4);
+        const N9 = bfFoe9(S, U, s.sd).map((u) => [Math.hypot(u.x - s.x, u.y - s.y), u]).filter((q) => q[0] < Q[0] * T * hlSn9(B, s) && !q[1].low9).sort((a, b) => a[0] - b[0]).slice(0, 4);
         if (N9.length) {
           s.tg = N9[rnd(N9.length)][1];
           s.t = s.k === "bush" ? 1.1 : 0.9;
@@ -138615,6 +138616,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const M = G.survivors.filter((v) => v.sgm9);
       Q.mv = [.../* @__PURE__ */ new Set([...Q.mv || [], ...M])];
     }
+    for (const b of G.bullets) if (b.roof && !b.rf9) {
+      b.rf9 = 1;
+      b.life = (b.life || 1) * 1.25;
+    }
     if (C && !L.inside) {
       if (C.fuse > 0) {
         C.fuse -= dt;
@@ -138695,6 +138700,33 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var CVB9 = { corn: ["hay", "hay", "tree", "pole", "bar"], farm: ["hay", "silo", "truck", "tree", "hay", "ruin"], prairie: ["tree", "hay", "truck", "traps", "pole"], woods: ["tree", "tree", "truck", "traps"], marsh: ["tree", "tree", "pole", "truck"], bluffs: ["tree", "traps", "bar", "truck"], waste: ["truck", "ruin", "traps", "bar", "ruin"], ruins: ["ruin", "bar", "ruin", "truck", "pole", "bar"], bridge: ["bar", "traps", "truck"] };
   var hlR9 = (h, x, y) => Math.hypot((x - h.x) / (h.w / 2), (y - h.y) / (h.h / 2));
   var hlAt9 = (B, x, y, r = 0.72) => (B.hill || []).find((h) => hlR9(h, x, y) < r) || null;
+  var HLZ9 = { mound: 0.5, bank: 0.7, ridge: 0.9, round: 1.1, burn: 1.1, bluff: 1.6 };
+  var hlZ9 = (B, x, y) => {
+    let z = 0;
+    for (const h of B && B.hill || []) {
+      const r = hlR9(h, x, y);
+      if (r < 1) z = Math.max(z, HLZ9[h.k] * clamp((1 - r) / 0.45, 0, 1));
+    }
+    return z;
+  };
+  var hlRg9 = (G, u) => {
+    const B = G.w9f && G.w9f.bf;
+    return B && B.hill && B.hill.length ? 1 + 0.24 * hlZ9(B, u.x, u.y) : 1;
+  };
+  var hlSn9 = (B, s) => 1 + 0.24 * hlZ9(B, s.x, s.y) * (s.k === "tree" ? 1.7 : s.k === "stand" ? 1.2 : 1);
+  function hlSnip9(L, B) {
+    for (const s of B.stand) if (s.k === "tree") {
+      const h = B.hill.filter((q) => {
+        const d = axD9(L, s.sd, q);
+        return !q.fl && !q.sn && d > 26 && d < 70;
+      }).sort((a, b) => HLZ9[b.k] - HLZ9[a.k])[0];
+      if (h && Math.random() < 0.8) {
+        h.sn = 1;
+        s.x = h.x;
+        s.y = h.y;
+      }
+    }
+  }
   function hlMake9(G, L, B, M, N) {
     B.hill = [];
     B.cov = [];
@@ -138782,8 +138814,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!b) continue;
       if (b.hl9 === void 0) {
         b.hl9 = hlAt9(B, b.x, b.y, 0.78);
-        if (b.hl9) {
-          b.life = (b.life || 1) * 1.3;
+        {
+          const z = hlZ9(B, b.x, b.y);
+          if (z > 0) {
+            b.life = (b.life || 1) * (1 + 0.24 * z);
+            b.dmg = (b.dmg || 1) * (1 + 0.08 * z);
+          }
         }
         b.hz9 = 0;
       }
