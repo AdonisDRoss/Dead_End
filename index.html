@@ -139963,7 +139963,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return { go: "play" };
   }
   function foField9(G, L, B, M, N) {
-    const S = G.w9f, b = G.war9 && G.war9.bt.find((q2) => q2.id === S.b), q = b && b.n && (G.war9.fo || {})[b.n];
+    const S = G.w9f, b = G.war9 && G.war9.bt.find((q2) => q2.id === S.b), q = b && b.n && ((G.war9.fo || {})[b.n] || (G.sim9 && G.sim9.ct && CITIES[b.n] ? { k: (CITIES[b.n].f9 || { w: "b" }).w, bl: 0 } : 0));
     if (!q || q.x9) return;
     const sd = S.s === "a" ? 2 : 1, d = 40, v = bax9(L).v, near2 = (o) => Math.abs(axD9(L, sd, o) - d) < 9;
     B.hill = B.hill.filter((h) => !near2(h));
@@ -139996,10 +139996,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const [x, y] = axP9(L, sd, d + dd, s), i = Math.floor(x / T), j = Math.floor(y / T);
       if (i > 0 && j > 0 && i < L.W - 1 && j < L.H - 1) L.g[j * L.W + i] = WALL;
     }
-    B.fwl9 = { sd, d, seg, p: q.k };
+    B.fwl9 = { sd, d, seg, p: q.k === "b" ? "" : q.k };
     for (const s of [-7.2, 7.2]) {
       const [x, y] = axP9(L, sd, d - 4, s);
-      B.stand.push({ sd, k: "stand", fo: q.k === "c" ? "tc" : "tl", x, y, a: axA9(L, sd), cd: 3 + Math.random() * 3, u: { x: 0, y: 0, face: 0, fm9: FCL9[B.f[sd]] ? [B.f[sd], 6] : null, type: "r_sniper", hp: 9, max: 9, wob: 0, walk: 0, walkAmt: 0, flash: 0, r: 14 }, hp: 14 });
+      B.stand.push({ sd, k: "stand", fo: q.k === "l" ? "tl" : "tc", x, y, a: axA9(L, sd), cd: 3 + Math.random() * 3, u: { x: 0, y: 0, face: 0, fm9: FCL9[B.f[sd]] ? [B.f[sd], 6] : null, type: "r_sniper", hp: 9, max: 9, wob: 0, walk: 0, walkAmt: 0, flash: 0, r: 14 }, hp: 14 });
     }
     void v;
   }
@@ -140019,7 +140019,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         const y = a[1], x0 = Math.min(a[0], z[0]), x1 = Math.max(a[0], z[0]);
         ctx.fillStyle = "rgba(0,0,0,0.34)";
         ctx.fillRect(x0 + 10, y - 70, x1 - x0, 184);
-        twRun9(ctx, f[1] > 0 ? p + "bhs" : p + "bh", x0, y - 96, x1 - x0, 192, 0);
+        twRun9(ctx, f[1] > 0 && TWA9[p + "bhs"] ? p + "bhs" : p + "bh", x0, y - 96, x1 - x0, 192, 0);
       }
     }
   }
@@ -141888,7 +141888,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.parties = [];
     G.wstate.time = Math.floor(G.wstate.time / 1440) * 1440 + (C.nt ? 22.5 : 12) * 60;
     if (C.ct && md !== "w") return simCity9(G, C, md);
-    const kd = (SMK9[C.at] || SMK9[0])[1], l = kd ? wLoc9(G, Object.keys(RSN9).find((n) => RSN9[n] === kd)) : null, o = l || G.worldMap.locs.find((q) => q.name === "AMES") || G.worldMap.locs[0], b = wFight9(G, l, C.a.f, C.b.f, C.a.n, C.b.n, l ? "take" : "road", l ? null : [o.x + 7.5, o.y + 5.5], 0, 0);
+    const kd = C.ct ? "" : (SMK9[C.at] || SMK9[0])[1], l = C.ct ? wLoc9(G, SMC9[(C.ct - 1) % SMC9.length]) : kd ? wLoc9(G, Object.keys(RSN9).find((n) => RSN9[n] === kd)) : null, o = l || G.worldMap.locs.find((q) => q.name === "AMES") || G.worldMap.locs[0], b = wFight9(G, l, C.a.f, C.b.f, C.a.n, C.b.n, l ? "take" : "road", l ? null : [o.x + 7.5, o.y + 5.5], 0, 0);
     b.ca = b.cb = 0;
     b.na = b.na0 = C.a.n;
     b.nb = b.nb0 = C.b.n;
@@ -142341,7 +142341,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 9, flexWrap: "wrap" }, children: [
         C.b.f !== "me" && big2((C.ct ? "Take it with " : "Fight for ") + smT9(C.a.f), C.ct ? smT9(C.b.f).replace(/^t/, "T") + " " + (/s$/.test(smT9(C.b.f)) ? "hold" : "holds") + " the town" : "", "a", smCol9(C.a.f)),
         C.a.f !== "me" && big2((C.ct ? "Take it with " : "Fight for ") + smT9(C.b.f), C.ct ? smT9(C.a.f).replace(/^t|^y/, (q) => q.toUpperCase()) + " " + (/s$/.test(smT9(C.a.f)) ? "hold" : "holds") + " the town" : "", "b", smCol9(C.b.f)),
-        !C.ct && big2("Just watch", "Camera only", "w", "#dfe6f0")
+        big2("Just watch", C.ct ? smT9(C.a.f).replace(/^t|^y/, (q) => q.toUpperCase()) + (/s$/.test(smT9(C.a.f)) ? " go" : " goes") + " at the wall. Camera only" : "Camera only", "w", "#dfe6f0")
       ] })
     ] }) });
   }
