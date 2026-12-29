@@ -33634,6 +33634,7 @@
     ctx.restore();
   }
   function drawSurvivor(ctx, G, sv) {
+    if (sv.gl9z > 0 && !sv.gl9d) return;
     if (sv.fmm9 && fmDraw9(ctx, G, sv)) return;
     if (sv.bo9 || sv.tpr9 && !TKD9) return;
     if (sv.tz9 && tzDo9(ctx, G, sv, () => drawSurvivor(ctx, G, sv))) return;
@@ -33752,10 +33753,10 @@
         hh = MAN_H * 1.32;
         ww = hh * art.width / art.height;
       }
-      const tp = /^(sq_hsit|sq_caleb_up|sq_plantman_box)/.test(sv.spr || "") || sv.sits ? null : tipped(art, sv.kid ? 0.6 : 0.55);
+      const tp = /^(sq_hsit|sq_caleb_up|sq_plantman_box)/.test(sv.spr || "") || sv.sits ? null : sv.kid && !fcA && art !== swA ? tipKid9(art) : tipped(art, 0.55);
       if (tp) {
-        [ww, hh] = art.suit ? fitBox(tp, 66, 90) : fcA ? fcBox9(sv, tp) : sv.uni9 && art === swA ? fitBox(tp, { mu1: 50, mu2: 53, mu5: 57, mu3: 56 }[sv.uni9] || 52, 64) : trim9(tp, fitBox(tp, Math.min(/^sq_(brick2?|nia|dutch|sana|eli|(vl|rm|di)_.*)$/.test(sv.spr || "") ? 74 : 54, ww * 1.28), hh * (sv.kid ? 1 : 1.12)), /^sq_brick/.test(sv.spr || "") ? 47 : 42);
-        drawFigure(ctx, tp, -ww / 2, -hh * 0.4, ww, hh, tipCfg(tp, art.suit ? suitLimb(art.suit.pad) : LIMB_SURV), sv.walk || 0, sv.walkAmt || 0, survGun(ctx, sv, ww, hh, -hh * 0.4));
+        [ww, hh] = tp.tip && tp.tip.kid ? kdBoxB9(tp, sv.small) : art.suit ? fitBox(tp, 66, 90) : fcA ? fcBox9(sv, tp) : sv.uni9 && art === swA ? fitBox(tp, { mu1: 50, mu2: 53, mu5: 57, mu3: 56 }[sv.uni9] || 52, 64) : trim9(tp, fitBox(tp, Math.min(/^sq_(brick2?|nia|dutch|sana|eli|(vl|rm|di)_.*)$/.test(sv.spr || "") ? 74 : 54, ww * 1.28), hh * (sv.kid ? 1 : 1.12)), /^sq_brick/.test(sv.spr || "") ? 47 : 42);
+        drawFigure(ctx, tp, -ww / 2, -hh * 0.4, ww, hh, tp.tip && tp.tip.kid ? tp.tip.cfg : tipCfg(tp, art.suit ? suitLimb(art.suit.pad) : LIMB_SURV), sv.walk || 0, sv.walkAmt || 0, survGun(ctx, sv, ww, hh, -hh * 0.4));
         if (art.hat8) hatUp9(ctx, G, sv, art.hat8, ww, hh, -hh * 0.4);
       } else {
         drawLimbed(ctx, art, -ww / 2, -hh * 0.4, ww, hh, LIMB_SURV, sv.walk, sv.walkAmt);
@@ -53918,7 +53919,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return out;
     }
     const cr9 = crewAt(G, w, C), L9 = [...cr9, ...eve ? C.filter((c) => c.j !== w.id && !c.kid && outTo9(G, c) === w.id).slice(0, 5) : []], wk = L.wk9 && L.wk9.length ? L.wk9.slice() : null, gs = L.gs9 ? L.gs9.slice() : [], go9 = (q) => {
-      const [x, y] = putNear(L, q[0] * T, q[1] * T, 13);
+      const [x, y] = onSeat9(L, q) ? [q[0] * T, q[1] * T] : putNear(L, q[0] * T, q[1] * T, 13);
       still.face = still.ang = q[2];
       return [x, y];
     }, at2 = (mine) => {
@@ -53949,6 +53950,16 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       out.push(s);
     }
     return out;
+  }
+  function onSeat9(L, q) {
+    let on = false;
+    for (const p of L.props) {
+      const P = PROPS[p.name] || [1, 1];
+      if (q[0] < p.x || q[0] > p.x + (p.fw ?? P[0]) || q[1] < p.y || q[1] > p.y + (p.fh ?? P[1])) continue;
+      if (/^(rm_seats|rm_bchair|sf_bench|rm_cafe)$/.test(p.name) || p.name === "otx_s" && L.inside === "court") on = true;
+      else if (P[2]) return false;
+    }
+    return on;
   }
   function folkMk(f, k, x, y, more) {
     const s = mkSurvivor(0, 0, false);
@@ -126800,7 +126811,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "GUILTY" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 8, borderRadius: 4, background: "linear-gradient(90deg,#4f8a5b,#8a7a4a,#a8392e)", position: "relative" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", left: "calc(" + jury + "% - 3px)", top: -3, width: 6, height: 14, borderRadius: 2, background: "#fff7e0", border: "1px solid #1a120a" } }) })
-        ] }) : null
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CtEv9, { P, big: big2 })
       ] }),
       opts: [...P.ps && (P.pi || 0) < P.ps.length ? [["\u2605 Show what you found", (P.pi || 0) + " of " + P.ps.length + " shown", (g) => {
         const q = P.ps[P.pi || 0];
@@ -126970,6 +126982,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const L = G.L;
     if (!L || !L.inside || L.inside !== "jail" && L.inside !== "court" || !G.hm) return;
     const M = ctS(G), P = M.cell[0], key = (P ? P.u + P.d : "-") + "ox";
+    void (ART.fx_evid && ART.fx_evid.width);
     if (L.ctX9 === key) return;
     L.ctX9 = key;
     L.talks = (L.talks || []).filter((t) => !/^ct:/.test(t.id));
@@ -128688,7 +128701,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const [ax, ay] = putNear(L, (cx - 1.9) * T, (cy + 2.6) * T, 13);
       Q.a = folkMk(Q0.f, null, ax, ay, { still: 1, wander: 0, ct9: 1, line: "I'd do it again. That's a lie. I wouldn't." });
       G.survivors.push(Q.a);
-      Q.at.push([Q.a, ax, ay]);
       let n = 0;
       for (const s of G.survivors) {
         if (s === Q.a || s === Q.sh || s.kid || s.wdR || !(s.folk != null || s.mate) || s.state !== "home") continue;
@@ -128704,7 +128716,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       for (const t of L.talks || []) if (t.id === "gl:lever") t.id = "gl:x";
       L.talks = [...(L.talks || []).filter((t) => t.id !== "gl:x"), { id: "gl:lever", x: (cx + 1.95) * T, y: (cy + 1.95) * T, r: 1.15, label: "THE LEVER" }];
-      G.banner = { text: "THE WHOLE TOWN'S HERE", sub: "Nobody's talking. The lever's on the right", t: 4 };
+      G.banner = { text: "THE WHOLE TOWN'S HERE", sub: "Nobody's talking. They're bringing " + Q0.nm + " up", t: 4 };
     }
     Q.t += dt;
     for (const [s, x, y] of Q.at) {
@@ -128719,6 +128731,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       s.duty9 = null;
       s.ang = s.face = Math.atan2(cy * T - y, cx * T - x);
     }
+    galWalk9(G, Q, dt, cx, cy, Q0);
     if (Q.pul) {
       Q.bk += dt;
       for (const q of G.players) {
@@ -128751,6 +128764,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function galTalk9(G) {
     const Q = G.gl9, S = ST(G), q = S.gal9;
     if (!Q || !q || Q.pul) return;
+    if (!Q.up) {
+      addText(G, G.players[0].x, G.players[0].y - 46, "LET THEM GET UP THERE FIRST", "#e8dcc4");
+      return;
+    }
     const sh = shfC9(G), go = (k) => (g) => {
       Q.pul = k;
       Q.bk = 0;
@@ -128762,7 +128779,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       snd("glDrop", { key: "gld", vol: 0.95 });
       return { go: "play" };
     };
-    mePage(G, { title: "THE LEVER", text: "It's off a railroad. It used to send trains to Ottumwa. " + q.nm + " is looking at the sky. Everybody else is looking at you.", opts: [["Pull it", "You said it. So you do it", go(1)], ...sh ? [["Nod at " + sh.nm, "The sheriff does it", go(2)]] : [], ['"Open the gate"', "Exile. They walk, and they don't come back", (g) => {
+    mePage(G, { title: "THE LEVER", text: "It's off a railroad. It used to send trains to Ottumwa. " + q.nm + " is looking at everybody. Everybody's looking at you.", opts: [["Pull it", "You said it. So you do it", go(1)], ...sh ? [["Nod at " + sh.nm, "The sheriff does it", go(2)]] : [], ['"Open the gate"', "Exile. They walk, and they don't come back", (g) => {
       ST(g).gal9 = null;
       g.survivors = g.survivors.filter((s) => s !== Q.a);
       g.gl9 = null;
@@ -139566,7 +139583,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return { body: L[(k.o || 0) % L.length], head: ((KDGX9[k.hs || "s"] || [])[k.g] || [KDGH9[k.hs || "s"][k.g]])[(k.o || 0) % ((KDGX9[k.hs || "s"] || [])[k.g] || [0]).length], skin: k.sk, hair: hgr9(k.hr, agF9(f)) };
   };
   function kdTod9(ctx, G, s, b, n) {
-    const im = ART[kdN9(kdA9(b), "t")], tp = im && im.width && tipped(im, 0.6);
+    const im = ART[kdN9(kdA9(b), "t")], tp = im && im.width && tipKid9(im);
     if (!tp) return;
     const a = s.face || 0, sd = n % 2 ? -1 : 1, w = 30, h = w * tp.height / tp.width, X = s.x - Math.sin(a) * 25 * sd + Math.cos(a) * 3, Y = s.y + Math.cos(a) * 25 * sd + Math.sin(a) * 3;
     ctx.save();
@@ -139576,7 +139593,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.ellipse(2, 4, 9, 6, 0, 0, 6.283);
     ctx.fill();
     ctx.rotate(a - Math.PI / 2 + Math.sin(G.time * 7 + b.id) * 0.09 * (s.walkAmt || 0));
-    drawFigure(ctx, tp, -w / 2, -h * 0.4, w, h, tipCfg(tp, LIMB_SURV), (s.walk || 0) * 1.7, s.walkAmt || 0, null);
+    drawFigure(ctx, tp, -w / 2, -h * 0.4, w, h, tp.tip.cfg || tipCfg(tp, LIMB_SURV), (s.walk || 0) * 1.7, s.walkAmt || 0, null);
     ctx.restore();
   }
   var kdRich9 = (k, o = k.o || 0) => ({ ...k, w: 12 + k.g * 3 + o % 3 });
@@ -162132,6 +162149,205 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (g.sel === q.id) tx(ODW9[o.k][0], X(q.ax), Y(q.ay) + 13, c, 9.5);
     }
   }
+  var KTPB9 = { k: { s: [0, 0.2, 0.28, 0.42, 0.5, 0.62, 0.82, 1], d: [0, 0.232, 0.28, 0.352, 0.425, 0.525, 0.63, 0.69], w: [1.02, 1.09, 1.05, 1.08, 1.25, 1.19, 1.05, 0.94] }, t: { s: [0, 0.23, 0.33, 0.48, 0.54, 0.64, 0.84, 1], d: [0, 0.262, 0.33, 0.42, 0.485, 0.57, 0.7, 0.775], w: [1.04, 1.1, 1.05, 1, 1.02, 1.03, 1, 0.9] } };
+  var KDLB9 = { armX: 0.3, shY: 0.46, handY: 0.77, legY: 0.79, legX: 0.24, stride: 0.05 };
+  var lkB9 = (A, B, v) => {
+    let i = 1;
+    while (i < A.length - 1 && v > A[i]) i++;
+    const u = (v - A[i - 1]) / (A[i] - A[i - 1]);
+    return B[i - 1] + (B[i] - B[i - 1]) * u;
+  };
+  function tipKid9(img) {
+    if (!img || !img.width) return null;
+    if (TIPS.has(img)) return TIPS.get(img);
+    const td = img.width / img.height > 0.68, K = KTPB9[td ? "t" : "k"], w0 = img.width, h0 = img.height, D = K.d[K.d.length - 1], cw = Math.ceil(w0 * (td ? 1.12 : 1.26)), H = Math.round(h0 * D);
+    let c;
+    try {
+      c = document.createElement("canvas");
+    } catch (e) {
+      return null;
+    }
+    c.width = cw;
+    c.height = H;
+    const x = c.getContext("2d");
+    if (!x) return null;
+    x.imageSmoothingQuality = "high";
+    const src = (y) => lkB9(K.d, K.s, y / H * D) * h0, N = K.d[3] / D;
+    for (let y = 0; y < H; y++) {
+      const a = src(y), b = src(y + 1), w = w0 * lkB9(K.d, K.w, (y + 0.5) / H * D);
+      x.drawImage(img, 0, a, w0, Math.max(0.5, Math.min(h0, b) - a), (cw - w) / 2, y, w, 1.6);
+    }
+    x.globalCompositeOperation = "source-atop";
+    const B = (a, b, S) => {
+      const g2 = x.createLinearGradient(0, a * H, 0, b * H);
+      for (const [u, q] of S) g2.addColorStop(u, q);
+      x.fillStyle = g2;
+      x.fillRect(0, a * H, cw, (b - a) * H);
+    };
+    B(0, K.d[1] / D, [[0, "rgba(255,244,220,0.05)"], [0.45, "rgba(255,244,220,0.17)"], [1, "rgba(255,244,220,0)"]]);
+    B(K.d[1] / D, N, [[0, "rgba(20,10,8,0.34)"], [1, "rgba(20,10,8,0.16)"]]);
+    B(N, 1, [[0, "rgba(8,6,12,0.34)"], [0.16, "rgba(8,6,12,0.04)"], [0.45, "rgba(8,6,12,0.08)"], [0.7, "rgba(8,6,12,0.3)"], [1, "rgba(8,6,12,0.5)"]]);
+    const g = x.createLinearGradient(0, 0, cw, 0);
+    for (const [u, a] of [[0, 0.16], [0.22, 0], [0.74, 0], [1, 0.24]]) g.addColorStop(u, "rgba(8,6,12," + a + ")");
+    x.fillStyle = g;
+    x.fillRect(0, 0, cw, H);
+    x.globalCompositeOperation = "source-over";
+    const m = (v) => lkB9(K.s, K.d, v) / D;
+    c.tip = { kid: td ? 2 : 1, cfg: { ...KDLB9, ...td ? { armX: 0.24, shY: m(0.5), handY: m(0.66), legY: m(0.84), legX: 0.2 } : { shY: m(KDLB9.shY), handY: m(KDLB9.handY), legY: m(KDLB9.legY) }, tip: 1 } };
+    TIPS.set(img, c);
+    return c;
+  }
+  var kdBoxB9 = (tp, small) => {
+    const w = small === 3 ? 31 : small === 2 ? 27 : 33;
+    return [w, w * tp.height / tp.width];
+  };
+  var GLH9 = 0.78;
+  var GLS9 = 6;
+  var galZ9 = (y, cy) => {
+    const v = clamp((cy + 2.62 - y) / 1.14, 0, 1);
+    return v <= 0 ? 0 : Math.min(GLH9, Math.ceil(v * GLS9 - 0.35) / GLS9 * GLH9);
+  };
+  var GLQ9 = [`"Morning," they say. It's all they've got.`, `"You could've stayed home," they say. Nobody did.`, '"Somebody feed my dog," they say. Three people put their hands up.', "They look at every single person. It takes a while."];
+  function galWalk9(G, Q, dt, cx, cy, P) {
+    const a = Q.a;
+    if (!a || Q.s1 || !G.survivors.includes(a)) return;
+    a.still = 1;
+    a.wk9 = a.ac9 = a.seat9 = a.ch9 = a.sig9 = a.on9 = a.bb9 = null;
+    a.asleep = false;
+    a.duty9 = null;
+    if (Q.wx == null) {
+      Q.wx = a.x / T;
+      Q.wy = a.y / T;
+      Q.wi = 0;
+      Q.wp = 1.4;
+      Q.wa = -0.6;
+    }
+    const W = [[cx, cy + 3.15], [cx, cy + 2.66], [cx, cy + 1.42], [cx, cy + 0.02]];
+    a.walkAmt = 0;
+    if (Q.wp > 0) Q.wp -= dt;
+    else if (Q.wi < W.length) {
+      const [gx, gy] = W[Q.wi], d = Math.hypot(gx - Q.wx, gy - Q.wy), v = (Q.wi === 2 ? 0.62 : 1.15) * dt;
+      Q.wa = d > 0.05 ? Math.atan2(gy - Q.wy, gx - Q.wx) : Q.wa;
+      if (d <= v) {
+        Q.wx = gx;
+        Q.wy = gy;
+        Q.wi++;
+        Q.wp = Q.wi === 2 ? 1 : Q.wi === 3 ? 0.35 : Q.wi === 4 ? 0.7 : 0;
+      } else {
+        const z = galZ9(Q.wy, cy);
+        Q.wx += (gx - Q.wx) / d * v;
+        Q.wy += (gy - Q.wy) / d * v;
+        a.walk = (a.walk || 0) + v * T / 15;
+        a.walkAmt = 0.8;
+        if (galZ9(Q.wy, cy) > z + 0.01) snd("glCreak", { key: "gls", gap: 0.25, vol: 0.12, rate: 1.7 });
+      }
+    } else {
+      Q.wt = (Q.wt || 0) + dt;
+      Q.wa = Math.PI / 2 + (Q.up ? Math.sin(Q.wt * 0.55) * 0.42 : 0);
+    }
+    a.x = Q.wx * T;
+    a.y = Q.wy * T;
+    a.gl9z = galZ9(Q.wy, cy);
+    a.face += clamp(angDiff(Q.wa, a.face), -2.3 * dt, 2.3 * dt);
+    a.ang = a.face;
+    if (Q.wi >= W.length && !(Q.wp > 0) && !Q.up && Math.abs(angDiff(Math.PI / 2, a.face)) < 0.12) {
+      Q.up = 1;
+      Q.wt = 0;
+      say(G, survPic9(P.f), P.nm.toUpperCase(), GLQ9[strHash(P.nm + "gl") % GLQ9.length], "#e8dcc4");
+      G.banner = { text: "THE LEVER'S ON THE RIGHT", sub: "Whenever you're ready. Nobody else is", t: 3.5 };
+    }
+  }
+  UP9.yd_gallows = (ctx, G, pr) => {
+    camSet7(G);
+    const x = pr.x + 1.5, y = pr.y + 1.5, t = G.time, H = GLH9, B = 2.75, Q = G.gl9, pul = Q && Q.pul ? 1 : 0, p = (n, a2, b, w, z, o) => pc9(ctx, n, a2, b, w, z, o), box = (x0, y0, w, h, z0, z1, side, top) => {
+      for (let i = 0; i <= 4; i++) lift7(ctx, z0 + (z1 - z0) * i / 4, () => {
+        ctx.fillStyle = i < 4 ? side : top;
+        ctx.fillRect(x0 * T, y0 * T, w * T, h * T);
+      });
+    };
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.fillRect((x - 1.42) * T + 14, (y - 1.42) * T + 18, 2.9 * T, 2.9 * T);
+    ctx.fillRect((x - 0.78) * T + 9, (y + 1.4) * T + 8, 1.6 * T, 1.3 * T);
+    const st = ART.gl_stair, D = 1.14 / GLS9, W0 = 1.46;
+    if (st && st.width) for (let i = 0; i < GLS9; i++) {
+      const z = (i + 1) / GLS9 * H, Y = y + 2.62 - (i + 1) * D, sy = st.height * (0.12 + 0.155 * (4 - Math.min(4, i))), sh = st.height * 0.13;
+      box(x - W0 / 2, Y, W0, D + 0.01, 0, z - 0.02, "#22160d", "#22160d");
+      lift7(ctx, z, () => {
+        ctx.drawImage(st, st.width * 0.13, sy, st.width * 0.74, sh, (x - W0 / 2) * T, Y * T, W0 * T, (D + 0.015) * T);
+        ctx.fillStyle = "rgba(255,226,170," + (0.05 + 0.03 * i) + ")";
+        ctx.fillRect((x - W0 / 2) * T, Y * T, W0 * T, D * T);
+        ctx.fillStyle = "rgba(12,7,3,0.75)";
+        ctx.fillRect((x - W0 / 2) * T, (Y + D) * T - 2, W0 * T, 2.2);
+      });
+    }
+    p("gl_deck", x, y, 3, H, { h: 3, z0: 0, m: 10, dk: 0.42 });
+    const a = Q && Q.a, on = a && a.gl9z > 0 && !Q.s1 && G.survivors.includes(a), man = () => lift7(ctx, a.gl9z, () => {
+      a.gl9d = 1;
+      try {
+        drawSurvivor(ctx, G, a);
+      } finally {
+        a.gl9d = 0;
+      }
+    });
+    p("gl_base", x + 1.12, y + 0.62, 0.34, H + 0.06, { z0: H, m: 2 });
+    {
+      const r = pul ? -0.2 : -1.9 + Math.sin(t * 0.6) * 0.02, l = 0.8;
+      p("gl_arm", x + 1.12 + Math.cos(r) * l * 0.42, y + 0.62 + Math.sin(r) * l * 0.42, l, H + 0.22, { r, z0: H + 0.1, m: 2 });
+    }
+    if (on) man();
+    for (const s of [-1, 1]) {
+      const X = x + s * (W0 / 2 + 0.06), c = ["#1c120a", "#7a5636", "rgba(240,210,170,0.3)"];
+      stk7(ctx, G, X, y + 2.54, 0, 0.98, 0.1, c);
+      stk7(ctx, G, X, y + 1.5, H, H + 0.86, 0.1, c);
+      stk7(ctx, G, X, y + 2.54, 0.98, H + 0.86, 0.09, c, X, y + 1.5);
+    }
+    for (const s of [-1, 1]) {
+      stk7(ctx, G, x + s * 1.2, y - 0.9, H, B, 0.24, ["#1c120a", "#6e4c30", "rgba(240,210,170,0.28)"]);
+      stk7(ctx, G, x + s * 1.2, y - 0.9, B - 0.62, B, 0.1, ["#1c120a", "#6e4c30", "rgba(240,210,170,0.2)"], x + s * 0.7, y - 0.9);
+    }
+    p("gl_beam", x, y - 0.9, 2.95, B + 0.14, { z0: B - 0.04, m: 4, dk: 0.4 });
+    for (const s of [-1, 1]) p("gl_post", x + s * 1.2, y - 0.9, 0.3, B + 0.2, { z0: B + 0.14, m: 2 });
+    const lx = x - 1.12, ly = y + 1.02;
+    p("gl_lamp", lx, ly, 0.42, H + 0.36, { z0: H, m: 4, dk: 0.4 });
+    if (G.wstate && isNight(G.wstate)) {
+      const q = u9(G.cam.x, G.cam.y, lx, ly, H + 0.36);
+      halo9(ctx, q[0], q[1], 90 + Math.sin(t * 9) * 3, "255,190,100", 0.4);
+    }
+  };
+  function CtEv9({ P, big: big2 }) {
+    const h = P.h || [], im = ART.fx_evid, L = [{ n: "Sheriff", on: h.includes("s"), bad: P.ev[0][1] }, ...big2 ? [{ n: "Witness", on: h.includes("w"), bad: P.ev[1][1] }] : [], ...(P.ps || []).map((q, i) => ({ n: "You found", on: i < (P.pi || 0), bad: P.g, me: 1 }))], n = L.filter((q) => q.on).length, src = im && im.width ? artSrc(im) : "";
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 9, padding: "7px 9px", borderRadius: 9, background: "rgba(0,0,0,0.28)", border: "1px solid rgba(255,213,138,0.25)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd58a" }, children: "EVIDENCE" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          n,
+          " of ",
+          L.length,
+          " shown",
+          n < L.length ? "" : ". That's all of it"
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 7 }, children: L.map((q, i) => {
+        const c = !q.on ? "#8d8068" : q.bad ? "#ff7a5a" : "#7dd88f";
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: 58, textAlign: "center", padding: "4px 2px 3px", borderRadius: 8, border: (q.on ? "2px solid " : "2px dashed ") + c, background: q.on ? "rgba(255,255,255,0.06)" : "transparent" }, children: [
+          src ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src, style: { height: 30, opacity: q.on ? 1 : 0.45, display: "block", margin: "0 auto" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 30 } }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 9.5, color: "#cfc6b4", lineHeight: 1.15, marginTop: 2 }, children: q.n }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 9.5, fontWeight: 800, color: c, lineHeight: 1.15 }, children: !q.on ? "NOT YET" : q.bad ? "AGAINST" : "FOR" })
+        ] }, i);
+      }) })
+    ] });
+  }
+  function galCam9(G) {
+    const Q = G.gl9;
+    if (!Q || Q.L !== G.L || Q.pul) return;
+    const it = galPr9(G), p = G.players[0];
+    if (!it || p.inCar) return;
+    const cx = (it.x + 1.5) * T, cy = (it.y + 2.35) * T, near2 = Math.hypot(p.x - cx, p.y - cy) < 7.5 * T ? 1 : 0;
+    Q.cv = clamp((Q.cv ?? 0.6) + (near2 ? 0.03 : -0.04), 0, 1);
+    const k = Q.cv * Q.cv * (3 - 2 * Q.cv);
+    G.cam.x = p.x + (cx - p.x) * k;
+    G.cam.y = p.y + (cy - p.y) * k;
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -167571,6 +167787,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.cam.y = G.ghc.y;
     }
     twCam9(G);
+    galCam9(G);
     if (G.w9f && G.w9f.bm && G.w9f.bm.cx != null) {
       G.cam.x = G.w9f.bm.cx;
       G.cam.y = G.w9f.bm.cy;
