@@ -16322,40 +16322,6 @@
     }
     L.ladders.push({ rx: x + 2, ry: y + 3, gx: x + 1, gy: y + 2, rot: 0, b: -1, hidden: true, plotGen });
   }
-  var deckOf = (b) => [b.x * T, (b.y + 1) * T, (b.x + 6) * T, (b.y + 7) * T];
-  function drawTowerLegs(ctx, b) {
-    const [x0, y0, x1, y1] = deckOf(b);
-    ctx.fillStyle = "rgba(0,0,0,0.3)";
-    ctx.fillRect(x0 + 8, y0 + 12, x1 - x0 - 4, y1 - y0 - 4);
-    for (const [px, py] of [[x0 + 24, y0 + 24], [x1 - 24, y0 + 24], [x0 + 24, y1 - 24], [x1 - 24, y1 - 24]]) {
-      ctx.fillStyle = "#1c140e";
-      ctx.fillRect(px - 15, py - 15, 30, 30);
-      ctx.fillStyle = "#6b5138";
-      ctx.fillRect(px - 12, py - 12, 24, 24);
-      ctx.fillStyle = "rgba(255,230,190,0.16)";
-      ctx.fillRect(px - 12, py - 12, 24, 6);
-    }
-    const lx = x0 + 1.5 * T, ly = y0 + 1.86 * T;
-    ctx.fillStyle = "#1c140e";
-    ctx.fillRect(lx - 17, ly - 24, 34, 48);
-    ctx.fillStyle = "#8a6a46";
-    ctx.fillRect(lx - 15, ly - 24, 6, 48);
-    ctx.fillRect(lx + 9, ly - 24, 6, 48);
-    for (let k = 0; k < 5; k++) {
-      ctx.fillStyle = "#a07c52";
-      ctx.fillRect(lx - 10, ly - 20 + k * 10, 20, 4);
-    }
-  }
-  function drawTowerDeck(ctx, G, b) {
-    const im = ART.bld_base_tower;
-    if (!im || !im.width) return;
-    const [x0, y0, x1, y1] = deckOf(b), under = (o, m) => o.x > x0 - m && o.x < x1 + m && o.y > y0 - m && o.y < y1 + m;
-    const me = G.players.some((p) => !p.away && !p.roof && !p.climb && under(p, 6)), foe = !me && G.enemies.some((e) => under(e, 0));
-    ctx.save();
-    ctx.globalAlpha = b.fade = (b.fade ?? 1) + ((me ? 0.34 : foe ? 0.6 : 1) - (b.fade ?? 1)) * 0.18;
-    ctx.drawImage(im, b.x * T, b.y * T, 6 * T, 8 * T);
-    ctx.restore();
-  }
   function genBase() {
     for (const n of Object.keys(BASE_ART)) BUILDINGS["base_" + n] = [...BASE_ART[n], "front"];
     const W = 84, H = 64, FH = 82, I = (x, y) => y * W + x;
@@ -16456,8 +16422,8 @@
       prop(x, y, nm);
       n++;
     }
-    prop(34, H - 3, "prop_barrel");
-    prop(49, H - 3, "prop_barrel");
+    prop(32, H - 3, "prop_barrel");
+    prop(51, H - 3, "prop_barrel");
     prop(30, 30, "prop_barrel");
     prop(78, 20, "prop_dumpster");
     prop(64, 60, "prop_tires");
@@ -18192,6 +18158,10 @@
         posts.push({ x: p.x + p.w / 2, y: p.y + p.h + 1, n: p.n });
       }
       for (let yy = sy0; yy < sy0 + sh; yy++) for (let xx = sx0; xx < sx0 + sw; xx++) g[I(xx, yy)] = WALL;
+      if (p.n === "watch") {
+        dkOpen9(g, W, p.x, p.y, p.w, p.h);
+        buildings.find((b) => b.x === p.x && b.y === p.y).dk9 = 1;
+      }
     }
     for (let x = 0; x < W; x++) {
       g[I(x, 0)] = WALL;
@@ -42032,8 +42002,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       wall(x + 7, y + 2, 1, 2);
     }
     for (const [x, y] of [[19, 41], [42, 47 - 6]]) {
-      put("cc_tower", x, y);
-      wall(x, y, 6, 6);
+      dkOpen9(g, W, x, y, 6, 6);
       for (let yy = y; yy < y + 6; yy++) for (let xx = x; xx < x + 6; xx++) roof[I(xx, yy)] = 1;
       ladders.push({ rx: x + 1, ry: y + 4, gx: x + 1, gy: y + 6, rot: 0, b: -1, hidden: true });
       towers.push({ n: "watch", x, y, w: 6, h: 6 });
@@ -42050,7 +42019,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const [x, y] of sprays) g[I(x, y)] = FLOOR;
     for (const p of props) p.L = 0;
     void R;
-    return { W, H, g, vis, rot: new Uint8Array(W * H), town: true, base: true, camp: true, cult: false, order: false, gang: "club", posts: [], settle: name, buildings: [], doors: [{ x: gate.x, y: H - 2, w: gate.w, kind: "leave", label: "LEAVE" }], props, decals: [], lots: [], gate, wires: [], manholes: [], sprays, heli: [55.6, 45], shopDoor: [gate.x, H - 2], roof, ladders, lamps: [], fires: [], cages: [], towers, tents: [], seen: new Uint8Array(W * H).fill(1), start: { x: 33.5 * T, y: (H - 4) * T } };
+    return { W, H, g, vis, rot: new Uint8Array(W * H), town: true, base: true, camp: true, cult: false, order: false, gang: "club", posts: [], settle: name, buildings: towers.map((q) => ({ x: q.x, y: q.y, w: 6, h: 6, sw: 6, sh: 6, rot: 0, side: "bottom", kind: "cc_tower", sprite: "cc_tower", dk9: 1 })), doors: [{ x: gate.x, y: H - 2, w: gate.w, kind: "leave", label: "LEAVE" }], props, decals: [], lots: [], gate, wires: [], manholes: [], sprays, heli: [55.6, 45], shopDoor: [gate.x, H - 2], roof, ladders, lamps: [], fires: [], cages: [], towers, tents: [], seen: new Uint8Array(W * H).fill(1), start: { x: 33.5 * T, y: (H - 4) * T } };
   }
   var FAMILY = { celeste: ["CELESTE ALDRICH", { body: "female_mil2", head: 8, skin: 0, hair: 3 }], preston: ["COLONEL PRESTON ALDRICH", { body: "male_mil6", head: 4, skin: 0, hair: 2 }], blair: ["BLAIR ALDRICH", { body: "male_mil3", head: 15, skin: 0, hair: 0 }], josie2: ["JOSIE", { body: "female_mil2", head: 17, skin: 0, hair: 1 }], josie: ["JOSIE", { body: "male_mil4", head: 17, skin: 0, hair: 1 }] };
   var famLook = (id) => hasArt("sq_" + id) ? { spr: "sq_" + id, qPic: "pq_" + id } : { look: FAMILY[id][1] };
@@ -50221,6 +50190,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const [w, h] = B.size, bx = P.x + Math.floor((P.w - w) / 2), by = P.y + P.h - h, left = s.due - wNow(G), u = 1 - left / (B.days * 1440), spr = left > 0 ? u < 0.34 ? "bb_lot" : u < 0.67 ? "bb_found" : "bb_frame" : B.art;
       L.buildings.push({ x: bx, y: by, w, h, sw: w, sh: h, rot: 0, side: "bottom", kind: spr, sprite: spr, label: B.name, stage: left > 0 ? 1 : 0, mine: 1 });
       if (left <= 0) for (let y = by + (h > 5 ? 1 : 0); y < by + h; y++) for (let x = bx; x < bx + w; x++) L.g[I(x, y)] = WALL;
+      if (left <= 0 && B.art === "base_tower") {
+        for (let x = bx; x < bx + w; x++) L.g[I(x, by + 7)] = FLOOR;
+        if (!L.roof) L.roof = new Uint8Array(L.W * L.H);
+        if (!L.ladders) L.ladders = [];
+        deckTower(L, bx, by);
+      }
       talk(left > 0 ? B.name + " \xB7 " + Math.max(1, Math.ceil(left / 60)) + " H" : B.name, 0.95);
       if (left <= 0 && B.fx.lights) for (const q of [[bx - 1, by + h], [bx + w + 1, by + h], [27, 39], [35, 39]]) L.lamps.push(q);
     }
@@ -54506,7 +54481,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const L = G.L;
     if (!L || L.inside) return;
     for (const s of G.survivors || []) if (s.on9 && s.on9.name === "tower9") {
-      const [x, y, k] = u9(G.cam.x, G.cam.y, s.x / T, s.y / T, L.home ? 0.2 : 0.01);
+      const [x, y, k] = u9(G.cam.x, G.cam.y, s.x / T, s.y / T, DKH9);
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(k, k);
@@ -135929,6 +135904,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     bfCmd9(G, dt, S, B, U);
     bfNoise9(G, dt, S, B);
     dnTick9(G, dt, S, B, U);
+    sdTick9(G, dt, S, B, U);
     if (G.enemies.some((e) => e.zb9 && e.hp <= 0)) G.enemies = G.enemies.filter((e) => !(e.zb9 && e.hp <= 0));
     for (const sd of [1, 2]) for (const u of U[sd]) {
       const d = u.trn9 = bfDug9(B, u);
@@ -136304,9 +136280,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       bfPic9(ctx, "tree", w.x, w.y, 0.5, w.a);
     }
     for (const s of B.stand) if (near2(s.x, s.y)) {
+      if (s.k !== "bush") {
+        sdLow9(ctx, G, s);
+        continue;
+      }
       ctx.fillStyle = "rgba(0,0,0,0.32)";
       ctx.beginPath();
-      ctx.ellipse(s.x + 12, s.y + 15, s.k === "bush" ? 46 : 74, s.k === "bush" ? 42 : 66, 0, 0, 6.283);
+      ctx.ellipse(s.x + 12, s.y + 15, 46, 42, 0, 0, 6.283);
       ctx.fill();
       if (s.k === "bush") continue;
       ctx.save();
@@ -136404,7 +136384,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     bdWorld9(ctx, G, B);
     const S = G.w9f, L = G.L;
     for (const s of B.stand) {
+      if (s.k !== "bush") sdTop9(ctx, G, s);
       if (!s.dead && !s.emp && s.k !== "bush" && Math.abs(s.x - G.cam.x) < 1e3) {
+        ctx.save();
+        {
+          const k9 = trK9(s.k === "junk" ? 0.12 : SDH9[s.fo ? "fo" : s.k]);
+          ctx.translate(G.cam.x * (1 - k9), G.cam.y * (1 - k9));
+          ctx.scale(k9, k9);
+        }
         const u = s.u;
         u.x = s.x;
         u.y = s.y;
@@ -136422,6 +136409,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           s.v.nameSet = s.v.name = "";
           drawSurvivor(ctx, G, s.v);
         } else drawEnemy(ctx, G, u);
+        ctx.restore();
       }
       if (s.k === "bush") {
         if (s.fl > 0) {
@@ -150363,9 +150351,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       s.rt = (s.rt || 0) - dt;
       if (s.rt > 0) return;
       s.rt = 1.5;
-      u = U[s.sd].filter((o) => !G.players.includes(o) && !o.wkr9 && !o.car9 && !o.ir9 && !o.sl9 && !(o.post9 && o.post9.p) && !(o.type && trpBig9(o)) && o !== B.cmd[s.sd] && !B.ic[s.sd].includes(o)).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
+      u = U[s.sd].filter((o) => !G.players.includes(o) && !o.wkr9 && !o.car9 && !o.ir9 && !o.sl9 && !(o.post9 && o.post9.p) && !(o.type && trpBig9(o)) && !(o.nsn9 > G.time) && o !== B.cmd[s.sd] && !B.ic[s.sd].includes(o)).sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y))[0];
       if (!u) return;
       s.rn = u;
+      s.rg = G.time;
       u.wkr9 = { x: s.x, y: s.y };
       u.bp9 = null;
       if (s.sd === 1 && !S.spec) addText(G, u.x, u.y - 40, "I'LL TAKE IT", "#9dffb0");
@@ -150373,6 +150362,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (Math.hypot(u.x - s.x, u.y - s.y) > 2.7 * T) {
       s.up = 0;
+      if (G.time - (s.rg || 0) > 16) {
+        u.nsn9 = G.time + 60;
+        u.wkr9 = null;
+        s.rn = null;
+        s.rt = 0;
+      }
       return;
     }
     s.up = (s.up || 0) + dt;
@@ -161375,6 +161370,211 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.restore();
     }
   }
+  var SDH9 = { stand: 0.95, junk: 0.34, tree: 1.15, fo: 1.15 };
+  var sdBox9 = (s) => s.k === "bush" ? null : s.k === "tree" ? { r: 21 } : s.dead ? null : s.fo ? { w: 90, h: 90 } : s.k === "junk" ? { r: 62 } : { w: 54, h: 60 };
+  function sdPush9(L, s, u, r, dt, ai) {
+    const b = sdBox9(s);
+    if (!b) return false;
+    const dx = u.x - s.x, dy = u.y - s.y;
+    if (Math.abs(dx) > 150 || Math.abs(dy) > 150) return false;
+    let nx, ny, d;
+    if (b.r) {
+      const m = Math.hypot(dx, dy) || 0.01;
+      d = b.r + r - m;
+      if (d <= 0) return false;
+      nx = dx / m;
+      ny = dy / m;
+    } else {
+      const a = axA9(L, s.sd) + Math.PI / 2, c = Math.cos(a), n = Math.sin(a), px = dx * c + dy * n, py = -dx * n + dy * c, qx = clamp(px, -b.w, b.w), qy = clamp(py, -b.h, b.h);
+      let lx, ly;
+      if (qx === px && qy === py) {
+        const ex = b.w - Math.abs(px), ey = b.h - Math.abs(py);
+        if (ex < ey) {
+          lx = Math.sign(px) || 1;
+          ly = 0;
+          d = ex + r;
+        } else {
+          lx = 0;
+          ly = Math.sign(py) || 1;
+          d = ey + r;
+        }
+      } else {
+        const m = Math.hypot(px - qx, py - qy);
+        d = r - m;
+        if (d <= 0) return false;
+        lx = (px - qx) / m;
+        ly = (py - qy) / m;
+      }
+      nx = lx * c - ly * n;
+      ny = lx * n + ly * c;
+    }
+    const go = (x, y) => {
+      if (hitsWall(L, x, y, Math.min(r, 12))) return false;
+      u.x = x;
+      u.y = y;
+      return true;
+    }, st = Math.min(d, Math.max(9, 420 * dt));
+    if (!go(u.x + nx * st, u.y + ny * st)) go(u.x - ny * 3, u.y + nx * 3);
+    if (ai && Math.max(Math.abs(u.x - (u.sdx ?? u.x)), Math.abs(u.y - (u.sdy ?? u.y))) < 90 * dt) {
+      u.sds = u.sds || (Math.random() < 0.5 ? 1 : -1);
+      if (!go(u.x - ny * u.sds * 95 * dt, u.y + nx * u.sds * 95 * dt)) u.sds = -u.sds;
+    }
+    u.sdx = u.x;
+    u.sdy = u.y;
+    return true;
+  }
+  function sdTick9(G, dt, S, B, U) {
+    const L = G.L, T9 = tuL9(G).filter((t) => !t.dead && !t.roof && !t.by && !t.put);
+    for (const sd of [1, 2]) for (const u of U[sd]) {
+      if (u.inCar || u.roof || u.bo9 || u.tpr9 || u.trin9 || u.clb9 || u.climb) continue;
+      const pl = G.players.includes(u), r = u.ir9 ? 20 : 12;
+      for (const s of B.stand) if (sdPush9(L, s, u, r, dt, !pl)) break;
+      for (const t of T9) {
+        const x = u.x - t.x, y = u.y - t.y, m = Math.hypot(x, y) || 0.01;
+        if (m < 25 + r) {
+          const k = Math.min(25 + r - m, Math.max(6, 300 * dt));
+          if (!hitsWall(L, u.x + x / m * k, u.y + y / m * k, 11)) {
+            u.x += x / m * k;
+            u.y += y / m * k;
+          }
+        }
+      }
+    }
+    for (const c of [G.car, G.car2].filter(Boolean)) for (const s of B.stand) if (sdPush9(L, s, c, 44, dt)) {
+      c.v = (c.v || 0) * 0.8;
+      if (c.vx != null) {
+        c.vx *= 0.8;
+        c.vy *= 0.8;
+      }
+    }
+    for (const m of B.wm) if (!m.dead && !(m.w > 0)) {
+      for (const s of B.stand) if (sdPush9(L, s, m, 52, dt, 1)) break;
+    }
+  }
+  function sdPic9(ctx, L, s) {
+    const a = axA9(L, s.sd) + Math.PI / 2;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    if (s.k === "tree") bfPic9(ctx, "tree1", 10, -6, 0.86);
+    else {
+      ctx.rotate(a);
+      if (s.fo) hlImg9(ctx, "fo_" + s.fo, 0, 0, 196, 196);
+      else if (s.k === "junk") bfPic9(ctx, "junk", 0, 0, 0.62);
+      else bfPic9(ctx, "stand", 0, 8, 0.5);
+    }
+    ctx.restore();
+  }
+  var sdUp9 = (ctx, G, z, f) => {
+    const k = trK9(z), x = G.cam.x, y = G.cam.y;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    ctx.translate(-x, -y);
+    f();
+    ctx.restore();
+  };
+  function sdLow9(ctx, G, s) {
+    const L = G.L, h = SDH9[s.fo ? "fo" : s.k];
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.beginPath();
+    ctx.ellipse(s.x + 10 + h * 12, s.y + 12 + h * 14, s.fo ? 104 : 74, s.fo ? 100 : 66, 0, 0, 6.283);
+    ctx.fill();
+    if (s.k === "tree") {
+      for (const [q, c] of [[21, "#1c120b"], [17, "#4a3120"], [9, "#5f4129"]]) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, q, 0, 6.283);
+        ctx.fill();
+      }
+      return;
+    }
+    if (!s.dead) return sdPic9(ctx, L, s);
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(axA9(L, s.sd) + Math.PI / 2);
+    if (s.k === "junk") bfPic9(ctx, "junkx", 0, 0, 0.62);
+    else hlImg9(ctx, "fo_tlx", 0, 0, s.fo ? 206 : 138, s.fo ? 208 : 140);
+    ctx.restore();
+  }
+  function sdTop9(ctx, G, s) {
+    const L = G.L, tr = s.k === "tree", h = SDH9[s.fo ? "fo" : s.k];
+    if (Math.abs(s.x - G.cam.x) > 1e3 || Math.abs(s.y - G.cam.y) > 800 || s.dead && !tr) return;
+    if (tr) {
+      for (let i = 0; i <= 5; i++) sdUp9(ctx, G, h * 0.8 * i / 5, () => {
+        ctx.fillStyle = i === 5 ? "#5f4129" : "#33210f";
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 17, 0, 6.283);
+        ctx.fill();
+      });
+      const un = G.players.some((p) => !p.down && Math.hypot(p.x - s.x, p.y - s.y) < 104);
+      s.al = (s.al ?? 1) + ((un ? 0.42 : 1) - (s.al ?? 1)) * 0.14;
+      ctx.save();
+      ctx.globalAlpha = s.al;
+      sdUp9(ctx, G, h, () => sdPic9(ctx, L, s));
+      ctx.restore();
+      return;
+    }
+    const n = s.k === "junk" ? 3 : 8;
+    for (let i = 1; i <= n; i++) sdUp9(ctx, G, h * i / n, () => sdPic9(ctx, L, s));
+  }
+  var DKH9 = 1.6;
+  var isDk9 = (L, b) => !!b && (b.dk9 || b.sprite === "base_tower" && !b.stage && !!(L.guns || L.home));
+  var dkBox9 = (b) => b.sprite === "base_tower" ? [b.x * T, (b.y + 1) * T, (b.x + 6) * T, (b.y + 7) * T] : [b.x * T, b.y * T, (b.x + b.w) * T, (b.y + b.h) * T];
+  var dkAt9 = (L, x, y) => {
+    for (const b of L.buildings || []) if (isDk9(L, b)) {
+      const [a, c, d, e] = dkBox9(b);
+      if (x > a - 4 && x < d + 4 && y > c - 4 && y < e + 4) return b;
+    }
+    return null;
+  };
+  var dkPosts9 = (b) => {
+    const [x0, y0, x1, y1] = dkBox9(b);
+    return [[x0 + 24, y0 + 24], [x1 - 24, y0 + 24], [x0 + 24, y1 - 24], [x1 - 24, y1 - 24]];
+  };
+  function dkLegs9(ctx, L, b) {
+    const [x0, y0, x1, y1] = dkBox9(b);
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(x0 + 14, y0 + 18, x1 - x0, y1 - y0);
+    for (const [x2, y2] of dkPosts9(b)) {
+      ctx.fillStyle = "#1c140e";
+      ctx.fillRect(x2 - 15, y2 - 15, 30, 30);
+    }
+    const l = (L.ladders || []).find((q) => q.hidden && (q.gx + 0.5) * T > x0 - T && (q.gx + 0.5) * T < x1 + T && (q.gy + 0.5) * T > y0 - T && (q.gy + 0.5) * T < y1 + 1.2 * T);
+    if (!l) return;
+    const x = (l.gx + 0.5) * T, y = Math.min((l.gy + 0.36) * T, y1 - 30);
+    ctx.fillStyle = "#1c140e";
+    ctx.fillRect(x - 17, y - 24, 34, 48);
+    ctx.fillStyle = "#8a6a46";
+    ctx.fillRect(x - 15, y - 24, 6, 48);
+    ctx.fillRect(x + 9, y - 24, 6, 48);
+    for (let k = 0; k < 5; k++) {
+      ctx.fillStyle = "#a07c52";
+      ctx.fillRect(x - 10, y - 20 + k * 10, 20, 4);
+    }
+  }
+  function dkTop9(ctx, G, b) {
+    if (Math.abs((b.x + b.w / 2) * T - G.cam.x) > 1100 || Math.abs((b.y + b.h / 2) * T - G.cam.y) > 900) return;
+    const im = ART["bld_" + b.sprite] && ART["bld_" + b.sprite].width ? ART["bld_" + b.sprite] : ART[b.sprite];
+    if (!im || !im.width) return;
+    const [x0, y0, x1, y1] = dkBox9(b), un = (o, m) => o.x > x0 - m && o.x < x1 + m && o.y > y0 - m && o.y < y1 + m;
+    const me = G.players.some((p) => !p.away && !p.roof && !p.climb && un(p, 10)), foe = !me && G.enemies.some((e) => !e.roof && un(e, 0));
+    b.fade = (b.fade ?? 1) + ((me ? 0.34 : foe ? 0.6 : 1) - (b.fade ?? 1)) * 0.18;
+    for (let i = 0; i <= 8; i++) sdUp9(ctx, G, DKH9 * i / 8.4, () => {
+      for (const [x, y] of dkPosts9(b)) {
+        ctx.fillStyle = i % 2 ? "#5d452f" : "#6b5138";
+        ctx.fillRect(x - 12, y - 12, 24, 24);
+        ctx.fillStyle = "rgba(255,230,190,0.13)";
+        ctx.fillRect(x - 12, y - 12, 24, 5);
+      }
+    });
+    ctx.save();
+    ctx.globalAlpha = b.fade;
+    sdUp9(ctx, G, DKH9, () => ctx.drawImage(im, b.x * T, b.y * T, b.w * T, b.h * T));
+    ctx.restore();
+  }
+  function dkOpen9(g, W, x, y, w, h) {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j * W + i] = (i === x || i === x + w - 1) && (j === y || j === y + h - 1) ? WALL : FLOOR;
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -165562,7 +165762,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function leanXf(ctx, L, cx, cy, x, y, h = 1) {
-    const D9 = L.decks && deckAt9(L, x, y), info = D9 ? { H: D9.H * T } : L.town && !L.base ? leanUnder(L, x, y) : null;
+    const D9 = L.decks && deckAt9(L, x, y), info = !D9 && (L.base || L.home) && dkAt9(L, x, y) ? { H: DKH9 * T } : D9 ? { H: D9.H * T } : L.town && !L.base ? leanUnder(L, x, y) : null;
     const k = info ? 1 + (leanK(info) - 1) * h : 1 + 0.14 * h;
     const nx = info ? x + (cx + (x - cx) * leanK(info) - x) * h : x, ny = info ? y + (cy + (y - cy) * leanK(info) - y) * h : y;
     ctx.translate(nx, ny);
@@ -167070,8 +167270,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ctx.fillRect(b.x * T + 14, b.y * T + 18, b.w * T, b.h * T);
         continue;
       }
-      if (L.guns && b.sprite === "base_tower") {
-        drawTowerLegs(ctx, b);
+      if (isDk9(L, b)) {
+        dkLegs9(ctx, L, b);
         continue;
       }
       if ((b.x + b.w) * T < camX - w / s / 2 - T || b.x * T > camX + w / s / 2 + T || (b.y + b.h) * T < camY - h / s / 2 - T || b.y * T > camY + h / s / 2 + T) continue;
@@ -167421,7 +167621,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       } catch (e) {
         oops(e);
       }
-      drawUp9(ctx, G);
       if (L.base) {
         drawBaseSigns(ctx, L);
         for (const a of G.agents) drawAgent(ctx, G, a);
@@ -167438,9 +167637,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     denDark9(ctx, G);
     drawDecks(ctx, G, camX, camY, 0);
     padUp9(ctx, G, camX, camY);
+    if (L.base || L.home) {
+      for (const b of L.buildings) if (isDk9(L, b)) dkTop9(ctx, G, b);
+    }
+    drawUp9(ctx, G);
     if (L.guns) {
-      for (const b of L.buildings) if (b.sprite === "base_tower") drawTowerDeck(ctx, G, b);
-      for (const t of G.troops || []) if (t.mode === "tower") drawTroop(ctx, G, t);
+      for (const t of G.troops || []) if (t.mode === "tower") sdUp9(ctx, G, DKH9, () => drawTroop(ctx, G, t));
     }
     for (const pk of G.pickups) if (pk.roof) {
       ctx.save();
