@@ -100,5 +100,14 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Ironclad walking, the drop pod coming in (`art/snd/mcht.mp3`) | Truck, big diesel engine, work up a hill (Freesound 637914) | kyles | Not checked: its page wouldn't load. Treated as non-commercial until it is |
 | War machines firing (`art/snd/bat.mp3`) | [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) | qubodup | CC0 |
 | Shells landing (`art/snd/bat.mp3`) | [Experimental explosion 8](https://freesound.org/people/signaturesoundsorg/sounds/869468/) | signaturesoundsorg | CC0 |
+| Calling for a medic (`art/snd/nd.mp3`, some pitched up) | [medic medic voice](https://freesound.org/s/387829/) | CosmicEmbers (Dane S Casperson) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Calling for a medic (`art/snd/nd.mp3`, some pitched up) | [Soldier-Yelling for a Medic](https://freesound.org/s/800868/) | TyrantTim | CC0 |
+| Wet landings (`art/snd/ndn.mp3`) | [wet slop plop](https://freesound.org/s/194456/) | eneasz | Not checked: its page wouldn't load. Treated as non-commercial until it is |
+| Shouts of pain (`art/snd/nd.mp3`) | [Extreme Pain Shout.wav](https://freesound.org/s/338356/) | milnersouza | CC0 |
+| Somebody going down (`art/snd/nd.mp3`) | [Deep_Impact_Man_OS.mp3](https://freesound.org/s/340282/) | KevinDuffy1234 | CC0 |
+| Grenades going off (`art/snd/nd.mp3`) | [Grenade_Fire_Eplosion_04.wav](https://freesound.org/s/520053/) | xFromarge1 | CC0 |
+| Grenades bouncing (`art/snd/nd.mp3`) | [Rocket bouncing](https://freesound.org/s/761515/) | Valhalla Project | CC BY 4.0 or CC BY-SA 4.0: its page says both |
+| Grenade pins (`art/snd/nd.mp3`) | [Grenade with Pin Handling](https://freesound.org/s/876008/) | loganzsound | CC0 |
+| "Fire in the hole!" (`art/snd/nd.mp3`) | Made with ElevenLabs by Donny | | |
 
-> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics and (until somebody checks them) the snarls and the Ironclad walking engine are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
+> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics and (until somebody checks them) the snarls, the Ironclad walking engine and the wet landings are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3`, `art/snd/ndn.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
