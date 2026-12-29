@@ -48202,6 +48202,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     folkPut(G);
   }
   function lotTalk(G, id) {
+    if (id.startsWith("sto9:")) return stashPage(G);
+    if (id.startsWith("wlk9:")) return wlPage9(G);
     if (id.startsWith("ac:")) return actTalk9(G, +id.slice(3));
     if (id.startsWith("lot:")) return lotPage(G, id.slice(4));
     if (id === "land") return landPage(G);
@@ -50060,7 +50062,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var landMates = (G) => myPeople(G).filter((id) => !hasComp(G, id) && placeOf(G, id) === OLD).length;
   var landGuard = (G) => {
     const S = ST(G);
-    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + defTu9(G) + Math.min(defCap9(G), defLil9(G)) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.round(sumFx(G, "safe")) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
+    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + defTu9(G) + wlDef9(G) + Math.min(defCap9(G), defLil9(G)) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.round(sumFx(G, "safe")) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
   };
   var landMakes = (G) => {
     const o = { food: 0, gas: 0, scrap: 0, ammo: 0, med: 0 }, C = citizens(G), W = workList(G), L = ST(G).lots;
@@ -50539,24 +50541,24 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.banner = bad ? { text: "THE GATE'S OPEN", sub: bad.t, t: 6 } : { text: E.k === "wild" ? WILD9[E.w][1] + ", AT THE FENCE" : "THEY'RE COMING UP THE ROAD", sub: (E.k === "wild" ? "They can smell the pantry" : thNm(G, E).charAt(0) + thNm(G, E).slice(1).toLowerCase() + ", " + (tot > 20 ? "a lot of them" : "about " + (tot > 9 ? Math.round(tot / 5) * 5 : tot))) + ". Get to the gate", t: 4 };
   }
   function thMuster(G) {
-    const L = G.L, R = G.raid, C = citizens(G);
+    const L = G.L, R = G.raid, C = citizens(G), wa8 = wlArm9(G), wa9 = { get: (c) => c && (wa8.find((q) => q.c.u === c.u) || {}).w, has: (c) => !!(c && wa8.some((q) => q.c.u === c.u)) };
     let k = 0;
     for (const s of G.survivors || []) {
       if (s.gd9 || s.vst || s.comp || s.state !== "home" || s.wdR) continue;
       if (s.mate == null && s.folk == null) continue;
       s.ac9 = null;
-      const c = citS9(s, C), go = !s.kid && (s.mate || R.hands && c && !c.kid);
+      const c = citS9(s, C), go = !s.kid && (s.mate || R.hands && c && !c.kid || wa9.has(c));
       s.asleep = false;
       s.wk9 = null;
       s.sig9 = null;
       s.seat9 = null;
       s.on9 = null;
-      if (go && k < 14) {
+      if (go && k < 21) {
         const row = Math.floor(k / 7), i = k % 7, [x, y] = putNear(L, (L.gate.x + L.gate.w / 2 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.7) * T, ((L.yardH || L.H) - 4.2 - row * 1.5) * T, 14);
         k++;
         if (!s.gun) {
           const own = s.mate && COMP[s.mate].gun;
-          s.gun = { w: own || ["shotgun", "pistol", "assault", "sawedoff"][k % 4], ammo: 99999 };
+          s.gun = { w: own || wa9.get(C.find((q) => q === c)) || ["shotgun", "pistol", "assault", "sawedoff"][k % 4], ammo: 99999 };
           s.gun9m = 1;
         }
         s.mus9 = [x, y];
@@ -51942,6 +51944,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     L.nav = {};
     G.hl9 = null;
     if (L.home && inn === 0) yardSync(G, L);
+    stoSync9(G, L, inn);
   }
   function putAt(G) {
     const Q = G.put, p = G.players[0], L = G.L, P9 = PROPS[PUT[Q.k][0]], P = Q.r & 1 ? [P9[1], P9[0], ...P9.slice(2)] : P9;
@@ -95245,7 +95248,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var BOX_CAP = 60;
   var boxStay = (sl) => sl.id === "walkman" || !!(ITEM[sl.id] || {}).lamp;
   var boxTrunk = (G) => !G.onFoot && !!G.car && G.car.alive !== false && INV.trunkCap(G) > 0;
   function boxMove(G, from, i, to, one, X) {
@@ -95255,7 +95257,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.trunk = G.trunk || [];
     const at = { bag: G.loot, guns: p.pack, stash: stashOf(G), trunk: G.trunk, x: X && X.list }, A = at[from], it = A && A[i];
     if (!it) return false;
-    const full = (k) => k === "x" ? at.x.length >= X.cap || it.w && X.guns != null && at.x.filter((q) => q.w).length >= X.guns : k === "stash" ? at.stash.length >= BOX_CAP : at.trunk.length >= INV.trunkCap(G);
+    const full = (k) => k === "x" ? at.x.length >= X.cap || it.w && X.guns != null && at.x.filter((q) => q.w).length >= X.guns : k === "stash" ? at.stash.length >= boxCap9(G) : at.trunk.length >= INV.trunkCap(G);
     if (it.w) {
       if (to === "bag") {
         if (p.pack.length >= PACK_MAX) return false;
@@ -95296,7 +95298,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return true;
   }
   function StashBox({ G, redo, X }) {
-    const [one, setOne] = (0, import_react.useState)(false), [side, setSide] = (0, import_react.useState)("stash"), [msg, setMsg] = (0, import_react.useState)(""), p = G.players[0], car = !X && boxTrunk(G), where = X ? "x" : side === "trunk" && car ? "trunk" : "stash", box = X ? X.list : where === "trunk" ? G.trunk = G.trunk || [] : stashOf(G), cap = X ? X.cap : where === "trunk" ? INV.trunkCap(G) : BOX_CAP, bag = G.loot || [], guns = p.pack || [], lists = () => ({ bag, guns, stash: stashOf(G), trunk: G.trunk || [], x: box });
+    const [one, setOne] = (0, import_react.useState)(false), [side, setSide] = (0, import_react.useState)("stash"), [msg, setMsg] = (0, import_react.useState)(""), p = G.players[0], car = !X && boxTrunk(G), where = X ? "x" : side === "trunk" && car ? "trunk" : "stash", box = X ? X.list : where === "trunk" ? G.trunk = G.trunk || [] : stashOf(G), cap = X ? X.cap : where === "trunk" ? INV.trunkCap(G) : boxCap9(G), bag = G.loot || [], guns = p.pack || [], lists = () => ({ bag, guns, stash: stashOf(G), trunk: G.trunk || [], x: box });
     const nameOf2 = (it) => it.w ? WEAPONS[it.w].name : ITEM[it.id] ? ITEM[it.id].name : "", go1 = (from, i, to, single) => {
       const A = lists()[from], it = A[i], n0 = it && it.n || 1, yes = boxMove(G, from, i, to, single, X);
       if (yes && X && X.did) X.did(it, to, it.w || !A.includes(it) ? it.w ? 1 : n0 : n0 - it.n);
@@ -95374,6 +95376,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ] });
   }
   function stashPage(G) {
+    wlBack9(G);
     G.boxUp = "st";
     mePage(G, { title: "THE STASH", text: "", low: 1, node: (g, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo }), opts: [["Shut the lid", "", () => ({ go: "play" })]] });
   }
@@ -97449,6 +97452,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     else if (s === "w") ctx.rect(x0 - F, y0 - F, F, y1 - y0 + 2 * F);
     else ctx.rect(x1, y0 - F, F, y1 - y0 + 2 * F);
     ctx.clip();
+    if (STO9[pr.name] && G && stoUp9(ctx, G, pr, (x0 + x1) / 2, (y0 + y1) / 2 + (pr.under || 0), (pr.dw || P[3]) * T, (pr.dh || P[4]) * T)) {
+      ctx.restore();
+      return;
+    }
     if (BDT9[pr.name] && G && bed9(ctx, G, pr, (x0 + x1) / 2, (y0 + y1) / 2 + (pr.under || 0), (pr.dw || P[3]) * T, (pr.dh || P[4]) * T, 1)) {
       ctx.restore();
       return;
@@ -163048,7 +163055,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "427ba996", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "3e0ddb6c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163399,7 +163406,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var defWant9 = (G) => Math.ceil(2 + citizens(G).length * 0.55);
   function defRows9(G) {
     const S = ST(G), gs = S.guns.reduce((a, b) => a + b, 0), tw = landHas(G, "tower"), kn = landHas(G, "kennel"), law = Math.round(sumFx(G, "safe")), W = workList(G), has = (k) => W.some((w) => w.k === k), lil = defLil9(G), cap = defCap9(G), tu = defTu9(G), nT = tu / 3;
-    return [["Fence", S.fence * 2, S.fence < 3 ? "Next is " + FENCE[S.fence + 1][0].toLowerCase() + ", +2. At YOUR LAND" : "It doesn't get better than sheet metal"], ["Gate guns", gs * 3, gs < 6 ? "+3 every time you build or improve one. At YOUR LAND" : "Two auto-cannons. That's plenty"], ["Turrets", tu, (nT ? nT + (nT === 1 ? " turret. " : " turrets. ") : "") + "+3 each, as many as you like. The wrench, YARD"], ["Watchtowers", tw * 3, "+3 each. The wrench, BIG"], ["Kennels", kn * 2, "+2 each. The wrench, BIG"], ["The law, and the guards", law, !has("sheriff") ? "Build a sheriff's office, and give somebody the job" : "Better with every guard job filled. Look under WORK"], ["Sandbags, roadblocks, floodlights", Math.min(cap, lil), lil >= cap ? "That's as much as they can help, for a town this size" : "+1 each, up to " + cap + ". The wrench, YARD"], ["Neighbors", Math.floor(S.folk.length / 2), "+1 for every two people who live here"], ["Your friends at home", landMates(G), "Companions you leave here stand watch"], ["The town's name", [0, 0, 1, 2, 4][S.tw || 0] || 0, "People think twice about a bigger town"]];
+    return [["Fence", S.fence * 2, S.fence < 3 ? "Next is " + FENCE[S.fence + 1][0].toLowerCase() + ", +2. At YOUR LAND" : "It doesn't get better than sheet metal"], ["Gate guns", gs * 3, gs < 6 ? "+3 every time you build or improve one. At YOUR LAND" : "Two auto-cannons. That's plenty"], ["Turrets", tu, (nT ? nT + (nT === 1 ? " turret. " : " turrets. ") : "") + "+3 each, as many as you like. The wrench, YARD"], ["Watchtowers", tw * 3, "+3 each. The wrench, BIG"], ["Kennels", kn * 2, "+2 each. The wrench, BIG"], ["The law, and the guards", law, !has("sheriff") ? "Build a sheriff's office, and give somebody the job" : "Better with every guard job filled. Look under WORK"], ["Sandbags, roadblocks, floodlights", Math.min(cap, lil), lil >= cap ? "That's as much as they can help, for a town this size" : "+1 each, up to " + cap + ". The wrench, YARD"], ["Neighbors with guns", wlDef9(G), wlN9(G) ? "Put more guns in the weapons locker" : "Build a weapons locker and fill it. The wrench, STORAGE"], ["Neighbors", Math.floor(S.folk.length / 2), "+1 for every two people who live here"], ["Your friends at home", landMates(G), "Companions you leave here stand watch"], ["The town's name", [0, 0, 1, 2, 4][S.tw || 0] || 0, "People think twice about a bigger town"]];
   }
   function DefBox9({ G }) {
     const R = defRows9(G), have = landGuard(G), want = defWant9(G), rob = robHurt9(G), small = { fontSize: 12, color: "#a89c8a", lineHeight: 1.3 };
@@ -163432,6 +163439,175 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ] }, nm)) })
     ] });
   }
+  var STO9 = { sto_shelf: { H: 1.5, fr: "sto_shelf", wd: ["#a8713d", "#4f3018"] }, sto_lock: { H: 1.6, fr: "sto_lock", wd: ["#a7b0b4", "#3f474c"] }, sto_guns: { H: 1.55, fr: "sto_guns", wd: ["#6d7a5c", "#2c3326"] } };
+  for (const [n, a] of [["sto_trunk", "rn_trunk"], ["sto_crate", "cmp_crates"], ["sto_shelf", "st_boxes"], ["sto_lock", "fr_lockers"], ["sto_guns", "po_gunrack"]]) DEFAULT_ART[n] = "art/" + a + ".png";
+  Object.assign(PROPS, { sto_trunk: [1, 1, 1, 1, 0.98], sto_crate: [2, 2, 1, 2.05, 2.05], sto_shelf: [2, 1, 1, 1.95, 0.8], sto_lock: [2, 1, 1, 1.95, 0.75], sto_guns: [2, 1, 1, 1.95, 0.75] });
+  Object.assign(SOL7, { sto_trunk: 0.42, sto_crate: 0.7 });
+  for (const n in STO9) IH9[n] = STO9[n].H;
+  Object.assign(PUT, { stotrunk: ["sto_trunk", "FOOTLOCKER", 8, 0, { sto: 20, say: "Room for 20 more things" }, "STORAGE"], stocrate: ["sto_crate", "CRATES", 14, 0, { sto: 30, say: "Room for 30 more things" }, "STORAGE"], stoshelf: ["sto_shelf", "SHELVES", 12, 0, { sto: 25, say: "Room for 25 more things" }, "STORAGE"], stolock: ["sto_lock", "LOCKERS", 20, 20, { sto: 40, say: "Room for 40 more things" }, "STORAGE"], stoguns: ["sto_guns", "WEAPONS LOCKER", 30, 40, { wlk: 12, say: "Holds 12 guns. Your people take them when there's a raid" }, "STORAGE"] });
+  Object.assign(FLV9, { sto: "OPEN", wlk: "OPEN" });
+  var boxCap9 = (G) => 60 + putTot(G, "sto");
+  var wlN9 = (G) => putList(G).filter((q) => q.k === "stoguns").length;
+  var wlCap9 = (G) => wlN9(G) * 12;
+  var wlOf9 = (G) => {
+    const S = ST(G);
+    return S.wl9 = S.wl9 || [];
+  };
+  var wpPow9 = (w) => {
+    const D = WEAPONS[w];
+    return !D ? 0 : D.cls === "melee" ? 0.5 : Math.max(1, Math.min(3, 0.8 + D.dmg * (D.pellets || 1) / Math.max(0.05, D.rate || 1) / 9));
+  };
+  function wlArm9(G) {
+    if (!wlN9(G)) return [];
+    const S = ST(G), key = wlOf9(G).map((q) => q.w).join() + "|" + S.folk.length + "|" + wlN9(G) + "|" + Math.floor(performance.now() / 3e3);
+    if (wlArm9.k === key && wlArm9.S === S) return wlArm9.v;
+    const C = citizens(G).filter((c) => !c.kid && !c.id).sort((a, b) => skl9(G, b, "shoot") - skl9(G, a, "shoot") || (a.i || 0) - (b.i || 0));
+    wlArm9.k = key;
+    wlArm9.S = S;
+    return wlArm9.v = wlOf9(G).slice().sort((a, b) => wpPow9(b.w) - wpPow9(a.w)).slice(0, C.length).map((g, i) => ({ c: C[i], w: g.w }));
+  }
+  var wlDef9 = (G) => Math.round(wlArm9(G).reduce((a, q) => a + wpPow9(q.w), 0));
+  function stoUp9(ctx, G, pr, cx, cy, dw, dh) {
+    const B = STO9[pr.name], im = ART[B.fr];
+    if (!im || !im.width || !CAM7) return false;
+    const a = pr.rot || 0, ca = Math.cos(a), sa = Math.sin(a), hw = dw / 2, hh = dh / 2, W = (u, v) => [cx + u * ca - v * sa, cy + u * sa + v * ca], V = (u, v, z) => bdUp9(...W(u, v), z), [ct, cs] = B.wd, sees = (u, v, nu, nv) => {
+      const [x, y] = W(u, v);
+      return (CAM7.x - x) * (nu * ca - nv * sa) + (CAM7.y - y) * (nu * sa + nv * ca) > 0;
+    }, quad = (P, f) => {
+      ctx.beginPath();
+      P.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+      ctx.closePath();
+      ctx.fillStyle = f;
+      ctx.fill();
+      ctx.strokeStyle = "#15100c";
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    };
+    ctx.save();
+    ctx.save();
+    ctx.translate(cx + 10, cy + 13);
+    ctx.rotate(a);
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.fillRect(-hw, -hh, dw, dh);
+    ctx.restore();
+    for (const [p, q, nu, nv, f] of [[[-hw, -hh], [hw, -hh], 0, -1], [[hw, -hh], [hw, hh], 1, 0], [[-hw, hh], [-hw, -hh], -1, 0], [[hw, hh], [-hw, hh], 0, 1, 1]]) {
+      if (!sees((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, nu, nv)) continue;
+      quad([V(...p, 0), V(...q, 0), V(...q, B.H), V(...p, B.H)], cs);
+      if (!f) continue;
+      const [x, y] = W(0, hh), far = Math.abs((CAM7.x - x) * -sa + (CAM7.y - y) * ca), dz = (z) => LEAN.Z / (LEAN.Z - z * T), px = far * (dz(B.H) - dz(0)), m = clamp(Math.ceil(px / 1.4), 1, 44);
+      if (px > 1) for (let i = 0; i < m; i++) {
+        const z = B.H * (i + 0.5) / m, r = im.height / m;
+        lift7(ctx, z, () => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(a);
+          ctx.drawImage(im, 0, im.height - r * (i + 1), im.width, r, -hw + 1, -px / m / 2 - 0.5, dw - 2, px / m + 1);
+          ctx.restore();
+        });
+      }
+    }
+    quad([V(-hw, -hh, B.H), V(hw, -hh, B.H), V(hw, hh, B.H), V(-hw, hh, B.H)], ct);
+    const e = 5;
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    [[-hw + e, -hh + e], [hw - e, -hh + e], [hw - e, hh - e], [-hw + e, hh - e]].forEach(([u, v], i) => i ? ctx.lineTo(...V(u, v, B.H)) : ctx.moveTo(...V(u, v, B.H)));
+    ctx.closePath();
+    ctx.stroke();
+    if (pr.name === "sto_guns") {
+      const g = ART.w_assault, n = Math.min(3, wlOf9(G).length);
+      if (g && g.width) for (let i = 0; i < n; i++) lift7(ctx, B.H + 0.03, () => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a);
+        ctx.translate((i - (n - 1) / 2) * dw * 0.27, 0);
+        ctx.rotate(-0.5);
+        const w = 25;
+        ctx.drawImage(g, -w / 2, -w * g.height / g.width / 2, w, w * g.height / g.width);
+        ctx.restore();
+      });
+    }
+    ctx.restore();
+    return true;
+  }
+  function stoSync9(G, L, inn) {
+    if (!L.talks && !putList(G).some((q) => q.in === inn && /^sto/.test(q.k))) return;
+    L.talks = (L.talks || []).filter((t) => !/^hm:(sto|wlk)9:/.test(t.id));
+    for (const pr of L.props) {
+      if (!pr.put || !/^sto_/.test(pr.name)) continue;
+      const P = PROPS[pr.name], w = pr.fw ?? P[0], h = pr.fh ?? P[1], r = Math.round((pr.rot || 0) / (Math.PI / 2)) & 3, F = [[w / 2, h + 0.65], [-0.65, h / 2], [w / 2, -0.65], [w + 0.65, h / 2]], at = [F[r], F[0], F[1], F[3], F[2]].find(([x, y]) => !hitsWall(L, (pr.x + x) * T, (pr.y + y) * T, 11)) || F[r], g = pr.name === "sto_guns";
+      L.talks.push({ id: "hm:" + (g ? "wlk" : "sto") + "9:" + pr.pi, x: (pr.x + at[0]) * T, y: (pr.y + at[1]) * T, r: 0.8, label: g ? "WEAPONS LOCKER" : "STORAGE" });
+    }
+  }
+  function wlPage9(G) {
+    G.boxUp = "wl";
+    const say2 = (it, to) => to === "x" && !(it.w && WEAPONS[it.w]) ? "Guns and knives only. The snacks go in the other one" : "";
+    const X = { name: "THE LOCKER", short: "LOCKER", get list() {
+      return wlOf9(G);
+    }, get cap() {
+      return wlCap9(G);
+    }, get guns() {
+      return wlCap9(G);
+    }, none: "Empty. Everybody's looking at it", put: 1, pic: "sto_guns", sub: () => wlOf9(G).length + "/" + wlCap9(G) + " guns", no: say2, did: () => {
+    } };
+    const node = (g, redo) => {
+      const A = wlArm9(g), up = citizens(g).filter((c) => !c.kid && !c.id).length, st = stashOf(g).filter((q) => q.w).length, room = wlCap9(g) - wlOf9(g).length, bt = { minHeight: 46, padding: "8px 14px", borderRadius: 10, border: "1px solid #ffd23f", background: "rgba(255,210,63,0.14)", color: "#ffd23f", font: "700 14px system-ui, sans-serif" };
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { textAlign: "left" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "0 0 8px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 220px", fontSize: 14, lineHeight: 1.35 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#ffd58a" }, children: [
+              A.length,
+              " of ",
+              up,
+              " grown-ups armed \xB7 +",
+              wlDef9(g),
+              " Defense"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: "#c8bfae" }, children: "When somebody comes up the road, they take these and go to the gate. The best shot gets the best gun." })
+          ] }),
+          st && room > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: bt, onClick: () => {
+            const B = stashOf(g), L = wlOf9(g);
+            let k = 0;
+            for (let i = B.length - 1; i >= 0 && L.length < wlCap9(g); i--) if (B[i].w && WEAPONS[B[i].w]) {
+              const [q] = B.splice(i, 1);
+              L.push({ w: q.w, ammo: q.ammo });
+              k++;
+            }
+            sfx(k ? "pick" : "nope");
+            redo();
+          }, children: [
+            "Bring over the ",
+            st === 1 ? "gun" : st + " guns",
+            " in storage"
+          ] }) : null
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StashBox, { G: g, redo, X }),
+        A.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 12, color: "#ffd58a", margin: "10px 0 4px" }, children: "WHO GETS WHAT" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 6 }, children: A.map(({ c, w }, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: 0, padding: "5px 8px", display: "flex", alignItems: "center", gap: 7 }, children: [
+            hsImg(faceOf(g, c), 30),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0, fontSize: 12.5, lineHeight: 1.25 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: c.nm }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#a89c8a" }, children: WEAPONS[w].name.toLowerCase().replace(/^./, (q) => q.toUpperCase()) })
+            ] })
+          ] }, i)) })
+        ] }) : null
+      ] });
+    };
+    mePage(G, { title: "WEAPONS LOCKER", text: "", low: 1, big: 1, node, opts: [["Lock it up", "", (g) => {
+      g.boxUp = null;
+      return { go: "play" };
+    }]] });
+  }
+  function wlBack9(G) {
+    const L = wlOf9(G);
+    if (!L.length || wlN9(G) || G.ws9 && G.ws9.h) return;
+    const B = stashOf(G);
+    for (const q of L.splice(0)) B.push({ w: q.w, ammo: q.ammo, n: 1 });
+  }
+  HNT9.push(["storage", 4, "sto_trunk", "STORAGE", "The wrench has a STORAGE tab, inside and out. Every trunk, shelf and locker opens the same pile, and each one makes room for more.", null], ["wlocker", 4, "sto_guns", "THE WEAPONS LOCKER", "Build one from STORAGE and put your spare guns in it. When a raid comes, your people take them to the gate. It adds to your Defense, too.", null]);
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -168975,6 +169151,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (T4[pr.name] && !T4[pr.name].all && t4On(L, pr.name)) return;
       const cx = (pr.x + (pr.fw ?? P[0]) / 2) * T, cy = (pr.y + (pr.fh ?? P[1]) / 2) * T + (pr.under || 0), dw = (pr.dw || P[3]) * T, dh = (pr.dh || P[4]) * T;
       if (BDT9[pr.name] && CAM7 && bed9(ctx, G, pr, cx, cy, dw, dh)) return;
+      if (STO9[pr.name] && CAM7 && stoUp9(ctx, G, pr, cx, cy, dw, dh)) return;
       if (/^sg_/.test(pr.name) && KH7[pr.name]) {
         camSet7(G);
         img5(ctx, pr.name, cx / T, cy / T, dw / T, pr.rot || 0, 0.3, dh / T);
