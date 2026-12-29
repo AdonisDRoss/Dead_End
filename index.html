@@ -53797,9 +53797,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         lamp(M[0] + 2, M[1] + 4.4);
       }
       if (!putList(G).some((q) => q.k === "windmill" && q.in === 0)) bit2(3, "mill", 40, 22);
-      if (milS(G).lv) for (const [a9, b9] of [[20, 31], [39, 31], [21, 41], [41, 41], [30, 21]]) {
+      if (milS(G).lv) for (const [a9, b9] of [[20, 31], [37, 33], [21, 41], [41, 41], [30, 21]]) {
+        if (ydGone9(G, "yd_pole", a9, b9)) continue;
         const R9 = near2(a9, b9, 1, 1);
-        if (R9) set("yd_pole", R9);
+        if (R9) set("yd_pole", R9, { want9: [a9, b9] });
       }
       bit2(4, "umb", 41, 35);
       ydAfter9(G, L);
@@ -53812,6 +53813,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     parkHome(G, L, set);
     ytalk9(G, L);
+    yWires9(L);
     L.low = null;
     L.nav = {};
     G.flowT = 0;
@@ -163086,7 +163088,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "cb76ceb0", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a4b107db", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163683,12 +163685,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     eat: ["EAT AND DRINK", "t_pub t_diner t_rest t_bakery t_inn"],
     shops: ["SHOPS", "ystall t_store t_market t_clothes t_barber t_gun t_garage"],
     civic: ["FOR EVERYBODY", "b:clinic t_school t_treasury t_bath t_chapel t_movie t_museum"],
-    power: ["POWER", "b:generator windmill t_power"],
+    power: ["POWER", "b:generator windmill t_power pole"],
     work: ["WORK AND FUEL", "b:workshop b:garage b:furnace b:fuel work"],
     radio: ["RADIO AND FLYING", "b:mast helipad e_duty"],
     store: ["STORAGE", "stotote stotrunk stoshelf stocrate stosup stolock stocab stoguns", ["STORAGE"]],
     paths: ["SIDEWALKS", "", ["PATHS"]],
-    lights: ["LIGHTS", "lamp string lanterns neon pipe headl wflood flood e_lamp ltree barrel"],
+    lights: ["LIGHTS", "lamp pole string lanterns neon pipe headl wflood flood e_lamp ltree barrel"],
     pretty: ["NICE TO LOOK AT", "fount band statue arch flowers tree flag plant"],
     bits: ["STREET THINGS", "notice cart picnic mail line ywash yumb e_tub chalk manh drain curb"],
     games: ["GAMES AND MUSIC", "e_table e_check e_pit e_darts e_radio", ["FUN"]],
@@ -163762,8 +163764,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   PUT.ywash = ["yd_wash", "LONG WASH LINE", 4, 8, { cozy: 1, say: "Two posts, two tires, and everybody's business" }, "YARD"];
   PUT.yumb = ["yd_umb", "BIG UMBRELLA", 6, 25, { cozy: 2, say: "Shade, and somewhere to put your drink" }, "YARD"];
   var YK9 = { yd_fire: "townfire", yd_stall: "ystall", yd_wash: "ywash", yd_umb: "yumb", yd_mill: "windmill", prop_lamp: "lamp" };
-  var ydId9 = (n, x, y) => n === "prop_lamp" ? "l" + x + "," + y : n;
-  var ydGone9 = (G, n, x, y) => !!(ST(G).yc9 || {})[ydId9(n, x, y)] || n !== "prop_lamp" && putList(G).some((q) => q.in === 0 && q.k === YK9[n]);
+  var ydId9 = (n, x, y) => n === "prop_lamp" ? "l" + x + "," + y : n === "yd_pole" ? "p" + x + "," + y : n;
+  var ydGone9 = (G, n, x, y) => !!(ST(G).yc9 || {})[ydId9(n, x, y)] || !/^(prop_lamp|yd_pole)$/.test(n) && putList(G).some((q) => q.in === 0 && q.k === YK9[n]);
   var ydIs9 = (q) => !!(q.yd && YK9[q.name] && !q.cv);
   function ydPick9(G, x, y, big2) {
     for (const q of G.L.props) {
@@ -163776,7 +163778,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function ydTake9(G, q) {
     const S = ST(G);
-    (S.yc9 = S.yc9 || {})[ydId9(q.name, q.x, q.y)] = 1;
+    (S.yc9 = S.yc9 || {})[ydId9(q.name, ...q.want9 || [q.x, q.y])] = 1;
     G.L.gd9 = 0;
     yardSync(G, G.L);
     G.L.low = null;
@@ -163795,6 +163797,72 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (it.k === "ystall") L.talks.push({ id: "hm:stall", x: (it.x + 2) * T, y: (it.y + 4.7) * T, r: 0.85, label: "THE STALL" });
     }
   }
+  DEFAULT_ART.yd_pole = "art/prop_pole.png";
+  YK9.yd_pole = "pole";
+  PUT.pole[5] = "YARD";
+  PUT.pole[4].say = "Wires itself to the nearest one. A light at night, as long as there's power";
+  function yWires9(L) {
+    const P = L.props.filter((q) => q.name === "yd_pole"), W = [], ang = /* @__PURE__ */ new Map();
+    L.yw9 = W;
+    if (!P.length) return;
+    const inn = [P[0]], out = P.slice(1);
+    while (out.length) {
+      let b = null;
+      for (const a of inn) for (const q of out) {
+        const d = Math.hypot(a.x - q.x, a.y - q.y);
+        if (!b || d < b[0]) b = [d, a, q];
+      }
+      out.splice(out.indexOf(b[2]), 1);
+      inn.push(b[2]);
+      if (b[0] <= 26 && b[0] >= 2) W.push([b[1], b[2]]);
+    }
+    for (const q of P) {
+      let c = 0, s = 0;
+      for (const [a, b] of W) if (a === q || b === q) {
+        const t = 2 * Math.atan2(b.y - a.y, b.x - a.x);
+        c += Math.cos(t);
+        s += Math.sin(t);
+      }
+      q.arm9 = (Math.hypot(c, s) > 0.05 ? Math.atan2(s, c) / 2 : 0) + Math.PI / 2;
+    }
+    L.yw9 = W.map(([a, b]) => [a.x, a.y, b.x, b.y, 0, [a.arm9, b.arm9 + (Math.cos(a.arm9 - b.arm9) < 0 ? Math.PI : 0)]]);
+  }
+  function yWire9(ctx, w, cx, cy, t) {
+    const [x1, y1, x2, y2, , [a, b]] = w, len = Math.hypot(x2 - x1, y2 - y1), X = (x, o, g) => (x + 0.5 + Math.cos(g) * o) * T, Y = (y, o, g) => (y + 0.5 + Math.sin(g) * o) * T;
+    ctx.strokeStyle = "rgba(10,9,8,0.9)";
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = "butt";
+    for (const o of [-0.5, -0.24, 0.24, 0.5]) {
+      const sg = (0.35 + Math.min(0.4, len * 0.025)) * T + Math.sin(t * 1.3 + x1 + y1 + o) * 2, ax = X(x1, o, a), ay = Y(y1, o, a), bx = X(x2, o, b), by = Y(y2, o, b), A = upAt(cx, cy, ax, ay, POLE_H), B = upAt(cx, cy, bx, by, POLE_H), M = upAt(cx, cy, (ax + bx) / 2, (ay + by) / 2, POLE_H - sg * 1.7);
+      ctx.beginPath();
+      ctx.moveTo(A[0], A[1]);
+      ctx.quadraticCurveTo(M[0], M[1], B[0], B[1]);
+      ctx.stroke();
+    }
+  }
+  UP9.yd_pole = (ctx, G, pr, cx, cy) => {
+    const g = (pr.arm9 ?? Math.PI / 2) - (pr.rot || 0), x = (pr.x + 0.5) * T, y = (pr.y + 0.5) * T, on = poleOn9(G), h = POLE_H * 0.72, ca = Math.cos(g + Math.PI / 2), sa = Math.sin(g + Math.PI / 2), p = upAt(cx, cy, x, y, h), l = upAt(cx, cy, x + ca * 0.5 * T, y + sa * 0.5 * T, h), r = 5 * l[2];
+    const lamp = () => {
+      ctx.lineCap = "round";
+      for (const [c, w] of [["#14110d", 5], ["#5b6064", 2.4]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(l[0], l[1]);
+        ctx.stroke();
+      }
+      if (on) halo9(ctx, l[0], l[1], 30 * l[2], "255,214,120", 0.9 * nlK9(G));
+      for (const [c, q] of [["#14110d", r + 1.6], [on ? "#ffe2a0" : "#6f6c62", r], ["#45433c", r * 0.68]]) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(l[0], l[1], q, 0, 6.283);
+        ctx.fill();
+      }
+    };
+    lamp();
+    drawStreetTall(ctx, { name: "prop_pole", x: pr.x, y: pr.y, rot: g - Math.PI / 2 }, cx, cy, G.time);
+  };
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -167971,6 +168039,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function drawWireUp(ctx, w, cx, cy, t) {
+    if (w[5]) return yWire9(ctx, w, cx, cy, t);
     const [x1, y1, x2, y2, horiz] = w, ax = (x1 + 0.5) * T, ay = (y1 + 0.5) * T, bx = (x2 + 0.5) * T, by = (y2 + 0.5) * T;
     ctx.strokeStyle = "rgba(10,9,8,0.9)";
     ctx.lineWidth = 1.4;
@@ -169823,7 +169892,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         oops(e);
       }
       for (const d of findDoors(L)) if (inView(d.x - 5, d.y - 5, d.w + 10, d.h + 10)) tall.push([Math.hypot((d.x + d.w / 2) * T - camX, (d.y + d.h / 2) * T - camY) - 6, d]);
-      for (const wr of L.wires || []) if (inView(Math.min(wr[0], wr[2]) - 2, Math.min(wr[1], wr[3]) - 2, Math.abs(wr[2] - wr[0]) + 5, Math.abs(wr[3] - wr[1]) + 5)) tall.push([Math.hypot(((wr[0] + wr[2]) / 2 + 0.5) * T - camX, ((wr[1] + wr[3]) / 2 + 0.5) * T - camY) - 1, { wire: wr }]);
+      for (const wr of L.yw9 || L.wires || []) if (inView(Math.min(wr[0], wr[2]) - 2, Math.min(wr[1], wr[3]) - 2, Math.abs(wr[2] - wr[0]) + 5, Math.abs(wr[3] - wr[1]) + 5)) tall.push([Math.hypot(((wr[0] + wr[2]) / 2 + 0.5) * T - camX, ((wr[1] + wr[3]) / 2 + 0.5) * T - camY) - 1, { wire: wr }]);
       tall.sort((a, c) => c[0] - a[0]);
       for (const [, it] of tall) try {
         if (it.sgn9) townSign9(ctx, G, camX, camY);
