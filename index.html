@@ -138790,14 +138790,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var twNear9 = (G, x, y, w, h) => x < G.cam.x + 1100 && x + w > G.cam.x - 1100 && y < G.cam.y + 800 && y + h > G.cam.y - 800;
   function twFlag9(ctx, G, C) {
-    const [x, y] = C.pole, u = C.fl, f = u > 0 && u < 1 && u < 0.45 ? C.own0 : C.own, up = u > 0 && u < 1 ? u < 0.45 ? 1 - u / 0.45 : (u - 0.45) / 0.55 : 1, [bx, by] = u9(G.cam.x, G.cam.y, x / T, y / T, 1.4), [tx, ty] = u9(G.cam.x, G.cam.y, x / T, y / T, 5.2);
-    shaft(ctx, bx, by, tx, ty - 60, 7, "#17120c", "#c8b48a", "rgba(255,240,200,0.4)");
-    const fx = bx + (tx - bx) * up, fy = by + (ty - 60 - by) * up;
-    ctx.fillStyle = "#e6c14a";
-    ctx.beginPath();
-    ctx.arc(tx, ty - 62, 7, 0, 6.283);
-    ctx.fill();
-    if (f) wFlag9(ctx, f, fx, fy + 4, 150, 0);
+    return pfMast9(ctx, G, C);
   }
   function twLow9(ctx, G) {
     const L = G.L, C = L && (L.cty9 || L.fo9);
@@ -163200,7 +163193,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "762acd55", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "02764d6c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -167217,75 +167210,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.drawImage(im, -w / 2, -h / 2, w, h);
     ctx.restore();
   };
-  function cqHang9(ctx, G, C, x, y, k, i, z = 1) {
-    const B = C.cqb, t = G.time - (B ? B.t : -99) - i * 0.16, own = cqO9(G, C), dr = (f, sy, dx, dy, a, al) => {
-      const im = cqBan9(f, k);
-      if (!im) return;
-      const w = CQBS9[k][0] * z, h = w * im.height / im.width;
-      ctx.save();
-      ctx.translate(x + dx, y + dy);
-      if (a) ctx.rotate(a);
-      ctx.globalAlpha = al;
-      if (k !== "pen") {
-        ctx.fillStyle = "rgba(0,0,0,0.24)";
-        ctx.fillRect(-w * 0.34 + 8, h * 0.1 * sy, w * 0.68, h * 0.8 * sy);
-      }
-      const n = 9;
-      for (let q = 0; q < n; q++) {
-        const u2 = q / n, uq = Math.max(0, u2 - 0.12), off = Math.sin(G.time * 1.9 + x * 0.05 + u2 * 4) * 3.4 * uq * z;
-        {
-          ctx.drawImage(im, 0, im.height * u2, im.width, Math.min(im.height / n + 1, im.height * (1 - u2)), -w / 2 + off, h * sy * u2, w, h * sy / n + 0.8);
-        }
-      }
-      ctx.restore();
-    };
-    if (B && t < 0) return dr(B.from, 1, 0, 0, 0, 1);
-    if (B && t < 0.9) {
-      const u2 = t / 0.9;
-      dr(B.from, 1, u2 * 26, u2 * u2 * 150, u2 * 0.9, 1 - u2 * u2);
-    }
-    if (B && t < 0.5) return;
-    const u = B ? clamp((t - 0.5) / 0.7, 0, 1) : 1;
-    dr(own, 0.06 + 0.94 * (1 - (1 - u) * (1 - u)), 0, 0, 0, 1);
-  }
   function cqOver9(ctx, G, cx, cy) {
     const L = G.L, C = L && L.cty9;
-    if (L && L.rz9 && L.inside && G.war9) return rzOver9(ctx, G);
+    if (L && L.rz9 && L.inside && G.war9) return rzOver9(ctx, G, cx, cy);
     if (L && L.cqw && L.inside && G.war9) {
       const D = cqC9(G);
-      if (D) cqHang9(ctx, G, D, L.cqw[0], L.cqw[1], "pen", 0, 1.15);
+      if (D) pfBan9(ctx, G, D, cx, cy, L.cqw[0], L.cqw[1] + 0.62 * T, 62, 40, "pen", 0);
       return;
     }
     if (!C || L.inside || !C.n || !G.war9) return;
     const X = C.X * T, Y = C.Y * T, H = C.H * T, F = C.F, on = (x, y) => Math.abs(x - G.cam.x) < 1050 && Math.abs(y - G.cam.y) < 760;
     if (C.cqb && G.time - C.cqb.t > 9) C.cqb = null;
     const own92 = cqO9(G, C);
-    let i = 0;
-    const gx = (C.gx + 1.5) * T, gy = Y + H - 3.75 * T, hg = (x, y, k, z) => {
-      i++;
-      if (on(x, y)) cqHang9(ctx, G, C, x, y, k, i, z);
-    };
-    for (const s of [-1, 1]) {
-      hg(gx + s * 4.1 * T, gy, "long", 0.92);
-      hg(gx + s * 10.4 * T, gy, "long", 0.92);
-    }
-    const sb = F.seat;
-    for (const s of [-1, 1]) hg(X + (sb[0] + sb[2] / 2) * T + s * Math.min(sb[2] / 2 - 1.2, 4.6) * T, Y + (F.sb - 3.2) * T, "big", 0.56);
-    for (const b of L.buildings) if (b.pl9 && !b.seat9 && !/^(home|shack|flats|church)$/.test(b.pl9)) {
-      const d = bDoor(b);
-      if (d) hg(d.x - Math.min(b.w / 2 - 0.9, 2.9) * T, d.y - 1.75 * T, "pen", 1.05);
-    }
-    for (const q of L.props) if (q.name === "sl_globe" && twIn9(C, q.x * T, q.y * T) && on(q.x * T, q.y * T)) {
-      const a = upAt(cx, cy, (q.x + 0.5) * T, (q.y + 0.5) * T, GLOBE_H * 0.86), s = q.x < C.X + 17 ? 1 : -1;
-      i++;
-      ctx.strokeStyle = "#141210";
-      ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      ctx.moveTo(a[0], a[1]);
-      ctx.lineTo(a[0] + s * 30, a[1]);
-      ctx.stroke();
-      cqHang9(ctx, G, C, a[0] + s * 21, a[1] + 1, "pen", i, 0.8);
-    }
+    pfTown9(ctx, G, C, cx, cy, on);
     for (const [x, y] of [[C.gx - C.X - 5.2, F.H + 1.4], [C.gx - C.X + 8.2, F.H + 1.4]]) {
       const ax = X + x * T, ay = Y + y * T;
       if (!on(ax, ay)) continue;
@@ -167316,7 +167253,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           ctx.translate(p[0], p[1]);
           ctx.rotate(Math.sin(G.time * 2.4 + k) * 0.14);
           if (k % 2) ctx.globalAlpha = 0.86;
-          ctx.drawImage(im, -11, -2, 22, 27);
+          ctx.drawImage(im, -10, -2, 20, 18);
           ctx.restore();
         }
       }
@@ -167490,7 +167427,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (v && o !== "me") v.line = null;
   }
-  function rzOver9(ctx, G) {
+  function rzOver9(ctx, G, cx, cy) {
     const L = G.L, C = cqC9(G);
     if (!C || !L.sr9) return;
     const [x0, y0] = L.sr9;
@@ -167498,7 +167435,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const [x, y, k, z] of [[15.9, 8.95, "long", 0.58], [22.1, 8.95, "long", 0.58], [12.5, 16, "long", 0.52], ...TWC9[C.n] && TWC9[C.n][4][1] <= "3" ? [[23.4, 16, "long", 0.52]] : [], [15.9, 0.05, "big", 0.5], [22.1, 0.05, "big", 0.5], [2.9, 0.1, "pen", 1], [30.5, 16, "pen", 0.95]]) {
       const X = (x0 + x) * T, Y = (y0 + y) * T;
       i++;
-      if (Math.abs(X - G.cam.x) < 1050 && Math.abs(Y - G.cam.y) < 760) cqHang9(ctx, G, C, X, Y, k, i, z);
+      if (Math.abs(X - G.cam.x) < 1050 && Math.abs(Y - G.cam.y) < 760) pfBan9(ctx, G, C, cx, cy, X, Y, 74, { long: 46, big: 54, pen: 40 }[k], k, i);
+      void z;
     }
   }
   var RZN9 = [["food", 20, 55, "food"], ["scrap", 25, 60, "scrap"], ["gas", 10, 60, "gas"], ["meds", 4, 70, "medicine"]];
@@ -167661,6 +167599,224 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   HNT9.push(["ruler", 1, "tw_s5", "WHO RUNS A CITY", "There's a big building at the top of every city's main street. Whoever runs the place is inside, and you can go in and talk. If it's yours, sit in the chair: hear people out, set the taxes, throw a party. Keep them happy, or nobody pays.", null]);
   PROPS.nk_bed = [2, 3, 1, 1.5, 2.45];
+  var PFT9 = 0.46;
+  var pfP9 = (cx, cy, x, y, z) => {
+    const k = LEAN.Z / (LEAN.Z - z);
+    return [cx + (x - cx) * k, cy + (y - cy) * k - PFT9 * z, k];
+  };
+  var pfDk9 = (key, im) => {
+    const k = "pf|" + key, c0 = CQB9.get(k);
+    if (c0 && c0.width) return c0;
+    const c = document.createElement("canvas");
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext("2d");
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = "source-atop";
+    x.fillStyle = "#0c0806";
+    x.fillRect(0, 0, c.width, c.height);
+    CQB9.set(k, c);
+    return c;
+  };
+  var pfTri9 = (ctx, im, sx, sy, sw, sh, A, B, C) => {
+    ctx.save();
+    ctx.transform((B[0] - A[0]) / sw, (B[1] - A[1]) / sw, (C[0] - A[0]) / sh, (C[1] - A[1]) / sh, A[0], A[1]);
+    ctx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+    ctx.restore();
+  };
+  function pfPole9(ctx, cx, cy, x, y, z, w, o = {}) {
+    ctx.save();
+    ctx.lineCap = "round";
+    if (!o.nos) {
+      ctx.strokeStyle = "rgba(0,0,0,0.26)";
+      ctx.lineWidth = w * 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + z * 0.42, y + z * 0.3);
+      ctx.stroke();
+    }
+    if (o.foot) {
+      const r = o.foot;
+      for (const [q, c, s] of [[0, "#15110d", r + 2.5], [0, "#4c4740", r], [7, "#15110d", r + 1.5], [7, "#8b857a", r - 0.6], [7, "#a29b8e", r * 0.62], [13, "#15110d", r * 0.46], [13, "#5d4a33", r * 0.34]]) {
+        const p = pfP9(cx, cy, x, y, q);
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.ellipse(p[0], p[1], s, s * 0.88, 0, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    const a = pfP9(cx, cy, x, y, o.foot ? 13 : 2), b = pfP9(cx, cy, x, y, z), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, w1 = w * 0.62 * Math.min(1.25, b[2]), side = (e, c) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(a[0] + nx * (w / 2 + e), a[1] + ny * (w / 2 + e));
+      ctx.lineTo(b[0] + nx * (w1 / 2 + e), b[1] + ny * (w1 / 2 + e));
+      ctx.lineTo(b[0] - nx * (w1 / 2 + e), b[1] - ny * (w1 / 2 + e));
+      ctx.lineTo(a[0] - nx * (w / 2 + e), a[1] - ny * (w / 2 + e));
+      ctx.closePath();
+      ctx.fill();
+    };
+    side(1.8, "#120d09");
+    side(0, o.wood ? "#7a5733" : "#8d9094");
+    const f = nx < 0 ? 1 : -1;
+    for (const [u, c, q] of [[0.26, o.wood ? "#a87c4a" : "#d3d6d8", 0.24], [-0.28, o.wood ? "#4b341d" : "#54575b", 0.26]]) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w * q;
+      ctx.beginPath();
+      ctx.moveTo(a[0] + nx * f * w * u, a[1] + ny * f * w * u);
+      ctx.lineTo(b[0] + nx * f * w1 * u, b[1] + ny * f * w1 * u);
+      ctx.stroke();
+    }
+    for (const u of o.rings || []) {
+      const X = a[0] + dx * u, Y = a[1] + dy * u, q = w * 0.5 * (1 - u * 0.38) + 2;
+      ctx.strokeStyle = "#120d09";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(X + nx * q, Y + ny * q);
+      ctx.lineTo(X - nx * q, Y - ny * q);
+      ctx.stroke();
+      ctx.strokeStyle = o.wood ? "#3d3a36" : "#b98f3a";
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+    }
+    ctx.restore();
+    return b;
+  }
+  var pfBall9 = (ctx, b, r) => {
+    ctx.save();
+    ctx.fillStyle = "#120d09";
+    ctx.beginPath();
+    ctx.arc(b[0], b[1], r + 1.8, 0, 6.283);
+    ctx.fill();
+    const g = ctx.createRadialGradient(b[0] - r * 0.35, b[1] - r * 0.4, r * 0.1, b[0], b[1], r);
+    g.addColorStop(0, "#fff3c0");
+    g.addColorStop(0.35, "#e6bd4c");
+    g.addColorStop(1, "#7a5313");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(b[0], b[1], r, 0, 6.283);
+    ctx.fill();
+    ctx.restore();
+  };
+  function pfFlag9(ctx, G, cx, cy, x, y, zt, f, W, al = 1) {
+    const [key, F0] = lgo9(f === "me" ? "home" : f), t = Date.now() / 1e3, im = F0 && F0.width ? F0 : null, H = W * 0.62, A = pfP9(cx, cy, x, y, zt), B = pfP9(cx, cy, x, y, zt - H);
+    if (B[1] - A[1] < H * 0.62) B[1] = A[1] + H * 0.62;
+    const n = 16, k = A[2], P = (u) => {
+      const w = Math.sin(u * 7.5 - t * 4.2) * u, d = u * u * 9;
+      return [u * W * k * 0.97, w * 7 + d + u * 10, w];
+    };
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    {
+      const sx = x + zt * 0.42, sy = y + zt * 0.3;
+      ctx.beginPath();
+      ctx.moveTo(sx - 20, sy - 6);
+      for (let i = 0; i <= n; i++) {
+        const q = P(i / n);
+        ctx.lineTo(sx - 20 + q[0] * 0.8, sy - 6 + q[1]);
+      }
+      for (let i = n; i >= 0; i--) {
+        const q = P(i / n);
+        ctx.lineTo(sx - 4 + q[0] * 0.8, sy + 9 + q[1]);
+      }
+      ctx.fill();
+    }
+    for (let i = 0; i < n; i++) {
+      const p = P(i / n), q = P((i + 1.06) / n), tl = [A[0] + p[0], A[1] + p[1]], tr = [A[0] + q[0], A[1] + q[1]], bl = [B[0] + p[0] + p[2] * 3, B[1] + p[1]], sh = Math.cos((i + 0.5) / n * 7.5 - t * 4.2) * (0.35 + 0.65 * i / n);
+      if (im) {
+        const sw = im.width / n;
+        pfTri9(ctx, im, sw * i, 0, Math.min(sw * 1.06, im.width - sw * i), im.height, tl, i === n - 1 ? [A[0] + P(1)[0], A[1] + P(1)[1]] : tr, bl);
+        if (sh < 0) {
+          ctx.globalAlpha = al * -sh * 0.34;
+          pfTri9(ctx, pfDk9("fl" + key, im), sw * i, 0, Math.min(sw * 1.06, im.width - sw * i), im.height, tl, i === n - 1 ? [A[0] + P(1)[0], A[1] + P(1)[1]] : tr, bl);
+          ctx.globalAlpha = al;
+        }
+      } else {
+        ctx.fillStyle = wCol9(f);
+        ctx.beginPath();
+        ctx.moveTo(...tl);
+        ctx.lineTo(...tr);
+        ctx.lineTo(tr[0] + bl[0] - tl[0], tr[1] + bl[1] - tl[1]);
+        ctx.lineTo(...bl);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = "rgba(18,12,8,0.9)";
+    ctx.lineWidth = 1.6;
+    for (const [Q] of [[A], [B]]) {
+      ctx.beginPath();
+      for (let i = 0; i <= n; i++) {
+        const p = P(i / n), X = Q[0] + p[0] + (Q === B ? p[2] * 3 : 0), Y = Q[1] + p[1];
+        i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+      }
+      if (!im) ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function pfMast9(ctx, G, C) {
+    const [x, y] = C.pole, cx = G.cam.x, cy = G.cam.y, u = C.fl, f = u > 0 && u < 1 && u < 0.45 ? C.own0 : C.own, up = u > 0 && u < 1 ? u < 0.45 ? 1 - u / 0.45 : (u - 0.45) / 0.55 : 1, zt = 174, b = pfPole9(ctx, cx, cy, x, y, zt, 13, { rings: [0.3, 0.62], foot: C.F ? 0 : 15 });
+    if (f) pfFlag9(ctx, G, cx, cy, x, y, 92 + (zt - 12 - 92) * up, f, 132);
+    pfBall9(ctx, b, 9);
+  }
+  function pfCloth9(ctx, f, k, cx, cy, x, y, zt, W, roll, i, al = 1, sw = 1) {
+    const im = cqBan9(f, k);
+    if (!im) return;
+    const len = Math.min(zt - 6, W * im.height / im.width) * roll, n = 10, t = Date.now() / 1e3, A = pfP9(cx, cy, x, y, zt), Z = pfP9(cx, cy, x, y, zt - len), ex = Math.max(0, len * (k === "pen" ? 0.86 : 0.72) - (Z[1] - A[1])), at = (j) => {
+      const u = j / n, z = zt - len * u, P = pfP9(cx, cy, x, y, z), s = Math.sin(t * 1.9 + i * 1.7 + u * 3.6) * 4.2 * Math.max(0, u - 0.12) * sw;
+      return [P[0] + s, P[1] + ex * u + Math.cos(t * 1.5 + i + u * 3) * 1.6 * u * sw, P[2]];
+    };
+    ctx.save();
+    ctx.globalAlpha = al * 0.24;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(x - W * 0.4 + zt * 0.3, y + zt * 0.22 - 5, W * 0.8, 11);
+    ctx.globalAlpha = al;
+    for (let j = 0; j < n; j++) {
+      const p = at(j), q = at(j + 1), sh = im.height / n, h = W * p[2] / 2;
+      pfTri9(ctx, im, 0, sh * j, im.width, Math.min(sh + 1, im.height - sh * j), [p[0] - h, p[1]], [p[0] + h, p[1]], [q[0] - h, q[1] + (q[1] - p[1]) / sh]);
+    }
+    ctx.restore();
+  }
+  function pfBan9(ctx, G, C, cx, cy, x, y, zt, W, k, i) {
+    const B = C.cqb, t = G.time - (B ? B.t : -99) - i * 0.16, own = cqO9(G, C), nr = G.players.some((p) => {
+      if (p.away || p.inCar) return false;
+      const q = pfP9(cx, cy, x, y, zt * 0.6);
+      return Math.abs(p.x - q[0]) < W * 0.7 && Math.abs(p.y - q[1]) < 46;
+    }), al = nr ? 0.5 : 1;
+    if (B && t < 0) return pfCloth9(ctx, B.from, k, cx, cy, x, y, zt, W, 1, i, al);
+    if (B && t < 0.8) {
+      const u2 = t / 0.8;
+      pfCloth9(ctx, B.from, k, cx, cy, x + u2 * 12, y + u2 * 16, Math.max(14, zt * (1 - u2 * u2)), W, 1 - u2 * 0.5, i, al * (1 - u2 * 0.7), 3);
+    }
+    if (B && t < 0.5) return;
+    const u = B ? clamp((t - 0.5) / 0.7, 0, 1) : 1;
+    pfCloth9(ctx, own, k, cx, cy, x, y, zt, W, 0.1 + 0.9 * (1 - (1 - u) * (1 - u)), i, al);
+  }
+  function pfPost9(ctx, G, C, cx, cy, x, y, zt, W, k, i) {
+    const b = pfPole9(ctx, cx, cy, x, y, zt + 7, 9, { foot: 14, wood: 1, rings: [0.5] });
+    pfBan9(ctx, G, C, cx, cy, x, y + 2, zt, W, k, i);
+    pfBall9(ctx, b, 5.5);
+  }
+  function pfTown9(ctx, G, C, cx, cy, on) {
+    const X = C.X * T, Y = C.Y * T, F = C.F, sb = F.seat, L = G.L, Q = [], add = (x, y, zt, W, k) => {
+      if (on(x, y)) Q.push([x, y, zt, W, k, Q.length]);
+    }, s9 = L.buildings.find((b) => b.seat9), d = s9 && bDoor(s9), dx = d ? d.x : X + 17 * T;
+    for (const s of [-1, 1]) {
+      add(dx + s * 2.7 * T, Y + (F.sb + 0.85) * T, 122, 64, "long");
+      add(X + clamp(sb[0] + sb[2] / 2 + s * (sb[2] / 2 + 0.95), 4.2, 29.8) * T, Y + (F.sb - 0.5) * T, 136, 74, "big");
+      add((C.gx + 1.5) * T + s * 3.4 * T, Y + (F.H - 5) * T, 122, 64, "long");
+      add((C.gx + 1.5) * T + s * 3.9 * T, Y + (F.H + 0.75) * T, 128, 66, "long");
+      for (let r = 0; r < F.n - 1; r++) add(X + 17 * T + s * 3.1 * T, Y + (F.p0 + r * 11 + 9.6) * T, 122, 60, "long");
+    }
+    for (const b of L.buildings) if (b.pl9 && !b.seat9 && !/^(home|shack|flats|church)$/.test(b.pl9)) {
+      const e = bDoor(b);
+      if (e) {
+        const x = e.x - Math.min(b.w / 2 - 0.9, 2.9) * T, y = (b.y + b.h) * T;
+        if (on(x, y)) pfBan9(ctx, G, C, x, cy, x, y, 84, 50, "pen", Q.length + 3);
+      }
+    }
+    Q.sort((a, b) => a[1] - b[1]);
+    for (const q of Q) pfPost9(ctx, G, C, cx, cy, ...q);
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
