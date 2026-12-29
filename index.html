@@ -13822,7 +13822,7 @@
     }
     return GATE.up;
   }
-  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix"], all: {}, last: [] };
+  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix", "f_river", "f_order", "f_raider"], all: {}, last: [] };
   function ldKey9() {
     const G = GP9.g, L0 = GATE.L;
     if (GP9.msg) return "fix";
@@ -163582,7 +163582,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "df8ee803", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "8467b7c6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
