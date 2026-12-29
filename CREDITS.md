@@ -7,16 +7,14 @@ Game by Donny (AdonisDRoss).
 **"Last Call on the Interstate"** (*Asphalt Solitude*), **"The Final Mechanical Mile"** (*Obsidian Overdrive*) and **"Midnight Perimeter"** (*Terminal Horizon*)
 By Donny (AdonisDRoss). On the car radio, the jukebox, and tapes you can find.
 
-**"Oblivion" by Numbthefeelings**
-Music from Free To Use: https://freetouse.com/music
-
-> **To do:** check that the Free To Use license covers games, or swap this song. Notes made when it was added say the free license is for videos only.
+**"100 Seconds" by Punch Deck**
+The title song. https://punchdeck.bandcamp.com. His music has a Creative Commons Attribution license. Trimmed and turned up a little for the game.
 
 The rest are from [Freesound](https://freesound.org), by these people:
 
 | In the game | Freesound user |
 | --- | --- |
-| Radio | tommasomotteran |
+| Radio | [Broken Retro Commercial Radio Loop, Post-Apocalyptic Speaker 02](https://freesound.org/people/tommasomotteran/sounds/861337/) by tommasomotteran ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) |
 | Driving | itinerantmonk108 |
 | Neon | onderwish |
 | Dust, Camp, Deep | SolarPhasing |
@@ -25,11 +23,16 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | Heist | reg1n0ld |
 | Music box | muyo5438 |
 | Banjo | claywh |
+| The Grease Pit | T_roy_920 and yatoimtop |
+| Outsiders and hijacks | "Rock Background Music" by migfus20 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) |
+| The Cobra Cartel, bar and bikes | "metal loop 2" and "metal loop 7" by zagi2 ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Non-commercial only: `art/snd/cb1.mp3`, `art/snd/cb2.mp3` |
 | Fights with raiders, being chased | [Heavy rock loop 120 BPM](https://freesound.org/people/fnakez/sounds/848755/) by fnakez (CC0) |
 | The Table, at night and in the axe house | [Revulsion](https://freesound.org/people/Victor_Natas/sounds/746878/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
 | The Table, when they're after you, and the Guest | [Dangerous fields](https://freesound.org/people/Victor_Natas/sounds/614198/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
 | The Table, being caught | [Scary violins](https://freesound.org/people/Victor_Natas/sounds/587016/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), trimmed |
 | Raids and bosses | [155 BPM Dark Metal Combat Loop](https://freesound.org/people/hazarmavethrec/sounds/878064/) by hazarmavethrec, Hazarmaveth Records ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
+
+> **License not written down yet:** Driving, Neon, Dust, Camp, Deep, Dread, Dream, Heist, Music box, Banjo and the Grease Pit. Check each one on Freesound, or swap it, before sharing widely or selling.
 
 ## Sounds
 

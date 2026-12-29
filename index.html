@@ -13822,7 +13822,7 @@
     }
     return GATE.up;
   }
-  var LDA9 = { im: null, k: "", has: /* @__PURE__ */ new Set(["home", "road", "city"]), all: {} };
+  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix"], all: {}, last: [] };
   function ldKey9() {
     const G = GP9.g, L0 = GATE.L;
     if (GP9.msg) return "fix";
@@ -13832,17 +13832,43 @@
     if (!L || L.home || L.homeIn || G && G.area === "base") return "home";
     return L.city || L.town ? "city" : "road";
   }
-  var ldGet9 = (k) => LDA9.all[k] || (LDA9.all[k] = Object.assign(new Image(), { src: k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg" }));
+  function ldSide9() {
+    const G = GP9.g;
+    try {
+      if (!G || GATE.L === "world" || !G.worldMap) return "";
+      const l = G.worldMap.locs.find((q) => q.id === (G.area === "town" ? G.townId : G.settleLoc)), f = l && (((G.war9 || {}).own || {})[l.name] || WOWN9[l.name] || FRIEND_HOME[l.name]);
+      return f ? "f_" + f : "";
+    } catch (e) {
+      return "";
+    }
+  }
+  var ldGet9 = (k) => {
+    const A = LDA9.all;
+    if (!A[k]) {
+      A[k] = Object.assign(new Image(), { src: k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg" });
+      const K = Object.keys(A).filter((q) => q && q !== k && q !== LDA9.k && q !== "fix");
+      if (K.length > 6) delete A[K[0]];
+    }
+    return A[k];
+  };
   function ldPic9() {
     if (LDA9.im && GP9.held) return LDA9.im;
-    let k = ldKey9();
-    if (!LDA9.has.has(k)) k = "";
-    let im = ldGet9(k);
-    if (k && !im.complete) im = ldGet9(k = "");
-    LDA9.im = im;
+    const pl = ldKey9(), sd = ldSide9(), H = LDA9.has, ok = (k2) => H.includes(k2) && ldGet9(k2).complete && ldGet9(k2).naturalWidth, old = LDA9.last;
+    let k = "";
+    if (pl === "fix") k = ok("fix") ? "fix" : "";
+    else if (sd && ok(sd) && old[0] !== sd) k = sd;
+    else {
+      const P = H.filter((q) => q !== "fix" && (q !== "war" || pl === "war" || pl === "road") && (LDA9.all[q] || {}).complete && !old.slice(0, 3).includes(q));
+      k = !old.includes(pl) && ok(pl) ? pl : [...P, ""][Math.floor(Math.random() * (P.length + (old.includes("") ? 0 : 1)))] ?? "";
+    }
+    if (sd && H.includes(sd)) ldGet9(sd);
+    if (pl !== "fix") LDA9.last = [k, ...old].slice(0, 5);
+    const N = H.filter((q) => !LDA9.all[q]);
+    if (N.length) setTimeout(() => ldGet9(N[Math.floor(Math.random() * N.length)]), 4e3);
     LDA9.k = k;
+    LDA9.im = ldGet9(k);
     GP9.held = 1;
-    return im;
+    return LDA9.im;
   }
   function gpSay9(ctx, w, h) {
     const now = performance.now(), age = now - (GP9.d0 || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0, im = ldPic9();
@@ -13941,7 +13967,7 @@
   if (typeof Image !== "undefined") setTimeout(() => {
     try {
       ldGet9("");
-      for (const k of LDA9.has) ldGet9(k);
+      for (const k of ["fix", "home", "road", "city", "war"]) ldGet9(k);
     } catch (e) {
     }
   }, 1500);
@@ -14076,7 +14102,7 @@
     });
     if (MUSIC.on && !MUSIC.src && !(MUSIC.el && !MUSIC.el.paused) && MUSIC.status !== "starting" && !MUSIC.loading) startMusic();
   }, true);
-  var MUSIC_TRACK = { url: "art/mus_oblivion.mp3", type: "audio/mpeg", title: "Oblivion", artist: "Numbthefeelings", source: "freetouse.com/music" };
+  var MUSIC_TRACK = { url: "art/mus_title.mp3", type: "audio/mpeg", title: "100 Seconds", artist: "Punch Deck", source: "punchdeck.bandcamp.com" };
   var MUSIC_URL = MUSIC_TRACK.url;
   var MUSIC = { buf: null, raw: null, src: null, gain: null, loading: false, vol: 0.85, status: "not started", el: null, on: (() => {
     try {
@@ -14391,7 +14417,7 @@
     return true;
   }
   function startMusic() {
-    if (!MUSIC.on) return;
+    if (!MUSIC.on || MUSIC.no9 > performance.now()) return;
     if (MUSIC.waFailed) {
       startMusicEl();
       return;
@@ -14401,6 +14427,7 @@
   }
   function startMusicWA() {
     const AC2 = MAC;
+    if (MUSIC.no9 > performance.now()) return;
     const id = MUSIC.id || (MUSIC.id = "home"), S = SONGS[id];
     if (!AC2 || !MUSIC.on || MUSIC.src && MUSIC.playing === id) return;
     if (!songBufs.has(id)) {
@@ -14422,6 +14449,18 @@
       }).catch((e) => {
         if (MUSIC.loading === id) MUSIC.loading = false;
         if (id !== "home") return;
+        musicBytesP = null;
+        if ((MUSIC.fl9 = (MUSIC.fl9 || 0) + 1) > 2) {
+          MUSIC.status = "no song";
+          MUSIC.waFailed = false;
+          const n92 = performance.now();
+          MUSIC.no9 = n92 + 3e4;
+          setTimeout(() => {
+            MUSIC.fl9 = 0;
+            MUSIC.no9 = 0;
+          }, 3e4);
+          return;
+        }
         MUSIC.waFailed = true;
         if (!/download/.test(MUSIC.status)) MUSIC.status = "couldn't decode (" + (e && e.message || e) + "), using player";
         startMusicEl();
@@ -33038,7 +33077,7 @@
     }
   }
   var SURV_TINTS = Array.from({ length: 68 }, (_, k) => ["#c9b48f", "#8fa37a", "#7d93b0", "#b08a7a", "#a89cb8"][k % 5]);
-  var SURV_NAMES = [["LUCY", "MARIA", "ROSA", "JUNE", "DOLORES"], ["OLD PETE", "GUS", "WALT", "EARL"], ["TOMMY", "EDDIE", "KYLE", "NINA"], ["FATHER DOM", "FATHER RICO", "FATHER MIKE"], ["RAY", "SAL", "DESHAWN", "MANNY"]];
+  var SURV_NAMES = [["LUCY", "MARIA", "ROSA", "JUNE", "DOLORES"], ["OLD PETE", "GIL", "WALT", "EARL"], ["TOMMY", "EDDIE", "KYLE", "NINA"], ["FATHER DOM", "FATHER RICO", "FATHER MIKE"], ["RAY", "SAL", "DESHAWN", "MANNY"]];
   var SURV_PEOPLE = [
     ["DENISE", "Mail's been late for a while now. I kept walking the route anyway.", "Somebody still has to carry the news."],
     ["BIG SAL", "I was halfway through a pot roast when the world ended.", "Give me a fire and a pot and I'll feed this whole camp."],
@@ -41496,7 +41535,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var MENTOR_SAY = { yellow: `"Feet off the dash. We'll get along fine."`, red: `"You can hold the flashlight. That's a real job. I'm serious."`, green: `"Wash your hands. Good. That's the first half of medicine."`, black: `"You can come. You can't talk."`, blue: `"Up at five. Not because I'm mean. Because that's when it's quiet."`, white: "She doesn't take probies. She's the one you're trying to impress." };
   var tcName = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\bUs-/g, "US-");
-  var FOLK_NAMES = [["DALE", "LYLE", "VERN", "HANK", "RUSS", "CURT", "MERLE", "GENE"], ["PEGGY", "NORMA", "DOTTIE", "MAVIS", "IRENE", "BEV", "OPAL", "LORNA"]];
+  var FOLK_NAMES = [["DALE", "LYLE", "VERN", "HANK", "RUSS", "CURT", "MERLE", "GENE"], ["PEGGY", "NORMA", "DOTTIE", "MAVIS", "IRENE", "BEV", "OPAL", "WILMA"]];
   var SPY_HELLO = ["Don't look at me. Look at the tomatoes.", "Laugh like I said something funny. Good. Now listen.", "You dropped this. You didn't. Take it anyway.", "I've been here two years and nobody's asked me one question. Best job I ever had."];
   var SPY_IDLE = ["Nothing new. Come back in a couple of days, and buy something first.", "You've been standing here too long. Go and look at a goat or something.", "Tell White I need socks. That's not code."];
   var lookOf = (R, f) => {
@@ -55166,8 +55205,20 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!f.tr) f.tr = trRoll(f.n + f.u);
       return { u: "f" + f.u, f, i, nm: niceName(f.n), tr: f.tr, kid: isKid9(f), j: J["f" + f.u] };
     });
-    for (const id of myPeople(G)) if (placeOf(G, id) === OLD && !hasComp(G, id)) out.push({ u: "c" + id, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["brave", "honest"], j: J["c" + id] });
+    for (const id of myPeople(G)) if (placeOf(G, id) === OLD && !hasComp(G, id)) out.push({ u: "c" + id, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["brave", "honest"], j: void 0 });
     return out;
+  }
+  var CMNM9 = { GUS: "GIL", LORNA: "WILMA", NAOMI: "NADINE", FINN: "FLOYD", JUN: "JOEL", REED: "RUSS", ODESSA: "OPAL", SIONE: "SAUL", RENA: "RITA", VIX: "VIV", WADE: "WARD", BASIL: "BARNEY", TATE: "TRENT", ABEL: "ABNER", ANAND: "ANSEL" };
+  function cmOff9(G, S) {
+    const J = S.jb || {}, K = S.jl || {}, L = S.cj || {};
+    for (const u of /* @__PURE__ */ new Set([...Object.keys(J), ...Object.keys(K)])) if (u[0] === "c") {
+      delete J[u];
+      delete K[u];
+    }
+    for (const k in L) if (String(L[k])[0] === "c") delete L[k];
+    const B = (S.ow9 || {}).B || {};
+    for (const k in B) if (B[k] && String(B[k].o || "")[0] === "c") B[k].o = null;
+    for (const f of S.folk) if (!f.s && !f.own && CMNM9[f.n]) f.n = CMNM9[f.n];
   }
   var citOf = (G, u) => citizens(G).find((c) => c.u === u);
   var citHome = (G, c) => (c.id ? homeOf(G, c.id) : folkPlan(G)[c.i]) || null;
@@ -55222,14 +55273,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var landLeads = (k) => ({ treasury: 0, pump: 1, rest: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, guard: 2, sheriff: 3, power: 2, tower: 3 })[k] ?? 4;
   function jobsFill(G) {
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, W = workList(G), C = citizens(G);
-    lawFix9(G, S, C, W);
+    cmOff9(G, S);
+    lawFix9(G, S, C.filter((c) => !c.id), W);
     for (const u in J) if (!C.some((c) => c.u === u && !c.kid) && !(u[0] === "c" && hasComp(G, u.slice(1))) || !W.some((w) => w.id === J[u])) {
       delete J[u];
       if (K[u] !== "rest") delete K[u];
     }
     for (const u in K) if (!C.some((c) => c.u === u) && !(u[0] === "c" && hasComp(G, u.slice(1)))) delete K[u];
     for (const c of C) c.j = J[c.u];
-    const free = C.filter((c) => !c.j && !c.kid && K[c.u] !== "rest"), W2 = W.filter((w) => w.k !== "chapel" && !LAW9[w.k] && !(owS9(G).B[w.id] || {}).cl).sort((a, b) => landLeads(a.k) - landLeads(b.k));
+    const free = C.filter((c) => !c.id && !c.j && !c.kid && K[c.u] !== "rest"), W2 = W.filter((w) => w.k !== "chapel" && !LAW9[w.k] && !(owS9(G).B[w.id] || {}).cl).sort((a, b) => landLeads(a.k) - landLeads(b.k));
     for (const w of W) {
       const L = crewAt(G, w, C);
       while (L.length > w.n) {
@@ -55255,6 +55307,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function setJob(G, u, wid2) {
+    if (String(u)[0] === "c") return;
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, w = workList(G).find((q) => q.id === wid2);
     if (!w) {
       delete J[u];
@@ -56656,7 +56709,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }, small = { fontSize: 12, color: "#a89c8a" }, trs = (c) => agTx9(c) + c.tr.map((t) => TRAIT[t][0]).join(", ").replace(/, (.)/, (m, a) => ", " + a.toLowerCase());
     const jobNm = (c) => {
       const w = c.j && W.find((q) => q.id === c.j), lw = c.kid ? [] : lawHas9(G, c.u).filter((k) => W.some((q) => q.k === k)).map(lawT9);
-      return c.kid ? "A kid" : (w ? cap9(w.job.toLowerCase()) : (S.jl || {})[c.u] === "rest" ? "Resting" : lw.length ? cap9(lw.shift()) : "Nothing to do") + (lw.length ? ", and " + lw.join(" and ") : "");
+      return c.kid ? "A kid" : (w ? cap9(w.job.toLowerCase()) : c.id ? "Rides with you" : (S.jl || {})[c.u] === "rest" ? "Resting" : lw.length ? cap9(lw.shift()) : "Nothing to do") + (lw.length ? ", and " + lw.join(" and ") : "");
     }, head = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }, children: ["TOWN", "DEFENSE", "PEOPLE", "RELATIONSHIPS", "WORK", "MONEY"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => go(t), "aria-pressed": tab === t, style: { ...chip(tab === t), flex: "1 1 auto", padding: "0 8px" }, children: t }, t)) }), grid = (w) => ({ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(" + w + "px, 1fr))", gap: 6 });
     if (tab === "TOWN") {
       const P = hapParts(G), g = hapGoal(G);
@@ -56784,7 +56837,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               G.wantWev = false;
               redo();
             }, children: "Talk" }) : null,
-            !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+            !c.kid && !c.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               go("WORK");
               setSel("u:" + c.u);
             }, children: c.j ? "Change job" : "Give them a job" }) : null,
@@ -56802,7 +56855,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               sfx("pick");
               redo();
             }, children: "Let them rest" }) : null,
-            !c.kid && S.fence && c.j !== "mgr" && !(c.f && isRev(c.f)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+            !c.id && !c.kid && S.fence && c.j !== "mgr" && !(c.f && isRev(c.f)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               mgrSet9(G, c.u);
               sfx("pick");
               setNote(c.nm + "'s got the clipboard now.");
@@ -56859,7 +56912,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (tab === "WORK") {
       const who = sel && sel.startsWith("u:") ? C.find((c) => c.u === sel.slice(2)) : null, w = sel && !who ? W.find((q) => q.id === sel) : null, rate = (q) => Math.round(Math.min(1.7, workRate(G, q, C)) * 100);
       if (w) {
-        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => crew.includes(b) - crew.includes(a) || fitJob(G, b, w) - fitJob(G, a, w));
+        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid && !c.id).sort((a, b) => crew.includes(b) - crew.includes(a) || fitJob(G, b, w) - fitJob(G, a, w));
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           head,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }, children: [
@@ -96497,7 +96550,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         mgrPage(g);
         return agP(g);
       }]);
-      else if (c9 && !c9.kid && !(c9.f && isRev(c9.f))) opts.push(['"I want you to run this place"', mu ? "Instead of " + uName(G, mu) : "Town manager. They keep count, and they tell you who needs what", (g) => {
+      else if (c9 && !c9.id && !c9.kid && !(c9.f && isRev(c9.f))) opts.push(['"I want you to run this place"', mu ? "Instead of " + uName(G, mu) : "Town manager. They keep count, and they tell you who needs what", (g) => {
         mgrSet9(g, c9.u);
         mgrPage(g);
         return agP(g);
@@ -103515,7 +103568,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   function mgrFacts9(G) {
     const S = ST(G), C = citizens(G), W = workList(G), M = mgrOf9(G, C), K = S.jl || {}, liar = M && spyOn(G) && spyOn(G).u === M.u, F = { S, C, W, M, liar };
-    F.idle = C.filter((c) => !c.kid && !c.j && K[c.u] !== "rest");
+    F.idle = C.filter((c) => !c.id && !c.kid && !c.j && K[c.u] !== "rest");
     F.rest = C.filter((c) => !c.kid && !c.j && K[c.u] === "rest");
     F.rough = C.filter((c) => !citHome(G, c));
     F.beds = Math.max(0, freeBeds(G) - S.folk.length);
@@ -103684,7 +103737,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ] })
       ] })
     ] }, k)) });
-    if (q === "sad") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.sad.slice(0, 8).map(([c, v]) => who(c, hapWord(v) + ". " + [!citHome(G, c) ? "No bed" : "", !c.kid && !c.j ? "No work" : "", (F.S.hb || {})[c.u] ? "Heartbroken" : "", F.bad.some((b) => b[0].u === c.u || b[1].u === c.u) ? "Can't stand " + F.bad.filter((b) => b[0].u === c.u || b[1].u === c.u).map((b) => (b[0].u === c.u ? b[1] : b[0]).nm)[0] : ""].filter(Boolean).join(". "), svOf2(c) ? [["Talk", () => leave(() => talkPage(G, whoIs(G, svOf2(c))))]] : [])) });
+    if (q === "sad") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.sad.slice(0, 8).map(([c, v]) => who(c, hapWord(v) + ". " + [!citHome(G, c) ? "No bed" : "", !c.id && !c.kid && !c.j ? "No work" : "", (F.S.hb || {})[c.u] ? "Heartbroken" : "", F.bad.some((b) => b[0].u === c.u || b[1].u === c.u) ? "Can't stand " + F.bad.filter((b) => b[0].u === c.u || b[1].u === c.u).map((b) => (b[0].u === c.u ? b[1] : b[0]).nm)[0] : ""].filter(Boolean).join(". "), svOf2(c) ? [["Talk", () => leave(() => talkPage(G, whoIs(G, svOf2(c))))]] : [])) });
     if (q === "feud") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: F.bad.slice(0, 6).map(([a, b, v, w]) => who(a, "and " + b.nm + ": " + relWord(v) + (w ? ". They both work at the " + w.nm.toLowerCase() : ""), w && F.open.some((o) => o.id !== w.id) ? [["Move " + b.nm, () => {
       const o = F.open.filter((x) => x.id !== w.id).sort((x, y) => fitJob(G, b, y) - fitJob(G, b, x))[0];
       setJob(G, b.u, o.id);
@@ -103741,7 +103794,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     backSet(G);
   }
   function MgrPick({ G, redo }) {
-    const C = citizens(G), W = workList(G), M = mgrU9(G), L = C.filter((c) => !c.kid && !(c.f && isRev(c.f))).map((c) => [c, mgrFit9(G, c)]).sort((a, b) => b[1] - a[1]);
+    const C = citizens(G), W = workList(G), M = mgrU9(G), L = C.filter((c) => !c.id && !c.kid && !(c.f && isRev(c.f))).map((c) => [c, mgrFit9(G, c)]).sort((a, b) => b[1] - a[1]);
     if (!L.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody lives here yet. Bring somebody home first." });
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 6 }, children: L.map(([c, v]) => {
       const d = daysHere9(G, c), w = c.j && W.find((q) => q.id === c.j);
@@ -128999,7 +129052,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function lawPk9(G, k, from = 0) {
     const w = lawW9(G, k), cur = lawA9(G, k), W = workList(G);
     if (!w) return goP(G);
-    const C = citizens(G).filter((c) => !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
+    const C = citizens(G).filter((c) => !c.id && !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
       lawPg9(g);
       return agP(g);
     };
@@ -144069,7 +144122,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const S = ctS9(G), H = ST(G), lv2 = ctLv9(G, "stew"), has = (q) => S.pr.some((p) => p.k === q);
     if (has(k)) return null;
     if (k === "job") {
-      const n = citizens(G).filter((c) => !c.kid && !c.j && (H.jl || {})[c.u] !== "rest").length;
+      const n = citizens(G).filter((c) => !c.id && !c.kid && !c.j && (H.jl || {})[c.u] !== "rest").length;
       const F9 = mgrFacts9(G);
       return n > 0 && F9.open.length + F9.shut.length > 0 ? { k, t: "Put " + n + (n === 1 ? " person" : " people") + " to work", s: "They're sitting on a wall. It's a good wall, but still", c: 0 } : null;
     }
@@ -163529,7 +163582,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "0610ec79", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "df8ee803", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -177862,9 +177915,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               MUSIC_TRACK.title,
               '" by ',
               MUSIC_TRACK.artist,
-              " \xB7 Music from Free To Use, ",
+              " (Creative Commons Attribution, trimmed and turned up), ",
               MUSIC_TRACK.source,
-              '. Also from Freesound: tommasomotteran, itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh, fnakez, hazarmavethrec / Hazarmaveth Records (CC BY), T_roy_920, yatoimtop, migfus20 ("Rock Background Music", CC BY 4.0), zagi2 ("metal loop 2" and "metal loop 7", CC BY-NC 4.0), NachtmahrTV. "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube, AleXZavesa and Benboncan (CC BY), bella_rose, Robinhood76 and seanmorrissey96 (CC BY-NC), soykevin, jentlemen, aunrea, RowanT.Films, abhisheky948, kyles, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001, ArriGD, PaulMorek, danielp27 (CC0). All trimmed and cleaned up'
+              '. Also from Freesound: tommasomotteran ("Broken Retro Commercial Radio Loop", CC BY 4.0), itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh, fnakez, hazarmavethrec / Hazarmaveth Records (CC BY), T_roy_920, yatoimtop, migfus20 ("Rock Background Music", CC BY 4.0), zagi2 ("metal loop 2" and "metal loop 7", CC BY-NC 4.0), NachtmahrTV. "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube, AleXZavesa and Benboncan (CC BY), bella_rose, Robinhood76 and seanmorrissey96 (CC BY-NC), soykevin, jentlemen, aunrea, RowanT.Films, abhisheky948, kyles, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001, ArriGD, PaulMorek, danielp27 (CC0). All trimmed and cleaned up'
             ] })
           ] })
         }
