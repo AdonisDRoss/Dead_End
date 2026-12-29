@@ -13822,21 +13822,27 @@
     }
     return GATE.up;
   }
-  var LDA9 = { im: null, k: "", has: /* @__PURE__ */ new Set([]) };
+  var LDA9 = { im: null, k: "", has: /* @__PURE__ */ new Set(["home", "road", "city"]), all: {} };
   function ldKey9() {
-    const G = GP9.g, L = GATE.L;
-    return GP9.msg ? "fix" : L === "world" ? "road" : G && G.w9f ? "war" : L && L.home ? "home" : L && (L.city || L.town) ? "city" : "home";
+    const G = GP9.g, L0 = GATE.L;
+    if (GP9.msg) return "fix";
+    if (L0 === "world") return "road";
+    if (G && G.w9f) return "war";
+    const L = L0 && L0.inside && G && G.outside && G.outside.L ? G.outside.L : L0;
+    if (!L || L.home || L.homeIn || G && G.area === "base") return "home";
+    return L.city || L.town ? "city" : "road";
   }
+  var ldGet9 = (k) => LDA9.all[k] || (LDA9.all[k] = Object.assign(new Image(), { src: k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg" }));
   function ldPic9() {
-    const k0 = ldKey9(), k = LDA9.has.has(k0) ? k0 : "";
-    if (!LDA9.im || LDA9.k !== k && !GP9.held) {
-      const im = new Image();
-      im.src = k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg";
-      LDA9.im = im;
-      LDA9.k = k;
-    }
+    if (LDA9.im && GP9.held) return LDA9.im;
+    let k = ldKey9();
+    if (!LDA9.has.has(k)) k = "";
+    let im = ldGet9(k);
+    if (k && !im.complete) im = ldGet9(k = "");
+    LDA9.im = im;
+    LDA9.k = k;
     GP9.held = 1;
-    return LDA9.im;
+    return im;
   }
   function gpSay9(ctx, w, h) {
     const now = performance.now(), age = now - (GP9.d0 || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0, im = ldPic9();
@@ -13844,7 +13850,7 @@
       const a0 = ctx.globalAlpha, k = Math.max(w / im.naturalWidth, h / im.naturalHeight) * (1.03 + Math.min(age, 45e3) * 12e-7), W = im.naturalWidth * k, H = im.naturalHeight * k;
       ctx.globalAlpha = a0 * (GP9.d0 ? 1 : clamp((age - 200) / 500, 0, 1));
       try {
-        ctx.drawImage(im, (w - W) * (LDA9.k ? 0.5 : 0.8), (h - H) / 2, W, H);
+        ctx.drawImage(im, (w - W) * (LDA9.k ? 0.5 : 0.8), (h - H) * (LDA9.k ? 0.35 : 0.5), W, H);
       } catch (e) {
       }
       ctx.globalAlpha = a0;
@@ -13934,8 +13940,8 @@
   }, 4e3);
   if (typeof Image !== "undefined") setTimeout(() => {
     try {
-      ldPic9();
-      GP9.held = 0;
+      ldGet9("");
+      for (const k of LDA9.has) ldGet9(k);
     } catch (e) {
     }
   }, 1500);
@@ -163523,7 +163529,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "a7c972c4", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "0610ec79", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
