@@ -13639,6 +13639,7 @@
     return GATE.up;
   }
   function drawGate(ctx, w, h, dpr, dt) {
+    if (!GATE.up) GP9.held = 0;
     GATE.a = GATE.up ? 1 : Math.max(0, GATE.a - dt * 4);
     if (GATE.a <= 0) return;
     ctx.save();
@@ -13646,7 +13647,7 @@
     ctx.globalAlpha = GATE.a;
     ctx.fillStyle = "#07070c";
     ctx.fillRect(0, 0, w, h);
-    if (GATE.up && (GP9.dark || performance.now() - GATE.t > 500)) {
+    if (GATE.up && (GP9.d0 || performance.now() - GATE.t > 250)) {
       gpSay9(ctx, w, h);
     }
     ctx.restore();
@@ -13747,6 +13748,7 @@
         if (gpCan9()) {
           if (++GP9.n >= 2 || now - GP9.dark > 9e3) {
             GP9.dark = 0;
+            WAKE.bad = 1;
             artReset(G);
             GATE.L = null;
             setTimeout(artPump, 0);
@@ -13781,6 +13783,8 @@
   }
   function gpDark9(G) {
     gpUp9();
+    WAKE.bad = 1;
+    GP9.d0 = GP9.d0 || performance.now();
     GP9.dark = GP9.t = performance.now();
     GP9.n = 0;
     GP9.msg = "HOLD ON. PUTTING THE PICTURES BACK";
@@ -13813,22 +13817,88 @@
         GATE.up = false;
         GP9.big = 0;
         GP9.msg = "";
+        GP9.d0 = 0;
       }
     }
     return GATE.up;
   }
-  function gpSay9(ctx, w, h) {
-    const now = performance.now(), age = now - (GP9.dark || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0;
-    ctx.fillStyle = "#b9b2a4";
-    ctx.font = "700 15px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(GP9.msg || "LOADING", w / 2, h / 2 - 8);
-    if (age > 1500) {
-      ctx.fillStyle = "#24222c";
-      ctx.fillRect(w / 2 - 90, h / 2 + 8, 180, 6);
-      ctx.fillStyle = "#e8a13c";
-      ctx.fillRect(w / 2 - 90, h / 2 + 8, 180 * u, 6);
+  var LDA9 = { im: null, k: "", has: /* @__PURE__ */ new Set([]) };
+  function ldKey9() {
+    const G = GP9.g, L = GATE.L;
+    return GP9.msg ? "fix" : L === "world" ? "road" : G && G.w9f ? "war" : L && L.home ? "home" : L && (L.city || L.town) ? "city" : "home";
+  }
+  function ldPic9() {
+    const k0 = ldKey9(), k = LDA9.has.has(k0) ? k0 : "";
+    if (!LDA9.im || LDA9.k !== k && !GP9.held) {
+      const im = new Image();
+      im.src = k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg";
+      LDA9.im = im;
+      LDA9.k = k;
     }
+    GP9.held = 1;
+    return LDA9.im;
+  }
+  function gpSay9(ctx, w, h) {
+    const now = performance.now(), age = now - (GP9.d0 || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0, im = ldPic9();
+    if (im.complete && im.naturalWidth) {
+      const a0 = ctx.globalAlpha, k = Math.max(w / im.naturalWidth, h / im.naturalHeight) * (1.03 + Math.min(age, 45e3) * 12e-7), W = im.naturalWidth * k, H = im.naturalHeight * k;
+      ctx.globalAlpha = a0 * (GP9.d0 ? 1 : clamp((age - 200) / 500, 0, 1));
+      try {
+        ctx.drawImage(im, (w - W) * (LDA9.k ? 0.5 : 0.8), (h - H) / 2, W, H);
+      } catch (e) {
+      }
+      ctx.globalAlpha = a0;
+    }
+    const g = ctx.createLinearGradient(0, h * 0.45, 0, h);
+    g.addColorStop(0, "rgba(7,7,12,0)");
+    g.addColorStop(0.75, "rgba(7,7,12,0.82)");
+    g.addColorStop(1, "rgba(7,7,12,0.95)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, h * 0.45, w, h * 0.55);
+    const y = h - 52;
+    ctx.fillStyle = "#f5e3c0";
+    ctx.font = "800 17px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(GP9.msg || "LOADING", w / 2, y);
+    const bw = Math.min(320, w * 0.5);
+    ctx.fillStyle = "rgba(255,255,255,0.14)";
+    ctx.fillRect(w / 2 - bw / 2, y + 12, bw, 7);
+    ctx.fillStyle = "#e8a13c";
+    ctx.fillRect(w / 2 - bw / 2, y + 12, bw * u, 7);
+  }
+  function gpDec9(b, cx) {
+    return new Promise((ok, no) => {
+      const go = (c) => {
+        const q = c.decodeAudioData(b.slice(0), ok, no);
+        if (q && q.catch) q.catch(no);
+      }, Off = typeof window !== "undefined" && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
+      if (ART_TOUCH && Off) {
+        let c = null;
+        try {
+          c = new Off(1, 1, 32e3);
+        } catch (e) {
+          c = null;
+        }
+        if (c) {
+          try {
+            const q = c.decodeAudioData(b.slice(0), ok, () => go(cx));
+            if (q && q.catch) q.catch(() => {
+            });
+            return;
+          } catch (e) {
+          }
+        }
+      }
+      go(cx);
+    });
+  }
+  function gpSong9(id) {
+    if (ART_TOUCH) setTimeout(() => {
+      if (MUSIC.playing === id) {
+        for (const k of [...songBufs.keys()]) if (k !== id) songBufs.delete(k);
+      }
+    }, 5e3);
   }
   var gpDone9 = (c) => {
     const F = c && c.fr9;
@@ -13862,6 +13932,13 @@
     } catch (e) {
     }
   }, 4e3);
+  if (typeof Image !== "undefined") setTimeout(() => {
+    try {
+      ldPic9();
+      GP9.held = 0;
+    } catch (e) {
+    }
+  }, 1500);
   var ART_FIRST = /^(portrait_(red|blue)|title_|head_|agent_|p1_|p2_)/;
   function loadArt(onChange) {
     const src = { ...DEFAULT_ART, ...readSavedArt() };
@@ -14326,10 +14403,7 @@
       if (!MUSIC.src) MUSIC.status = "loading";
       songBytes(id).then((a) => {
         if (!a) throw new Error(MUSIC.status);
-        return new Promise((ok, no) => {
-          const p = AC2.decodeAudioData(a.slice(0), ok, no);
-          if (p && p.catch) p.catch(no);
-        });
+        return gpDec9(a, AC2);
       }).then((b) => {
         songBufs.set(id, b);
         while (songBufs.size > (S.mine ? 2 : 3)) {
@@ -14395,6 +14469,7 @@
     MUSIC.src = src;
     MUSIC.gain = g;
     MUSIC.status = "playing";
+    gpSong9(id);
   }
   function stopMusic() {
     if (MUSIC.el && !MUSIC.el.paused) {
@@ -14418,7 +14493,8 @@
       localStorage.setItem("deadends_music", on ? "1" : "0");
     } catch (e) {
     }
-    if (on) {
+    if (on && AC) audioNew();
+    else if (on) {
       unlockAudio();
       startMusic();
     } else stopMusic();
@@ -14706,10 +14782,7 @@
     fetch("art/snd/" + n + ".mp3").then((r) => {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.arrayBuffer();
-    }).then((b) => new Promise((res, rej) => {
-      const q = AC.decodeAudioData(b, res, rej);
-      if (q && q.catch) q.catch(rej);
-    })).then((buf) => {
+    }).then((b) => gpDec9(b, AC)).then((buf) => {
       SND_BUF[n] = buf;
     }).catch(() => {
       if (k < 6) setTimeout(() => sndGet(n, k + 1), 1500 * (k + 1));
@@ -95229,8 +95302,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     MUSIC.src = null;
     MUSIC.gain = null;
     MUSIC.playing = null;
+    MUSIC.loading = false;
     AC = MAC = null;
     FXBUS = null;
+    if (KEEPALIVE) {
+      try {
+        KEEPALIVE.pause();
+        KEEPALIVE.remove();
+      } catch (e) {
+      }
+      KEEPALIVE = null;
+    }
     for (const k in sndLast) if (k[0] !== "_") delete sndLast[k];
     for (const c of /* @__PURE__ */ new Set([a, m])) if (c && c.close) {
       try {
@@ -158993,6 +159075,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const dt = Math.min(0.1, (now - (HN9.lt || now)) / 1e3);
     HN9.lt = now;
     if (!G || !HN9.on && !HN9.cur) return;
+    if (GATE.up) {
+      hnHide9();
+      return;
+    }
     if (hnBusy9(G, ui)) {
       hnHide9();
       if (HN9.cur && !HN9.on) HN9.cur = null;
@@ -163437,7 +163523,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "b42f6497", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a7c972c4", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -177387,7 +177473,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }
         if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || (uiRef.current === "radio" || uiRef.current === "help9") && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
         else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current));
-        if (g && (uiRef.current === "play" || uiRef.current === "world")) drawGate(ctx, w, h, dpr, dt);
+        if (g && (uiRef.current === "play" || uiRef.current === "world")) {
+          GP9.g = g;
+          drawGate(ctx, w, h, dpr, dt);
+        }
         cdDraw9(ctx, g, w, h, dpr);
         HN9.S = st;
         try {

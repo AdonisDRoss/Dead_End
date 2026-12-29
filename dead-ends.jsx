@@ -497,7 +497,7 @@ function artReset(G) { // start the pictures over. The game itself carries on
 /* walking into a new place: hold still behind a dark screen until its pictures are in (usually well under a second) */
 const GATE = { L: undefined, t: 0, calm: 0, up: false, a: 0 };
 function artGate(where, now) { return gpGate9(where, now); if (where !== GATE.L) { GATE.L = where; GATE.t = now; GATE.calm = 0; GATE.up = true; } if (GATE.up) { GATE.calm = ART_PEND > 0 ? 0 : GATE.calm + 1; if (GATE.calm > 3 || now - GATE.t > 6000) GATE.up = false; } return GATE.up; }
-function drawGate(ctx, w, h, dpr, dt) { GATE.a = GATE.up ? 1 : Math.max(0, GATE.a - dt * 4); if (GATE.a <= 0) return; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = GATE.a; ctx.fillStyle = "#07070c"; ctx.fillRect(0, 0, w, h); if (GATE.up && (GP9.dark || performance.now() - GATE.t > 500)) { gpSay9(ctx, w, h); } ctx.restore(); }
+function drawGate(ctx, w, h, dpr, dt) { if (!GATE.up) GP9.held = 0; GATE.a = GATE.up ? 1 : Math.max(0, GATE.a - dt * 4); if (GATE.a <= 0) return; ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = GATE.a; ctx.fillStyle = "#07070c"; ctx.fillRect(0, 0, w, h); if (GATE.up && (GP9.d0 || performance.now() - GATE.t > 250)) { gpSay9(ctx, w, h); } ctx.restore(); }
 const ART_URL = new WeakMap();
 function artSrc(im) { // an <img> src for any art, including pieces cut from a sheet
   if (!im) return "";
@@ -522,18 +522,30 @@ function gpBlank9(c) { // ours, and there's nothing on it
 function gpCan9() { // can it paint at all right now?
   try { const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); if (!x) return false; x.fillStyle = "#fff"; x.fillRect(0, 0, 64, 64); const ok = artPeek(c) > 200; c.width = 0; return ok; } catch (e) { return false; } }
 function gpTick9(G, now) { // true while the lights are off
-  if (GP9.dark) { if (now - GP9.dark > 900 && now - GP9.t > 300) { GP9.t = now; if (gpCan9()) { if (++GP9.n >= 2 || now - GP9.dark > 9000) { GP9.dark = 0; artReset(G); GATE.L = null; setTimeout(artPump, 0); GP9.big = 1; } } else GP9.n = 0; } return true; }
+  if (GP9.dark) { if (now - GP9.dark > 900 && now - GP9.t > 300) { GP9.t = now; if (gpCan9()) { if (++GP9.n >= 2 || now - GP9.dark > 9000) { GP9.dark = 0; WAKE.bad = 1; artReset(G); GATE.L = null; setTimeout(artPump, 0); GP9.big = 1; } } else GP9.n = 0; } return true; }
   if (now - GP9.look > 1500) { GP9.look = now; const m9 = G && G.L; if (m9 && m9.mini && (GP9.mt || 0) < 40 && gpBlank9(m9.mini)) { GP9.mt = (GP9.mt || 0) + 1; m9.mini = undefined; } if (m9 && m9.mm9 && gpBlank9(m9.mm9.c) && (GP9.mt || 0) < 40) { GP9.mt = (GP9.mt || 0) + 1; m9.mm9 = null; } if (GSH9.ok && GSH9.L && G && GSH9.L === G.L && !G.L.inside && gpBlank9(GSH9.c)) { GSH9.key = ""; GSH9.ok = false; if (artGone() || artAll9() || paintGone(G)) { artPanic9(G); return true; } if (G.L) G.L.mini = undefined; } } return false; }
 function gpDark9(G) { // put everything down first. Then wait
-  gpUp9(); GP9.dark = GP9.t = performance.now(); GP9.n = 0; GP9.msg = "HOLD ON. PUTTING THE PICTURES BACK"; artReset(G); if (GSH9.c) { GSH9.c.width = 0; GSH9.key = ""; GSH9.ok = false; } }
+  gpUp9(); WAKE.bad = 1; GP9.d0 = GP9.d0 || performance.now(); GP9.dark = GP9.t = performance.now(); GP9.n = 0; GP9.msg = "HOLD ON. PUTTING THE PICTURES BACK"; artReset(G); if (GSH9.c) { GSH9.c.width = 0; GSH9.key = ""; GSH9.ok = false; } }
 function gpGate9(where, now) { // hold the door till there's something to look at
   if (GP9.dark) { GATE.up = true; GATE.calm = 0; return true; } if (where !== GATE.L) { if (GATE.L === undefined) GP9.big = 1; GATE.L = where; GATE.t = now; GATE.calm = 0; GATE.up = true; GP9.mx = 0; }
-  if (GATE.up) { GP9.mx = Math.max(GP9.mx, ART_PEND); GATE.calm = ART_PEND > 0 ? 0 : GATE.calm + 1; const age = now - GATE.t, coming = ART_PEND > 5 && now - PikN9.got < 9000; if (GATE.calm > 3 || (age > 6000 && !(coming && age < (GP9.big ? 45000 : 12000)))) { GATE.up = false; GP9.big = 0; GP9.msg = ""; } } return GATE.up; }
-function gpSay9(ctx, w, h) { const now = performance.now(), age = now - (GP9.dark || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0; ctx.fillStyle = "#b9b2a4"; ctx.font = "700 15px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(GP9.msg || "LOADING", w / 2, h / 2 - 8); if (age > 1500) { ctx.fillStyle = "#24222c"; ctx.fillRect(w / 2 - 90, h / 2 + 8, 180, 6); ctx.fillStyle = "#e8a13c"; ctx.fillRect(w / 2 - 90, h / 2 + 8, 180 * u, 6); } }
+  if (GATE.up) { GP9.mx = Math.max(GP9.mx, ART_PEND); GATE.calm = ART_PEND > 0 ? 0 : GATE.calm + 1; const age = now - GATE.t, coming = ART_PEND > 5 && now - PikN9.got < 9000; if (GATE.calm > 3 || (age > 6000 && !(coming && age < (GP9.big ? 45000 : 12000)))) { GATE.up = false; GP9.big = 0; GP9.msg = ""; GP9.d0 = 0; } } return GATE.up; }
+const LDA9 = { im: null, k: "", has: new Set([]) }; // full pictures for behind the bar. Until there's one for a place, it's the map on the table
+function ldKey9() { const G = GP9.g, L = GATE.L; return GP9.msg ? "fix" : L === "world" ? "road" : G && G.w9f ? "war" : L && L.home ? "home" : L && (L.city || L.town) ? "city" : "home"; }
+function ldPic9() { const k0 = ldKey9(), k = LDA9.has.has(k0) ? k0 : ""; if (!LDA9.im || (LDA9.k !== k && !GP9.held)) { const im = new Image(); im.src = k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg"; LDA9.im = im; LDA9.k = k; } GP9.held = 1; return LDA9.im; }
+function gpSay9(ctx, w, h) { // the picture, darker at the bottom, and a bar
+  const now = performance.now(), age = now - (GP9.d0 || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0, im = ldPic9(); if (im.complete && im.naturalWidth) { const a0 = ctx.globalAlpha, k = Math.max(w / im.naturalWidth, h / im.naturalHeight) * (1.03 + Math.min(age, 45000) * 0.0000012), W = im.naturalWidth * k, H = im.naturalHeight * k; ctx.globalAlpha = a0 * (GP9.d0 ? 1 : clamp((age - 200) / 500, 0, 1)); try { ctx.drawImage(im, (w - W) * (LDA9.k ? 0.5 : 0.8), (h - H) / 2, W, H); } catch (e) { /* plain, then */ } ctx.globalAlpha = a0; }
+  const g = ctx.createLinearGradient(0, h * 0.45, 0, h); g.addColorStop(0, "rgba(7,7,12,0)"); g.addColorStop(0.75, "rgba(7,7,12,0.82)"); g.addColorStop(1, "rgba(7,7,12,0.95)"); ctx.fillStyle = g; ctx.fillRect(0, h * 0.45, w, h * 0.55); const y = h - 52;
+  ctx.fillStyle = "#f5e3c0"; ctx.font = "800 17px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.fillText(GP9.msg || "LOADING", w / 2, y); const bw = Math.min(320, w * 0.5); ctx.fillStyle = "rgba(255,255,255,0.14)"; ctx.fillRect(w / 2 - bw / 2, y + 12, bw, 7); ctx.fillStyle = "#e8a13c"; ctx.fillRect(w / 2 - bw / 2, y + 12, bw * u, 7); }
+/* ----- the ears. Every song and every noise, unfolded, came to more than the pictures did ----- */
+function gpDec9(b, cx) { // a phone speaker won't miss what's gone
+  return new Promise((ok, no) => { const go = (c) => { const q = c.decodeAudioData(b.slice(0), ok, no); if (q && q.catch) q.catch(no); }, Off = typeof window !== "undefined" && (window.OfflineAudioContext || window.webkitOfflineAudioContext); if (ART_TOUCH && Off) { let c = null; try { c = new Off(1, 1, 32000); } catch (e) { c = null; } if (c) { try { const q = c.decodeAudioData(b.slice(0), ok, () => go(cx)); if (q && q.catch) q.catch(() => {}); return; } catch (e) { /* the long way */ } } } go(cx); }); }
+function gpSong9(id) { if (ART_TOUCH) setTimeout(() => { if (MUSIC.playing === id) for (const k of [...songBufs.keys()]) if (k !== id) songBufs.delete(k); }, 5000); } // one song at a time
 const gpDone9 = (c) => { const F = c && c.fr9; if (!F) return; c.fr9 = null; c.lay9 = null; for (const q of F) freeC9(q); }; // they're bent and dressed. The pattern pieces can go
 function gpWipe9() { // everything anybody ever painted and kept. If it's not on this list, it stays blank after a wipe
   const each = (f) => { try { f(); } catch (e) { /* not made yet */ } }; for (const f of [() => CUT9, () => SBC, () => SBKC, () => HALO9, () => RFX9, () => PNT9, () => OWNH9, () => SWME9, () => SWS9M, () => NSP9, () => OTTN, () => OTSU]) each(() => f().clear()); each(() => { for (const k in CODE9) delete CODE9[k]; }); each(() => { if (PDC9.u9 && gpBlank9(PDC9)) { const im = new Image(); im.onload = () => PDC9.getContext("2d").drawImage(im, 0, 0); im.src = PDC9.u9; } }); }
 if (typeof document !== "undefined") setTimeout(() => { try { PDC9.u9 = PDC9.toDataURL(); } catch (e) { /* it's a pad */ } }, 4000);
+
+if (typeof Image !== "undefined") setTimeout(() => { try { ldPic9(); GP9.held = 0; } catch (e) { /* later */ } }, 1500); // have it in hand before it's needed
 const ART_FIRST = /^(portrait_(red|blue)|title_|head_|agent_|p1_|p2_)/;
 function loadArt(onChange) { // make the list. Nothing's opened until it's looked at, apart from the first few
   const src = { ...DEFAULT_ART, ...readSavedArt() }; for (const [key, base] of Object.entries(RIGS)) for (const n of RIG_PARTS) src[key + "_" + n] = base + n + ".png"; for (const type of Object.keys(ENEMY_RIGS)) for (const n of RIG_PARTS) src["z_" + type + "_" + n] = "art/z_" + type + "_" + n + ".png";
@@ -687,7 +699,7 @@ function startMusicWA() {
     songBytes(id).then((a) => {
       if (!a) throw new Error(MUSIC.status);
       // decodeAudioData detaches its input, so decode a copy (keeps a retry possible); callback form for older Safari
-      return new Promise((ok, no) => { const p = AC.decodeAudioData(a.slice(0), ok, no); if (p && p.catch) p.catch(no); });
+      return gpDec9(a, AC);
     })
       .then((b) => { songBufs.set(id, b); while (songBufs.size > (S.mine ? 2 : 3)) { const old = [...songBufs.keys()].find((k) => k !== id && k !== MUSIC.playing); if (!old) break; songBufs.delete(old); } if (MUSIC.loading === id) MUSIC.loading = false; startMusicWA(); })
       .catch((e) => { if (MUSIC.loading === id) MUSIC.loading = false; if (id !== "home") return; MUSIC.waFailed = true; if (!/download/.test(MUSIC.status)) MUSIC.status = "couldn't decode (" + ((e && e.message) || e) + "), using player"; startMusicEl(); });
@@ -702,7 +714,7 @@ function startMusicWA() {
   g.connect(out);
   const src = AC.createBufferSource(); src.buffer = songBufs.get(id); const sp = S.mine && SPOS9[id] && performance.now() - SPOS9[id][1] < 900000 && SPOS9[id][0] < S.len - 8 ? Math.max(0, SPOS9[id][0] - 1) : 0, o0 = S.mine ? sp : S.len ? 0.5 : 0; delete SPOS9[id]; MUSIC.t0 = AC.currentTime - (S.mine ? sp : 0); // yours pick up where they left off
   src.loop = true; src.loopStart = S.len && !S.mine ? 0.5 : 0; src.loopEnd = S.mine ? Math.min(S.len, src.buffer.duration) : S.len ? 0.5 + S.len : src.buffer.duration;
-  src.connect(g); src.start(0, o0); MUSIC.playing = id; MUSIC.src = src; MUSIC.gain = g; MUSIC.status = "playing";
+  src.connect(g); src.start(0, o0); MUSIC.playing = id; MUSIC.src = src; MUSIC.gain = g; MUSIC.status = "playing"; gpSong9(id);
 }
 function stopMusic() {
   if (MUSIC.el && !MUSIC.el.paused) { MUSIC.el.pause(); MUSIC.status = "off"; }
@@ -710,7 +722,7 @@ function stopMusic() {
   const { src, gain } = MUSIC; MUSIC.src = null; MUSIC.gain = null;
   try { const t0 = gain.context.currentTime; gain.gain.linearRampToValueAtTime(0, t0 + 0.4); src.stop(t0 + 0.45); } catch (e) {}
 }
-function setMusic(on) { MUSIC.on = on; try { localStorage.setItem("deadends_music", on ? "1" : "0"); } catch (e) {} if (on) { unlockAudio(); startMusic(); } else stopMusic(); }
+function setMusic(on) { MUSIC.on = on; try { localStorage.setItem("deadends_music", on ? "1" : "0"); } catch (e) {} if (on && AC) audioNew(); else if (on) { unlockAudio(); startMusic(); } else stopMusic(); }
 function musicLevel(k) { MUSIC.duck = k; k *= VOL.music; if (MUSIC.el) MUSIC.el.volume = Math.max(0, Math.min(1, k)); if (MUSIC.gain) MUSIC.gain.gain.setTargetAtTime(MUSIC.vol * k * (MUSIC.songVol || 1), MUSIC.gain.context.currentTime, 0.25); }
 const SFX = {
   shoot: [760, 260, 0.05, "square", 0.025],
@@ -808,7 +820,7 @@ function loadSnds() {
   if (sndLoading || !AC) return; sndLoading = true;
   for (const n of new Set(Object.values(SND_POOLS).flat().map((q) => q.split("#")[0]))) sndGet(n, 0);
 }
-function sndGet(n, k) { fetch("art/snd/" + n + ".mp3").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then((b) => new Promise((res, rej) => { const q = AC.decodeAudioData(b, res, rej); if (q && q.catch) q.catch(rej); })).then((buf) => { SND_BUF[n] = buf; }).catch(() => { if (k < 6) setTimeout(() => sndGet(n, k + 1), 1500 * (k + 1)); }); } // a bad signal shouldn't cost you a sound for the whole game
+function sndGet(n, k) { fetch("art/snd/" + n + ".mp3").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); }).then((b) => gpDec9(b, AC)).then((buf) => { SND_BUF[n] = buf; }).catch(() => { if (k < 6) setTimeout(() => sndGet(n, k + 1), 1500 * (k + 1)); }); } // a bad signal shouldn't cost you a sound for the whole game
 function snd(pool, opt = {}) { // a random clip from the pool, never the same one twice running, a little pitch wobble
   if (!AC || AC.state !== "running") return; loadSnds();
   const list = SND_POOLS[pool]; if (!list || !list.length) return;
@@ -17739,7 +17751,7 @@ function paintGone(G) { // look at the one picture that has to be there: you
 const WAKE = { t: 0, on: false, bad: 0 };
 function audioDead(cx, was) { return !!cx && (cx.state !== "running" || cx.currentTime === was); }
 function audioNew() { // it's stuck for good: start again with a fresh one. The recordings carry over
-  const a = AC, m = MAC; try { engKill(0); } catch (e) { /* no engine */ } MUSIC.src = null; MUSIC.gain = null; MUSIC.playing = null; AC = MAC = null; FXBUS = null; for (const k in sndLast) if (k[0] !== "_") delete sndLast[k]; for (const c of new Set([a, m])) if (c && c.close) { try { const q = c.close(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* gone already */ } }
+  const a = AC, m = MAC; try { engKill(0); } catch (e) { /* no engine */ } MUSIC.src = null; MUSIC.gain = null; MUSIC.playing = null; MUSIC.loading = false; AC = MAC = null; FXBUS = null; if (KEEPALIVE) { try { KEEPALIVE.pause(); KEEPALIVE.remove(); } catch (e) { /* gone */ } KEEPALIVE = null; } for (const k in sndLast) if (k[0] !== "_") delete sndLast[k]; for (const c of new Set([a, m])) if (c && c.close) { try { const q = c.close(); if (q && q.catch) q.catch(() => {}); } catch (e) { /* gone already */ } }
   unlockAudio(); if (MUSIC.on) startMusic();
 }
 function wakeSound() {
@@ -24558,7 +24570,7 @@ function hnHide9() { if (HN9.el && HN9.vis) { HN9.vis = 0; HN9.el.style.opacity 
 function hnBtn9(G, S, ui, id, w, h) { // where that button is right now
   if (ui === "world") { const b = (G.wstate.buttons || []).find((q) => q.id === id); return b ? [b.x + b.w / 2, b.y + b.h / 2, b.w + 14, b.h + 14, 14] : null; } const b = touchButtons(w, h, G.mode, S.touchUsed, G.L && G.L.town, S.padOn, canDriveOut(G)).find((q) => q.id === id); return b ? [b.x, b.y, b.r * 2 + 12, b.r * 2 + 12, 99] : null; }
 function hnTick9(G, ui, now, w, h, S) { // every frame. It mostly does nothing
-  const dt = Math.min(0.1, (now - (HN9.lt || now)) / 1000); HN9.lt = now; if (!G || (!HN9.on && !HN9.cur)) return; if (hnBusy9(G, ui)) { hnHide9(); if (HN9.cur && !HN9.on) HN9.cur = null; return; }
+  const dt = Math.min(0.1, (now - (HN9.lt || now)) / 1000); HN9.lt = now; if (!G || (!HN9.on && !HN9.cur)) return; if (GATE.up) { hnHide9(); return; } if (hnBusy9(G, ui)) { hnHide9(); if (HN9.cur && !HN9.on) HN9.cur = null; return; }
   if (HN9.nw) { HN9.nw = false; if (G.wstate && dayNo(G) >= 3) for (const k of ["move", "use", "shoot", "sneak", "bag", "arrow", "run", "swap", "car", "map"]) HN9.seen[k] = 1; hnSave9(); } // you've been here a while
   const p = G.players[0], ct = hnCtl9(S), q0 = HN9.cur; if (q0) { const o = q0[6]; if (!o.any && (o.ui || "play") !== ui) { HN9.off = (HN9.off || 0) + dt; hnHide9(); if (HN9.off > 4) { HN9.cur = null; HN9.next = now + 2000; } return; } HN9.off = 0; HN9.t += dt; const C = HN9.c; if (HN9.okT) { HN9.okT -= dt; if (HN9.okT <= 0) return hnEnd9(1); } else if (o.done && HN9.t > 0.7 && o.done(G, p, C)) { HN9.okT = 0.9; HN9.h.textContent = "✓ " + q0[3]; HN9.h.style.color = "#8fe08a"; HN9.rg.style.display = "none"; sfx("pick"); } else if (HN9.t > (o.done ? 26 : 12)) return hnEnd9(1); C.w = C.w || HN9.t > 1.5; }
   if (now > HN9.ck) { HN9.ck = now + 260; const cb = (G.combatT || 0) > 0 || G.siege, hot = (q) => q[6].hot; if ((!HN9.cur && now > HN9.next) || (cb && HN9.cur && !hot(HN9.cur) && !HN9.okT)) { const n = HNT9.find((q) => q[5] && !HN9.seen[q[0]] && (q[6].any || (q[6].ui || "play") === ui) && (!cb || hot(q)) && (ui !== "play" || HN9.seen.move || p.inCar || q[0] === "move" || hot(q)) && (() => { try { return q[5](G, p); } catch (e) { return false; } })()); if (n && n !== HN9.cur) { HN9.cur = n; HN9.t = 0; HN9.okT = 0; HN9.off = 0; HN9.c = { x: p.x, y: p.y, n: (G.loot || []).length }; hnHide9(); } } }
@@ -28397,7 +28409,7 @@ export default function DeadEnds() {
         g.time += dt;
       }
       if ((uiRef.current === "world" || uiRef.current === "encounter" || (uiRef.current === "wevent" && !(g.wev && g.wev.back)) || uiRef.current === "campout" || ((uiRef.current === "radio" || uiRef.current === "help9") && g && g.area === "world")) && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
-      else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current)); if (g && (uiRef.current === "play" || uiRef.current === "world")) drawGate(ctx, w, h, dpr, dt); cdDraw9(ctx, g, w, h, dpr); HN9.S = st; try { agUp9(g); } catch (e) { oops(e); } try { hnTick9(g, uiRef.current, now, w, h, st); } catch (e) { oops(e); } oopsBar(ctx, w, h, dpr); { const d9 = resBad9(); if (d9) start(d9.mode || "ai", d9, null, 1); }
+      else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current)); if (g && (uiRef.current === "play" || uiRef.current === "world")) { GP9.g = g; drawGate(ctx, w, h, dpr, dt); } cdDraw9(ctx, g, w, h, dpr); HN9.S = st; try { agUp9(g); } catch (e) { oops(e); } try { hnTick9(g, uiRef.current, now, w, h, st); } catch (e) { oops(e); } oopsBar(ctx, w, h, dpr); { const d9 = resBad9(); if (d9) start(d9.mode || "ai", d9, null, 1); }
     };
     raf = requestAnimationFrame(frame);
 
