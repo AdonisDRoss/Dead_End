@@ -48762,17 +48762,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function stepS9(G, p, moved, dt) {
     if (p.inCar || p.down || p.slide || p.climb || p.sit9 || moved / Math.max(dt, 1e-3) > 900) return;
-    p.stp9 = (p.stp9 || 0) + moved;
+    p.fst9 = (p.fst9 || 0) + moved;
     if (suited(G, p)) {
-      if (p.stp9 >= 80) {
-        p.stp9 = 0;
+      if (p.fst9 >= 80) {
+        p.fst9 = 0;
         snd("mcStep", { gap: 0.15, vol: 0.62 });
         G.shake = Math.max(G.shake || 0, 0.05);
       }
       return;
     }
-    if (p.stp9 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
-    p.stp9 = 0;
+    if (p.fst9 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
+    p.fst9 = 0;
     const s = p.roof ? "hard" : surf9(G, p.x, p.y), S = SNO.on && !G.L.inside && !p.roof ? ["crunch", 0.32, 0.82] : STP9[s], q = p.crouch ? 0.34 : p.run ? 1.35 : 1;
     snd(S[0], { key: "stp" + p.id, gap: 0.14, vol: S[1] * q, rate: S[2] * (p.crouch ? 0.9 : 1) });
     if (s === "plank" && G.L.inside && Math.random() < 0.06) snd("fcreak", { key: "fcr", gap: 9, vol: 0.3 * (p.crouch ? 0.6 : 1) });
@@ -140924,7 +140924,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function ktPg9(G, b, s, pk, go, i = 0) {
     const own = (s === "a" ? b.a : b.b) === "me", P = own ? sqGo9(G, sqCan9(G, b, s)) : [], n = Math.max(1, P.length), q = P[i], K = q ? q.kt || (q.kt = []) : G.kt9 || (G.kt9 = []), last = i >= n - 1, nx = (g) => last ? go ? wJoin0(g, b, s, pk) : wTo9(g, bnPage9(g, b, s, pk)) : wTo9(g, ktPg9(g, b, s, pk, go, i + 1));
-    return { pic: q ? cmPic9(sqCom9(G, q.ld)) : wPic9(s === "a" ? b.a : b.b), low: 1, title: (q ? sqNm9(G, q).toUpperCase() : "YOU") + " \xB7 " + K.length + " OF 2", text: "Pick two. There's only room for two. " + (K.length ? (q ? "They've" : "You've") + " got " + ktNm9(K) + ". " : "") + (K.length === 2 && !K.includes("ladder") && !K.includes("rope") ? "No ladder and no rope, so if " + (q ? "they fall" : "you fall") + " in a trench it's a long climb." : ""), opts: [...KITL9.map((k) => Object.assign([(K.includes(k) ? "\u2713 " : "") + KIT9[k][0], KIT9[k][1], (g) => {
+    return { pic: q ? cmPic9(sqCom9(G, q.ld)) : wPic9(s === "a" ? b.a : b.b), low: 1, title: (q ? sqNm9(G, q).toUpperCase() : "YOU") + " \xB7 " + K.length + " OF 2", text: "Pick two. There's only room for two. " + (K.length ? (q ? "They've" : "You've") + " got " + ktNm9(K) + ". " : "") + (K.length === 2 && !K.includes("ladder") && !K.includes("rope") ? "No ladder and no rope, so if " + (q ? "they fall" : "you fall") + " in a trench it's eleven seconds of clawing at mud." : ""), opts: [...KITL9.map((k) => Object.assign([(K.includes(k) ? "\u2713 " : "") + KIT9[k][0], KIT9[k][1], (g) => {
       const a = K.indexOf(k);
       if (a >= 0) K.splice(a, 1);
       else {
@@ -140944,7 +140944,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return Object.assign(["\u2605 What " + (P.length ? "they're" : "you're") + " carrying", P.length ? P.map((q) => sqNm9(G, q).replace("'s squad", "") + ": " + ktNm9(q.kt)).join(". ") : "Two things. You've got " + ktNm9(G.kt9), (g) => wTo9(g, ktPg9(g, b, s, pk))], { im: ladIc9 });
   };
   var xy9 = (t, a, b) => t.v ? { x: b, y: -a } : { x: a, y: b };
-  var LADT9 = { ladder: 0.8, rope: 1.6, hand: 4.8 };
+  var LADT9 = { ladder: 0.8, rope: 1.6, hand: 11 };
   var LADU9 = { ladder: 4, rope: 1.5 };
   function lad9(G, t) {
     if (t.rop) return t.rop;
@@ -140994,6 +140994,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         return;
       }
       C.p += dt / LADT9[C.k];
+      if (C.k === "hand") {
+        if (C.hp != null && u.hp < C.hp - 0.4 && C.p > 0.12 && !(C.sl > G.time)) {
+          C.sl = G.time + 1.3;
+          C.p = Math.max(0, C.p - 0.3);
+          u.tl9 = 0.14;
+          if (near2) {
+            sfx("thud");
+            addText(G, u.x, u.y - 34, "SLIPPED", "#ff9a7a");
+            burst(G, u.x, u.y, "#7a5c3a", 6, 80);
+          }
+        }
+        C.hp = u.hp;
+      }
       const c2 = bfCx9(t2, C.b) ?? 0, e = Math.min(1, C.p), g = C.k === "hand" ? Math.max(0, (e - 0.55) / 0.45) : e, o2 = C.sd * (30 + 34 * g * g), q = xy9(t2, c2 + o2, C.b + (C.k === "hand" && e < 0.9 ? Math.sin(G.time * 9) * 2 : 0));
       u.x = q.x;
       u.y = q.y;
@@ -141088,7 +141101,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         put(hit * W, b);
         if (!S.tipL && u.trp9 > 0.5) {
           S.tipL = 1;
-          G.banner = { text: "THAT'S DEEP", sub: kt9(u, "ladder") ? "USE puts your ladder up" : kt9(u, "rope") ? "USE throws your rope" : "You didn't bring a ladder or a rope. USE, and start climbing", t: 4 };
+          G.banner = { text: "THAT'S DEEP", sub: kt9(u, "ladder") ? "USE puts your ladder up" : kt9(u, "rope") ? "USE throws your rope" : "No ladder and no rope. Walk to one, or USE and claw your way up. It's slow", t: 4 };
         }
       } else {
         u.trp9 = 0;
@@ -141152,7 +141165,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     u.trp9 = (u.trp9 || 0) + dt;
     if (u.trp9 < 0.22 || (u.tz9 || 0) < 0.8) return;
     u.trp9 = 0;
-    const lane = ((u.oi9 ?? (u.oi9 = rnd(100))) % 5 - 2) * 9, w = trWay9(G, t, b, 6 * T, hit);
+    const lane = ((u.oi9 ?? (u.oi9 = rnd(100))) % 5 - 2) * 9, w = trWay9(G, t, b, (kt9(u, "ladder") || kt9(u, "rope") ? 6 : 14) * T, hit);
     if (w) {
       u.tld9 = { t, w, b: w.b, sd: hit, y: b, o: lane };
       return;
@@ -141229,6 +141242,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function ladLb9(G, p) {
     const B = bfOn9(G);
+    if (B && p.clb9 && p.clb9.k === "hand" && !p.down) return "LET GO";
     if (!B || p.down || p.inCar || p.clb9 || p.plk9) return "";
     if (p.trin9 && (p.tz9 || 0) > 0.8) {
       if (p.stp9) return "";
@@ -141248,6 +141262,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function ladUse9(G, p) {
     const k = ladLb9(G, p), B = bfOn9(G);
     if (!k) return false;
+    if (k === "LET GO") {
+      p.clb9 = null;
+      p.tz9 = 1;
+      p.tl9 = 0.14;
+      p.trp9 = 0;
+      sfx("thud");
+      return true;
+    }
     if (k === "KICK") {
       trKick9(G, ...ladTop9(G, B, p));
       return true;
