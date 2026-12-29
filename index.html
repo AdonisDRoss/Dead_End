@@ -46327,7 +46327,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var tipSoft = (t) => t * 0.75 + 0.25 * t * t;
   function tipped(img, waist = 0.55, asp = SEEN_ASPECT) {
     if (!img || !img.width) return null;
-    if (TIPS.has(img)) return TIPS.get(img);
+    if (TIPS.has(img)) {
+      const q9 = TIPS.get(img);
+      if (!q9 || tpAud9(img, q9)) return q9;
+    }
     if (!img.suit && !img.no9) {
       const q9 = top9(img, 0);
       if (q9) {
@@ -46371,6 +46374,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.fillRect(0, 0, cw, H);
     x.globalCompositeOperation = "source-over";
     c.tip = { h, hy, H1, hk, H, sc: sc2 };
+    if (img.tph9 && img.tph9 < 6 && !img.no9) c.re9 = performance.now();
     TIPS.set(img, c);
     return c;
   }
@@ -162334,7 +162338,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   function tipKid9(img) {
     if (!img || !img.width) return null;
-    if (TIPS.has(img)) return TIPS.get(img);
+    if (TIPS.has(img)) {
+      const q9 = TIPS.get(img);
+      if (!q9 || tpAud9(img, q9)) return q9;
+    }
     {
       const q9 = topKid9(img);
       if (q9) {
@@ -163194,7 +163201,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "c7b905c2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "8300983a", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -164687,7 +164694,75 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (bw < hw * 1.02 || bw > hw * 4.2 || chin > H * 0.62 || S < H * 0.5 || chin - t < 12) return null;
     return { H, W, t, S, hw, nk, chin, brim, bw, cx, wd, lf, rg };
   }
+  var TPV9 = { t: 0, n: 0, bad: 0 };
+  var TPE9 = null;
+  function tpSee9(c) {
+    if (!TPE9) {
+      TPE9 = document.createElement("canvas");
+      TPE9.width = 12;
+      TPE9.height = 32;
+    }
+    const x = TPE9.getContext("2d", { willReadFrequently: true });
+    if (!x) return null;
+    x.clearRect(0, 0, 12, 32);
+    x.drawImage(c, 0, 0, 12, 32);
+    let d;
+    try {
+      d = x.getImageData(0, 0, 12, 32).data;
+    } catch (e) {
+      return null;
+    }
+    const m = new Uint8Array(384);
+    for (let i = 0; i < 384; i++) m[i] = d[i * 4 + 3];
+    return m;
+  }
+  function tpOk9(c) {
+    const m = tpSee9(c);
+    if (!m) return true;
+    let g = 0;
+    for (let y = 2; y < 24; y++) {
+      let a = 0;
+      for (let i = y > 10 && y < 21 ? 5 : 0, e = y > 10 && y < 21 ? 7 : 12; i < e; i++) a = Math.max(a, m[y * 12 + i]);
+      if (a < 60) g++;
+    }
+    if (g > 1) return false;
+    c.see9 = m;
+    c.sat9 = performance.now();
+    return true;
+  }
   function top9(img, kc) {
+    for (let k = 0; k < 3; k++) {
+      const c = topDo9(img, kc);
+      if (!c) return null;
+      if (tpOk9(c)) return c;
+      TPV9.bad++;
+      c.width = 1;
+    }
+    img.tph9 = (img.tph9 || 0) + 1;
+    return null;
+  }
+  function tpAud9(img, c) {
+    const now = performance.now(), redo = () => {
+      if (img !== c) TIPS.delete(img);
+      for (const [k, v] of WORN) if (v === c) WORN.delete(k);
+      return img === c;
+    };
+    if (c.re9 && now - c.re9 > 2500) {
+      c.re9 = 0;
+      return redo();
+    }
+    if (!c.see9 || now - TPV9.t < 450 || now - c.sat9 < 6e3) return true;
+    TPV9.t = c.sat9 = now;
+    TPV9.n++;
+    const m = tpSee9(c);
+    if (!m) return true;
+    let d = 0;
+    for (let i = 0; i < 384; i++) if (Math.abs(m[i] - c.see9[i]) > 90) d++;
+    if (d < 14) return true;
+    TPV9.bad++;
+    return redo();
+  }
+  function topDo9(img, kc) {
     const Q9 = img.lay9 ? topLay9(img) : null, M = Q9 ? topMeasL9(Q9) : topMeas9(img, kc);
     if (!M) return null;
     const D9 = M.hd || M, bdI = Q9 ? Q9.b : img, { H, W, t, hw, nk, chin, brim, bw, cx, wd, lf, rg } = M, K = kc ? TPK9 : TPA9, f = img.height / H, n = chin - t, bn = H - nk + 2, hs = Math.min(kc ? 1.1 : 1.12, (kc ? 0.78 : 0.68) * bw * (kc ? 1.2 : 1.16) / hw * (brim ? 1.25 : 1)), Hh = Math.max(Math.min(n * hs * (kc ? 1.02 : 1.08), hw * hs * (kc ? 1.06 : 1.12)), hw * hs * 0.92), Bh = bw * K.bh, off = Hh * K.off, Tt = Math.max(off + Bh, Hh + 1), wAt = (v) => lkB9(TPX9, K.ww, v);
@@ -164716,7 +164791,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!x || !h || !z) return null;
     x.imageSmoothingQuality = h.imageSmoothingQuality = "high";
     const mid = cw / 2;
-    let src9 = Q9 ? Q9.h : img;
+    const cp9 = Q9 ? null : laySn9(img);
+    let src9 = Q9 ? Q9.h : cp9;
     const row = (g, y0, y1, a, b, s, dy) => {
       a = Math.max(0, a);
       b = Math.min(W, b);
@@ -164746,7 +164822,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       h.fillStyle = g;
       h.fillRect(0, 0, cw, HN);
     }
-    src9 = bdI;
+    src9 = Q9 ? bdI : cp9;
     const BN = Math.ceil(Bh * u), oy = off * u, f0 = Math.min(H - 2, chin + 3), dx = hw * (kc ? 0.6 : 0.54);
     for (let y = 0; y < BN; y++) {
       const v0 = y / BN, a = nk - 2 + lkB9(K.bd, K.bs, v0) * bn, b = nk - 2 + lkB9(K.bd, K.bs, (y + 1) / BN) * bn, s = wAt(v0);
@@ -164784,6 +164860,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.globalCompositeOperation = "source-over";
     x.drawImage(hc, 0, 0);
     hc.width = sc2.width = 1;
+    if (cp9) cp9.width = 1;
+    if (Q9) Q9.b.width = Q9.h.width = 1;
     const yB = (r) => (off + lkB9(K.bs, K.bd, clamp((r * H - nk + 2) / bn, 0, 1)) * Bh) * u / ch, tw = bw * 1.12 * u / cw;
     c.tip = { top: 1, raw: img, kid: kc ? 1 : 0, eye: Hh * 0.8 * u / ch, sep: hw * hs * 0.2 * u / cw, hw: Math.min(0.96, hw * hs * 1.04 * u / cw), hb: Hh * u / ch, tw, pw: W / img.width * hs * u / cw, map: (v) => v * H < chin ? lkB9(K.hs, K.hd, clamp((v * H - t) / n, 0, 1)) * Hh * u / ch : yB(v), cfg: { armX: tw * 0.3, shY: Math.min(0.62, Hh * 0.95 * u / ch), handY: yB(K.hand), legY: yB(K.leg), legX: tw * 0.27, stride: 0.05, tip: 1 } };
     if (c.tip.cfg.handY < c.tip.cfg.shY + 0.08) c.tip.cfg.handY = c.tip.cfg.shY + 0.08;
