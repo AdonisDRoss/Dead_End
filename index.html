@@ -35172,6 +35172,7 @@
                   if (Math.random() < 0.3) addText(G, e.x, e.y - 40, "DEFLECTED", "#c8c8e0");
                 }
               }
+              if (e.flk9 > G.time) bd *= 1.35;
               e.hp -= bd;
               e.flash = 0.08;
               e.awake = true;
@@ -134942,9 +134943,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     e.tq8 = 0.35 + Math.random() * 0.2;
     let b = null, bv = 1e9;
     for (const u of S.truce ? B.U[3] : [...B.U[1], ...B.U[3]]) {
-      const d = Math.hypot(u.x - e.x, u.y - e.y);
-      if (d > bv) continue;
-      const v = d + (u.low9 ? 2.5 * T : 0) + (u === q ? -T : 0) + (d < 14 * T && !hasLOS(G.L, e.x, e.y, u.x, u.y, true) ? 5 * T : 0);
+      const w9 = u.drw9 > G.time ? 8 * T : 0, d = Math.hypot(u.x - e.x, u.y - e.y);
+      if (d - (d < 17 * T ? w9 : 0) > bv) continue;
+      const v = d - (d < 17 * T ? w9 : 0) + (u.low9 ? 2.5 * T : 0) + (u === q ? -T : 0) + (d < 14 * T && !hasLOS(G.L, e.x, e.y, u.x, u.y, true) ? 5 * T : 0);
       if (v < bv) {
         bv = v;
         b = u;
@@ -135393,7 +135394,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const q = u.rut9 || (u.rut9 = axP9(G.L, sd, 1.6, clamp(axS9(G.L, u), -2.6, 2.6)));
       return bfGo9(G, u, q[0], q[1], 8);
     }
-    if (u.yl9) return null;
+    if (u.yl9 || u.pn9 > G.time) return null;
     {
       const m9 = dnMed9(G, B, sd, u);
       if (m9 !== void 0) return m9;
@@ -135905,6 +135906,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     bfNoise9(G, dt, S, B);
     dnTick9(G, dt, S, B, U);
     sdTick9(G, dt, S, B, U);
+    if (!S.spec && !S.gh) {
+      B.oy9 = (B.oy9 || 0) - dt;
+      if (B.oy9 <= 0) {
+        B.oy9 = 0.4;
+        odEyes9(G, S, B, U);
+      }
+    }
     if (G.enemies.some((e) => e.zb9 && e.hp <= 0)) G.enemies = G.enemies.filter((e) => !(e.zb9 && e.hp <= 0));
     for (const sd of [1, 2]) for (const u of U[sd]) {
       const d = u.trn9 = bfDug9(B, u);
@@ -145520,7 +145528,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return [Math.cos(q) * 1.55, Math.sin(q) * 1.55];
   }
   var fmTank9 = (B, q) => B.wm.filter((m) => m.sd === q.sd && !m.dead && !(m.w > 0)).sort((a, b) => Math.hypot(a.x - q.ax, a.y - q.ay) - Math.hypot(b.x - q.ax, b.y - q.ay) + ((b.sq9 === q.id ? 1 : 0) - (a.sq9 === q.id ? 1 : 0)) * 999)[0];
-  var fmEf9 = (B, q) => q.fm === "tank" ? fmTank9(B, q) ? "tank" : "spread" : q.ct && q.fm === "column" ? "spread" : q.fm;
+  var fmEf9 = (B, q) => q.fm === "tank" && q.ord && ODT9[q.ord.k] ? "spread" : q.fm === "tank" ? fmTank9(B, q) ? "tank" : "spread" : q.ct && q.fm === "column" ? "spread" : q.fm;
   var fmTite9 = (q, e) => e === "line" || e === "box" || e === "tank" || e === "wedge";
   function fmNew9(G, B, sd, id, nm) {
     const f = B.f[sd], q = { sd, id, nm, U: [], fm: (FMF9[f] || FMF9.me)[B.fq[sd].length % 2], ax: null, ay: null, h: axA9(G.L, sd), goal: null, gt: 0, ct: 0, ci: B.fq[sd].length };
@@ -145576,6 +145584,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function fmHold9(G, B, u) {
     const q = u.fq9;
     if (!q || u.fsl9 == null || q.ax == null) return "n";
+    {
+      const z9 = odUnit9(G, u, q);
+      if (z9 !== "x") return z9;
+    }
     const e = fmEf9(B, q);
     if (q.ct && !q.tr && !fmTite9(q, e)) {
       const d = Math.hypot(u.x - q.ax, u.y - q.ay);
@@ -145737,7 +145749,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       else if (o.k === "go") {
         q.goal = { x: o.x, y: o.y, k: o.nm, z: o.z };
         if (o.tr) q.tr = o.tr;
-      }
+      } else if (ODT9[o.k]) odGoal9(G, dt, S, B, U, q, o);
     }
     const e = fmEf9(B, q), g = q.goal, tk = e === "tank" ? fmTank9(B, q) : null, dm = Math.hypot(mid[0] - q.ax, mid[1] - q.ay), lg = M.map((u) => u.fsl9 && !u.pg9 && !u.bo9 ? Math.hypot(u.x - u.fsl9[0], u.y - u.fsl9[1]) : 0).sort((a, b) => a - b).slice(0, Math.max(1, Math.ceil(M.length * 0.7))), lag = lg.reduce((a, d) => a + d, 0) / lg.length;
     if (tk && !(o && o.k !== "go")) {
@@ -145755,6 +145767,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         } else if (e === "line" || e === "box") k = up && G.time - q.c0 > 2.5 && q.nd > 5 * T && !(o && o.k === "hold") ? 0.4 : 0;
         else k = up && G.time - q.c0 > 4 && !(o && o.k === "hold") ? 0.45 : 0;
         if (q.tr && d < 4 * T) k = 1;
+      }
+      {
+        const z9 = odPace9(q, q.ord);
+        if (z9 != null) {
+          k = z9;
+          mv = d > 0.4 * T;
+        }
       }
       if (lag > 3.4 * T) k *= 0.12;
       else if (lag > 1.7 * T) k *= 0.5;
@@ -145820,6 +145839,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function fmMarch9(G, L, e, dt) {
     const S = G.w9f, B = S && S.bf, q = e.fq9;
     if (!B || S.spec || !q || q.ax == null || !e.fsl9 || e.car9 || e.wkr9 || e.fgo9 || e.md9 || e.post9 && e.post9.p) return false;
+    if (e.pn9 > G.time) return false;
     if (q.ct && !(q.tr && Math.hypot(e.x - e.fsl9[0], e.y - e.fsl9[1]) > 2 * T)) return false;
     const m = fmGo9(G, e, e.fsl9[0], e.fsl9[1]);
     e.cool = Math.max(0, (e.cool || 0) - dt);
@@ -145855,7 +145875,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     sfx("pick");
   };
-  var GMO9 = [["ALL", "all"], ["HOLD HERE", "hold"], ["WITH ME", "me"], ["PULL BACK", "back"], ["THEIR CALL", "auto"], ["DONE", "x"]];
   var GMI9 = ["CALL SUITS \xB7 15", "suit"];
   var gmMine9 = (G) => !!(G.w9f && !G.w9f.gh && (G.w9f.sql || G.sim9));
   function gmUI9(G, w, h) {
@@ -145866,18 +145885,23 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       y -= n * (H + 5);
       A.forEach((a, k) => R.push({ ...f(a), x: 8 + k % cols * cw + 2, y: y + Math.floor(k / cols) * (H + 5), w: cw - 4, h: H }));
     };
-    const GM1 = my && ilWait9(G).length ? [...GMO9.slice(0, 5), GMI9, GMO9[5]] : GMO9;
+    const tb = S.gm && S.gm.tab, GM1 = [["EVERYBODY", "all"], [tb ? "ORDERS" : "FORMATION", "tab"], ...my && ilWait9(G).length ? [GMI9] : [], ["GO HOME", "back"], ["DONE", "x"]];
     if (my) {
       row(GM1, nar ? 3 : GM1.length, 40, ([t, id]) => ({ t, id }));
-      row(FMK9, nar ? 3 : 6, 46, (k) => ({ fm: k }));
+      if (tb) row(FMK9, nar ? 3 : 6, 46, (k) => ({ fm: k }));
+      else row(ODR9, nar ? 3 : 9, 46, ([id, t]) => ({ t, id, od: 1 }));
       if (C.length) row(C, Math.min(C.length, Math.max(2, Math.floor(W / (nar ? 170 : 100)))), 50, (c) => c);
     } else row([["DONE", "x"]], 1, 42, ([t, id]) => ({ t, id }));
     const top = 30, ah = y - top - 6, fw = W / L.W, s = fw * L.H >= ah * 0.8 ? Math.min(fw, ah / L.H) : Math.min(9, ah / L.H), mw = Math.min(W, L.W * s), mh = L.H * s;
-    return { R, m: { x: (w - mw) / 2, y: top + Math.max(0, (ah - mh) / 2), w: mw, h: mh, s, over: L.W * s - mw } };
+    {
+      const z = S.gm && S.gm.z ? 2.2 : 1, s2 = s * z, w2 = Math.min(W, L.W * s2), h2 = Math.min(ah, L.H * s2);
+      R.push({ id: "zoom", t: z > 1 ? "ALL" : "ZOOM", x: w - 60, y: top + 4, w: 46, h: 46 });
+      return { R, m: { x: (w - w2) / 2, y: top + Math.max(0, (ah - h2) / 2), w: w2, h: h2, s: s2, over: L.W * s2 - w2, ovy: Math.max(0, L.H * s2 - h2) } };
+    }
   }
   function gmTo9(G, U, x, y) {
     const g = G.w9f.gm;
-    return [(x - U.m.x + (g.px || 0)) / U.m.s * T, (y - U.m.y) / U.m.s * T];
+    return [(x - U.m.x + (g.px || 0)) / U.m.s * T, (y - U.m.y + (g.py || 0)) / U.m.s * T];
   }
   var gmSay9 = (G, t, bad) => {
     const g = G.w9f.gm;
@@ -145898,7 +145922,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (g.dn && m.over > 1) {
         const d = x - g.dn[0];
         if (Math.abs(d) > 9) g.dn[2] = 1;
-        if (g.dn[2]) g.px = clamp(g.dn[3] - d, 0, m.over);
+        if (Math.abs(y - g.dn[1]) > 9) g.dn[2] = 1;
+        if (g.dn[2]) {
+          g.px = clamp(g.dn[3] - d, 0, m.over);
+          g.py = clamp(g.dn[4] - (y - g.dn[1]), 0, m.ovy);
+        }
       }
       return true;
     }
@@ -145912,7 +145940,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     g.dn = null;
     if (r) {
       if (r.id === "x") gmShut9(G);
-      else if (r.id === "all") {
+      else if (r.id === "zoom") {
+        const Q = g.sel === "all" ? [] : gmSel9(G), c = Q[0] && Q[0].ax != null ? { x: Q[0].ax, y: Q[0].ay } : G.players[0];
+        g.z = !g.z;
+        const M = gmUI9(G, VW9.w, VW9.h).m;
+        g.px = clamp(c.x / T * M.s - M.w / 2, 0, Math.max(0, M.over));
+        g.py = clamp(c.y / T * M.s - M.h / 2, 0, M.ovy);
+        sfx("pick");
+      } else if (r.id === "all") {
         g.sel = "all";
         sfx("pick");
         gmSay9(G, "Everybody. Tap where you want them");
@@ -145920,6 +145955,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         g.sel = r.q.id;
         sfx("pick");
       } else if (r.i) sqSend9(G, r.i);
+      else if (r.id === "tab") {
+        g.tab = !g.tab;
+        g.arm = 0;
+        sfx("pick");
+        gmSay9(G, g.tab ? "How they stand. Pick one" : "What they do. Pick one");
+      } else if (ODT9[r.id]) odTap9(G, r.id);
       else if (r.id === "suit") {
         const Q = gmSel9(G).map((q) => q.id), W = ilWait9(G, Q);
         ilCall9(G, W.length ? Q : null);
@@ -145929,6 +145970,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           gmSay9(G, "Tap a squad first", 1);
           return true;
         }
+        g.arm = 0;
         if (r.fm) {
           if (r.fm === "tank" && !Q.some((q) => fmTank9(B, { ...q, ax: q.ax || 0, ay: q.ay || 0 }))) {
             gmSay9(G, "You haven't got a tank out there", 1);
@@ -145964,7 +146006,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return true;
     }
     if (inn) {
-      g.dn = [x, y, 0, g.px || 0];
+      g.dn = [x, y, 0, g.px || 0, g.py || 0];
       if (!(m.over > 1)) {
         g.dn = null;
         gmMap9(G, U, x, y);
@@ -145978,7 +146020,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       gmSay9(G, bfWho9(G, B, B.cmd[1]).replace("THEIR COMMANDER", "Somebody else") + " gives the orders here. You can look", 1);
       return;
     }
-    const hit = B.fq[1].find((q) => q.ax != null && Math.hypot(U.m.x + q.ax / T * U.m.s - (g.px || 0) - x, U.m.y + q.ay / T * U.m.s - y) < 19);
+    if (odMap9(G, U, x, y)) return;
+    const hit = B.fq[1].find((q) => q.ax != null && Math.hypot(U.m.x + q.ax / T * U.m.s - (g.px || 0) - x, U.m.y + q.ay / T * U.m.s - (g.py || 0) - y) < 19);
     if (hit && g.sel !== hit.id && g.sel !== "all") {
       g.sel = hit.id;
       sfx("pick");
@@ -146138,11 +146181,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (g.px == null) g.px = clamp(G.players[0].x / T * m.s - m.w / 2, 0, Math.max(0, m.over));
     g.px = clamp(g.px, 0, Math.max(0, m.over));
     ctx.save();
-    ctx.fillStyle = "rgba(14,11,8,0.93)";
+    ctx.fillStyle = "rgba(14,11,8,0.975)";
     ctx.fillRect(0, 0, w, h);
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    const msg = now < g.mt ? g.msg : my ? "Tap a squad, then tap where you want them" : bfWho9(G, B, B.cmd[1]).replace("THEIR COMMANDER", "Somebody else") + " gives the orders here. You can look";
+    const msg = now < g.mt ? g.msg : my ? g.arm ? ODR9.find((z) => z[0] === g.arm)[1] + ": tap who, or where" : "Tap a squad, then an order. Or tap where you want them" : bfWho9(G, B, B.cmd[1]).replace("THEIR COMMANDER", "Somebody else") + " gives the orders here. You can look";
     F(14, 700);
     ctx.fillStyle = now < g.mt && g.bad ? "#ff9a7a" : "#f0e2c0";
     ctx.fillText(msg, 14, 16);
@@ -146160,8 +146203,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.beginPath();
     ctx.rect(m.x, m.y, m.w, m.h);
     ctx.clip();
-    ctx.drawImage(g.bg, m.x - g.px, m.y, L.W * m.s, m.h);
-    const X = (x) => m.x - g.px + x / T * m.s, Y = (y) => m.y + y / T * m.s, foes = bfFoe9(S, B.U || bfU9(G, S), 1), pals = (B.U || bfU9(G, S))[1], seen = foes.filter((e) => pals.some((u) => Math.hypot(u.x - e.x, u.y - e.y) < 17 * T) || snSpot9(G, B, e)), sm = Math.max(0.7, m.s / 5);
+    g.py = clamp(g.py || 0, 0, m.ovy);
+    ctx.drawImage(g.bg, m.x - g.px, m.y - g.py, L.W * m.s, L.H * m.s);
+    const X = (x) => m.x - g.px + x / T * m.s, Y = (y) => m.y - g.py + y / T * m.s, foes = bfFoe9(S, B.U || bfU9(G, S), 1), pals = (B.U || bfU9(G, S))[1], sm = Math.max(0.7, m.s / 5);
     for (const t of B.tr) {
       ctx.lineJoin = "round";
       for (const [lw, c] of [[1.9, "#cdb27c"], [1.1, "#2c1c10"]]) {
@@ -146264,10 +146308,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.arc(x, y, r, 0, 6.283);
       ctx.fill();
     };
-    for (const e of seen) dot(X(e.x), Y(e.y), 2.5 * sm, e.zb9 ? "#7da05a" : "#ff4a30");
     for (const u of pals) if (!G.players.includes(u)) dot(X(u.x), Y(u.y), (u.ir9 ? 3.7 : 2.6) * sm, u.fq9 && my ? FQC9[u.fq9.ci % 4] : "#8affb0");
     for (const t of B.wm) {
-      if (t.dead || t.sd === 2 && !pals.some((u) => Math.hypot(u.x - t.x, u.y - t.y) < 22 * T)) continue;
+      if (t.dead || t.sd === 2 && !odSee9(G, S, B).Tk.has(t)) continue;
       ctx.save();
       ctx.translate(X(t.x), Y(t.y));
       ctx.rotate(t.a);
@@ -146280,18 +146323,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.fillRect(0, -1, a * 0.8, 2);
       ctx.restore();
     }
-    for (const q of B.fq ? B.fq[2] : []) {
-      const V = q.U.filter((u) => seen.includes(u));
-      if (V.length < 3 || q.ax == null) continue;
-      F(10, 800);
-      ctx.textAlign = "center";
-      const t = "THEIR " + FMN9[q.fm][0], x = clamp(X(q.ax), m.x + 40, m.x + m.w - 40), y = Y(q.ay) - 15;
-      ctx.strokeStyle = "#120b06";
-      ctx.lineWidth = 3;
-      ctx.strokeText(t, x, y);
-      ctx.fillStyle = "#ffb09a";
-      ctx.fillText(t, x, y);
-    }
+    odOver9(ctx, G, S, B, m, X, Y, sm, my);
     if (my) for (const q of B.fq[1]) {
       if (q.ax == null) continue;
       const on = g.sel === q.id || g.sel === "all", x = X(q.ax), y = Y(q.ay) - 13;
@@ -146361,7 +146393,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.strokeStyle = r.q ? on ? FQC9[r.q.ci % 4] : "rgba(255,255,255,0.22)" : on ? "#ffd23f" : "rgba(255,255,255,0.2)";
       ctx.lineWidth = on ? 2.5 : 1;
       ctx.stroke();
-      if (r.q || r.i) {
+      if (r.od) odBtn9(ctx, G, r, on);
+      else if (r.q || r.i) {
         const id = r.q ? r.q.id : r.i, s = S.sql ? sqGet9(G, id) : null, im = s && sqPic9(sqCom9(G, s.ld)), cy = r.y + r.h / 2, cx = r.x + 21;
         ctx.globalAlpha = r.q ? 1 : 0.65;
         ctx.save();
@@ -146391,7 +146424,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ctx.fillText(cut(nt, W), r.x + 42, r.y + 26);
         ctx.fillStyle = r.q ? FQC9[r.q.ci % 4] : "#ffd23f";
         F(9.5, 800);
-        ctx.fillText(cut(r.q ? r.q.ax == null ? "ON THE WAY" : r.q.ct ? "FIGHTING" : r.q.goal ? r.q.goal.k : "THINKING" : S.sqn === id || (S.sqq || []).includes(id) ? "COMING" : "TAP TO SEND", W), r.x + 42, r.y + 39);
+        ctx.fillText(cut(r.q ? r.q.ax == null ? "ON THE WAY" : r.q.goal && r.q.ord && ODT9[r.q.ord.k] ? r.q.goal.k : r.q.ct ? "FIGHTING" : r.q.goal ? r.q.goal.k : "THINKING" : S.sqn === id || (S.sqq || []).includes(id) ? "COMING" : "TAP TO SEND", W), r.x + 42, r.y + 39);
         ctx.globalAlpha = 1;
       } else if (r.fm) {
         gmGly9(ctx, r.fm, r.x + 25, r.y + r.h / 2 + 3, 5, on ? "#ffd23f" : "#d8cfbe");
@@ -153379,6 +153412,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     const td = m.tg9 ? Math.hypot(m.tg9.x - m.x, m.tg9.y - m.y) / T : 99, R = { tg: m.tg9 || null, go: 0, sp: 1, an: null };
     if (m.dis9) return R;
+    if (odTank9(G, B, m, R, own)) return R;
     const mate = B.wm.find((q) => q !== m && q.sd === m.sd && !q.dead && !(q.w > 0) && q.tc && Math.hypot(q.x - m.x, q.y - m.y) < 14 * T), th = C.foe || (m.tg9 && td < 15 ? m.tg9 : null);
     if (th) {
       const w = Math.atan2(th.y - m.y, th.x - m.x), f = axA9(L, m.sd), e = clamp(angDiff(w, f), -0.95, 0.95);
@@ -158442,6 +158476,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ["wheel", 6, "wh_wars", "THERE'S A WAR ON", "Everybody's fighting over Iowa. THE WAR shows who. You can stay out of it as long as you like.", (G) => !!G.war9 && dayNo(G) >= 2 && !!HN9.seen.map, { ui: "world", ring: "war9" }],
     ["need", 6, "wh_lamp", "SOMETHING NEEDS YOU", "When there's a dot on THE WAR, somebody's waiting on an answer. The red light in there shows you who.", (G) => lyMe9(G) && whDot9(G), { ui: "world", ring: "war9" }],
     ["battle", 6, "wh_squads", "BATTLES", ["Take the zones, one after another. Kills and zones earn points, and BUILD spends them. Your squads fight without you.", "Take the zones, one after another. Kills and zones earn points to build with. Your squads fight without you.", "Take the zones, one after another. Kills and zones earn points, and B spends them. G gives your squads orders."], (G) => !!(G.w9f && G.w9f.bf && !G.w9f.spec && !G.w9f.gh && G.area === "camp"), { hot: 1, ring: "bld0" }],
+    ["ords", 6, "wh_squads", "GIVING ORDERS", ["ORDERS opens the map. Tap a squad, then what you want: attack, flank, draw fire, cover fire, or get out of there. Red is everybody your side can see. A question mark is where they were last.", "The orders map shows everybody your side can see. Pick a squad, then an order. A question mark is where they were last.", "G opens the map. Pick a squad, then an order. Red is everybody your side can see. A question mark is where they were last."], null, {}],
     ["own", 6, "wh_flag", "YOUR OWN SIDE", "When 35 people live in your town, you can raise a flag. Then you can hire an army and take places. Nobody makes you.", null, {}],
     ["gov", 6, "wh_gov", "TOWNS YOU TAKE", "Put somebody in charge of each one. They'll run it, and you won't have to.", null, {}],
     ["truck", 6, "wh_trucks", "FUEL AND SCRAP", "Every side's supplies go by road. Rob a fuel truck, and that side's tanks stay home for a few days.", null, {}],
@@ -161574,6 +161609,528 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function dkOpen9(g, W, x, y, w, h) {
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j * W + i] = (i === x || i === x + w - 1) && (j === y || j === y + h - 1) ? WALL : FLOOR;
+  }
+  var SEE9 = null;
+  function odEyes9(G, S, B, U) {
+    const L = G.L, P = SEE9 && SEE9.B === B ? SEE9 : { last: /* @__PURE__ */ new Map(), K: /* @__PURE__ */ new Set() }, E = /* @__PURE__ */ new Set(), Tk = /* @__PURE__ */ new Set(), eyes = [...U[1], ...B.wm.filter((m) => m.sd === 1 && !m.dead && !(m.w > 0))], see = (x, y, low2) => {
+      for (const u of eyes) {
+        const dx = u.x - x, dy = u.y - y;
+        if (Math.abs(dx) > 22 * T || Math.abs(dy) > 22 * T) continue;
+        const d = Math.hypot(dx, dy);
+        if (d < 8 * T || !low2 && d < 22 * T && hasLOS(L, u.x, u.y, x, y, true)) return true;
+      }
+      return false;
+    };
+    for (const e of [...U[2], ...U[3]]) if (see(e.x, e.y, e.low9) || snSpot9(G, B, e)) {
+      E.add(e);
+      P.last.set(e, { x: e.x, y: e.y, t: G.time, q: e.fq9 });
+    }
+    for (const m of B.wm) if (m.sd === 2 && !m.dead && !(m.w > 0) && (see(m.x, m.y) || snSpot9(G, B, m))) {
+      Tk.add(m);
+      P.last.set(m, { x: m.x, y: m.y, t: G.time, tk: 1 });
+    }
+    for (const [e, l] of P.last) if (e.hp <= 0 || e.dead || G.time - l.t > 14 || !l.tk && !G.enemies.includes(e)) P.last.delete(e);
+    for (const [k, A] of [["nest", B.nest], ["stand", B.stand], ["tent", B.tent], ["dump", B.dump], ["tu", B.tu || []]]) for (const n of A) if (n.sd === 2 && !n.dead && !(k === "stand" && n.k === "bush" && !(n.fl > 0)) && !P.K.has(n) && see(n.x, n.y)) {
+      n.see9 = 1;
+      P.K.add(n);
+    }
+    return SEE9 = { B, E, Tk, last: P.last, K: P.K, t: G.time, r: performance.now() };
+  }
+  var odSee9 = (G, S, B) => SEE9 && SEE9.B === B && performance.now() - SEE9.r < 260 ? SEE9 : odEyes9(G, S, B, B.U || bfU9(G, S));
+  function odBunch9(G, S, B) {
+    const V = odSee9(G, S, B), M = /* @__PURE__ */ new Map(), R = [], add = (k, e, x, y, old) => {
+      let b = M.get(k);
+      if (!b) M.set(k, b = { q: typeof k === "object" ? k : null, a: [], o: [] });
+      (old ? b.o : b.a).push([x, y, e]);
+    };
+    for (const [e, l] of V.last) {
+      if (l.tk) {
+        const on2 = V.Tk.has(e);
+        R.push({ u: e, tk: 1, n: 1, old: !on2, x: on2 ? e.x : l.x, y: on2 ? e.y : l.y, t: l.t });
+        continue;
+      }
+      const on = V.E.has(e), x = on ? e.x : l.x, y = on ? e.y : l.y;
+      add(e.zb9 ? "z" + Math.floor(x / T / 9) + "," + Math.floor(y / T / 9) : e.fq9 || "l" + Math.floor(x / T / 6) + "," + Math.floor(y / T / 6), e, x, y, !on);
+    }
+    for (const b of M.values()) {
+      const A = b.a.length ? b.a : b.o;
+      R.push({ q: b.q, n: A.length, old: !b.a.length, z: !!A[0][2].zb9, ir: A.some((a) => a[2].ir9), cm: A.some((a) => a[2] === B.cmd[2]), x: A.reduce((s, a) => s + a[0], 0) / A.length, y: A.reduce((s, a) => s + a[1], 0) / A.length, U: A.map((a) => a[2]) });
+    }
+    return R;
+  }
+  var ODR9 = [["atk", "ATTACK"], ["flk", "FLANK"], ["drw", "DRAW FIRE"], ["cov", "COVER FIRE"], ["bkf", "FIRE & RETREAT"], ["ret", "RETREAT"], ["hold", "HOLD HERE"], ["me", "WITH ME"], ["auto", "THEIR CALL"]];
+  var ODT9 = { atk: 1, flk: 1, drw: 1, cov: 1, bkf: 2, ret: 2 };
+  var ODW9 = { atk: ["ATTACKING", "Straight at them", ["On it.", "Here we go.", "Right. Everybody up."]], flk: ["GOING ROUND", "Round the side, then in", ["Round the side. Keep low.", "Nobody sneeze.", "Follow me. Not that way."]], drw: ["DRAWING FIRE", "They'll shoot at these ones instead of everybody else", ["HEY! OVER HERE!", "You couldn't hit a barn!", "I hate this job."]], cov: ["COVER FIRE", "That bunch won't be able to move or shoot much", ["Keep their heads down!", "Covering!", "Go on, we've got you."]], bkf: ["BACKING UP", "They back up slowly, and they keep shooting", ["Back up! Keep shooting!", "One at a time. Slowly."]], ret: ["RETREATING", "They run, and they don't stop to shoot", ["Run!", "We're leaving!", "Leave the hat!"]] };
+  function odRear9(G, q) {
+    const L = G.L, B = bfOn9(G), d = axD9(L, 1, { x: q.ax, y: q.ay }), P = B.pt.filter((p) => p.w === 1 && axD9(L, 1, p) < d - 8).sort((a, b) => axD9(L, 1, b) - axD9(L, 1, a))[0];
+    if (P) return { x: P.x, y: P.y, nm: P.k, z: P };
+    const [x, y] = putNear(L, ...axP9(L, 1, 9, 0), 14);
+    return { x, y, nm: "A" };
+  }
+  function odNear9(G, S, B, q, far = 40) {
+    return odBunch9(G, S, B).map((b) => [Math.hypot(b.x - q.ax, b.y - q.ay) + (b.old ? 8 * T : 0), b]).filter((a) => a[0] < far * T).sort((a, b) => a[0] - b[0]).map((a) => a[1])[0] || null;
+  }
+  var odT9 = (b) => ({ q: b.q || null, u: b.u || null, x: b.x, y: b.y });
+  function odGive9(G, S, B, q, k, t) {
+    if (q.ax == null) return false;
+    if (ODT9[k] === 2) {
+      const r = odRear9(G, q);
+      q.ord = { k, x: r.x, y: r.y, nm: r.nm };
+    } else {
+      if (!t) {
+        const b = odNear9(G, S, B, q);
+        if (b) t = odT9(b);
+        else if (k === "atk" || k === "flk") {
+          const p = B.pt.find((z) => z.w !== 1);
+          if (p) t = { x: p.x, y: p.y, pt: p };
+        }
+      }
+      if (!t) return false;
+      q.ord = { k, t: { ...t }, p: 0 };
+    }
+    q.goal = null;
+    q.P = null;
+    q.tr = null;
+    const u = q.U.find((v) => !v.tpr9), w = ODW9[k][2];
+    if (u) bkSay9(G, B, u, w[rnd(w.length)], 2, 0);
+    return true;
+  }
+  function odPos9(G, S, B, q, t) {
+    const V = SEE9 && SEE9.B === B ? SEE9 : null, near2 = Math.hypot(t.x - q.ax, t.y - q.ay);
+    if (t.q) {
+      const A = t.q.U.filter((e) => e.hp > 0 && G.enemies.includes(e));
+      if (!A.length) {
+        t.gone = 1;
+        return t;
+      }
+      const Z = V ? A.filter((e) => V.E.has(e)) : A;
+      if (Z.length) {
+        t.x = Z.reduce((s, e) => s + e.x, 0) / Z.length;
+        t.y = Z.reduce((s, e) => s + e.y, 0) / Z.length;
+        t.l = G.time;
+      } else if (near2 < 4 * T) t.gone = 1;
+    } else if (t.u) {
+      if (t.u.dead || t.u.hp <= 0) t.gone = 1;
+      else if (!V || V.Tk.has(t.u)) {
+        t.x = t.u.x;
+        t.y = t.u.y;
+      } else if (near2 < 4 * T) t.gone = 1;
+    } else if (t.pt) {
+      if (t.pt.w === 1) t.gone = 1;
+    } else if (near2 < 4 * T && !(q.nd < 11 * T)) t.gone = 1;
+    return t;
+  }
+  function odDone9(G, B, q, t) {
+    q.ord = null;
+    q.goal = null;
+    q.P = null;
+    const u = q.U.find((v) => !v.tpr9);
+    if (u) bkSay9(G, B, u, t, 1, 0);
+  }
+  function odGoal9(G, dt, S, B, U, q, o) {
+    const L = G.L;
+    if (o.k === "ret" || o.k === "bkf") {
+      if (Math.hypot(o.x - q.ax, o.y - q.ay) < 1.6 * T) {
+        q.ord = { k: "hold" };
+        q.goal = { x: q.ax, y: q.ay, k: "HOLDING " + o.nm, hold: 1 };
+        q.P = null;
+        const u = q.U.find((v) => !v.tpr9);
+        if (u) bkSay9(G, B, u, "Right. That's far enough.", 1, 0);
+        return;
+      }
+      q.goal = { x: o.x, y: o.y, k: ODW9[o.k][0] + " TO " + o.nm };
+      return;
+    }
+    let t = odPos9(G, S, B, q, o.t);
+    if (t.gone) {
+      const b = odNear9(G, S, B, q, 20);
+      if (b && !b.old) {
+        o.t = t = odT9(b);
+        if (o.k === "flk") o.k = "atk";
+        o.p = 0;
+        o.W = null;
+      } else return odDone9(G, B, q, "That's all of them.");
+    }
+    const M = q.U.filter((u) => u.hp > 0 && !u.tpr9), nm = ODW9[o.k][0], dT = Math.hypot(t.x - q.ax, t.y - q.ay);
+    if (o.k === "atk") {
+      q.goal = { x: t.x, y: t.y, k: nm };
+      return;
+    }
+    if (o.k === "flk") {
+      if (o.p < 2) {
+        const dq = axD9(L, 1, { x: q.ax, y: q.ay }), sq = axS9(L, { x: q.ax, y: q.ay }), d = axD9(L, 1, t), s = axS9(L, t), R = axM9(L) - 3;
+        if (!o.W || Math.hypot(o.W.x - t.x, o.W.y - t.y) > 9 * T) {
+          const sc2 = (g2) => {
+            let v = Math.min(12, R - g2 * s) + (g2 * (sq - s) > 0 ? 3 : 0);
+            for (const [e, l] of SEE9 && SEE9.B === B ? SEE9.last : []) {
+              if (l.tk || e.zb9 || o.t.q && e.fq9 === o.t.q) continue;
+              const z2 = g2 * (axS9(L, l) - s);
+              if (z2 > 1.5 && z2 < 18 && Math.abs(axD9(L, 1, l) - d) < 14) v -= 1.4;
+            }
+            return v;
+          }, g = o.sg || (o.sg = sc2(1) >= sc2(-1) ? 1 : -1), z = clamp(s + g * 12, -R, R);
+          o.W = { x: t.x, y: t.y, a: putNear(L, ...axP9(L, 1, Math.max(3, Math.min(dq + 2, d - 7)), z), 16), b: putNear(L, ...axP9(L, 1, d + 2, z), 16), z };
+          if (!o.p && Math.abs(sq - z) < 3.5) o.p = 1;
+        }
+        const w = o.p ? o.W.b : o.W.a;
+        q.goal = { x: w[0], y: w[1], k: nm };
+        if (Math.hypot(w[0] - q.ax, w[1] - q.ay) < 2.2 * T || o.p && Math.abs(d - dq) < 2 && Math.abs(s - sq) > 5) {
+          o.p++;
+          q.P = null;
+          if (o.p === 2) {
+            let n = 0;
+            for (const e of U[2]) if (Math.hypot(e.x - t.x, e.y - t.y) < 8 * T) {
+              e.flk9 = G.time + 16;
+              n++;
+            }
+            if (n) {
+              moAdd9(B, 2, -6);
+              moAdd9(B, 1, 3);
+            }
+            if (M[0]) {
+              bkSay9(G, B, M[0], "Afternoon!", 2, 0);
+              addText(G, q.ax, q.ay - 50, "ROUND THE SIDE", "#9dffb0");
+            }
+          }
+        }
+      } else q.goal = { x: t.x, y: t.y, k: "IN FROM THE SIDE" };
+      return;
+    }
+    if (o.k === "drw") {
+      const a = Math.atan2(q.ay - t.y, q.ax - t.x), j = Math.sin(G.time * 0.55 + q.ci) * 3.4 * T;
+      if (!(o.jt > G.time)) {
+        o.jt = G.time + 0.7;
+        o.g = putNear(L, clamp(t.x + Math.cos(a) * 9 * T - Math.sin(a) * j, 3 * T, (L.W - 3) * T), clamp(t.y + Math.sin(a) * 9 * T + Math.cos(a) * j, 3 * T, (L.H - 3) * T), 14);
+      }
+      q.goal = { x: o.g[0], y: o.g[1], k: nm };
+      if (dT < 16 * T) for (const u of M) u.drw9 = G.time + 0.6;
+      return;
+    }
+    if (dT > 11.5 * T) q.goal = { x: t.x + (q.ax - t.x) / dT * 9.5 * T, y: t.y + (q.ay - t.y) / dT * 9.5 * T, k: nm };
+    else {
+      q.goal = { x: q.ax, y: q.ay, k: nm };
+      if (M.length > 1) {
+        for (const e of U[2]) if (!e.rou9 && !e.ir9 && Math.hypot(e.x - t.x, e.y - t.y) < 5.5 * T) {
+          if (!(e.pn9 > G.time) && Math.random() < 0.3) burst(G, e.x + (Math.random() - 0.5) * 40, e.y + (Math.random() - 0.5) * 40, "#b8a888", 3, 70);
+          e.pn9 = G.time + 0.5;
+          e.cool = (e.cool || 0) + dt * 0.55;
+        }
+      }
+    }
+  }
+  function odPace9(q, o) {
+    if (!o || !ODT9[o.k]) return null;
+    if (o.k === "ret") return 1.4;
+    if (o.k === "bkf") return q.ct ? 0.42 : 1;
+    if (o.k === "drw") return 0.95;
+    if (o.k === "cov") return q.goal && Math.hypot(q.goal.x - q.ax, q.goal.y - q.ay) > T ? 0.9 : 0;
+    if (o.k === "flk" && o.p < 2) return q.nd < 3.2 * T ? 0.6 : 1.05;
+    return q.nd < 3.4 * T ? 0 : q.ct ? 0.8 : 1;
+  }
+  function odUnit9(G, u, q) {
+    const o = q.ord;
+    if (!o || !ODT9[o.k]) return "x";
+    if (o.k === "cov") return "x";
+    if ((o.k === "atk" || o.k === "flk" && o.p > 1) && q.ct && q.nd < 4.4 * T) return void 0;
+    const m = fmGo9(G, u, u.fsl9[0], u.fsl9[1]);
+    if (m && o.k === "ret") {
+      m.x *= 1.25;
+      m.y *= 1.25;
+    }
+    return m;
+  }
+  function odTank9(G, B, m, R, own) {
+    const q = m.sd === 1 && m.sq9 && B.fq ? B.fq[1].find((z) => z.id === m.sq9) : null, o = q && q.ord;
+    if (!o) return false;
+    if (o.k === "ret" || o.k === "bkf") {
+      R.go = own > axD9(G.L, 1, o) + 1 ? -1 : 0;
+      if (o.k === "ret") R.tg = null;
+      return true;
+    }
+    if (o.k === "hold" && q.ax != null && Math.hypot(m.x - q.ax, m.y - q.ay) < 9 * T) {
+      R.go = 0;
+      return true;
+    }
+    return false;
+  }
+  function odTap9(G, k) {
+    const S = G.w9f, g = S.gm, B = bfOn9(G), Q = gmSel9(G);
+    if (!Q.length) return gmSay9(G, "Tap a squad first", 1);
+    let n = 0;
+    for (const q of Q) if (odGive9(G, S, B, q, k)) n++;
+    g.arm = ODT9[k] === 1 ? k : 0;
+    if (!n) {
+      if (Q.every((q) => q.ax == null)) {
+        g.arm = 0;
+        return gmSay9(G, "They're still on the way", 1);
+      }
+      return gmSay9(G, "Nobody in sight. Tap where you want it");
+    }
+    sfx("place");
+    gmSay9(G, ODW9[k][1] + (g.arm ? ". Tap a different bunch if you meant them" : ""));
+  }
+  function odMap9(G, U, x, y) {
+    const S = G.w9f, g = S.gm, B = bfOn9(G), px = (o) => [U.m.x + o.x / T * U.m.s - (g.px || 0), U.m.y + o.y / T * U.m.s - (g.py || 0)], ds = (o) => {
+      const [a, b2] = px(o);
+      return Math.min(Math.hypot(a - x, b2 - y), Math.hypot(a - x, b2 - 13 - y));
+    }, own = B.fq[1].filter((q) => q.ax != null).reduce((m, q) => Math.min(m, ds({ x: q.ax, y: q.ay })), 1e9), b = [...odBunch9(G, S, B), ...[...odSee9(G, S, B).K].filter((n2) => !n2.dead && n2.sd === 2 && (B.nest.includes(n2) || B.stand.includes(n2) || (B.tu || []).includes(n2))).map((n2) => ({ x: n2.x, y: n2.y }))].map((o) => [ds(o), o]).sort((a, c) => a[0] - c[0])[0], hit = b && b[0] < 24 && b[0] < own ? b[1] : null;
+    if (!hit && !g.arm) return false;
+    if (!hit && own < 19 && g.sel !== "all") return false;
+    const Q = gmSel9(G);
+    if (!Q.length) {
+      gmSay9(G, "Tap a squad first", 1);
+      return true;
+    }
+    const [wx, wy] = gmTo9(G, U, x, y), k = g.arm || "atk", t = hit ? odT9(hit) : { x: wx, y: wy };
+    let n = 0;
+    for (const q of Q) if (odGive9(G, S, B, q, k, t)) n++;
+    if (!n) {
+      gmSay9(G, "They're still on the way", 1);
+      return true;
+    }
+    g.pg = { x: t.x, y: t.y, t: performance.now() };
+    if (!hit) g.arm = 0;
+    sfx("place");
+    gmSay9(G, (Q.length > 1 ? "Everybody. " : "") + ODW9[k][1]);
+    return true;
+  }
+  function odGly9(ctx, k, x, y, c) {
+    const R = "#ff6a4a";
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = ctx.lineJoin = "round";
+    const ln = (P, col = c) => {
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      P.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b));
+      ctx.stroke();
+    }, hd = (a, b, t, col = c) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(a + Math.cos(t) * 6, b + Math.sin(t) * 6);
+      ctx.lineTo(a + Math.cos(t + 2.4) * 6, b + Math.sin(t + 2.4) * 6);
+      ctx.lineTo(a + Math.cos(t - 2.4) * 6, b + Math.sin(t - 2.4) * 6);
+      ctx.fill();
+    }, foe = (a = 11, b = 0) => {
+      ctx.fillStyle = R;
+      ctx.save();
+      ctx.translate(a, b);
+      ctx.rotate(0.785);
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.restore();
+    }, me = (a, b) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(a, b, 4, 0, 6.283);
+      ctx.fill();
+    };
+    if (k === "atk") {
+      ln([[-13, 0], [-1, 0]]);
+      hd(0, 0, 0);
+      foe();
+    } else if (k === "flk") {
+      me(-11, 6);
+      ctx.strokeStyle = c;
+      ctx.beginPath();
+      ctx.moveTo(-9, 1);
+      ctx.quadraticCurveTo(0, -17, 10, -8);
+      ctx.stroke();
+      hd(11, -6, 1.3);
+      foe(11, 7);
+    } else if (k === "drw") {
+      me(-9, 0);
+      foe(12, 0);
+      ln([[6, -5], [0, -3]], R);
+      hd(-1, -2.5, 2.9, R);
+      ln([[6, 5], [0, 3]], R);
+      hd(-1, 2.5, -2.9, R);
+    } else if (k === "cov") {
+      me(-12, 0);
+      for (const b of [-6, 0, 6]) {
+        ctx.setLineDash([3, 4]);
+        ln([[-6, b / 3], [5, b]]);
+        ctx.setLineDash([]);
+      }
+      foe(12, 0);
+    } else if (k === "bkf") {
+      ln([[4, 5], [-8, 5]]);
+      hd(-9, 5, 3.1416);
+      ctx.setLineDash([3, 4]);
+      ln([[-6, -5], [6, -5]]);
+      ctx.setLineDash([]);
+      foe(12, -5);
+    } else if (k === "ret") {
+      ln([[12, 0], [-6, 0]]);
+      hd(-7, 0, 3.1416);
+    } else if (k === "hold") {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      rr(ctx, -8, -8, 16, 16, 3);
+      ctx.fill();
+    } else if (k === "me") {
+      me(-9, 5);
+      me(-9, -5);
+      hd(6, 0, 0);
+    } else {
+      ctx.font = "900 20px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = c;
+      ctx.fillText("?", 0, 1);
+    }
+    ctx.restore();
+  }
+  function odBtn9(ctx, G, r, on) {
+    const g = G.w9f.gm, ar = g.arm === r.id, c = on || ar ? "#ffd23f" : "#f0e6d2", W = r.t.split(" "), L = W.length > 2 ? [W.slice(0, -1).join(" "), W[W.length - 1]] : W;
+    if (ar) {
+      ctx.strokeStyle = "rgba(255,210,63," + (0.5 + 0.5 * Math.sin(performance.now() / 160)) + ")";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      rr(ctx, r.x, r.y, r.w, r.h, 8);
+      ctx.stroke();
+    }
+    if (r.w < 88) {
+      odGly9(ctx, r.id, r.x + r.w / 2, r.y + 16, c);
+      let z2 = 11;
+      do {
+        ctx.font = "800 " + z2 + "px system-ui, sans-serif";
+        z2 -= 0.5;
+      } while (z2 > 7 && ctx.measureText(r.t).width > r.w - 6);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = c;
+      ctx.fillText(r.t, r.x + r.w / 2, r.y + r.h - 9);
+      return;
+    }
+    odGly9(ctx, r.id, r.x + 21, r.y + r.h / 2, c);
+    let z = 12;
+    do {
+      ctx.font = "800 " + z + "px system-ui, sans-serif";
+    } while (z-- > 8 && Math.max(...L.map((t) => ctx.measureText(t).width)) > r.w - 44);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = c;
+    L.forEach((t, i) => ctx.fillText(t, r.x + 40, r.y + r.h / 2 + (i - (L.length - 1) / 2) * 13));
+  }
+  function odOver9(ctx, G, S, B, m, X, Y, sm, my) {
+    const g = S.gm, V = odSee9(G, S, B), now = performance.now(), F = (n) => ctx.font = "800 " + n + "px system-ui, sans-serif", tx = (t, x, y, c, n = 10) => {
+      F(n);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#120b06";
+      ctx.lineWidth = 3;
+      const w = ctx.measureText(t).width / 2 + 3;
+      x = clamp(x, m.x + w, m.x + m.w - w);
+      ctx.strokeText(t, x, y);
+      ctx.fillStyle = c;
+      ctx.fillText(t, x, y);
+    }, dia = (x, y, r, old) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(0.7854);
+      ctx.lineWidth = 2;
+      if (old) {
+        ctx.fillStyle = "rgba(60,20,14,0.55)";
+        ctx.fillRect(-r, -r, 2 * r, 2 * r);
+        ctx.strokeStyle = "#ff8a6a";
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(-r, -r, 2 * r, 2 * r);
+        ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = "#d8351f";
+        ctx.fillRect(-r, -r, 2 * r, 2 * r);
+        ctx.strokeStyle = "#120b06";
+        ctx.strokeRect(-r, -r, 2 * r, 2 * r);
+      }
+      ctx.restore();
+    };
+    for (const n of V.K) {
+      if (n.dead || n.sd !== 2) continue;
+      const k = B.nest.includes(n) ? "MACHINE GUN" : (B.tu || []).includes(n) ? "TURRET" : B.stand.includes(n) ? n.emp ? "" : "SNIPER" : B.tent.includes(n) ? "MEDICS" : B.dump.includes(n) ? "AMMO" : "";
+      if (!k) continue;
+      const x = X(n.x), y = Y(n.y);
+      ctx.fillStyle = "#120b06";
+      ctx.fillRect(x - 5, y - 5, 10, 10);
+      ctx.fillStyle = "#ff9a3a";
+      ctx.fillRect(x - 3.5, y - 3.5, 7, 7);
+      tx(k, x, y + 12, "#ffc08a", 9);
+    }
+    for (const e of V.E) {
+      const x = X(e.x), y = Y(e.y), r = (e.ir9 ? 4.6 : 3.2) * sm, z = !!e.zb9;
+      ctx.fillStyle = "#120b06";
+      ctx.beginPath();
+      ctx.arc(x, y, r + 1.4, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = z ? "#7da05a" : "#ff4a30";
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 6.283);
+      ctx.fill();
+      if (!z) {
+        const a = e.face || 0;
+        ctx.strokeStyle = "#ff4a30";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * r * 2.1, y + Math.sin(a) * r * 2.1);
+        ctx.stroke();
+      }
+    }
+    for (const b of odBunch9(G, S, B)) {
+      const x = X(b.x), y = Y(b.y);
+      ctx.globalAlpha = b.old ? 0.85 : 1;
+      if (b.tk) {
+        if (b.old) dia(x, y, 6, 1);
+        tx(b.old ? "TANK, A MINUTE AGO" : "TANK", x, y + 14, "#ffb09a");
+      } else if (b.z) {
+        if (b.n > 2) tx(b.n + " DEAD", x, y - 11, "#c8e0a0", 9);
+      } else {
+        dia(x, y - 13, 7.5, b.old);
+        F(11);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#fff";
+        ctx.fillText(b.old ? "?" : b.n, x, y - 12.5);
+        const l = b.cm ? "COMMANDER" : b.ir ? "IRONCLAD" : b.old ? "" : b.q && b.n > 2 ? FMN9[b.q.fm][0] : "";
+        if (l) tx(l, x, y - 29, "#ffb09a", 9);
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (!my) return;
+    for (const q of B.fq[1]) {
+      const o = q.ord;
+      if (q.ax == null || !o || !ODT9[o.k]) continue;
+      const on = g.sel === q.id || g.sel === "all", c = FQC9[q.ci % 4];
+      if (o.t) {
+        const x = X(o.t.x), y = Y(o.t.y);
+        ctx.globalAlpha = on ? 1 : 0.45;
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = now / 40;
+        ctx.beginPath();
+        ctx.arc(x, y, 20 + 2 * Math.sin(now / 200), 0, 6.283);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (o.k === "flk" && o.p < 2 && o.W) {
+          const P = [...o.p ? [] : [o.W.a], o.W.b, [o.t.x, o.t.y]];
+          for (const [w, col] of [[4, "#1a100a"], [2, c]]) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = w;
+            ctx.setLineDash(w === 2 ? [7, 5] : []);
+            ctx.lineDashOffset = -now / 50;
+            ctx.beginPath();
+            ctx.moveTo(X(q.goal ? q.goal.x : q.ax), Y(q.goal ? q.goal.y : q.ay));
+            for (const [a, b] of P) ctx.lineTo(X(a), Y(b));
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (g.sel === q.id) tx(ODW9[o.k][0], X(q.ax), Y(q.ay) + 13, c, 9.5);
+    }
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
