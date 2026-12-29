@@ -51561,6 +51561,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function drawLand(ctx, G) {
     const L = G.L;
     if (!L || !L.home) return;
+    utTap9(ctx, G);
     if (L.fire9) opFire(ctx, G, L.fire9[0], L.fire9[1] + 6, 0.55, 1.1);
     for (const f9 of L.fires9 || []) opFire(ctx, G, f9[0], f9[1] + 6, 0.55, 1.1);
     for (const [x, y] of L.smoke9 || []) for (let k = 0; k < 4; k++) {
@@ -52120,6 +52121,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return { k, fin: 1, nm: D[1], w: 1, h: 1, s: D[2], c: D[3], say: D[4], im: finPic9(k) };
     }
     if (k.startsWith("m:")) return mvDef9(G, k);
+    if (k.startsWith("u:")) return utDef9(k);
     if (k.startsWith("p:")) return pvDef9(k);
     if (k.startsWith("s:")) {
       const Q = SET9[k.slice(2)];
@@ -52382,6 +52384,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (W.h) wsDrop9(G);
       W.sel = null;
       W.pv = { k, fin: 1, w: 1, er: 0 };
+      wsV9(W);
+      return true;
+    }
+    if (D.ut) {
+      if (W.h) wsDrop9(G);
+      W.sel = null;
+      W.pv = { k: D.ut, ut: 1, w: 1, er: 0 };
       wsV9(W);
       return true;
     }
@@ -52817,7 +52826,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       p.x = x;
       p.y = y;
       W.mv += Math.abs(dx) + Math.abs(dy);
-      if (W.pv && !W.pv.fin && ks.length === 1) {
+      if (W.pv && !W.pv.fin && W.pv.k !== "line" && ks.length === 1) {
         if (W.mv > 7 && !W.nop) pvLine9(G, x - dx, y - dy, x, y);
         return;
       }
@@ -52883,6 +52892,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.translate(ox, oy);
     ctx.scale(s, s);
     const X0 = Math.max(1, Math.floor((cx - w / 2 / s) / T)), X1 = Math.min(L.W - 1, Math.ceil((cx + w / 2 / s) / T)), Y0 = Math.max(1, Math.floor((cy - h / 2 / s) / T)), Y1 = Math.min(H - 1, Math.ceil((cy + h / 2 / s) / T)), px = 1 / s;
+    utView9(ctx, G, px);
     for (const big2 of [0, 1]) {
       if (!big2 && s * T < 13) continue;
       ctx.strokeStyle = big2 ? "rgba(200,232,255," + 0.42 * u + ")" : "rgba(200,232,255," + 0.2 * u + ")";
@@ -54844,7 +54854,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const r = relOf(G, L[i].u, L[j].u);
       v *= r >= 4 ? 1.15 : r <= -4 ? 0.7 : 1;
     }
-    return v * (0.5 + hapOf(G) / 125);
+    return v * (0.5 + hapOf(G) / 125) * utK9(G, w);
   }
   var hapOf = (G) => ST(G).hap ?? 55;
   var landLeads = (k) => ({ treasury: 0, pump: 1, rest: 1, smoke: 1, garden: 1, greenhouse: 1, coop: 2, guard: 2, sheriff: 3, power: 2, tower: 3 })[k] ?? 4;
@@ -54919,6 +54929,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const S = ST(G), C = citizens(G), n = C.length, out = [], add = (nm, v, say1) => out.push([nm, Math.round(v), say1]), M = landMakes(G), e = Math.max(0.5, landEats(G)), days = S.food / e, rough = roughN(G), W = workList(G), wt = waterOf(G), need = n + (S.vis || 0) * 0.5, lt = lightOf(G), ln = n * 1.1, gd = landGuard(G), gn = 2 + n * 0.55, fn = funOf(G), jobs = C.filter((c) => c.j).length, grown = C.filter((c) => !c.kid && (S.jl || {})[c.u] !== "rest").length;
     add("Food", S.food <= 0 ? M.food >= e * 0.6 ? -13 : -25 : days < 1.5 ? -12 : days < 4 ? 3 : 11, S.food <= 0 ? M.food >= e * 0.6 ? "It's gone by supper. You grow " + M.food + " and they eat " + e : "There isn't any. You grow " + M.food + " a day, and they eat " + e : M.food < e ? (days < 4 ? "" : "Plenty for now. ") + "They eat " + e + " a day, and you grow " + M.food + ". Plant something" : days < 4 ? "A few days in the pantry" : "The pantry's full");
     add("Water", wt >= need ? 9 : wt >= need * 0.6 ? -4 : -14, wt >= need ? "Enough for everybody" : "Enough for " + wt + ", and you need " + Math.ceil(need) + ". Build a pump, a rain catcher or a water tower");
+    {
+      const u92 = utHap9(G);
+      if (u92[0] + u92[1]) add("Hookups", u92[0] + u92[1], u92[0] && u92[1] ? "Lights and taps, right in the building" : u92[0] ? "They've got lights. Now run them some water pipe" : "They've got water. Now run them some power");
+    }
     add("Homes", rough ? -Math.min(16, rough * 4) : 6, rough ? rough + " sleeping on the ground. Put down some beds" : "Everybody's got a door, or a flap");
     if (n >= 4) add("Lights", lt >= ln ? 7 : lt >= ln / 2 ? -1 : -8, lt >= ln ? "You can see your own feet at night" : "It's dark out there. Put up lamps, lanterns or string lights");
     add("Safety", (gd >= gn ? 7 : gd >= gn * 0.6 ? -2 : -9) - robHurt9(G), (gd >= gn ? "Defense " + gd + ". They sleep fine" : "Defense " + gd + ", and they'd like " + Math.ceil(gn) + ". See DEFENSE for what to add") + (robHurt9(G) ? ". You got robbed, and that's " + robHurt9(G) + " of it. It wears off" : ""));
@@ -120338,6 +120352,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.restore();
   }
   function pvAt9(G, x, y) {
+    if (G.ws9.pv.ut) return utAt9(G, x, y);
     if (G.ws9.pv.fin) return finDo9(G, x, y);
     const W = G.ws9, P = W.pv, L = G.L, S = ST(G), M = S.pv9 = S.pv9 || {}, q = PV9[P.k], n = PVK9.indexOf(P.k), H = L.yardH || L.H, a = Math.floor(x - (P.w - 1) / 2), b = Math.floor(y - (P.w - 1) / 2);
     let did = 0;
@@ -120383,18 +120398,19 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       W.y += ly * sp * 0.8;
     }
     if (v(0) > 0.5) {
-      const k = W.pv.fin ? "1" : Math.floor(W.cx / T * 2) + "," + Math.floor(W.cy / T * 2);
+      const k = W.pv.fin || W.pv.k === "line" ? "1" : Math.floor(W.cx / T * 2) + "," + Math.floor(W.cy / T * 2);
       if (W.pvk !== k) {
         W.pvk = k;
         pvAt9(G, W.cx / T, W.cy / T);
       }
     } else W.pvk = null;
-    if (X) {
+    if (X && W.pv.k === "line") utAll9(G);
+    else if (X) {
       W.pv.er = W.pv.er ? 0 : 1;
       sfx("tick9");
       wsV9(W);
     }
-    if (Y) {
+    if (Y && !W.pv.ut) {
       W.pv.w = W.pv.w % 4 + 1;
       sfx("tick9");
       wsV9(W);
@@ -120413,6 +120429,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function PvFoot9({ G, up, btn: btn2, bar, thin, pic }) {
     const W = G.ws9, P = W.pv;
+    if (P.ut) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UtFoot9, { G, up, btn: btn2, bar, thin, pic });
     if (P.fin) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FinFoot9, { G, up, btn: btn2, bar, thin, pic });
     const q = PV9[P.k], nt = W.nt && performance.now() - W.nt[1] < 2500, pk = (k) => W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }) : null;
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 10, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
@@ -127254,7 +127271,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var milHas9 = (G) => !((ST(G).yc9 || {}).yd_mill && !putList(G).some((q) => q.k === "windmill" && q.in === 0)) && !!G.hm && ((ST(G).tw || 0) >= 3 || putList(G).some((q) => q.k === "windmill" && q.in === 0));
   var milP9 = (G) => milHas9(G) ? milS(G).lv ? MIL9.hi : MIL9.lo : 0;
   function pwr9(G) {
-    const W = workList(G), st = W.filter((w) => w.k === "power").reduce((a, w) => a + Math.round(30 * Math.min(1.2, workRate(G, w))), 0), gn = landHas(G, "generator") * 15, ml = milP9(G), sh = W.filter((w) => w.it && w.k !== "power" && w.k !== "pump").length, hs = homeList(G).filter((h) => h.at === OLD && h.r).length;
+    const W = workList(G), st = W.filter((w) => w.k === "power").reduce((a, w) => a + Math.round(30 * Math.min(1.2, workRate(G, w))), 0), gn = landHas(G, "generator") * 15, ml = milP9(G), hk9 = utHk9(G), sh = W.filter((w) => w.it && w.k !== "power" && w.k !== "pump" && hk9[w.id]).length, hs = homeList(G).filter((h) => h.at === OLD && h.r && hk9[h.id]).length + (hk9.me ? 1 : 0);
     return { have: ml + st + gn, ml, st, gn, need: sh * 3 + hs, sh, hs };
   }
   function milPage9(G) {
@@ -127270,7 +127287,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         Q.gn ? row("Generator", Q.gn) : null,
         Q.st ? row("Power station", Q.st) : null,
         row(Q.sh + " shops, " + Q.hs + (Q.hs === 1 ? " home" : " homes") + " want", Q.need, Q.need > Q.have ? "#ff8f6a" : "#9dffb0"),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, marginTop: 6, color: Q.have >= Q.need ? "#9dffb0" : "#ffb08a" }, children: Q.have >= Q.need ? "Everything's lit tonight" + (Q.have >= Q.need + 15 ? ", and the street too" : "") : "Lights for about " + Math.round(Q.have / Math.max(1, Q.need) * 100) + " in a hundred. The rest sit in the dark" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, marginTop: 6, color: Q.have >= Q.need ? "#9dffb0" : "#ffb08a" }, children: !Q.need ? "Nothing's hooked up to it. Open the wrench, UTILITIES, and run some lines" : Q.have >= Q.need ? "Everything on the line is lit tonight" + (Q.have >= Q.need + 15 ? ", and the street too" : "") : "Lights for about " + Math.round(Q.have / Math.max(1, Q.need) * 100) + " in a hundred. The rest sit in the dark" })
       ] }),
       opts: [...M.lv ? [] : [["Upgrade it \xB7 $" + c.toLocaleString("en-US") + " and " + sc2 + " scrap", "Fifty power. Enough for the whole town", (g) => {
         if (g.cash < c || (g.scrap || 0) < sc2) {
@@ -127627,13 +127644,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const h = hour9(G), W = workList(G).filter((w) => w.it && w.r).sort((a, b) => (b.earn || 0) - (a.earn || 0));
       for (const w of W) {
         const c = w.k === "power" || w.k === "pump" ? 0 : 3;
-        if (left < c) continue;
+        if (left < c || c && !utOn9(G, w.id, "p")) continue;
         left -= c;
         out.push([...w.r, NLC9[w.k] || "255,206,130", 1, w.k, !!crewAt(G, w).length]);
       }
       for (const q of L.props) if (q.name === "yd_pole") out.push([q.x - 0.2, q.y, 1.4, 1, "255,214,130", 0, "pole", true]);
       for (const q of homeList(G)) {
-        if (q.at !== OLD || !q.r || left < 1) continue;
+        if (q.at !== OLD || !q.r || left < 1 || !utOn9(G, q.id, "p")) continue;
         left--;
         const late = h >= 23 || h < 5;
         if (late && strHash(q.id + "n" + dayNo(G)) % 10 > 3) continue;
@@ -127641,7 +127658,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       if (HM(G).st >= 2) {
         const b = L.buildings.find((q) => q.sprite === HOME_ST[HM(G).st]?.spr && !q.dead && !q.ghost);
-        if (b) out.push([b.x, b.y, b.w, b.h, "255,206,130", 0, "home", true]);
+        if (b && utOn9(G, "me", "p")) out.push([b.x, b.y, b.w, b.h, "255,206,130", 0, "home", true]);
       }
     }
     return G.nl9 = { L, t: G.time, l: out, Q, sur: Q.have - Q.need };
@@ -163088,7 +163105,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "a4b107db", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "972ca1e6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163680,12 +163697,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     block: ["BLOCK THE WAY", "bags block"],
     law: ["THE LAW", "t_sheriff t_court gallows"],
     grow: ["GROW IT", "box b:garden b:greenhouse b:coop pond lake"],
-    water: ["WATER", "pump t_pump b:raincatch b:watertower"],
     cook: ["COOK IT", "fire townfire e_stew t_smoke"],
     eat: ["EAT AND DRINK", "t_pub t_diner t_rest t_bakery t_inn"],
     shops: ["SHOPS", "ystall t_store t_market t_clothes t_barber t_gun t_garage"],
     civic: ["FOR EVERYBODY", "b:clinic t_school t_treasury t_bath t_chapel t_movie t_museum"],
-    power: ["POWER", "b:generator windmill t_power pole"],
+    hookp: ["POWER", "u:line pole windmill b:generator t_power"],
+    hookw: ["WATER PIPES", "u:pipe pump t_pump b:raincatch b:watertower"],
     work: ["WORK AND FUEL", "b:workshop b:garage b:furnace b:fuel work"],
     radio: ["RADIO AND FLYING", "b:mast helipad e_duty"],
     store: ["STORAGE", "stotote stotrunk stoshelf stocrate stosup stolock stocab stoguns", ["STORAGE"]],
@@ -163706,9 +163723,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     floors: ["FLOORS", "", ["FLOORS"]],
     walls: ["WALLS", "", ["WALLS"]]
   };
-  var GRPO9 = [["sets", "SETS", "s:eve"], ["homes", "HOMES", "h_cottage", "tents houses odd"], ["safe", "SAFETY", "turret", "guard block law"], ["food", "FOOD", "b:garden", "grow water cook"], ["town", "SHOPS", "t_pub", "eat shops civic"], ["work", "WORK", "b:generator", "power work radio"], ["store", "STORAGE", "stotrunk"], ["street", "STREETS", "lamp", "paths lights pretty bits"], ["fun", "FUN", "juke", "games kids range fight course yard"], ["furn", "FURNITURE", "couch", "beds seats kitchen rest"]];
+  var GRPO9 = [["sets", "SETS", "s:eve"], ["homes", "HOMES", "h_cottage", "tents houses odd"], ["safe", "SAFETY", "turret", "guard block law"], ["food", "FOOD", "b:garden", "grow cook"], ["town", "SHOPS", "t_pub", "eat shops civic"], ["work", "UTILITIES", "fx_bolt", "hookp hookw work radio"], ["store", "STORAGE", "stotrunk"], ["street", "STREETS", "lamp", "paths lights pretty bits"], ["fun", "FUN", "juke", "games kids range fight course yard"], ["furn", "FURNITURE", "couch", "beds seats kitchen rest"]];
   var GRPI9 = [["room", "ROOM", "floors", "floors walls"], ["beds", "BEDS", "good"], ["seats", "SEATS", "couch"], ["kitchen", "KITCHEN", "fridge"], ["store", "STORAGE", "stotrunk", "store guard"], ["fun", "FUN", "juke", "games kids"], ["lights", "LIGHTS", "e_lamp"], ["rest", "THE REST", "books", "rest bits"]];
-  var SEC0 = { SETS: "sets", HOMES: "tents", TOWN: "eat", BIG: "power", SQUARE: "pretty", PONDS: "grow", PATHS: "paths", RANGE: "range", "FIGHT YARD": "fight", COURSE: "course", "SCRAP YARD": "yard", SLEEP: "beds", SIT: "seats", HOUSE: "kitchen", FUN: "games", YARD: "bits", STORAGE: "store", FLOORS: "floors", WALLS: "walls" };
+  var SEC0 = { SETS: "sets", HOMES: "tents", TOWN: "eat", BIG: "hookp", SQUARE: "pretty", PONDS: "grow", PATHS: "paths", RANGE: "range", "FIGHT YARD": "fight", COURSE: "course", "SCRAP YARD": "yard", SLEEP: "beds", SIT: "seats", HOUSE: "kitchen", FUN: "games", YARD: "bits", STORAGE: "store", FLOORS: "floors", WALLS: "walls" };
   var secC9 = null;
   function secs9(G) {
     const home = !!(G.L && G.L.home), key = home + "|" + geraldOk(G) + "|" + beltOk(G);
@@ -163716,6 +163733,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", "PONDS", "PATHS", ...YTAB9] : ["FLOORS", "WALLS"], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "PONDS", "NATIVE", ...YTAB9].includes(q)))];
     const by = {}, all = /* @__PURE__ */ new Set();
     for (const t of tabs) for (const k of by[t] = wsList9(G, t)) all.add(k);
+    if (home) {
+      all.add("u:line");
+      all.add("u:pipe");
+    }
     const named = /* @__PURE__ */ new Set(), out = {}, grp = (home ? GRPO9 : GRPI9).map(([id, nm, im, ss]) => ({ id, nm, im, ss: (ss || id).split(" ") })), use = new Set(grp.flatMap((g) => g.ss));
     for (const s of use) for (const k of String(SEC9[s][1]).split(" ")) if (k) named.add(k);
     for (const s of use) if (s !== "rest") {
@@ -163738,7 +163759,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var wsL9 = (G, t) => t ? secs9(G).by[t] || [] : secs9(G).grp;
   function GrpRow9({ G, W, up, pic }) {
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, overflowX: "auto", touchAction: "pan-x", padding: W.pad ? 3 : 0 }, children: secs9(G).grp.map((g, i) => {
-      const cur = W.pad && W.foc !== "g" && i === (W.ti || 0), im = g.im === "floors" ? wsDef9(G, wsList9(G, "FLOORS")[1] || wsList9(G, "FLOORS")[0]).im : wsDef9(G, g.im).im;
+      const cur = W.pad && W.foc !== "g" && i === (W.ti || 0), im = g.im === "floors" ? wsDef9(G, wsList9(G, "FLOORS")[1] || wsList9(G, "FLOORS")[0]).im : g.im === "fx_bolt" ? g.im : wsDef9(G, g.im).im;
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": cur ? "A" : void 0, "data-wsi": cur ? "" : void 0, "data-grp": g.id, onClick: () => {
         W.tab = g.ss[0];
         W.ti = 0;
@@ -163803,7 +163824,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   PUT.pole[4].say = "Wires itself to the nearest one. A light at night, as long as there's power";
   function yWires9(L) {
     const P = L.props.filter((q) => q.name === "yd_pole"), W = [], ang = /* @__PURE__ */ new Map();
-    L.yw9 = W;
+    L.yw9 = L.yw0 = W;
+    L.yp9 = W;
+    L.ut9 = null;
     if (!P.length) return;
     const inn = [P[0]], out = P.slice(1);
     while (out.length) {
@@ -163825,9 +163848,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       q.arm9 = (Math.hypot(c, s) > 0.05 ? Math.atan2(s, c) / 2 : 0) + Math.PI / 2;
     }
-    L.yw9 = W.map(([a, b]) => [a.x, a.y, b.x, b.y, 0, [a.arm9, b.arm9 + (Math.cos(a.arm9 - b.arm9) < 0 ? Math.PI : 0)]]);
+    L.yw9 = L.yw0 = W.map(([a, b]) => [a.x, a.y, b.x, b.y, 0, [a.arm9, b.arm9 + (Math.cos(a.arm9 - b.arm9) < 0 ? Math.PI : 0)]]);
   }
   function yWire9(ctx, w, cx, cy, t) {
+    if (w[5].d) return utWire9(ctx, w[5], cx, cy, t);
     const [x1, y1, x2, y2, , [a, b]] = w, len = Math.hypot(x2 - x1, y2 - y1), X = (x, o, g) => (x + 0.5 + Math.cos(g) * o) * T, Y = (y, o, g) => (y + 0.5 + Math.sin(g) * o) * T;
     ctx.strokeStyle = "rgba(10,9,8,0.9)";
     ctx.lineWidth = 1.4;
@@ -163863,6 +163887,466 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     lamp();
     drawStreetTall(ctx, { name: "prop_pole", x: pr.x, y: pr.y, rot: g - Math.PI / 2 }, cx, cy, G.time);
   };
+  var UTR9 = 9;
+  var UTC9 = { pipe: 1, line: 15 };
+  var UTNW9 = /^(garden|coop|tower|kennel|fuel|pump|power|generator|raincatch|watertower)$/;
+  var UTWT9 = /^(pub|diner|rest|bakery|barber|inn|bath|smoke|school|clinic|garden|greenhouse|coop|kennel|me|home)$/;
+  var utGap9 = (a, b) => Math.hypot(Math.max(0, a[0] - b[0] - b[2], b[0] - a[0] - a[2]), Math.max(0, a[1] - b[1] - b[3], b[1] - a[1] - a[3]));
+  function utBld9(G) {
+    const L = G.L, out = [], seen = /* @__PURE__ */ new Set(), add = (id, k, nm, r, home, earn) => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      const p = !UTNW9.test(k), w = UTWT9.test(home ? "home" : k);
+      if (p || w) out.push({ id, k, nm, r, home, earn: earn || 0, p: p ? home ? 1 : 3 : 0, w: w ? home ? 1 : 2 : 0 });
+    };
+    if (HM(G).st >= 2 && L.buildings) {
+      const b = L.buildings.find((q) => q.sprite === HOME_ST[HM(G).st]?.spr && !q.dead && !q.ghost);
+      if (b) add("me", "me", "YOUR HOUSE", [b.x, b.y, b.w, b.h], 1, 1e6);
+    }
+    for (const w of workList(G)) if (w.r && (w.it || w.lot)) add(w.id, w.k, w.nm, w.r, 0, w.earn);
+    for (const h of homeList(G)) if (h.at === OLD && h.r) add(h.id, h.k, h.nm, h.r, 1);
+    return out;
+  }
+  function utSrc9(G) {
+    const S = ST(G), P = [], W = [], wk = workList(G);
+    for (const w of wk) if (w.it && w.k === "power") P.push({ id: w.id, nm: w.nm, r: w.r, v: Math.round(30 * Math.min(1.2, workRate(G, w))) });
+    else if (w.it && w.k === "pump") W.push({ id: w.id, nm: w.nm, r: w.r, v: Math.max(4, Math.round(12 * Math.min(1.2, workRate(G, w)))) });
+    for (const Q of LOTS) {
+      const s = S.lots[Q.id];
+      if (!s || !lotDone(G, s) || !BUILDABLE[s.k]) continue;
+      const B = BUILDABLE[s.k], v = { generator: 15, raincatch: 5, watertower: 16 }[s.k];
+      if (!v) continue;
+      const [w, h] = B.field ? [Q.w, Q.h] : B.size;
+      (s.k === "generator" ? P : W).push({ id: "l:" + Q.id, nm: B.name, r: [Q.x + Math.floor((Q.w - w) / 2), Q.y + Q.h - h, w, h], v });
+    }
+    for (const q of G.L.props) {
+      if (q.name === "yd_mill") P.push({ id: "mill", nm: milS(G).lv ? "THE TURBINE" : "WINDMILL", r: [q.x + 1, q.y + 2, 2, 2], v: milP9(G) });
+      if (q.put && q.name === "gr_pump") W.push({ id: "hp" + q.x + "," + q.y, nm: "HAND PUMP", r: [q.x, q.y, q.fw ?? PROPS.gr_pump[0], q.fh ?? PROPS.gr_pump[1]], v: 3 });
+    }
+    return [P, W];
+  }
+  var utHk9 = (G) => {
+    const S = ST(G);
+    return S.hk9 = S.hk9 || {};
+  };
+  var utPp9 = (G) => {
+    const S = ST(G);
+    return S.pp9 = S.pp9 || {};
+  };
+  function utDirty9(G) {
+    if (G.L) G.L.ut9 = null;
+    G.nl9 = null;
+  }
+  function utNet9(G) {
+    const L = G.L, S = ST(G);
+    if (!L || !L.home || L.inside) return null;
+    if (L.ut9 && G.time - L.ut9.t < 1.5 && G.time >= L.ut9.t) return L.ut9;
+    if (utNet9.busy) return L.ut9 || null;
+    utNet9.busy = 1;
+    try {
+      const B = utBld9(G), [PS, WS] = utSrc9(G), hk = utHk9(G), po = L.props.filter((q) => q.name === "yd_pole"), N = [...PS.map((q) => ({ s: q, r: q.r })), ...po.map((q) => ({ po: q, r: [q.x, q.y, 1, 1] }))], par = N.map((_, i) => i), f = (i) => par[i] === i ? i : par[i] = f(par[i]), wr = (L.yw0 || []).slice(), ix = new Map(po.map((q, i) => [q, PS.length + i]));
+      for (const [a, b] of L.yp9 || []) if (ix.has(a) && ix.has(b)) par[f(ix.get(a))] = f(ix.get(b));
+      const drop = (n, r, h) => {
+        const a = n.po ? [n.po.x + 0.5, n.po.y + 0.5] : [n.r[0] + n.r[2] / 2, n.r[1] + n.r[3] / 2];
+        return { d: 1, a, ha: n.po ? POLE_H : 1.5 * T, b: [clamp(a[0], r[0] + 0.5, r[0] + r[2] - 0.5), clamp(a[1], r[1] + 0.5, r[1] + r[3] - 0.5)], hb: h };
+      }, put = (D) => wr.push([D.a[0] - 0.5, D.a[1] - 0.5, D.b[0] - 0.5, D.b[1] - 0.5, 0, D]);
+      PS.forEach((q, i) => {
+        let b = null;
+        po.forEach((p, j) => {
+          const d = utGap9(q.r, [p.x, p.y, 1, 1]);
+          if (d <= 14 && (!b || d < b[0])) b = [d, PS.length + j];
+        });
+        if (b) {
+          par[f(i)] = f(b[1]);
+          put(drop(N[b[1]], q.r, q.id === "mill" ? 0.7 * T : 1.2 * T));
+        }
+      });
+      const cp = {};
+      N.forEach((n, i) => {
+        const c = cp[f(i)] = cp[f(i)] || { have: 0, need: 0 };
+        n.c = c;
+        if (n.s) c.have += n.s.v;
+      });
+      const near2 = (r) => {
+        let b = null;
+        for (const n of N) {
+          const d = utGap9(r, n.r);
+          if (d > UTR9) continue;
+          const v = d + (n.c.have ? 0 : 50);
+          if (!b || v < b[0]) b = [v, n];
+        }
+        return b && b[1];
+      };
+      const pp = utPp9(G), run = {}, cw = [];
+      for (const k in pp) {
+        if (run[k]) continue;
+        const c = { have: 0, need: 0, t: [] }, st = [k];
+        cw.push(c);
+        run[k] = c;
+        while (st.length) {
+          const q = st.pop();
+          c.t.push(q);
+          const [x, y] = q.split(",").map(Number);
+          for (const n of [x + 1 + "," + y, x - 1 + "," + y, x + "," + (y + 1), x + "," + (y - 1)]) if (pp[n] && !run[n]) {
+            run[n] = c;
+            st.push(n);
+          }
+        }
+      }
+      const tch = (r) => {
+        const o = /* @__PURE__ */ new Map();
+        for (let y = r[1] - 1; y <= r[1] + r[3]; y++) for (let x = r[0] - 1; x <= r[0] + r[2]; x++) {
+          if ((x < r[0] || x >= r[0] + r[2]) && (y < r[1] || y >= r[1] + r[3])) continue;
+          const c = run[x + "," + y], inn = x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3];
+          if (c && (!o.has(c) || o.get(c)[2] && !inn)) o.set(c, [x, y, inn]);
+        }
+        return o;
+      };
+      for (const q of WS) for (const [c] of tch(q.r)) {
+        c.have += q.v;
+        q.on = 1;
+      }
+      const P = {}, W = {};
+      B.sort((a, b) => b.earn - a.earn);
+      for (const b of B) {
+        b.at = b.p ? near2(b.r) : null;
+        b.ph = b.p && hk[b.id] ? 1 : 0;
+        if (b.ph && b.at) {
+          const c = b.at.c;
+          c.need += b.p;
+          b.pon = c.need <= c.have ? 1 : 0;
+          if (b.pon) P[b.id] = 1;
+          put(drop(b.at, b.r, (b.home ? 1.1 : 1.35) * T));
+        }
+        if (b.w) {
+          let g = null;
+          for (const [c, at] of tch(b.r)) if (!g || c.have > g[0].have) g = [c, at];
+          if (g) {
+            b.wh = 1;
+            b.wat = g[1];
+            g[0].need += b.w;
+            b.won = g[0].need <= g[0].have ? 1 : 0;
+            if (b.won) W[b.id] = 1;
+          }
+        }
+      }
+      S.ut8 = { p: P, w: W, n: [B.filter((b) => b.p).length, B.filter((b) => b.w).length] };
+      L.yw9 = wr;
+      return L.ut9 = { t: G.time, B, PS, WS, N, cw, run, P, W };
+    } catch (e) {
+      oops(e);
+      return L.ut9 = { t: G.time, B: [], PS: [], WS: [], N: [], cw: [], run: {}, P: {}, W: {} };
+    } finally {
+      utNet9.busy = 0;
+    }
+  }
+  var utOn9 = (G, id, k) => {
+    if (!utNet9.busy) utNet9(G);
+    return !!((ST(G).ut8 || {})[k] || {})[id];
+  };
+  var utK9 = (G, w) => w.k === "power" || w.k === "pump" ? 1 : 1 + (utOn9(G, w.id, "p") ? 0.12 : 0) + (utOn9(G, w.id, "w") ? 0.12 : 0);
+  var utHap9 = (G) => {
+    utOn9(G, "me", "p");
+    const U = ST(G).ut8;
+    if (!U || !U.n) return [0, 0];
+    return [Math.round(6 * Object.keys(U.p).length / Math.max(1, U.n[0])), Math.round(6 * Object.keys(U.w).length / Math.max(1, U.n[1]))];
+  };
+  function utWire9(ctx, D, cx, cy, t) {
+    const A = upAt(cx, cy, D.a[0] * T, D.a[1] * T, D.ha), B = upAt(cx, cy, D.b[0] * T, D.b[1] * T, D.hb), M = upAt(cx, cy, (D.a[0] + D.b[0]) / 2 * T, (D.a[1] + D.b[1]) / 2 * T, Math.max(6, (D.ha + D.hb) / 2 - 26 + Math.sin(t * 1.2 + D.a[0]) * 2));
+    ctx.strokeStyle = "rgba(10,9,8,0.92)";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(A[0], A[1]);
+    ctx.quadraticCurveTo(M[0], M[1], B[0], B[1]);
+    ctx.stroke();
+    for (const [c, r] of [["#14110d", 4.6], ["#8b8f8c", 2.8]]) {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(B[0], B[1], r, 0, 6.283);
+      ctx.fill();
+    }
+  }
+  function utTap9(ctx, G) {
+    const N = utNet9(G);
+    if (!N) return;
+    for (const b of N.B) {
+      if (!b.wat) continue;
+      const x = (b.wat[0] + 0.5) * T, y = (b.wat[1] + 0.5) * T;
+      if (Math.abs(x - G.cam.x) > 1100 || Math.abs(y - G.cam.y) > 800) continue;
+      const inn = b.wat[0] >= b.r[0] && b.wat[0] < b.r[0] + b.r[2] && b.wat[1] >= b.r[1] && b.wat[1] < b.r[1] + b.r[3];
+      if (inn) continue;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(x + 3, y + 4, 8, 6.5, 0, 0, 6.283);
+      ctx.fill();
+      tall7(ctx, 0.34, () => {
+        ctx.fillStyle = "#33474f";
+        ctx.beginPath();
+        ctx.arc(x, y, 4.6, 0, 6.283);
+        ctx.fill();
+      }, () => {
+        ctx.strokeStyle = "#1a0f0c";
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.arc(x, y, 6.6, 0, 6.283);
+        ctx.stroke();
+        ctx.strokeStyle = b.won ? "#c8402c" : "#7a5a50";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(x, y, 6.6, 0, 6.283);
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2.094 + 0.4;
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(a) * 6.6, y + Math.sin(a) * 6.6);
+        }
+        ctx.stroke();
+      }, 6);
+    }
+  }
+  var utMode9 = (G) => {
+    const W = G.ws9;
+    return !W || !G.L.home ? null : W.pv && W.pv.ut ? W.pv.k : W.pv || W.h || W.sel ? null : W.tab === "hookp" ? "line" : W.tab === "hookw" ? "pipe" : null;
+  };
+  function utView9(ctx, G, px) {
+    const m = utMode9(G), N = m && utNet9(G);
+    if (!N) return;
+    const L = G.L, t = G.time, pw = m === "line", ok = pw ? "#ffd23f" : "#6fd0ff", box = (r, c, f, d) => {
+      ctx.setLineDash(d || []);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 3 * px;
+      ctx.strokeRect(r[0] * T, r[1] * T, r[2] * T, r[3] * T);
+      ctx.setLineDash([]);
+      if (f) {
+        ctx.fillStyle = f;
+        ctx.fillRect(r[0] * T, r[1] * T, r[2] * T, r[3] * T);
+      }
+    }, tag = (x, y, s, c, on) => {
+      ctx.font = "800 " + 12 * px + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const w = ctx.measureText(s).width + 14 * px;
+      ctx.fillStyle = "rgba(12,12,16,0.88)";
+      ctx.fillRect(x - w / 2, y - 10 * px, w, 20 * px);
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1.5 * px;
+      ctx.strokeRect(x - w / 2, y - 10 * px, w, 20 * px);
+      ctx.fillStyle = on ? c : "#fff";
+      ctx.fillText(s, x, y);
+    };
+    ctx.fillStyle = pw ? "rgba(10,12,26,0.34)" : "rgba(38,24,12,0.42)";
+    ctx.fillRect(0, 0, L.W * T, L.H * T);
+    if (!pw) {
+      const pp = utPp9(G), S = { d: [], m: [], l: [], j: [] };
+      for (const k in pp) {
+        const [x, y] = k.split(",").map(Number), X = (x + 0.5) * T, Y = (y + 0.5) * T, e = pp[x + 1 + "," + y], s = pp[x + "," + (y + 1)], w = pp[x - 1 + "," + y], n = pp[x + "," + (y - 1)], live = (N.run[k] || {}).have > 0;
+        if (e) S.d.push([X, Y, X + T, Y, live]);
+        if (s) S.d.push([X, Y, X, Y + T, live]);
+        if (!(e && w && !n && !s || n && s && !e && !w)) S.j.push([X, Y, live]);
+      }
+      ctx.lineCap = "round";
+      const go = (c, w, only) => {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        for (const q of S.d) if (!only || q[4]) {
+          ctx.moveTo(q[0], q[1]);
+          ctx.lineTo(q[2], q[3]);
+        }
+        ctx.stroke();
+      };
+      go("#16110c", 17);
+      go("#77868c", 12);
+      go("#a9b8bd", 4);
+      ctx.lineCap = "butt";
+      ctx.setLineDash([10, 14]);
+      ctx.lineDashOffset = -t * 34;
+      go("#4fc3ff", 6, 1);
+      ctx.setLineDash([]);
+      for (const [x, y, l] of S.j) {
+        ctx.fillStyle = "#16110c";
+        ctx.beginPath();
+        ctx.arc(x, y, 11.5, 0, 6.283);
+        ctx.fill();
+        ctx.fillStyle = l ? "#4f9cc0" : "#8d999d";
+        ctx.beginPath();
+        ctx.arc(x, y, 8.6, 0, 6.283);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.beginPath();
+        ctx.arc(x - 2.5, y - 2.5, 2.6, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    if (pw) for (const n of N.N) {
+      const x = (n.r[0] + n.r[2] / 2) * T, y = (n.r[1] + n.r[3] / 2) * T, on = n.c.have > 0;
+      ctx.setLineDash([12 * px, 9 * px]);
+      ctx.strokeStyle = on ? "rgba(255,210,63,0.4)" : "rgba(200,200,210,0.3)";
+      ctx.lineWidth = 2 * px;
+      ctx.beginPath();
+      ctx.arc(x, y, (UTR9 + 0.5) * T, 0, 6.283);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (n.po) {
+        ctx.fillStyle = on ? "#ffd23f" : "#8a8a96";
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    for (const b of N.B) {
+      if (pw ? !b.p : !b.w) continue;
+      const h = pw ? b.ph : b.wh, on = pw ? b.pon : b.won;
+      box(b.r, on ? "#7dff8f" : h ? "#ff9a5a" : "rgba(255,255,255,0.7)", on ? "rgba(125,255,143,0.12)" : h ? "rgba(255,154,90,0.14)" : null, h ? null : [9 * px, 7 * px]);
+      tag((b.r[0] + b.r[2] / 2) * T, (b.r[1] + b.r[3] / 2) * T, on ? "ON" : h ? pw ? "NO POWER" : "NO WATER" : pw ? b.at ? "TAP TO HOOK UP" : "TOO FAR" : "NEEDS PIPE", on ? "#7dff8f" : h ? "#ff9a5a" : "#cfcfd8", on || h);
+    }
+    for (const q of pw ? N.PS : N.WS) {
+      box(q.r, ok, pw ? "rgba(255,210,63,0.2)" : "rgba(111,208,255,0.22)");
+      tag((q.r[0] + q.r[2] / 2) * T, (q.r[1] + q.r[3] / 2) * T, q.nm + " \xB7 " + q.v, ok, 1);
+    }
+  }
+  var utNote9 = (G, s) => {
+    const W = G.ws9;
+    W.nt = [s, performance.now()];
+    wsV9(W);
+    setTimeout(() => G.ws9 === W && wsV9(W), 2600);
+  };
+  function utAt9(G, x, y) {
+    const W = G.ws9, P = W.pv, L = G.L, H = L.yardH || L.H;
+    if (P.k === "line") {
+      const N = utNet9(G), b2 = N && N.B.filter((q2) => q2.p && x >= q2.r[0] - 0.4 && x < q2.r[0] + q2.r[2] + 0.4 && y >= q2.r[1] - 0.8 && y < q2.r[1] + q2.r[3] + 0.4).sort((a2, c) => a2.r[2] * a2.r[3] - c.r[2] * c.r[3])[0], hk = utHk9(G);
+      if (!b2) return;
+      if (hk[b2.id]) {
+        delete hk[b2.id];
+        sfx("kick");
+        utDirty9(G);
+        utNote9(G, "Took the line down");
+        return;
+      }
+      if (!b2.at) {
+        sfx("nope");
+        utNote9(G, "Nothing close enough. Put up a pole within " + UTR9 + " squares");
+        return;
+      }
+      if (G.cash < UTC9.line) {
+        sfx("nope");
+        utNote9(G, "It's $" + UTC9.line + " a line");
+        return;
+      }
+      G.cash -= UTC9.line;
+      hk[b2.id] = 1;
+      W.dirty = 1;
+      utDirty9(G);
+      const M = utNet9(G), q = M.B.find((c) => c.id === b2.id);
+      sfx(q && q.pon ? "buy" : "pick");
+      utNote9(G, q && q.pon ? cap9(b2.nm.toLowerCase()) + " has power" : "Hooked up, but there isn't enough power on that line");
+      return;
+    }
+    const pp = utPp9(G), a = Math.floor(x), b = Math.floor(y), k = a + "," + b;
+    if (a < 1 || b < 1 || a >= L.W - 1 || b >= H - 1) return;
+    if (P.er) {
+      if (pp[k]) {
+        delete pp[k];
+        W.dirty = 1;
+        utDirty9(G);
+        sfx("tick9");
+        wsV9(W);
+      }
+      P.l = null;
+      return;
+    }
+    const lay = (i, j) => {
+      const q = i + "," + j;
+      if (pp[q]) return true;
+      if (G.cash < UTC9.pipe) {
+        utNote9(G, "You're out of money");
+        return false;
+      }
+      G.cash -= UTC9.pipe;
+      pp[q] = 1;
+      P.n9 = (P.n9 || 0) + 1;
+      if (P.n9 % 2) snd("thud", { key: "pipe", gap: 0.07, vol: 0.3, rate: 1.5 });
+      return true;
+    };
+    if (P.l && P.l[0] !== a && P.l[1] !== b && Math.abs(P.l[0] - a) === 1 && Math.abs(P.l[1] - b) === 1 && !lay(a, P.l[1])) return;
+    const nw = !pp[k];
+    if (!lay(a, b)) return;
+    P.l = [a, b];
+    if (nw) {
+      W.dirty = 1;
+      const was = Object.keys((ST(G).ut8 || {}).w || {}).length;
+      utDirty9(G);
+      const N = utNet9(G);
+      if (N && Object.keys(N.W).length > was) {
+        sfx("buy");
+        const q = N.B.filter((c) => c.won);
+        utNote9(G, "Water's on. " + q.length + (q.length === 1 ? " building's" : " buildings") + " got it now");
+      }
+      wsV9(W);
+    }
+  }
+  function utAll9(G) {
+    const N = utNet9(G), hk = utHk9(G);
+    let n = 0;
+    for (const b of N.B) if (b.p && !b.ph && b.at && G.cash >= UTC9.line) {
+      G.cash -= UTC9.line;
+      hk[b.id] = 1;
+      n++;
+    }
+    utDirty9(G);
+    utNet9(G);
+    sfx(n ? "buy" : "nope");
+    G.ws9.dirty = 1;
+    utNote9(G, n ? n + (n === 1 ? " line" : " lines") + " up" : "Nothing else is close enough to a pole");
+  }
+  function UtFoot9({ G, up, btn: btn2, bar, thin, pic }) {
+    const W = G.ws9, P = W.pv, N = utNet9(G) || { B: [], PS: [], WS: [], cw: [] }, pw = P.k === "line", nt = W.nt && performance.now() - W.nt[1] < 2500, pk = (k) => W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }) : null, B = N.B.filter((b) => pw ? b.p : b.w), on = B.filter((b) => pw ? b.pon : b.won).length, dry2 = B.filter((b) => pw ? b.ph && !b.pon : b.wh && !b.won).length, have = (pw ? N.PS : N.WS).reduce((a, q) => a + q.v, 0), need = B.reduce((a, b) => a + (pw ? b.p : b.w), 0), re = pw ? B.filter((b) => !b.ph && b.at).length : 0;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...bar, display: "flex", alignItems: "center", gap: thin ? 7 : 10, flexWrap: thin ? "wrap" : "nowrap", justifyContent: "flex-end" }, children: [
+      pic(pw ? "fx_bolt" : "ic_water", 40),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: thin ? "1 1 70%" : 1, minWidth: 0 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { fontSize: 13.5, color: "#ffd58a" }, children: [
+          P.er ? "DIGGING IT UP" : pw ? "POWER LINES" : "WATER PIPE",
+          " ",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: on === B.length && on ? "#9dffb0" : "#cfc6b4", fontWeight: 700 }, children: [
+            "\xB7 ",
+            on,
+            " of ",
+            B.length,
+            " on"
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: nt ? "#ffd58a" : "#c8bfae", lineHeight: 1.3 }, children: nt ? W.nt[0] : !have ? pw ? "Nothing's making power yet. Build a windmill or a generator" : "There's no water to send. Build a pump or a rain catcher" : dry2 ? pw ? "Not enough power to go round: " + have + " made, " + need + " wanted" : "Some of that pipe's dry. " + have + " water made, " + need + " wanted" : P.er ? "Rub out the pipe you don't want" : pw ? (W.pad ? "Put the cross on a building and press A" : "Tap a building to hook it up. Tap again to take it down") + " \xB7 $" + UTC9.line : (W.pad ? "Hold A and walk it" : "Draw from the water to the building") + " \xB7 $" + UTC9.pipe + " a square" })
+      ] }),
+      pw ? re ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", style: btn2("#7dff8f"), onClick: () => {
+        utAll9(G);
+        up();
+      }, children: [
+        pk("X"),
+        "HOOK UP ",
+        re,
+        " \xB7 $",
+        re * UTC9.line
+      ] }) : null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "X", style: btn2("#ff8a70", P.er), onClick: () => {
+        P.er = P.er ? 0 : 1;
+        P.l = null;
+        sfx("tick9");
+        up();
+      }, children: [
+        pk("X"),
+        P.er ? "ERASING" : "ERASE"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": "B", style: btn2("#ffd23f"), onClick: () => {
+        W.pv = null;
+        up();
+      }, children: [
+        pk("B"),
+        "BACK"
+      ] })
+    ] });
+  }
+  var utDef9 = (k) => k === "u:line" ? { k, ut: "line", nm: "HOOK UP POWER", w: 1, h: 1, s: 0, c: UTC9.line, im: "fx_bolt", say: "Run a line from the nearest pole" } : { k, ut: "pipe", nm: "LAY WATER PIPE", w: 1, h: 1, s: 0, c: UTC9.pipe, im: "ic_water", say: "Underground. Draw it from the water to the building" };
+  PUT.pole[2] = 6;
+  PUT.pole[3] = 20;
+  HNT9.push(["hookup", 4, "fx_bolt", "HOOKUPS", "Open the wrench, then UTILITIES. Tap buildings to run power to them, and draw pipe from a pump to bring water in. Lights need a power line. Shops with both take in more, and everybody's happier.", (G) => !!(G.L && G.L.home && !G.L.inside && (ST(G).tw || 0) >= 2 && !Object.keys(utHk9(G)).length && pwr9(G).have > 0), {}]);
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
