@@ -25164,7 +25164,7 @@ const SEC9 = {
   floors: ["FLOORS", "", ["FLOORS"]], walls: ["WALLS", "", ["WALLS"]],
 };
 const GRPO9 = [["sets", "SETS", "s:eve"], ["homes", "HOMES", "h_cottage", "tents houses odd"], ["safe", "SAFETY", "turret", "guard block law"], ["food", "FOOD", "b:garden", "grow water cook"], ["town", "SHOPS", "t_pub", "eat shops civic"], ["work", "WORK", "b:generator", "power work radio"], ["store", "STORAGE", "stotrunk"], ["street", "STREETS", "lamp", "paths lights pretty bits"], ["fun", "FUN", "juke", "games kids range fight course yard"], ["furn", "FURNITURE", "couch", "beds seats kitchen rest"]];
-const GRPI9 = [["room", "ROOM", "floors", "floors walls"], ["beds", "BEDS", "good"], ["seats", "SEATS", "couch"], ["kitchen", "KITCHEN", "fridge"], ["store", "STORAGE", "stotrunk", "store guard"], ["fun", "FUN", "juke", "games kids"], ["lights", "LIGHTS", "e_lamp"], ["rest", "THE REST", "books", "rest bits radio water grow work cook"]];
+const GRPI9 = [["room", "ROOM", "floors", "floors walls"], ["beds", "BEDS", "good"], ["seats", "SEATS", "couch"], ["kitchen", "KITCHEN", "fridge"], ["store", "STORAGE", "stotrunk", "store guard"], ["fun", "FUN", "juke", "games kids"], ["lights", "LIGHTS", "e_lamp"], ["rest", "THE REST", "books", "rest bits"]];
 const SEC0 = { SETS: "sets", HOMES: "tents", TOWN: "eat", BIG: "power", SQUARE: "pretty", PONDS: "grow", PATHS: "paths", RANGE: "range", "FIGHT YARD": "fight", COURSE: "course", "SCRAP YARD": "yard", SLEEP: "beds", SIT: "seats", HOUSE: "kitchen", FUN: "games", YARD: "bits", STORAGE: "store", FLOORS: "floors", WALLS: "walls" };
 /* every item goes in one place (a couple go in two on purpose). Anything new without a home lands in THE REST. */
 let secC9 = null;
