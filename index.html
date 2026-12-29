@@ -28423,6 +28423,7 @@
     return { d: max, tx: -1, ty: -1 };
   }
   function explode(G, x, y, R, dmg, byOrder) {
+    twBoom9(G, x, y, R, dmg);
     tuBoom9(G, x, y, R, 130, 1);
     bfBoom9(G, x, y, R, dmg);
     G.shake = Math.max(G.shake, 0.35);
@@ -34732,6 +34733,7 @@
     if (canDriveOut(G) && (G.players.some((p) => p.inCar && inp[p.id] && inp[p.id].map) || offTheEdge(G))) driveOut(G);
     wedgeTick(G, dt);
     ndTick9(G, dt);
+    twTick9(G, dt);
     if (G.survivors && G.survivors.length) svUp9(G, dt);
     if (G.turrets && G.turrets.length || G.turretCool > 0) updateTurrets(G, dt);
     if (G.area !== "world") {
@@ -34919,6 +34921,7 @@
         const sd = Math.hypot(sv.x - e.x, sv.y - e.y);
         if (sd < (sv.comp === "champ" ? 8 : 5) * T && sd < Math.hypot((tgt || sv).x - e.x, (tgt || sv).y - e.y) - 0.5 * T && hasLOS(L, e.x, e.y, sv.x, sv.y)) tgt = sv;
       }
+      if (e.tw9 && twGo9(G, L, e, edt)) continue;
       if (G.w9f && G.w9f.bf && bfKeep9(G, L, e, tgt, edt)) continue;
       {
         const bl = bellFor(G, e);
@@ -50083,7 +50086,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return S;
   };
   var lotDone = (G, s) => s && wNow(G) >= s.due;
-  var landHas = (G, id) => Object.values(ST(G).lots).filter((s) => s.k === id && lotDone(G, s)).length;
+  var landHas = (G, id) => Object.values(ST(G).lots).filter((s) => s.k === id && lotDone(G, s) && !twDn9(s)).length;
   var landBeds = (G) => Object.values(ST(G).lots).reduce((a, s) => a + (lotDone(G, s) ? (BUILDABLE[s.k].fx || {}).beds || 0 : 0), 0) + (HM(G).st >= 4 ? 2 : 0) + putTot(G, "bed");
   var landMates = (G) => myPeople(G).filter((id) => !hasComp(G, id) && placeOf(G, id) === OLD).length;
   var landGuard = (G) => {
@@ -50414,7 +50417,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return { dead: D, raid: R, wild: A };
   }
   function sight9(G, E) {
-    const L = Object.values(ST(G).lots).filter((s) => s.k === "tower" && lotDone(G, s)).length, C = citizens(G), W = workList(G), pool = W.filter((w) => w.k === "tower").flatMap((w) => crewAt(G, w, C)), h = hour9(G), up = pool.filter((c, i) => onShift9(i, pool.length, h)), night = h >= 20 || h < 5, mast = landHas(G, "mast"), best = up.sort((a, b) => skl9(G, b, "shoot") - skl9(G, a, "shoot"))[0];
+    const L = Object.values(ST(G).lots).filter((s) => s.k === "tower" && lotDone(G, s) && !twDn9(s)).length, C = citizens(G), W = workList(G), pool = W.filter((w) => w.k === "tower").flatMap((w) => crewAt(G, w, C)), h = hour9(G), up = pool.filter((c, i) => onShift9(i, pool.length, h)), night = h >= 20 || h < 5, mast = landHas(G, "mast"), best = up.sort((a, b) => skl9(G, b, "shoot") - skl9(G, a, "shoot"))[0];
     let mi = 0.3, why = "Nobody's looking. You'll know when they knock";
     if (L && best) {
       mi = 2.2 + skl9(G, best, "shoot") * 0.12 + Math.min(1.5, (L - 1) * 0.75);
@@ -50782,6 +50785,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!thNear(G)) partyUp(G, 1);
       return;
     }
+    twAway9(G, E);
     if (E.k === "wild") {
       const f2 = Math.min(Math.floor(Math.max(0, S.food) * 0.5), 6 + Math.round(n * 2));
       S.food -= f2;
@@ -51674,6 +51678,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       homeRedraw(g);
       return "You find a dog bowl. You put it by the mailbox, in case.";
     }], ["Leave it be", "", stay]] });
+    if (s && s.k === "tower" && s.tw9 && (s.tw9.dn || s.tw9.hp < 100)) return twPage9(G, id);
     if (s) {
       const B = BUILDABLE[s.k], left = s.due - wNow(G);
       if (left > 0) return mePage(G, { pic: "ic_wrench", title: B.name, text: "It'll be done in about " + (left > 1440 ? Math.ceil(left / 1440) + " days" : Math.ceil(left / 60) + " hours") + ". There's a level sitting on it. It isn't level.", opts: [["Pitch in", "4 hours of your own time takes 8 off", (g) => {
@@ -54311,7 +54316,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (let y = y1; y > y0; y -= st) add(x0, y);
     return L.rt9 = out;
   }
-  var towers9 = (L) => L.buildings.filter((b) => b.sprite === "base_tower" && !b.stage);
+  var towers9 = (L) => L.buildings.filter((b) => b.sprite === "base_tower" && !b.stage && !b.dead9);
   var hour9 = (G) => wNow(G) / 60 % 24;
   var upAt9 = (b) => [(b.x + b.w * 0.38) * T, (b.y + b.h * 0.46) * T];
   function guardSync9(G) {
@@ -54328,7 +54333,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           const s = sv(c);
           if (!s || s.wdR) return;
           seen.add(s);
-          const on = up(c), b = w.k === "tower" ? L.buildings.find((q) => q.sprite === "base_tower" && !q.stage && w.r && q.x >= w.r[0] - 2 && q.x <= w.r[0] + w.r[2] + 2 && Math.abs(q.y - w.r[1]) < 4) || towers9(L)[0] : null;
+          const on = up(c), b = w.k === "tower" ? L.buildings.find((q) => q.sprite === "base_tower" && !q.stage && !q.dead9 && w.r && q.x >= w.r[0] - 2 && q.x <= w.r[0] + w.r[2] + 2 && Math.abs(q.y - w.r[1]) < 4) || towers9(L)[0] : null;
           onDuty9(G, s, { on, t: b ? "tower" : "fence", b, i, k: on ? k++ : -1, n: nOn, bed: null, hm: citHome(G, c), sh: skl9(G, c, "shoot") });
         });
       }
@@ -161720,7 +161725,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (let i = 1; i <= n; i++) sdUp9(ctx, G, h * i / n, () => sdPic9(ctx, L, s));
   }
   var DKH9 = 1.6;
-  var isDk9 = (L, b) => !!b && (b.dk9 || b.sprite === "base_tower" && !b.stage && !!(L.guns || L.home));
+  var isDk9 = (L, b) => !!b && !b.dead9 && (b.dk9 || b.sprite === "base_tower" && !b.stage && !!(L.guns || L.home));
   var dkBox9 = (b) => b.sprite === "base_tower" ? [b.x * T, (b.y + 1) * T, (b.x + 6) * T, (b.y + 7) * T] : [b.x * T, b.y * T, (b.x + b.w) * T, (b.y + b.h) * T];
   var dkAt9 = (L, x, y) => {
     for (const b of L.buildings || []) if (isDk9(L, b)) {
@@ -161771,7 +161776,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     });
     ctx.save();
     ctx.globalAlpha = b.fade;
-    sdUp9(ctx, G, DKH9, () => ctx.drawImage(im, b.x * T, b.y * T, b.w * T, b.h * T));
+    sdUp9(ctx, G, DKH9, () => twDeck9(ctx, G, b, im));
     ctx.restore();
   }
   function dkOpen9(g, W, x, y, w, h) {
@@ -163169,7 +163174,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "6856736c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d0c98be3", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163520,7 +163525,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var defWant9 = (G) => Math.ceil(2 + citizens(G).length * 0.55);
   function defRows9(G) {
     const S = ST(G), gs = S.guns.reduce((a, b) => a + b, 0), tw = landHas(G, "tower"), kn = landHas(G, "kennel"), law = Math.round(sumFx(G, "safe")), W = workList(G), has = (k) => W.some((w) => w.k === k), lil = defLil9(G), cap = defCap9(G), tu = defTu9(G), nT = tu / 3;
-    return [["Fence", S.fence * 2, S.fence < 3 ? "Next is " + FENCE[S.fence + 1][0].toLowerCase() + ", +2. At YOUR LAND" : "It doesn't get better than sheet metal"], ["Gate guns", gs * 3, gs < 6 ? "+3 every time you build or improve one. At YOUR LAND" : "Two auto-cannons. That's plenty"], ["Turrets", tu, (nT ? nT + (nT === 1 ? " turret. " : " turrets. ") : "") + "+3 each, as many as you like. The wrench, YARD"], ["Watchtowers", tw * 3, "+3 each. The wrench, BIG"], ["Kennels", kn * 2, "+2 each. The wrench, BIG"], ["The law, and the guards", law, !has("sheriff") ? "Build a sheriff's office, and give somebody the job" : "Better with every guard job filled. Look under WORK"], ["Sandbags, roadblocks, floodlights", Math.min(cap, lil), lil >= cap ? "That's as much as they can help, for a town this size" : "+1 each, up to " + cap + ". The wrench, YARD"], ["Neighbors with guns", wlDef9(G), wlN9(G) ? "Put more guns in the weapons locker" : "Build a weapons locker and fill it. The wrench, STORAGE"], ["Neighbors", Math.floor(S.folk.length / 2), "+1 for every two people who live here"], ["Your friends at home", landMates(G), "Companions you leave here stand watch"], ["The town's name", [0, 0, 1, 2, 4][S.tw || 0] || 0, "People think twice about a bigger town"]];
+    return [["Fence", S.fence * 2, S.fence < 3 ? "Next is " + FENCE[S.fence + 1][0].toLowerCase() + ", +2. At YOUR LAND" : "It doesn't get better than sheet metal"], ["Gate guns", gs * 3, gs < 6 ? "+3 every time you build or improve one. At YOUR LAND" : "Two auto-cannons. That's plenty"], ["Turrets", tu, (nT ? nT + (nT === 1 ? " turret. " : " turrets. ") : "") + "+3 each, as many as you like. The wrench, YARD"], ["Watchtowers", tw * 3, Object.values(S.lots).some((q) => q.k === "tower" && twDn9(q)) ? "One's in pieces. Put it back up" : "+3 each. The wrench, SAFETY"], ["Kennels", kn * 2, "+2 each. The wrench, BIG"], ["The law, and the guards", law, !has("sheriff") ? "Build a sheriff's office, and give somebody the job" : "Better with every guard job filled. Look under WORK"], ["Sandbags, roadblocks, floodlights", Math.min(cap, lil), lil >= cap ? "That's as much as they can help, for a town this size" : "+1 each, up to " + cap + ". The wrench, YARD"], ["Neighbors with guns", wlDef9(G), wlN9(G) ? "Put more guns in the weapons locker" : "Build a weapons locker and fill it. The wrench, STORAGE"], ["Neighbors", Math.floor(S.folk.length / 2), "+1 for every two people who live here"], ["Your friends at home", landMates(G), "Companions you leave here stand watch"], ["The town's name", [0, 0, 1, 2, 4][S.tw || 0] || 0, "People think twice about a bigger town"]];
   }
   function DefBox9({ G }) {
     const R = defRows9(G), have = landGuard(G), want = defWant9(G), rob = robHurt9(G), small = { fontSize: 12, color: "#a89c8a", lineHeight: 1.3 };
@@ -164991,6 +164996,332 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       o.gt = G.time;
       return { go: "play" };
     }]] });
+  }
+  var TWH9 = 100;
+  var twAll9 = (L) => !L || L.guns || L.inside ? [] : (L.buildings || []).filter((b) => isDk9(L, b));
+  var twId9 = (b) => {
+    const P = LOTS.find((q) => b.x >= q.x - 1 && b.x < q.x + q.w && b.y >= q.y - 1 && b.y < q.y + q.h);
+    return P ? P.id : null;
+  };
+  var twSt9 = (G, b) => {
+    const L = G.L;
+    if (!L.home) return b;
+    const id = twId9(b), s = id && ST(G).lots[id];
+    return s && s.k === "tower" ? s.tw9 = s.tw9 || { hp: TWH9 } : null;
+  };
+  var twHp9 = (G, b) => {
+    const s = G.L.home ? (() => {
+      const id = twId9(b);
+      return (id && ST(G).lots[id] || {}).tw9;
+    })() : b;
+    return s && (s.hp9 ?? s.hp) != null ? s.hp9 ?? s.hp : TWH9;
+  };
+  function twLay9(L, b) {
+    const [x0, y0, x1, y1] = dkBox9(b), a = Math.round(x0 / T), c = Math.round(y0 / T), d = Math.round(x1 / T), e = Math.round(y1 / T);
+    b.dead9 = 1;
+    for (let y = c; y < e; y++) for (let x = a; x < d; x++) {
+      L.g[y * L.W + x] = FLOOR;
+      if (L.roof) L.roof[y * L.W + x] = 0;
+    }
+    L.ladders = (L.ladders || []).filter((l) => !(l.gx >= a - 1 && l.gx <= d && l.gy >= c - 1 && l.gy <= e));
+    if (L.towers) L.towers = L.towers.filter((t) => (Array.isArray(t) ? t[0] : t.x) !== b.x || Math.abs((Array.isArray(t) ? t[1] : t.y) - b.y) > 1);
+    L.low = null;
+    L.nav = {};
+  }
+  function twFall9(G, b) {
+    const L = G.L, [x0, y0, x1, y1] = dkBox9(b), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, inn = (o, m = 6) => o.x > x0 - m && o.x < x1 + m && o.y > y0 - m && o.y < y1 + m;
+    twLay9(L, b);
+    G.shake = Math.max(G.shake || 0, 0.6);
+    sfx("bigboom");
+    sndAt(G, "boom", cx, cy, { key: "twr", gap: 0.2, rate: 0.6, vol: 0.7 });
+    for (let i = G.enemies.length - 1; i >= 0; i--) {
+      const e = G.enemies[i];
+      if (!inn(e)) continue;
+      const up = e.roof;
+      e.roof = false;
+      e.hop = null;
+      e.at = null;
+      e.awake = true;
+      e.flash = 0.2;
+      e.hp -= up ? 14 : 8;
+      if (e.hp <= 0) killEnemy(G, e, i);
+    }
+    for (const p of G.players) {
+      if (p.away || p.inCar || !inn(p)) continue;
+      const up = p.roof;
+      p.roof = false;
+      p.climb = null;
+      if (!(p.inv > 0)) {
+        p.hp = Math.max(4, p.hp - (up ? 30 : 20));
+        p.inv = 1;
+      }
+      addText(G, p.x, p.y - 46, up ? "THAT WAS THE FLOOR" : "OW", "#ff9a7a");
+    }
+    for (const s of G.survivors || []) if (inn(s) && !s.away) {
+      const up = s.roof;
+      s.roof = false;
+      s.climb = null;
+      if (s.hp != null) s.hp = Math.max(6, s.hp - (up ? 30 : 15));
+      s.hurt = 0.4;
+    }
+    for (const q of G.pickups || []) if (q.roof && inn(q)) q.roof = false;
+    for (let i = 0; i < 46; i++) {
+      const a = Math.random() * 6.283, v = 60 + Math.random() * 240;
+      G.parts.push({ x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, life: 0.5 + Math.random() * 0.6, max: 1.1, color: ["#8a6440", "#5d452f", "#b0522e", "#8f9a9e"][i % 4], size: 3 + Math.random() * 6 });
+    }
+    for (let i = 0; i < 22; i++) {
+      const l = 1.4 + Math.random();
+      G.parts.push({ x: x0 + Math.random() * (x1 - x0), y: y0 + Math.random() * (y1 - y0), vx: (Math.random() - 0.5) * 60, vy: -18 - Math.random() * 22, life: l, max: l, color: "rgba(150,132,104,0.5)", size: 15 + Math.random() * 14 });
+    }
+    addText(G, cx, y0 - 10, "TIMBER", "#ffd58a");
+    if (L.home) {
+      G.hl9 = null;
+      G.nl9 = null;
+      G.news = [...G.news || [], { text: "THE WATCHTOWER'S DOWN", sub: "It can go back up. It'll want scrap", snd: "nope" }];
+      TLOG(G, "The watchtower came down. Everybody heard it.");
+    }
+  }
+  function twHit9(G, b, d) {
+    const s = twSt9(G, b);
+    if (!s || b.dead9) return;
+    const k = s === b ? "hp9" : "hp";
+    s[k] = (s[k] ?? TWH9) - d;
+    b.hit9 = G.time;
+    if (s[k] <= 0) {
+      s[k] = 0;
+      if (s !== b) s.dn = dayNo(G) + 0.01;
+      twFall9(G, b);
+    }
+  }
+  function twBoom9(G, x, y, R, dmg) {
+    for (const b of twAll9(G.L)) {
+      const [x0, y0, x1, y1] = dkBox9(b), d = Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 - y, y - y1));
+      if (d < R * 0.75) twHit9(G, b, dmg >= 10 ? TWH9 : 40);
+    }
+  }
+  var twDn9 = (s) => !!(s && s.tw9 && s.tw9.dn);
+  function twTick9(G, dt) {
+    const L = G.L;
+    if (!L || L.guns || L.inside || !L.buildings) return;
+    if (L.home) {
+      for (const b of L.buildings) if (b.sprite === "base_tower" && !b.stage && !b.dead9) {
+        const id = twId9(b);
+        if (twDn9(id && ST(G).lots[id])) twLay9(L, b);
+      }
+    }
+    const A = twAll9(L);
+    for (const b of A) if (twHp9(G, b) <= 60 && Math.random() < dt * 5) {
+      const [x0, y02, x1, y1] = dkBox9(b), l = 1.2;
+      G.parts.push({ x: x0 + (0.3 + Math.random() * 0.4) * (x1 - x0), y: y02 + (0.2 + Math.random() * 0.4) * (y1 - y02) - 40, vx: 10, vy: -30, life: l, max: l, color: "rgba(50,46,42,0.5)", size: 10 + Math.random() * 8 });
+    }
+    const R = G.raid;
+    if (!R || !L.home || !A.length || !(R.wave >= 0)) return;
+    const y0 = gateY9(L), up = A[0];
+    let n = 0, at = 0;
+    for (const e of G.enemies) if (e.raid && e.tw9 && e.hp > 0) n++;
+    for (const e of G.enemies) {
+      if (!e.raid || e.hp <= 0 || e.roof || e.ld) continue;
+      const D = ENEMY[e.type], can = (D.raider || D.order || e.type === "brute") && !D.vehicle;
+      if (e.tw9 == null && (e.in9 || !R.gate) && e.y < y0) {
+        e.tw9 = can && n < 2 && Math.random() < 0.4 ? 1 : 0;
+        if (e.tw9) n++;
+      }
+      if (!e.tw9) continue;
+      const b = A.reduce((a, q) => {
+        const w = (z) => Math.hypot((z.x + 3) * T - e.x, (z.y + 4) * T - e.y);
+        return !a || w(q) < w(a) ? q : a;
+      }, null) || up, P = dkPosts9(b).sort((a, c) => Math.hypot(a[0] - e.x, a[1] - e.y) - Math.hypot(c[0] - e.x, c[1] - e.y))[0], d = Math.hypot(P[0] - e.x, P[1] - e.y);
+      if (d > 1.15 * T + e.r * 0.4 || G.players.some((p) => !p.away && Math.hypot(p.x - e.x, p.y - e.y) < 3.2 * T)) continue;
+      {
+        at = 1;
+        twHit9(G, b, (e.type === "brute" ? 4 : 2.2) * dt);
+        e.reach = Math.min(1, (e.reach || 0) + dt * 4);
+        if (Math.random() < dt * 2) sndAt(G, "hit", e.x, e.y, { key: "twk", gap: 0.4, vol: 0.45, rate: 0.8 });
+        if (b.dead9) return;
+      }
+    }
+    if (at && !R.tws) {
+      R.tws = 1;
+      G.banner = { text: "THEY'RE AT THE WATCHTOWER", sub: "They've brought an axe. Get them off it", t: 3 };
+      sfx("alarm");
+    }
+  }
+  function twAway9(G, E) {
+    if (E.k !== "raid" || Math.random() > 0.35) return;
+    const S = ST(G), id = Object.keys(S.lots).find((k) => S.lots[k].k === "tower" && lotDone(G, S.lots[k]) && !twDn9(S.lots[k]));
+    if (!id) return;
+    S.lots[id].tw9 = { hp: 0, dn: dayNo(G) + 0.01 };
+    TLOG(G, "They pulled the watchtower down on their way out. It's in several pieces.");
+    if (G.L && G.L.home) G.L.nav = {};
+  }
+  function twPage9(G, id) {
+    const S = ST(G), s = S.lots[id], dn = twDn9(s), c = dn ? [8, 30] : [Math.max(2, Math.ceil((TWH9 - s.tw9.hp) / 20)), 0], stay = () => ({ go: "play" });
+    mePage(G, { pic: "ic_wrench", title: dn ? "WHAT'S LEFT OF THE WATCHTOWER" : "THE WATCHTOWER'S LEANING", low: 1, text: dn ? "The view's not what it was. You can still see the ladder. It's over there." : "It's got a hole in the floor, and it moves when you talk to it.", opts: [[(dn ? "Put it back up" : "Patch it up") + " \xB7 " + c[0] + " scrap" + (c[1] ? " and $" + c[1] : ""), dn ? "You'll get its Defense back" : "Before somebody finishes it off", (g) => {
+      const S2 = ST(g);
+      if (g.raid) return "Not while they're here.";
+      if ((g.scrap || 0) < c[0] || g.cash < c[1]) {
+        sfx("nope");
+        return "You'd need " + c[0] + " scrap" + (c[1] ? " and $" + c[1] : "") + ". You stand the longest plank up. It falls down.";
+      }
+      g.scrap -= c[0];
+      g.cash -= c[1];
+      delete S2.lots[id].tw9;
+      learn(g, "mech", 8);
+      sfx("build");
+      homeRedraw(g);
+      return stay();
+    }], ["Leave it", "", stay]] });
+  }
+  function twHeap9(ctx, G, b) {
+    const [x0, y0, x1, y1] = dkBox9(b), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0;
+    if (Math.abs(cx - G.cam.x) > 1100 || Math.abs(cy - G.cam.y) > 900) return;
+    const im = ART.tw_heap;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.24)";
+    ctx.beginPath();
+    ctx.ellipse(cx + 8, cy + 12, w * 0.4, w * 0.35, 0, 0, 6.283);
+    ctx.fill();
+    if (im && im.width) {
+      tall7(ctx, 0.35, () => {
+        ctx.globalAlpha = 0.5;
+        ctx.drawImage(im, x0, cy - w * im.height / im.width / 2, w, w * im.height / im.width);
+        ctx.globalAlpha = 1;
+      }, () => ctx.drawImage(im, x0, cy - w * im.height / im.width / 2, w, w * im.height / im.width), 4);
+      ctx.restore();
+      return;
+    }
+    const R = mulberry(strHash("tw" + b.x + "," + b.y)), B = [];
+    for (let i = 0; i < 30; i++) {
+      const a = R() * 6.283, d = Math.pow(R(), 0.7) * w * 0.36, k = i < 5 ? "post" : i > 21 ? "tin" : "plank";
+      B.push({ x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.86, a: k === "post" ? a + (R() - 0.5) * 0.7 : R() * 3.14, k, l: k === "post" ? 96 + R() * 40 : k === "tin" ? 46 + R() * 26 : 58 + R() * 56, h: 0.06 + 0.3 * (1 - d / (w * 0.4)) * R() + (k === "tin" ? 0.12 : 0), c: R() });
+    }
+    B.sort((p, q) => p.h - q.h);
+    for (const q of B) {
+      const t = q.k === "post" ? 17 : q.k === "tin" ? 34 : 13, draw = (dk) => {
+        ctx.save();
+        ctx.translate(q.x, q.y);
+        ctx.rotate(q.a);
+        const c = q.k === "tin" ? q.c < 0.5 ? "#a5532f" : "#8d989c" : q.k === "post" ? "#7a5a3a" : q.c < 0.5 ? "#8a6845" : "#715234";
+        ctx.fillStyle = dk ? "#1d130c" : c;
+        ctx.strokeStyle = "#160e08";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-q.l / 2, -t / 2);
+        ctx.lineTo(q.l / 2 - 5, -t / 2);
+        ctx.lineTo(q.l / 2 + 3, -t / 6);
+        ctx.lineTo(q.l / 2 - 4, t / 8);
+        ctx.lineTo(q.l / 2 + 1, t / 2);
+        ctx.lineTo(-q.l / 2, t / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (!dk) {
+          ctx.strokeStyle = q.k === "tin" ? "rgba(20,14,10,0.35)" : "rgba(30,18,10,0.4)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          if (q.k === "tin") for (let x = -q.l / 2 + 7; x < q.l / 2 - 5; x += 7) {
+            ctx.moveTo(x, -t / 2 + 2);
+            ctx.lineTo(x, t / 2 - 2);
+          }
+          else for (const v of [-0.18, 0.2]) {
+            ctx.moveTo(-q.l / 2 + 4, t * v);
+            ctx.lineTo(q.l / 2 - 8, t * v);
+          }
+          ctx.stroke();
+          ctx.fillStyle = "rgba(255,232,196,0.16)";
+          ctx.fillRect(-q.l / 2 + 2, -t / 2 + 1.5, q.l - 9, 2.4);
+        }
+        ctx.restore();
+      };
+      ctx.save();
+      ctx.translate(4, 6);
+      ctx.globalAlpha = 0.45;
+      draw(1);
+      ctx.restore();
+      lift7(ctx, Math.max(0, q.h - 0.05), () => draw(1));
+      lift7(ctx, q.h, () => draw(0));
+    }
+    for (const [dx, dy] of [[-0.2, 0.16], [0.17, -0.2], [0.05, 0.3]]) lift7(ctx, 0.2, () => {
+      ctx.fillStyle = "#b59a6c";
+      ctx.strokeStyle = "#2a1e12";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(cx + dx * w, cy + dy * w, 19, 12, dx * 5, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+  function twDeck9(ctx, G, b, im) {
+    const hp = twHp9(G, b), X = b.x * T, Y = b.y * T, W = b.w * T, H = b.h * T, hx = X + W * 0.42, hy = Y + H * 0.58;
+    if (hp > 60) {
+      ctx.drawImage(im, X, Y, W, H);
+      return;
+    }
+    const dm = ART.tw_deck;
+    ctx.save();
+    ctx.translate(X + W / 2, Y + H / 2);
+    ctx.rotate(0.035 + (b.hit9 && G.time - b.hit9 < 0.4 ? Math.sin(G.time * 60) * 0.02 : 0));
+    ctx.translate(-X - W / 2, -Y - H / 2);
+    ctx.drawImage(dm && dm.width ? dm : im, X, Y, W, H);
+    if (!(dm && dm.width)) {
+      const R = mulberry(strHash("hole" + b.x)), P = Array.from({ length: 14 }, (_, i) => {
+        const a = i / 14 * 6.283, r = (i % 2 ? 0.62 : 1) * (38 + R() * 16);
+        return [hx + Math.cos(a) * r * 1.2, hy + Math.sin(a) * r * 0.8];
+      });
+      ctx.beginPath();
+      P.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p));
+      ctx.closePath();
+      ctx.fillStyle = "#120b07";
+      ctx.fill();
+      ctx.strokeStyle = "#c79a63";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(10,8,8,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(hx, hy, 82, 58, 0, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  function twBar9(ctx, G) {
+    for (const b of twAll9(G.L)) {
+      if (!b.hit9 || G.time - b.hit9 > 3) continue;
+      const [x0, y0, x1] = dkBox9(b), hp = clamp(twHp9(G, b) / TWH9, 0, 1), x = (x0 + x1) / 2, y = y0 - 34;
+      ctx.fillStyle = "rgba(0,0,0,0.7)";
+      ctx.fillRect(x - 46, y, 92, 11);
+      ctx.fillStyle = hp > 0.5 ? "#7dff8f" : "#ff8a5a";
+      ctx.fillRect(x - 44, y + 2, 88 * hp, 7);
+    }
+  }
+  HNT9.push(["towers", 2, "kt_c4", "WATCHTOWERS", "They come down. Three grenades, or one rocket, and whoever's up there comes down too. Raiders will go for yours. Put it back up from the pile.", null]);
+  function twGo9(G, L, e, edt) {
+    if (!L.home || !G.raid || !(e.hp > 0) || e.roof || e.ld) return false;
+    const A = twAll9(L);
+    if (!A.length) {
+      e.tw9 = 0;
+      return false;
+    }
+    if (G.players.some((p) => !p.away && !p.down && Math.hypot(p.x - e.x, p.y - e.y) < 3.2 * T)) return false;
+    let P = null, bd = 1e9;
+    for (const b of A) for (const q of dkPosts9(b)) {
+      const d = Math.hypot(q[0] - e.x, q[1] - e.y);
+      if (d < bd) {
+        bd = d;
+        P = q;
+      }
+    }
+    const sp = ENEMY[e.type].spd;
+    let dir = null;
+    if (bd <= 1.1 * T + e.r * 0.4) {
+      e.ang = Math.atan2(P[1] - e.y, P[0] - e.x) + Math.sin(G.time * 9 + e.x) * 0.25;
+      strollTo(G, L, e, 0, 0, 0, edt);
+      return true;
+    }
+    if (!(bd < 3 * T && hasLOS(L, e.x, e.y, P[0], P[1]))) dir = flowStep(L, navTo(G, L, P[0], P[1]), e, -1);
+    if (!dir) dir = { x: (P[0] - e.x) / bd, y: (P[1] - e.y) / bd };
+    strollTo(G, L, e, dir.x, dir.y, sp, edt);
+    return true;
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
@@ -169002,7 +169333,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return st === 0 ? 0 : st === 1 ? 1 : Math.sin(t * 23 + lx) > 0.1 && Math.sin(t * 2.3 + lx * 2) > -0.5 ? 1 : 0.12;
   }
   function leanDraw(L, b) {
-    return (L.base ? !!b.leanBase : true) && !!leanInfo(b);
+    return !b.dead9 && (L.base ? !!b.leanBase : true) && !!leanInfo(b);
   }
   var TALL_PROPS = /* @__PURE__ */ new Set(["prop_lamp", "prop_pole", "sl_globe", "sl_double", "sl_signal", "sf_booth", "sf_shelter"]);
   var SIG_H = 1.75 * LEAN.FLOOR;
@@ -170695,6 +171026,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ctx.fillRect(b.x * T + 14, b.y * T + 18, b.w * T, b.h * T);
         continue;
       }
+      if (b.dead9) {
+        twHeap9(ctx, G, b);
+        continue;
+      }
       if (isDk9(L, b)) {
         dkLegs9(ctx, L, b);
         continue;
@@ -171065,6 +171400,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (L.base || L.home) {
       for (const b of L.buildings) if (isDk9(L, b)) dkTop9(ctx, G, b);
     }
+    twBar9(ctx, G);
     drawUp9(ctx, G);
     if (L.guns) {
       for (const t of G.troops || []) if (t.mode === "tower") sdUp9(ctx, G, DKH9, () => drawTroop(ctx, G, t));
