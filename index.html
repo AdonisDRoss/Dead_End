@@ -52341,7 +52341,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (p.ac9) actOff9(G, p.ac9.pr, p.ac9);
     const t = G.fTab;
     G.fTab = null;
-    G.ws9 = { x: p.x, y: p.y, cx: p.x, cy: p.y, z: L.home ? 0.78 : 1.05, zc: 1.25, u: 0, tab: o.tab || t || (L.home ? "SETS" : "SLEEP"), h: null, sel: null, ptr: {}, own: o.own || null, here: putHere(G) };
+    G.ws9 = { x: p.x, y: p.y, cx: p.x, cy: p.y, z: L.home ? 0.78 : 1.05, zc: 1.25, u: 0, tab: secFix9(G, o.tab || t), h: null, sel: null, ptr: {}, own: o.own || null, here: putHere(G) };
     if (o.k) wsTake9(G, o.k, 1);
     G.wantWork = 1;
     return true;
@@ -52990,7 +52990,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k }),
       t2
     ] }, k + t2);
-    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), ...noTurn9(W.h.k) ? [] : [b("X", "Turn it")], b("B", W.h.from || W.h.lot || W.h.own9 ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", "Take it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", "Done")];
+    const t = W.h ? [b("STICK", "Move it"), b("A", "Put it down"), ...noTurn9(W.h.k) ? [] : [b("X", "Turn it")], b("B", W.h.from || W.h.lot || W.h.own9 ? "Put it back" : "Never mind"), b("LT RT", "Zoom")] : W.foc === "g" ? [b("A", W.hov ? "Pick " + W.hov.toLowerCase() : "Nothing under the cross"), b("D-PAD", "Back to the tray"), b("LT RT", "Zoom"), b("B", "Done")] : [b("A", W.tab ? "Take it" : "Open it"), b("\u25C0 \u25B6", "Choose"), b("LB RB", "Pages"), b("STICK", "Look around"), b("B", W.tab ? "Back" : "Done")];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, marginTop: 5, color: "#e8e4da" }, children: t });
   }
   function wsPad9(G, pad, st, dt, edge, A) {
@@ -53096,7 +53096,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     if ((dl || dr) && !foc("t")) {
-      const n = Math.max(1, wsList9(G, W.tab).length);
+      const n = Math.max(1, wsL9(G, W.tab).length);
       W.ti = ((W.ti || 0) + (dr ? 1 : n - 1)) % n;
       wsV9(W);
       sfx("tick9");
@@ -53183,7 +53183,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.fillText("HOLD SELECT", x + r + 6, y);
     ctx.restore();
   }
-  var WTAB9 = { PATHS: "SIDEWALKS", SETS: "HANDY SETS", BIG: "BIG STUFF", TOWN: "SHOPS" };
   function wsList9(G, tab) {
     const S = ST(G);
     if (tab === "FLOORS" || tab === "WALLS") return finL9(tab);
@@ -53211,7 +53210,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return () => clearInterval(t);
     }, []);
     if (!W) return null;
-    const home = !!(G.L && G.L.home), tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", "PONDS", "PATHS", ...YTAB9] : ["FLOORS", "WALLS"], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "PONDS", "NATIVE", ...YTAB9].includes(q)))], up = () => {
+    const home = !!(G.L && G.L.home), tabs = secTabs9(G), up = () => {
       W.tabs = tabs;
       tick((n) => n + 1);
     }, btn2 = (bg, on = 1) => ({ minHeight: 46, padding: "0 16px", borderRadius: 11, border: "2px solid " + bg, background: on ? bg : "rgba(20,20,28,0.92)", color: on ? "#10130f" : "#fff", font: "800 14px system-ui, sans-serif", flex: "none", letterSpacing: 0.3 }), bar = { background: "rgba(14,13,18,0.93)", borderTop: "1px solid rgba(255,255,255,0.16)", pointerEvents: "auto", padding: "7px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))" }, H = W.h, s = W.sel, pk = (k) => W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k, dark: k === "A" }) : null, pic = (n, z) => {
@@ -53297,10 +53296,16 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }, children: W.pad ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PK9, { k: "B" }) : "\u2715" })
       ] });
     } else {
-      const L = wsList9(G, W.tab);
+      const L = wsL9(G, W.tab), gr9 = secIn9(G, W.tab);
       foot = /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: bar, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6, touchAction: "pan-x" }, children: [
-          home && G.L.props.some(jnk9x) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), minHeight: 34, flex: "none", border: "1.5px solid #ff8a70", color: W.cj ? "#fff" : "#ff9a86", background: W.cj ? "#8a3324" : "rgba(26,25,34,0.96)" }, onClick: () => {
+          W.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-back9": "", style: { ...chip(false), minHeight: 34, flex: "none" }, onClick: () => {
+            W.ti = Math.max(0, secs9(G).grp.indexOf(gr9));
+            W.tab = "";
+            sfx("tick9");
+            up();
+          }, children: "\u25C0 ALL" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { alignSelf: "center", font: "800 13px system-ui, sans-serif", padding: "0 6px", flex: "none", minHeight: 20 }, children: "What do you want to build?" }),
+          !W.tab && home && G.L.props.some(jnk9x) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), minHeight: 34, flex: "none", border: "1.5px solid #ff8a70", color: W.cj ? "#fff" : "#ff9a86", background: W.cj ? "#8a3324" : "rgba(26,25,34,0.96)" }, onClick: () => {
             if (!W.cj) {
               W.cj = 1;
               sfx("tick9");
@@ -53310,13 +53315,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             }
             up();
           }, children: W.cj ? "SURE? CLEAR " + junkNm9(G.L.props.filter(jnk9x)).toUpperCase() : "CLEAR ALL JUNK (" + G.L.props.filter(jnk9x).length + ")" }) : null,
-          tabs.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(t === W.tab), minHeight: 34, flex: "none" }, onClick: () => {
+          W.tab && gr9 ? gr9.ss.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-sec": t, style: { ...chip(t === W.tab), minHeight: 34, flex: "none" }, onClick: () => {
             W.tab = t;
+            W.ti = 0;
             sfx("tick9");
             up();
-          }, children: WTAB9[t] || t }, t))
+          }, children: gr9.ss.length > 1 ? SEC9[t][0] : gr9.nm }, t)) : null
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, overflowX: "auto", touchAction: "pan-x", padding: W.pad ? "3px 3px" : 0 }, children: L.map((k, ni) => {
+        !W.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GrpRow9, { G, W, up, pic }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, overflowX: "auto", touchAction: "pan-x", padding: W.pad ? "3px 3px" : 0 }, children: L.map((k, ni) => {
           const D = wsDef9(G, k), cur = W.pad && W.foc !== "g" && ni === (W.ti || 0), had = wsHad9(G, k), ok = !had && (G.scrap || 0) >= D.s && G.cash >= D.c, fav = D.e && D.e.home && myPeople(G).find((id) => "h_" + HOME_FAV[id] === k && !favHome(G, id, homeOf(G, id)));
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": cur ? "A" : void 0, "data-wsi": cur ? "" : void 0, disabled: !ok, title: D.say, onClick: () => {
             if (wsTake9(G, k)) sfx("buy");
@@ -53330,7 +53336,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ] });
     }
     W.tray = H || s || W.pv ? thin ? 118 : 66 : 150;
-    const beds = home && W.tab === "HOMES" && !H && !s ? noHome(G) : [];
+    const beds = home && ["", "tents", "houses", "odd"].includes(W.tab) && !H && !s ? noHome(G) : [];
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", pointerEvents: "none", color: "#fff", font: "13px system-ui, sans-serif", userSelect: "none", WebkitUserSelect: "none" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", padding: "max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { background: "rgba(14,13,18,0.86)", borderRadius: 11, padding: "7px 13px", border: "1px solid rgba(255,255,255,0.14)" }, children: [
@@ -163055,7 +163061,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "3e0ddb6c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "9824b4a5", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163607,7 +163613,95 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const B = stashOf(G);
     for (const q of L.splice(0)) B.push({ w: q.w, ammo: q.ammo, n: 1 });
   }
-  HNT9.push(["storage", 4, "sto_trunk", "STORAGE", "The wrench has a STORAGE tab, inside and out. Every trunk, shelf and locker opens the same pile, and each one makes room for more.", null], ["wlocker", 4, "sto_guns", "THE WEAPONS LOCKER", "Build one from STORAGE and put your spare guns in it. When a raid comes, your people take them to the gate. It adds to your Defense, too.", null]);
+  HNT9.push(["storage", 4, "sto_trunk", "STORAGE", "The wrench has a STORAGE button, inside and out. Every trunk, shelf and locker opens the same pile, and each one makes room for more.", null], ["wlocker", 4, "sto_guns", "THE WEAPONS LOCKER", "Build one from STORAGE and put your spare guns in it. When a raid comes, your people take them to the gate. It adds to your Defense, too.", null]);
+  var SEC9 = {
+    sets: ["HANDY SETS", [], ["SETS"]],
+    tents: ["TENTS AND SHACKS", "h_pup h_canvas h_patch h_army h_sign b:shack"],
+    houses: ["HOUSES", "h_cottage h_cabin h_farm h_rows h_tree"],
+    odd: ["ODD PLACES", "h_camper h_truck h_bus h_box h_tank h_bin h_boat h_plane b:container b:trailer b:camper"],
+    guard: ["GUNS AND LOOKOUTS", "turret b:tower stoguns flood b:kennel"],
+    block: ["BLOCK THE WAY", "bags block"],
+    law: ["THE LAW", "t_sheriff t_court gallows"],
+    grow: ["GROW IT", "box b:garden b:greenhouse b:coop pond lake"],
+    water: ["WATER", "pump t_pump b:raincatch b:watertower"],
+    cook: ["COOK IT", "fire e_stew t_smoke"],
+    eat: ["EAT AND DRINK", "t_pub t_diner t_rest t_bakery t_inn"],
+    shops: ["SHOPS", "t_store t_market t_clothes t_barber t_gun t_garage"],
+    civic: ["FOR EVERYBODY", "b:clinic t_school t_treasury t_bath t_chapel t_movie t_museum"],
+    power: ["POWER", "b:generator windmill t_power"],
+    work: ["WORK AND FUEL", "b:workshop b:garage b:furnace b:fuel work"],
+    radio: ["RADIO AND FLYING", "b:mast helipad e_duty"],
+    store: ["STORAGE", "stotrunk stocrate stoshelf stolock stoguns", ["STORAGE"]],
+    paths: ["SIDEWALKS", "", ["PATHS"]],
+    lights: ["LIGHTS", "lamp string lanterns neon pipe headl wflood flood e_lamp ltree barrel"],
+    pretty: ["NICE TO LOOK AT", "fount band statue arch flowers tree flag plant"],
+    bits: ["STREET THINGS", "notice cart picnic mail line e_tub chalk manh drain curb"],
+    games: ["GAMES AND MUSIC", "e_table e_check e_pit e_darts e_radio", ["FUN"]],
+    kids: ["FOR KIDS", "swing sand horse hop toys zf_tent zf_train zf_chest"],
+    range: ["SHOOTING RANGE", "", ["RANGE"]],
+    fight: ["FIGHT YARD", "", ["FIGHT YARD"]],
+    course: ["OBSTACLE COURSE", "", ["COURSE"]],
+    yard: ["SCRAP YARD", "", ["SCRAP YARD"]],
+    beds: ["BEDS", "", ["SLEEP"]],
+    seats: ["SEATS AND TABLES", "", ["SIT"]],
+    kitchen: ["KITCHEN AND BATH", "stove range fridge zf_sink zf_stove tub zf_tub zf_chg"],
+    rest: ["THE REST", "zf_fire dresser zf_ward zf_van books tv locks zf_desk", ["HOUSE", "YARD", "SQUARE", "TOWN", "HOMES", "BIG", "PONDS"]],
+    floors: ["FLOORS", "", ["FLOORS"]],
+    walls: ["WALLS", "", ["WALLS"]]
+  };
+  var GRPO9 = [["sets", "SETS", "s:eve"], ["homes", "HOMES", "h_cottage", "tents houses odd"], ["safe", "SAFETY", "turret", "guard block law"], ["food", "FOOD", "b:garden", "grow water cook"], ["town", "SHOPS", "t_pub", "eat shops civic"], ["work", "WORK", "b:generator", "power work radio"], ["store", "STORAGE", "stotrunk"], ["street", "STREETS", "lamp", "paths lights pretty bits"], ["fun", "FUN", "juke", "games kids range fight course yard"], ["furn", "FURNITURE", "couch", "beds seats kitchen rest"]];
+  var GRPI9 = [["room", "ROOM", "floors", "floors walls"], ["beds", "BEDS", "good"], ["seats", "SEATS", "couch"], ["kitchen", "KITCHEN", "fridge"], ["store", "STORAGE", "stotrunk", "store guard"], ["fun", "FUN", "juke", "games kids"], ["lights", "LIGHTS", "e_lamp"], ["rest", "THE REST", "books", "rest bits radio water grow work cook"]];
+  var SEC0 = { SETS: "sets", HOMES: "tents", TOWN: "eat", BIG: "power", SQUARE: "pretty", PONDS: "grow", PATHS: "paths", RANGE: "range", "FIGHT YARD": "fight", COURSE: "course", "SCRAP YARD": "yard", SLEEP: "beds", SIT: "seats", HOUSE: "kitchen", FUN: "games", YARD: "bits", STORAGE: "store", FLOORS: "floors", WALLS: "walls" };
+  var secC9 = null;
+  function secs9(G) {
+    const home = !!(G.L && G.L.home), key = home + "|" + geraldOk(G) + "|" + beltOk(G);
+    if (secC9 && secC9.key === key) return secC9;
+    const tabs = [...home ? ["SETS", "HOMES", "TOWN", "BIG", "SQUARE", "PONDS", "PATHS", ...YTAB9] : ["FLOORS", "WALLS"], ...new Set(Object.values(PUT).map((q) => q[5]).filter((q) => !["HOMES", "TOWN", "SQUARE", "PONDS", "NATIVE", ...YTAB9].includes(q)))];
+    const by = {}, all = /* @__PURE__ */ new Set();
+    for (const t of tabs) for (const k of by[t] = wsList9(G, t)) all.add(k);
+    const named = /* @__PURE__ */ new Set(), out = {}, grp = (home ? GRPO9 : GRPI9).map(([id, nm, im, ss]) => ({ id, nm, im, ss: (ss || id).split(" ") })), use = new Set(grp.flatMap((g) => g.ss));
+    for (const s of use) for (const k of String(SEC9[s][1]).split(" ")) if (k) named.add(k);
+    for (const s of use) if (s !== "rest") {
+      const L = String(SEC9[s][1]).split(" ").filter((k) => all.has(k));
+      for (const t of SEC9[s][2] || []) for (const k of by[t] || []) if (!named.has(k) && !L.includes(k)) L.push(k);
+      out[s] = L;
+    }
+    const done = new Set(Object.values(out).flat()), R = SEC9.rest[1].split(" ").filter((k) => all.has(k) && !done.has(k));
+    for (const k of all) if (!done.has(k) && !R.includes(k)) R.push(k);
+    out.rest = R;
+    for (const g of grp) g.ss = g.ss.filter((s) => (out[s] || []).length);
+    return secC9 = { key, by: out, grp: grp.filter((g) => g.ss.length), all };
+  }
+  var secFix9 = (G, t) => {
+    const Z = secs9(G), k = t ? SEC0[t] || t : "";
+    return k && Z.grp.some((g) => g.ss.includes(k)) ? k : "";
+  };
+  var secTabs9 = (G) => ["", ...new Set(secs9(G).grp.flatMap((g) => g.ss))];
+  var secIn9 = (G, t) => secs9(G).grp.find((g) => g.ss.includes(t));
+  var wsL9 = (G, t) => t ? secs9(G).by[t] || [] : secs9(G).grp;
+  function GrpRow9({ G, W, up, pic }) {
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, overflowX: "auto", touchAction: "pan-x", padding: W.pad ? 3 : 0 }, children: secs9(G).grp.map((g, i) => {
+      const cur = W.pad && W.foc !== "g" && i === (W.ti || 0), im = g.im === "floors" ? wsDef9(G, wsList9(G, "FLOORS")[1] || wsList9(G, "FLOORS")[0]).im : wsDef9(G, g.im).im;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-pk": cur ? "A" : void 0, "data-wsi": cur ? "" : void 0, "data-grp": g.id, onClick: () => {
+        W.tab = g.ss[0];
+        W.ti = 0;
+        sfx("tick9");
+        up();
+      }, style: { flex: "1 0 74px", minWidth: 74, height: 98, borderRadius: 11, border: "1.5px solid " + (cur ? "#ffd23f" : "#6a5a3a"), boxShadow: cur ? "0 0 0 3px #ffd23f" : "none", background: "rgba(34,30,26,0.97)", color: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: "4px 2px" }, children: [
+        pic(im, 52),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { font: "800 11.5px system-ui, sans-serif" }, children: g.nm })
+      ] }, g.id);
+    }) });
+  }
+  var secUp9 = (G) => {
+    const W = G.ws9;
+    if (!W || !W.tab || W.own) return false;
+    W.ti = Math.max(0, secs9(G).grp.indexOf(secIn9(G, W.tab)));
+    W.tab = "";
+    wsV9(W);
+    sfx("tick9");
+    return true;
+  };
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -165812,7 +165906,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return q ? q[1] : null;
   }
   var galBig9 = (P) => P.ch === "spy" || /^w\d/.test(P.ch || "");
-  var galSub9 = (G, P, big2) => !big2 ? "Not without a trial. Take it to the courthouse" : !hasGal9(G) ? "There isn't one. It's in the build menu, under YARD" : galBig9(P) ? "The whole town comes. Somebody has to pull the lever" : "For that? People won't forget it";
+  var galSub9 = (G, P, big2) => !big2 ? "Not without a trial. Take it to the courthouse" : !hasGal9(G) ? "There isn't one. It's in the build menu, under SAFETY" : galBig9(P) ? "The whole town comes. Somebody has to pull the lever" : "For that? People won't forget it";
   var galLater9 = (P) => P.ch === "spy" ? "there won't be another spy for a good while" : galBig9(P) ? "there's nobody in a hurry to end up on a poster" : "nobody's so much as borrowed a cup of sugar without asking";
   var galWrong9 = (P) => P.g ? "" : " Three days later, " + (P.f && P.f.wt9 ? "the right one turns up, two counties over, wearing the hat from the poster" : "somebody finds the rest of it under somebody else's bed") + ". Nobody says anything to you. There isn't anything to say.";
   function write9(c, G, q, tb) {
@@ -171630,6 +171724,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             else if (g.ws9.sel) {
               g.ws9.sel = null;
               wsV9(g.ws9);
+            } else if (g.ws9.foc !== "g" && secUp9(g)) {
             } else g.wsEnd = g.wsEnd || 1;
           }
         }
