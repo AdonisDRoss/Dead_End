@@ -16586,8 +16586,13 @@
     } catch (err) {
     }
     x.drawImage(bc, ox, pad);
-    bc.width = 0;
     x.drawImage(hc, (c.width - hw) / 2, Math.round(pad + neckY - fcy * hh));
+    const hy9 = Math.round(pad + neckY - fcy * hh);
+    layPut9(c, (z) => z.drawImage(bc, ox, pad), (z) => {
+      z.drawImage(hc, (c.width - hw) / 2, hy9);
+      const M9 = masked ? tintedMask("mask_top", MASK_TINT.troop) : null;
+      if (M9) drawMaskOn(z, M9, c.width / 2, hy9 + hh * 0.5, hw * 0.95);
+    });
     const TM = masked ? tintedMask("mask_top", MASK_TINT.troop) : null;
     if (!masked) {
     } else if (TM) drawMaskOn(x, TM, c.width / 2, Math.round(pad + neckY - fcy * hh) + hh * 0.5, hw * 0.95);
@@ -33618,6 +33623,10 @@
       x.putImageData(im, 0, 0);
     } catch (e) {
     }
+    {
+      const b9 = laySn9(c);
+      layPut9(c, (z) => z.drawImage(b9, 0, 0), (z) => M ? drawMaskOn(z, M, B.width / 2, pad + cy, hw) : z.drawImage(Hd, B.width / 2 - hw / 2, pad + cy - hh / 2, hw, hh));
+    }
     if (M) drawMaskOn(x, M, B.width / 2, pad + cy, hw);
     else x.drawImage(Hd, B.width / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
     const out = { img: c, pad: pad / c.height };
@@ -33762,7 +33771,7 @@
       }
       const tp = /^(sq_hsit|sq_caleb_up|sq_plantman_box)/.test(sv.spr || "") || sv.sits ? null : sv.kid && !fcA && art !== swA ? tipKid9(art) : tipped(art, 0.55);
       if (tp) {
-        [ww, hh] = tp.tip && tp.tip.kid ? kdBoxB9(tp, sv.small) : art.suit ? fitBox(tp, 66, 90) : fcA ? fcBox9(sv, tp) : sv.uni9 && art === swA ? fitBox(tp, { mu1: 50, mu2: 53, mu5: 57, mu3: 56 }[sv.uni9] || 52, 64) : trim9(tp, fitBox(tp, Math.min(/^sq_(brick2?|nia|dutch|sana|eli|(vl|rm|di)_.*)$/.test(sv.spr || "") ? 74 : 54, ww * 1.28), hh * (sv.kid ? 1 : 1.12)), /^sq_brick/.test(sv.spr || "") ? 47 : 42);
+        [ww, hh] = tp.tip && tp.tip.kid ? kdBoxB9(tp, sv.small) : art.suit ? fitBox(tp, 66, 90) : fcA ? fcBox9(sv, tp) : sv.uni9 && art === swA ? fitBox(tp, { mu1: 50, mu2: 53, mu5: 57, mu3: 56 }[sv.uni9] || 52, 64) : tp.tip && tp.tip.top ? topBox9(tp, /^sq_brick/.test(sv.spr || "") ? 50 : 43) : trim9(tp, fitBox(tp, Math.min(/^sq_(brick2?|nia|dutch|sana|eli|(vl|rm|di)_.*)$/.test(sv.spr || "") ? 74 : 54, ww * 1.28), hh * (sv.kid ? 1 : 1.12)), /^sq_brick/.test(sv.spr || "") ? 47 : 42);
         drawFigure(ctx, tp, -ww / 2, -hh * 0.4, ww, hh, tp.tip && tp.tip.kid ? tp.tip.cfg : tipCfg(tp, art.suit ? suitLimb(art.suit.pad) : LIMB_SURV), sv.walk || 0, sv.walkAmt || 0, survGun(ctx, sv, ww, hh, -hh * 0.4));
         if (art.hat8) hatUp9(ctx, G, sv, art.hat8, ww, hh, -hh * 0.4);
       } else {
@@ -40824,6 +40833,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const x = top.getContext("2d");
     x.imageSmoothingQuality = "high";
     x.drawImage(S, 0, 0, top.width, top.height);
+    layMv9(top, S, 0, 0, k, k);
     if (!o && me.rank !== "solo") for (const s of [-1, 1]) {
       const B = ART["troop_" + t.body], pad = S.height - B.height;
       x.save();
@@ -45932,6 +45942,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const x = c.getContext("2d");
     x.imageSmoothingQuality = "high";
     x.drawImage(S, 0, pad, c.width, S.height);
+    layMv9(c, S, 0, pad, sx, 1, (z) => {
+      if (hat && H) {
+        const w = H.width * HT[0] * (LONG_HAIR.has(h) ? 0.92 : 1);
+        z.drawImage(im, c.width / 2 - w / 2, pad + 2 + H.height * HT[1], w, w * im.height / im.width);
+      } else if (ht9 && H) hatPut9(z, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
+    });
     if (hat && H) {
       const w = H.width * HT[0] * (LONG_HAIR.has(h) ? 0.92 : 1), hh = w * im.height / im.width;
       x.drawImage(im, c.width / 2 - w / 2, pad + 2 + H.height * HT[1], w, hh);
@@ -46300,6 +46316,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function tipped(img, waist = 0.55, asp = SEEN_ASPECT) {
     if (!img || !img.width) return null;
     if (TIPS.has(img)) return TIPS.get(img);
+    if (!img.suit && !img.no9) {
+      const q9 = top9(img, 0);
+      if (q9) {
+        TIPS.set(img, q9);
+        return q9;
+      }
+    }
     if (img.suit) waist = 0.66;
     const w0 = img.width, h0 = img.height, W = Math.min(240, w0), sc2 = W / w0, h = h0 * sc2, cw = Math.ceil(W * 1.12), hy = h * waist, want = asp * W * 1.08, k = img.suit ? 0.74 : Math.max(asp < SEEN_ASPECT ? 0.34 : 0.52, Math.min(0.86, (want - hy) / (h - hy))), hk = Math.max(asp < SEEN_ASPECT ? 0.82 : 0.88, Math.min(1, (want - (h - hy) * k) / hy)), H1 = hy * hk, H = Math.round(H1 + (h - hy) * k);
     let c;
@@ -46340,12 +46363,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return c;
   }
   function tipY(c, v) {
+    if (c.tip.top) return c.tip.map(v);
     const t = c.tip, y = v * t.h;
     if (y <= t.hy) return y * t.hk / t.H;
     const u = (y - t.hy) / (t.h - t.hy), s = (-0.75 + Math.sqrt(0.5625 + u)) / 0.5;
     return (t.H1 + (t.H - t.H1) * s) / t.H;
   }
   function tipCfg(c, cfg) {
+    if (c.tip && c.tip.top) return cfg.off ? { ...c.tip.cfg, off: cfg.off } : c.tip.cfg;
     if (c.worn) return { ...LIMB_WORN, tip: 1 };
     return { ...cfg, shY: tipY(c, cfg.shY), handY: tipY(c, cfg.handY), legY: tipY(c, cfg.legY), armX: cfg.armX * 0.85, stride: 0.07, tip: 1 };
   }
@@ -107822,6 +107847,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var HEADG9 = [[/^r_firebug/, 0.62, 0.66], [/^r_bruiser/, 0.42, 0.53], [/^r_sniper/, 0.52, 0.43], [/^r_/, 0.5, 0.56], [/^f_ip_(trooper|serg)/, 1.02, 0.47], [/^f_gg_/, 0.46, 0.49], [/^o_/, 0.4, 0.45], [/^c_/, 0.47, 0.43], [/^g_ae/, 0.47, 0.5], [/^g_|^f_gg/, 0.43, 0.44], [/^shooter/, 0.42, 0.4], [/^screamer/, 0.56, 0.6], [/^hazmat/, 0.6, 0.6]];
   var headGeo9 = (e) => {
+    const tq = e.seen && e.seen.img && e.seen.img.tip;
+    if (tq && tq.top) return [tq.hw, tq.hb];
     if (e.type === "grunt" && e.skin >= 0) return [[0.86, 0.56], [0.56, 0.6], [0.5, 0.57], [0.62, 0.57], [0.56, 0.55]][e.skin] || [0.5, 0.56];
     const r = HEADG9.find((q) => q[0].test(e.type));
     return r ? [r[1], r[2]] : foeSort(e) === "man" ? [0.48, 0.46] : [0.5, 0.56];
@@ -111786,17 +111813,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, 6.283);
       ctx.fill();
-      const it = b.id === "bomb0", hk = b.id === "crouch0", top9 = C.top && b.id !== "pause" ? otTopBtn(C, it, hk) : null, h9 = hk && (grpOn9(C) ? grpLb9(C) : me.hk ? "LET GO" : otHkOk(C, me) ? "HOOK" : otSpOk(C, me) ? "SPIKES" : C.tr ? "HOOK" : "SPIKES"), on = b.id === "pause" || (hk ? grpOn9(C) ? grpRd9(C) : me.hk || otHkOk(C, me) || otSpOk(C, me) : it ? race ? !!me.it : !(C.gun.re > 0) : me.nit >= 1), c = b.id === "pause" ? "#aab" : !on ? "#5a5448" : hk ? "#8fdcff" : it ? "#ff7a5a" : "#ffb03a";
-      if (top9) {
-        if (!top9[0]) continue;
-        const q = top9[1] ? top9[2] : "#5a5448";
+      const it = b.id === "bomb0", hk = b.id === "crouch0", top92 = C.top && b.id !== "pause" ? otTopBtn(C, it, hk) : null, h9 = hk && (grpOn9(C) ? grpLb9(C) : me.hk ? "LET GO" : otHkOk(C, me) ? "HOOK" : otSpOk(C, me) ? "SPIKES" : C.tr ? "HOOK" : "SPIKES"), on = b.id === "pause" || (hk ? grpOn9(C) ? grpRd9(C) : me.hk || otHkOk(C, me) || otSpOk(C, me) : it ? race ? !!me.it : !(C.gun.re > 0) : me.nit >= 1), c = b.id === "pause" ? "#aab" : !on ? "#5a5448" : hk ? "#8fdcff" : it ? "#ff7a5a" : "#ffb03a";
+      if (top92) {
+        if (!top92[0]) continue;
+        const q = top92[1] ? top92[2] : "#5a5448";
         ctx.strokeStyle = q;
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.fillStyle = q;
         ctx.textAlign = "center";
         ctx.font = "900 14px " + F0;
-        ctx.fillText(top9[0], b.x, b.y + 5, b.r * 1.7);
+        ctx.fillText(top92[0], b.x, b.y + 5, b.r * 1.7);
         continue;
       }
       ctx.strokeStyle = c;
@@ -121887,6 +121914,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.drawImage(B, 0, pad, W, h);
     x.drawImage(H, W / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
     if (ht) hatPut9(x, W / 2, pad + cy - hh / 2, hw, hh, ht);
+    layPut9(c, (z2) => z2.drawImage(B, 0, pad, W, h), (z2) => {
+      z2.drawImage(H, W / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
+      if (ht) hatPut9(z2, W / 2, pad + cy - hh / 2, hw, hh, ht);
+    });
     const t9 = tipW9(c);
     SWME9.set(key, t9);
     return t9;
@@ -122235,6 +122266,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const x = c.getContext("2d");
     x.imageSmoothingQuality = "high";
     x.drawImage(art, 0, pad);
+    layMv9(c, art, 0, pad, 1, 1, (z) => hatPut9(z, G9[0] * art.width, pad + G9[1] * art.height, G9[2] * art.width, G9[3] * art.height, id));
     hatPut9(x, G9[0] * art.width, pad + G9[1] * art.height, G9[2] * art.width, G9[3] * art.height, id);
     c.worn = 1;
     const t = tip ? tipW9(c) : c;
@@ -122461,7 +122493,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       x.putImageData(im, 0, 0);
     } catch (e) {
     }
-    const hy = pad + chin - Q.im.height;
+    const hy = pad + chin - Q.im.height, b9 = laySn9(c);
     x.fillStyle = "rgba(10,6,8,0.34)";
     x.globalCompositeOperation = "source-atop";
     x.beginPath();
@@ -122471,6 +122503,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.drawImage(Q.im, c.width / 2 - Q.im.width / 2, hy);
     const qh9 = /^hmu/.test(ht || "") ? Math.min(Q.hw, B.width * (wv ? 0.25 : 0.225)) : Q.hw;
     if (ht) hatPut9(x, c.width / 2, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
+    layPut9(c, (z) => z.drawImage(b9, 0, 0), (z) => {
+      z.drawImage(Q.im, c.width / 2 - Q.im.width / 2, hy);
+      if (ht) hatPut9(z, c.width / 2, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
+    });
     return hat8T9(tipW9(c, fit === "mu1" ? 1.08 : void 0), c, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
   }
   var FLT9 = { home: "fx_key", paint: "fx_paint", stash: "fx_chest", build: "fx_wrench", car: "fx_car", ln: "fx_letter", land: "fx_map", fish: "fx_fish", stall: "fx_coin", own: "fx_horn", sale: "fx_key", "sale!": "fx_key", nb: "fx_clip", wish: "fx_coin", pop: "fx_bag", lot: "fx_wrench", hs: "fx_key" };
@@ -128649,7 +128685,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const Q = HCR9[id], H = HAT9[id], im = ART[id];
     if (!t || !Q || !H || !im || !im.width || !t.tip) return t;
     const ww = w * H[3], hh = ww * im.height / im.width;
-    t.hat8 = { im: id + "_c", y: tipY(t, clamp((top + h * H[4] + hh * Q[1]) / c.height, 0, 1)), w: ww * Q[2] / c.width * 1.08 / 1.12 };
+    t.hat8 = { im: id + "_c", y: tipY(t, clamp((top + h * H[4] + hh * Q[1]) / c.height, 0, 1)), w: t.tip.top ? ww * Q[2] * t.tip.pw : ww * Q[2] / c.width * 1.08 / 1.12 };
     return t;
   }
   function hatUp9(ctx, G, s, q, ww, hh, top) {
@@ -139595,6 +139631,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const im = ART["fa_kn_" + st];
       if (!im || !im.width) return;
       const c2 = kdDye9(im, sk, hr, 1, KDZ9[st]);
+      c2.kdb9 = 1;
       if (!face) return c2;
       const w = im.width, cy = [0.27, 0.27, 0.2, 0.68, 0.22][st] * im.height, z2 = [0.72, 0.72, 0.56, 0.62, 0.78][st] * w, f2 = kdCv9(256, 256), y2 = f2.getContext("2d");
       y2.imageSmoothingQuality = "high";
@@ -139615,6 +139652,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.fill();
     x.globalCompositeOperation = "source-over";
     x.drawImage(kdDye9(H, sk, hr, 1, null, [h9[2], h9[3]]), M - cx, pad + by - ch, hw, hh);
+    c.kdc9 = (pad + by + 3) / c.height;
     if (!face) return c;
     const f = kdCv9(256, 256), y = f.getContext("2d"), z = Math.max(150, Math.min(210, Math.max(hw, hh) * 1.12));
     y.imageSmoothingQuality = "high";
@@ -139647,6 +139685,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             const x = c.getContext("2d");
             x.drawImage(b, a.width * 0.8, c.height - b.height);
             x.drawImage(a, 0, c.height - a.height);
+            c.pr9 = [a, b];
           }
         }
       }
@@ -160722,6 +160761,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var DNT9 = 10;
   var DNC9 = { 1: "#7dffb0", 2: "#ff8a6a" };
   function dedFig9(ctx, img, dx, dy, dw, dh, cfg) {
+    if (img.tip && img.tip.top && img.tip.raw) {
+      const t9 = oldTip9(img.tip.raw);
+      if (t9) {
+        const w9 = dw * 0.98, h9 = w9 * t9.height / t9.width;
+        return dedFig9(ctx, t9, dx + dw / 2 - w9 / 2, dy + dh * 0.45 - h9 * 0.42, w9, h9, tipCfg(t9, LIMB_SURV));
+      }
+    }
     const P = DED9, cx = dx + dw / 2, ONE = P.part, aX = cfg.armX * dw, shY = dy + cfg.shY * dh, hY = dy + cfg.handY * dh, lY = dy + cfg.legY * dh, lH = (cfg.legX || cfg.armX) * dw, half = dw / 2, off = cfg.off || {}, bit2 = (x, y, w, h, sc2) => bit9(ctx, img, dx, dy, dw, dh, x, y, w, h, sc2), rot = (px, py, a, f) => {
       ctx.save();
       ctx.translate(px, py);
@@ -162253,6 +162299,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function tipKid9(img) {
     if (!img || !img.width) return null;
     if (TIPS.has(img)) return TIPS.get(img);
+    {
+      const q9 = topKid9(img);
+      if (q9) {
+        TIPS.set(img, q9);
+        return q9;
+      }
+    }
     const td = img.width / img.height > 0.68, K = KTPB9[td ? "t" : "k"], w0 = img.width, h0 = img.height, D = K.d[K.d.length - 1], cw = Math.ceil(w0 * (td ? 1.12 : 1.26)), H = Math.round(h0 * D);
     let c;
     try {
@@ -162291,7 +162344,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return c;
   }
   var kdBoxB9 = (tp, small) => {
-    const w = small === 3 ? 31 : small === 2 ? 27 : 33;
+    const w = tp.tip && tp.tip.pair ? 56 : small === 3 ? 31 : small === 2 ? 27 : 33;
     return [w, w * tp.height / tp.width];
   };
   var GLH9 = 0.78;
@@ -163105,7 +163158,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "972ca1e6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "94562e12", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -164347,6 +164400,347 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   PUT.pole[2] = 6;
   PUT.pole[3] = 20;
   HNT9.push(["hookup", 4, "fx_bolt", "HOOKUPS", "Open the wrench, then UTILITIES. Tap buildings to run power to them, and draw pipe from a pump to bring water in. Lights need a power line. Shops with both take in more, and everybody's happier.", (G) => !!(G.L && G.L.home && !G.L.inside && (ST(G).tw || 0) >= 2 && !Object.keys(utHk9(G)).length && pwr9(G).have > 0), {}]);
+  var TOPA9 = 200;
+  var TPA9 = { hs: [0, 0.42, 0.68, 1], hd: [0, 0.58, 0.83, 1], bs: [0, 0.16, 0.42, 0.62, 0.86, 1], bd: [0, 0.25, 0.56, 0.72, 0.9, 1], ww: [1.14, 1.16, 1.1, 1, 0.9], bh: 0.84, rd: 0.26, off: 0.37, hand: 0.68, leg: 0.63 };
+  var TPK9 = { hs: [0, 0.5, 0.68, 1], hd: [0, 0.72, 0.87, 1], bs: [0, 0.14, 0.36, 0.5, 0.8, 1], bd: [0, 0.25, 0.56, 0.72, 0.9, 1], ww: [1.2, 1.24, 1.18, 1.04, 0.92], bh: 0.84, rd: 0.3, off: 0.42, hand: 0.7, leg: 0.7 };
+  var TPX9 = [0, 0.2, 0.5, 0.8, 1];
+  var med9 = (L) => {
+    const a = L.slice().sort((p, q) => p - q);
+    return a[a.length >> 1];
+  };
+  var TOPC9 = null;
+  function topLay9(c) {
+    const Y = c.lay9;
+    if (!Y) return null;
+    const mk = (f) => {
+      const q = document.createElement("canvas");
+      q.width = c.width;
+      q.height = c.height;
+      const x = q.getContext("2d");
+      x.imageSmoothingQuality = "high";
+      x.save();
+      try {
+        f(x);
+      } catch (e) {
+        x.restore();
+        return null;
+      }
+      x.restore();
+      return q;
+    };
+    const b = mk(Y.b), h = mk(Y.h);
+    return b && h ? { b, h } : null;
+  }
+  var layPut9 = (c, b, h) => {
+    c.lay9 = { b, h };
+    return c;
+  };
+  var layMv9 = (c, s, x0, y0, kx, ky, ex) => {
+    const L = s && s.lay9;
+    if (L) c.lay9 = { b: (x) => {
+      x.save();
+      x.translate(x0, y0);
+      x.scale(kx, ky);
+      L.b(x);
+      x.restore();
+    }, h: (x) => {
+      x.save();
+      x.translate(x0, y0);
+      x.scale(kx, ky);
+      L.h(x);
+      x.restore();
+      if (ex) ex(x);
+    } };
+    return c;
+  };
+  var laySn9 = (c) => {
+    const q = document.createElement("canvas");
+    q.width = c.width;
+    q.height = c.height;
+    q.getContext("2d").drawImage(c, 0, 0);
+    return q;
+  };
+  function topPx9(img) {
+    const H = TOPA9, W = Math.max(8, Math.round(img.width * H / img.height));
+    if (W > 420) return null;
+    if (!TOPC9) TOPC9 = document.createElement("canvas");
+    TOPC9.width = W;
+    TOPC9.height = H;
+    const x = TOPC9.getContext("2d", { willReadFrequently: true });
+    if (!x) return null;
+    x.drawImage(img, 0, 0, W, H);
+    let d;
+    try {
+      d = x.getImageData(0, 0, W, H).data;
+    } catch (e) {
+      return null;
+    }
+    const wd = [], lf = [], rg = [];
+    for (let y = 0; y < H; y++) {
+      let a = -1, b = -1;
+      for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 41) {
+        if (a < 0) a = i;
+        b = i;
+      }
+      wd.push(a < 0 ? 0 : b - a + 1);
+      lf.push(a < 0 ? 0 : a);
+      rg.push(b + 1);
+    }
+    return { H, W, wd, lf, rg };
+  }
+  function topMeasL9(Q) {
+    const h = topPx9(Q.h), b = topPx9(Q.b);
+    if (!h || !b) return null;
+    const { H, W } = b;
+    let t = 0, e = H - 1;
+    while (t < H && !h.wd[t]) t++;
+    while (e > 0 && !h.wd[e]) e--;
+    if (e - t < 10) return null;
+    let bw = 0;
+    for (let y = 0; y < H * 0.68; y++) bw = Math.max(bw, b.wd[y]);
+    let nk = 0;
+    while (nk < H * 0.6 && b.wd[nk] < bw * 0.5) nk++;
+    const w1 = [];
+    for (let y = t + Math.round((e - t) * 0.25); y < t + (e - t) * 0.8; y++) w1.push(h.wd[y]);
+    const hw = med9(w1), c = [];
+    for (let y = t + 2; y < e; y++) if (h.wd[y] > hw * 0.6) c.push((h.lf[y] + h.rg[y]) / 2);
+    if (!c.length || bw < hw * 0.9) return null;
+    return { H, W, t, S: H - t, hw, nk, chin: e + 1, brim: 0, bw, cx: med9(c), wd: b.wd, lf: b.lf, rg: b.rg, hd: h };
+  }
+  function topMeas9(img, kc) {
+    const H = TOPA9, W = Math.max(8, Math.round(img.width * H / img.height));
+    if (W > 420) return null;
+    if (!TOPC9) TOPC9 = document.createElement("canvas");
+    TOPC9.width = W;
+    TOPC9.height = H;
+    const x = TOPC9.getContext("2d", { willReadFrequently: true });
+    if (!x) return null;
+    x.drawImage(img, 0, 0, W, H);
+    let d;
+    try {
+      d = x.getImageData(0, 0, W, H).data;
+    } catch (e) {
+      return null;
+    }
+    const wd = [], lf = [], rg = [];
+    for (let y = 0; y < H; y++) {
+      let a = -1, b = -1;
+      for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 41) {
+        if (a < 0) a = i;
+        b = i;
+      }
+      wd.push(a < 0 ? 0 : b - a + 1);
+      lf.push(a < 0 ? 0 : a);
+      rg.push(b + 1);
+    }
+    let t = 0;
+    while (t < H && !wd[t]) t++;
+    if (t > H * 0.4) return null;
+    const S = H - t, at = (q) => Math.min(H - 1, t + Math.round(S * q)), mx = (a, b) => {
+      let m = 0;
+      for (let y = a; y < b; y++) m = Math.max(m, wd[y]);
+      return m;
+    };
+    let hw = mx(at(0.03), at(0.15)), nk = 0, chin = 0, brim = 0, bw = 0;
+    const C = [];
+    for (let y = at(0.04); y < at(0.15); y++) C.push((lf[y] + rg[y]) / 2);
+    let cx = med9(C);
+    if (kc) {
+      chin = Math.round(kc * H);
+      nk = chin - Math.round(S * 0.055);
+      const w1 = [];
+      for (let y = at(0.12); y < at(0.28); y++) w1.push(wd[y]);
+      hw = med9(w1);
+      const c2 = [];
+      for (let y = at(0.7); y < at(0.95); y++) c2.push((lf[y] + rg[y]) / 2);
+      cx = med9(c2);
+      bw = mx(chin + 4, at(0.66));
+    } else {
+      const jump = (a, b, w) => {
+        for (let y = a; y < b; y++) if (wd[y] > w) return y;
+        return 0;
+      };
+      nk = jump(at(0.12), at(0.36), hw * 1.2);
+      const all = mx(at(0.3), at(0.62));
+      for (let k = 0; k < 3 && nk; k++) {
+        const m = mx(nk, Math.min(H, nk + Math.round(S * 0.075)));
+        if (m >= all * 0.74) break;
+        hw = m;
+        const n2 = jump(nk + Math.round(S * 0.05), at(0.47), hw * 1.17);
+        if (!n2) break;
+        nk = n2;
+      }
+      if (nk) {
+        let p = nk;
+        for (let y = nk; y < nk + S * 0.1; y++) if (wd[y] > wd[p]) p = y;
+        let q = p;
+        for (let y = p; y < p + S * 0.13; y++) if (wd[y] < wd[q]) q = y;
+        if (wd[q] < wd[p] * 0.8 && wd[p] < W * 0.9) {
+          brim = 1;
+          hw = wd[p];
+          nk = jump(q, q + Math.round(S * 0.12), wd[q] * 1.18) || q + Math.round(S * 0.03);
+        }
+      }
+      if (!nk) nk = at(0.22);
+      bw = mx(nk, at(0.6));
+      chin = brim ? nk + Math.round(S * 0.02) : Math.round(Math.min(Math.max(at(0.31), nk + S * 0.05), Math.max(nk + S * 0.035, t + Math.min(hw, S * 0.2) * 1.12)));
+    }
+    {
+      const c3 = [];
+      for (let y = at(0.4); y < at(0.6); y++) c3.push((lf[y] + rg[y]) / 2);
+      if (!kc && Math.abs(med9(c3) - cx) > bw * 0.1) return null;
+    }
+    if (bw < hw * 1.02 || bw > hw * 4.2 || chin > H * 0.62 || S < H * 0.5 || chin - t < 12) return null;
+    return { H, W, t, S, hw, nk, chin, brim, bw, cx, wd, lf, rg };
+  }
+  function top9(img, kc) {
+    const Q9 = img.lay9 ? topLay9(img) : null, M = Q9 ? topMeasL9(Q9) : topMeas9(img, kc);
+    if (!M) return null;
+    const D9 = M.hd || M, bdI = Q9 ? Q9.b : img, { H, W, t, hw, nk, chin, brim, bw, cx, wd, lf, rg } = M, K = kc ? TPK9 : TPA9, f = img.height / H, n = chin - t, bn = H - nk + 2, hs = Math.min(kc ? 1.1 : 1.12, (kc ? 0.78 : 0.68) * bw * (kc ? 1.2 : 1.16) / hw * (brim ? 1.25 : 1)), Hh = Math.max(Math.min(n * hs * (kc ? 1.02 : 1.08), hw * hs * (kc ? 1.06 : 1.12)), hw * hs * 0.92), Bh = bw * K.bh, off = Hh * K.off, Tt = Math.max(off + Bh, Hh + 1), wAt = (v) => lkB9(TPX9, K.ww, v);
+    let ext = hw * hs * 0.56;
+    for (let y = nk; y < H; y++) {
+      const v = lkB9(K.bs, K.bd, (y - nk + 2) / bn);
+      if (wd[y]) ext = Math.max(ext, Math.max(cx - lf[y], rg[y] - cx) * wAt(clamp(v, 0, 1)));
+    }
+    for (let y = t; y < (Q9 ? chin : nk); y++) if (D9.wd[y]) ext = Math.max(ext, Math.max(cx - D9.lf[y], D9.rg[y] - cx) * hs * 1.02);
+    ext = Math.min(ext, bw * 1.1);
+    const u = Math.min(1.6, 176 / (bw * 1.16)) * Math.min(1, f * 1.15), cw = Math.ceil(ext * 2 * u) + 4, ch = Math.ceil(Tt * u) + 2, mk = (w, h2) => {
+      const c2 = document.createElement("canvas");
+      c2.width = Math.max(1, w);
+      c2.height = Math.max(1, h2);
+      return c2;
+    };
+    let c, hc, sc2;
+    try {
+      c = mk(cw, ch);
+      hc = mk(cw, Math.ceil(Hh * u));
+      sc2 = mk(cw, hc.height);
+    } catch (e2) {
+      return null;
+    }
+    const x = c.getContext("2d"), h = hc.getContext("2d"), z = sc2.getContext("2d");
+    if (!x || !h || !z) return null;
+    x.imageSmoothingQuality = h.imageSmoothingQuality = "high";
+    const mid = cw / 2;
+    let src9 = Q9 ? Q9.h : img;
+    const row = (g, y0, y1, a, b, s, dy) => {
+      a = Math.max(0, a);
+      b = Math.min(W, b);
+      if (b - a < 0.3 || y1 <= y0) return;
+      g.drawImage(src9, a * f, y0 * f, (b - a) * f, Math.max(0.4, (y1 - y0) * f), mid + (a - cx) * s * u, dy, (b - a) * s * u, 1.5);
+    };
+    const HN = hc.height;
+    for (let y = 0; y < HN; y++) {
+      const v0 = y / HN, v1 = (y + 1) / HN, a = t + lkB9(K.hd, K.hs, v0) * n, b = t + lkB9(K.hd, K.hs, v1) * n, sw = D9.wd[Math.min(H - 1, Math.floor(a))] || 1, el = hw * 0.97 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, v0 / 0.5), 2))), rnd2 = v0 < 0.5 && el > sw ? 1 + (Math.min(1.7, el / sw) - 1) * clamp((sw / hw - 0.3) / 0.2, 0, 1) : 1, s = hs * (1.03 - 0.02 * v0) * rnd2;
+      let l = 0, r = W;
+      if (!Q9 && a >= nk - 3) {
+        const q = Math.min(1, (a - nk + 3) / Math.max(1, chin - nk + 3)), hf = hw * 0.5 * Math.sqrt(Math.max(0, 1 - q * q * 0.86));
+        l = cx - hf;
+        r = cx + hf;
+      }
+      if (!Q9 && v0 > 0.74 && !brim) {
+        const q = (v0 - 0.74) / 0.26, hf = Math.max(hw, 1) * 0.54 * Math.sqrt(Math.max(0, 1 - q * q * 0.82));
+        l = Math.max(l, cx - hf);
+        r = Math.min(r, cx + hf);
+      }
+      row(h, a, Math.min(chin, b), l, r, s, y);
+    }
+    h.globalCompositeOperation = "source-atop";
+    {
+      const g = h.createLinearGradient(0, 0, 0, HN);
+      for (const [q, k] of [[0, "rgba(255,244,220,0.03)"], [0.34, "rgba(255,244,220,0.13)"], [0.6, "rgba(20,12,10,0)"], [0.8, "rgba(20,12,10,0.17)"], [1, "rgba(20,12,10,0.36)"]]) g.addColorStop(q, k);
+      h.fillStyle = g;
+      h.fillRect(0, 0, cw, HN);
+    }
+    src9 = bdI;
+    const BN = Math.ceil(Bh * u), oy = off * u, f0 = Math.min(H - 2, chin + 3), dx = hw * (kc ? 0.6 : 0.54);
+    for (let y = 0; y < BN; y++) {
+      const v0 = y / BN, a = nk - 2 + lkB9(K.bd, K.bs, v0) * bn, b = nk - 2 + lkB9(K.bd, K.bs, (y + 1) / BN) * bn, s = wAt(v0);
+      let l = 0, r = W;
+      if (v0 < K.rd) {
+        const q = 1 - (v0 + 1 / BN) / K.rd, lm = bw * 0.5 * Math.sqrt(Math.max(0, 1 - q * q * 0.94));
+        l = cx - lm;
+        r = cx + lm;
+      }
+      if (!Q9 && a < chin + 3) {
+        row(x, a, b, l, Math.min(r, cx - dx), s, oy + y);
+        row(x, a, b, Math.max(l, cx + dx), r, s, oy + y);
+        row(x, f0, f0 + 1, Math.max(l, cx - dx - 0.3), Math.min(r, cx + dx + 0.3), s, oy + y);
+      } else row(x, a, Math.min(H, b), l, r, s, oy + y);
+    }
+    x.globalCompositeOperation = "source-atop";
+    {
+      const g = x.createLinearGradient(0, oy, 0, oy + BN);
+      for (const [q, k] of [[0, 0], [0.3, 0.02], [0.55, 0.1], [0.8, 0.32], [1, 0.5]]) g.addColorStop(q, "rgba(8,6,12," + k + ")");
+      x.fillStyle = g;
+      x.fillRect(0, 0, cw, ch);
+      const g2 = x.createLinearGradient(0, 0, cw, 0);
+      for (const [q, k] of [[0, 0.14], [0.2, 0], [0.76, 0], [1, 0.22]]) g2.addColorStop(q, "rgba(8,6,12," + k + ")");
+      x.fillStyle = g2;
+      x.fillRect(0, 0, cw, ch);
+    }
+    z.drawImage(hc, 0, 0);
+    z.globalCompositeOperation = "source-in";
+    z.fillStyle = "#080508";
+    z.fillRect(0, 0, cw, HN);
+    const e = Hh * u;
+    x.globalAlpha = 0.13;
+    for (const [i, j] of [[0.02, 0.07], [0.05, 0.11], [0.09, 0.15], [-0.02, 0.13], [0.05, 0.18], [0.12, 0.1]]) x.drawImage(sc2, i * e, j * e);
+    x.globalAlpha = 1;
+    x.globalCompositeOperation = "source-over";
+    x.drawImage(hc, 0, 0);
+    hc.width = sc2.width = 1;
+    const yB = (r) => (off + lkB9(K.bs, K.bd, clamp((r * H - nk + 2) / bn, 0, 1)) * Bh) * u / ch, tw = bw * 1.12 * u / cw;
+    c.tip = { top: 1, raw: img, kid: kc ? 1 : 0, eye: Hh * 0.8 * u / ch, sep: hw * hs * 0.2 * u / cw, hw: Math.min(0.96, hw * hs * 1.04 * u / cw), hb: Hh * u / ch, tw, pw: W / img.width * hs * u / cw, map: (v) => v * H < chin ? lkB9(K.hs, K.hd, clamp((v * H - t) / n, 0, 1)) * Hh * u / ch : yB(v), cfg: { armX: tw * 0.3, shY: Math.min(0.62, Hh * 0.95 * u / ch), handY: yB(K.hand), legY: yB(K.leg), legX: tw * 0.27, stride: 0.05, tip: 1 } };
+    if (c.tip.cfg.handY < c.tip.cfg.shY + 0.08) c.tip.cfg.handY = c.tip.cfg.shY + 0.08;
+    return c;
+  }
+  var BABY9 = { armX: 0.5, shY: 0.5, handY: 1, legY: 1, legX: 0.5, stride: 0, off: { armL: 1, armR: 1, legL: 1, legR: 1 }, tip: 1 };
+  function topKid9(img) {
+    if (img.kdb9) {
+      const c = document.createElement("canvas");
+      c.width = img.width;
+      c.height = img.height;
+      const x = c.getContext("2d");
+      if (!x) return null;
+      x.drawImage(img, 0, 0);
+      c.tip = { kid: 2, cfg: BABY9, tip: 1 };
+      return c;
+    }
+    if (img.pr9) {
+      const [a, b] = img.pr9.map((q) => top9(q, q.kdc9 || 0));
+      if (!a || !b) return null;
+      const k = 0.86, w = Math.ceil(a.width * 0.9 + b.width * k), h = Math.max(a.height, Math.ceil(b.height * k) + 14), c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const x = c.getContext("2d");
+      if (!x) return null;
+      x.imageSmoothingQuality = "high";
+      x.drawImage(b, w - b.width * k, h - b.height * k, b.width * k, b.height * k);
+      x.drawImage(a, 0, 0);
+      c.tip = { kid: 2, pair: 1, cfg: BABY9, tip: 1 };
+      return c;
+    }
+    return top9(img, img.kdc9 || 0);
+  }
+  Object.assign(BULK, { brute: 1.55, shooter: 1.1 });
+  ENEMY.brute.H = 84;
+  var topBox9 = (tp, sh) => {
+    const w = Math.min(sh / tp.tip.tw, 64 * tp.width / tp.height);
+    return [w, w * tp.height / tp.width];
+  };
+  var OLDT9 = /* @__PURE__ */ new WeakMap();
+  function oldTip9(raw) {
+    if (OLDT9.has(raw)) return OLDT9.get(raw);
+    const sv = TIPS.get(raw);
+    TIPS.delete(raw);
+    raw.no9 = 1;
+    const t = tipped(raw);
+    raw.no9 = 0;
+    if (sv) TIPS.set(raw, sv);
+    OLDT9.set(raw, t);
+    return t;
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -165715,6 +166109,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       x.putImageData(q, 0, 0);
     } catch (e) {
     }
+    const b9 = laySn9(c);
     x.globalCompositeOperation = "source-atop";
     x.fillStyle = "rgba(8,6,12,0.42)";
     x.beginPath();
@@ -165722,8 +166117,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     x.fill();
     x.globalCompositeOperation = "source-over";
     x.drawImage(im, cx - ww / 2, top, ww, hh);
+    layPut9(c, (z) => z.drawImage(b9, 0, 0), (z) => z.drawImage(im, cx - ww / 2, top, ww, hh));
     const t = tipW9(c, 0.98);
-    if (t && t.tip) t.hat8 = { im: R[0] + "_c", y: tipY(t, clamp((top + hh * R[2]) / c.height, 0, 1)), w: ww * R[3] / c.width * 1.08 / 1.12 };
+    if (t && t.tip) t.hat8 = { im: R[0] + "_c", y: tipY(t, clamp((top + hh * R[2]) / c.height, 0, 1)), w: t.tip.top ? ww * R[3] * t.tip.pw : ww * R[3] / c.width * 1.08 / 1.12 };
     if (t) WORN.set(id, t);
     return t;
   }
@@ -169301,7 +169697,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if ((e.type === "leaper" || e.spr === "z3_roofer") && (e.under || drawOver(ctx, G, e))) return;
     if (e.type === "grunt" && e.skin === void 0) e.skin = Math.random() < 0.55 ? rnd(5) : -1;
     if (d.skins && e.skin === void 0) e.skin = rnd(d.skins.length);
-    const sk = e.spr && ART[e.spr] ? e.spr : d.skins ? d.skins[e.skin] : d.spr || (e.type === "grunt" && e.skin >= 0 ? "zv_" + e.skin : null);
+    const sk = e.spr && ART[e.spr] ? e.spr : d.skins ? d.skins[e.skin] : d.spr || (e.type === "grunt" && e.skin >= 0 ? "zv_" + e.skin : d.rig && ART["z_" + d.rig + "_full"] ? "z_" + d.rig + "_full" : null);
     const suit = d.suit ? suitSprite(d.suit, d.helm === "helm_iron" && !e.awake ? "helm_iron_open" : d.head && d.helm && e.hp < e.max * 0.5 ? null : d.helm || null, d.head && e.hp < e.max * 0.5 ? { img: ART[d.head], key: d.head } : null) : null;
     if (suit || sk && ART[sk]) {
       fcDress9(e, d);
@@ -170884,8 +171280,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!e.awake || ENEMY[e.type].spr || ENEMY[e.type].suit || e.skin >= 0 || e.type.startsWith("hv_")) continue;
       const R = ENEMY_RIGS[ENEMY[e.type].rig];
       const fa = R ? e.face : e.ang, c = Math.cos(fa), sn = Math.sin(fa);
-      const fwd = R ? (R.h * (e.type === "brute" ? 0.3 : 0.27) - R.anchor[1]) * (R.height / R.h) : e.r * 0.5;
-      const sep = R ? e.type === "brute" ? 4 : 3 : 4;
+      const tq = e.seen && e.seen.img && e.seen.img.tip && e.seen.img.tip.top ? e.seen.img.tip : null, fwd = tq ? e.seen.top + tq.eye * e.seen.H : R ? (R.h * (e.type === "brute" ? 0.3 : 0.27) - R.anchor[1]) * (R.height / R.h) : e.r * 0.5;
+      const sep = tq ? Math.min(4.6, tq.sep * e.seen.W) : R ? e.type === "brute" ? 4 : 3 : 4;
       ctx.fillStyle = e.type === "shooter" ? "#c8ff6a" : "#ff4040";
       for (const o of [-sep, sep]) {
         ctx.beginPath();
