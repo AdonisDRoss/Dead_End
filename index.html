@@ -13330,7 +13330,8 @@
   var ART_PROBE = null;
   var ART_LOST = 0;
   var ART_TOUCH = typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0;
-  var ART_BUDGET = (typeof location !== "undefined" && +(/[?&]artmb=(\d+)/.exec(location.search) || [])[1] || (ART_TOUCH ? 120 : 320)) * 1048576;
+  var ART_BUD0 = (typeof location !== "undefined" && +(/[?&]artmb=(\d+)/.exec(location.search) || [])[1] || (ART_TOUCH ? 120 : 320)) * 1048576;
+  var ART_BUDGET = ART_BUD0;
   var ART_JOBS = ART_TOUCH ? 2 : 3;
   var KDR9 = null;
   var AGS9 = /* @__PURE__ */ new Set();
@@ -13395,6 +13396,7 @@
       return;
     }
     delete ART_WANT[k];
+    artLook9(k, im);
     ART_ALL[k] = im = sbTint(k, im);
     ART_SEEN[k] = ART_NOW;
     if (!ART_PROBE && /^(bs_|gt_|portrait_(red|blue))/.test(k)) artProbe(im);
@@ -13521,7 +13523,8 @@
       const im = ART_GRAVE.shift()[1];
       if (im.close) im.close();
     }
-    if ((++artTick.n % 40 === 0 || artTick.back && now - artTick.back > 300) && (artTick.back = 0, artGone() || paintGone(G))) return artReset(G);
+    if ((++artTick.n % 40 === 0 || artTick.back && now - artTick.back > 300) && (artTick.back = 0, artGone() || paintGone(G))) return artPanic9(G);
+    if (artSick9(now)) return artPanic9(G);
     if (ART_PEND < 1 && ART_NEXT.length && ART_BUSY === 0) for (let n = 0; n < 2 && ART_NEXT.length; n++) {
       const pg = ART_NEXT.shift(), P = artPage(pg);
       if (typeof fetch === "function") artBlob(P, ATLAS_FILE[pg]).catch(() => {
@@ -13566,6 +13569,7 @@
     }
   }
   function artReset(G) {
+    artHard9();
     ART_EPOCH++;
     ART_LOST++;
     ART_PROBE = null;
@@ -13626,6 +13630,7 @@
       c.getContext("2d").drawImage(im, 0, 0);
       u = c.toDataURL();
       ART_URL.set(im, u);
+      c.width = 0;
     }
     return u;
   }
@@ -16581,6 +16586,7 @@
     } catch (err) {
     }
     x.drawImage(bc, ox, pad);
+    bc.width = 0;
     x.drawImage(hc, (c.width - hw) / 2, Math.round(pad + neckY - fcy * hh));
     const TM = masked ? tintedMask("mask_top", MASK_TINT.troop) : null;
     if (!masked) {
@@ -46209,8 +46215,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           wearIt(G, k);
           redo();
         }, children: [
-          pic(k),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G, k }),
           FIT[k][0],
           blkF9(k) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
@@ -46223,8 +46228,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           puts9(G, "me", k);
           redo();
         }, children: [
-          ART[k] && ART[k].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART[k]), alt: "", style: { height: 58, maxWidth: 60, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G, k }),
           HAT9[k][0],
           HAT9[k][2] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
@@ -50056,7 +50060,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var landMates = (G) => myPeople(G).filter((id) => !hasComp(G, id) && placeOf(G, id) === OLD).length;
   var landGuard = (G) => {
     const S = ST(G);
-    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + Math.min(8, putTot(G, "def")) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.round(sumFx(G, "safe")) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
+    return S.fence * 2 + S.guns.reduce((a, b) => a + b * 3, 0) + defTu9(G) + Math.min(defCap9(G), defLil9(G)) + Object.keys(GUARD).reduce((a, k) => a + landHas(G, k) * GUARD[k], 0) + Math.round(sumFx(G, "safe")) + Math.floor(S.folk.length / 2) + landMates(G) + [0, 0, 1, 2, 4][S.tw || 0];
   };
   var landMakes = (G) => {
     const o = { food: 0, gas: 0, scrap: 0, ammo: 0, med: 0 }, C = citizens(G), W = workList(G), L = ST(G).lots;
@@ -51386,6 +51390,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           redo();
         }, children: "GET READY" }) : null
       ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DefBox9, { G }),
+      H9("WHO MIGHT COME"),
       row("The dead", O.dead, ART.zv_0 || ART.zv_1, "#9dc05a"),
       row("Raiders", O.raid, ART.r_gunner, "#e0703a"),
       row("Animals", O.wild, ART.mu_hound || ART.an_coyote, "#c8a860"),
@@ -54879,7 +54885,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     add("Water", wt >= need ? 9 : wt >= need * 0.6 ? -4 : -14, wt >= need ? "Enough for everybody" : "Enough for " + wt + ", and you need " + Math.ceil(need) + ". Build a pump, a rain catcher or a water tower");
     add("Homes", rough ? -Math.min(16, rough * 4) : 6, rough ? rough + " sleeping on the ground. Put down some beds" : "Everybody's got a door, or a flap");
     if (n >= 4) add("Lights", lt >= ln ? 7 : lt >= ln / 2 ? -1 : -8, lt >= ln ? "You can see your own feet at night" : "It's dark out there. Put up lamps, lanterns or string lights");
-    add("Safety", (gd >= gn ? 7 : gd >= gn * 0.6 ? -2 : -9) - (S.robD != null && dayNo(G) - S.robD < 5 ? 8 : 0), gd >= gn ? "They sleep fine" : "Defense " + gd + ", and they'd like " + Math.ceil(gn) + ". A fence, a gun, a sheriff");
+    add("Safety", (gd >= gn ? 7 : gd >= gn * 0.6 ? -2 : -9) - robHurt9(G), (gd >= gn ? "Defense " + gd + ". They sleep fine" : "Defense " + gd + ", and they'd like " + Math.ceil(gn) + ". See DEFENSE for what to add") + (robHurt9(G) ? ". You got robbed, and that's " + robHurt9(G) + " of it. It wears off" : ""));
     if (n >= 4) add("Fun", fn < 1 ? -8 : Math.min(15, fn * 7 / Math.max(5, n) + 2), fn < 1 ? "There's nothing to do. A pub would help. A pub always helps" : fn * 7 / Math.max(5, n) > 9 ? "There's something on every night" : "It's something. They'd like more");
     add("Taxes", TAX_HAP[taxOf(G)] * (taxOf(G) > 2 ? 1 + C.filter((c) => c.tr.includes("greedy")).length / Math.max(6, n) : 1), hasTill(G) ? TAX_SAY[taxOf(G)] : "There's a coffee can by the gate. It's the honor system");
     if (grown > 5) {
@@ -163042,7 +163048,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "8a45ee4d", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "427ba996", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163189,6 +163195,242 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (G.outside || !I || !I.inside || !(I.way9 || I.homeIn || I.hsIn)) return;
     if (wayFix9(G)) return exitInterior(G);
     G.wantWorld = I.way9 && I.way9.loc != null ? I.way9.loc : G.settleLoc != null ? G.settleLoc : 0;
+  }
+  var freeC9 = (c) => {
+    if (typeof HTMLCanvasElement !== "undefined" && c instanceof HTMLCanvasElement && c.width > 1) {
+      c.width = 0;
+      c.height = 0;
+    }
+  };
+  var THC9 = /* @__PURE__ */ new Map();
+  var THQ9 = { q: [], t: 0 };
+  var PikN9 = { n: 0, t: -1e9, bad: 0, got: 0, last: 0, look: 0 };
+  function thMake9(G, k) {
+    const p = G.players[0], hat = !!HAT9[k], old = [FIT_CACHE, TROOP_CACHE, TROOP_HEADS].map((m) => [m, new Set(m.keys())]);
+    let im = null;
+    if (hat) im = ART[k];
+    else {
+      const w0 = G.wear, h0 = G.hat9;
+      G.wear = k;
+      G.hat9 = null;
+      try {
+        im = fitTop(G, p);
+      } catch (e) {
+        im = null;
+      }
+      G.wear = w0;
+      G.hat9 = h0;
+    }
+    let u = null;
+    if (im && im.width) {
+      const s = Math.min(1, 132 / im.width, 116 / im.height), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(im.width * s));
+      c.height = Math.max(1, Math.round(im.height * s));
+      const x = c.getContext("2d");
+      if (x) {
+        x.imageSmoothingQuality = "high";
+        x.drawImage(im, 0, 0, c.width, c.height);
+        u = c.toDataURL();
+      }
+      freeC9(c);
+    }
+    for (const [m, had] of old) for (const [q, c] of [...m]) if (!had.has(q)) {
+      m.delete(q);
+      freeC9(c);
+    }
+    return u;
+  }
+  var thKey9 = (G, k) => {
+    const p = G.players[0];
+    return k + "|" + (isMe(p) ? [ME.head, ME.skin, ME.hair, ME.f ? 1 : 0].join() : p.agent);
+  };
+  function thPump9() {
+    THQ9.t = 0;
+    const L = THQ9.q.slice(0, 6);
+    for (const j of L) {
+      if (THC9.has(j.key)) {
+        THQ9.q.splice(THQ9.q.indexOf(j), 1);
+        j.f(THC9.get(j.key));
+        continue;
+      }
+      const n = "troop_fit_" + j.k;
+      if (j.had === void 0) j.had = !!ART_ALL[n];
+      const u = thMake9(j.G, j.k);
+      if (!u) {
+        if (++j.n > 60) THQ9.q.splice(THQ9.q.indexOf(j), 1);
+        continue;
+      }
+      if (THC9.size > 400) THC9.delete(THC9.keys().next().value);
+      THC9.set(j.key, u);
+      THQ9.q.splice(THQ9.q.indexOf(j), 1);
+      if (!j.had && j.G.wear !== j.k && ART_ALL[n]) {
+        ART_GRAVE.push([performance.now() - 9e3, ART_ALL[n]]);
+        delete ART_ALL[n];
+      }
+      j.f(u);
+      break;
+    }
+    if (THQ9.q.length) THQ9.t = setTimeout(thPump9, 45);
+  }
+  function FitPic9({ G, k }) {
+    const key = thKey9(G, k), [u, su] = (0, import_react.useState)(THC9.get(key) || ""), r = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      let j = null, ob = null;
+      const have = THC9.get(key);
+      if (have) {
+        su(have);
+        return;
+      }
+      const go = () => {
+        if (j) return;
+        j = { G, k, key, n: 0, f: su };
+        THQ9.q.push(j);
+        if (!THQ9.t) THQ9.t = setTimeout(thPump9, 10);
+      }, stop = () => {
+        const i = THQ9.q.indexOf(j);
+        if (i >= 0) THQ9.q.splice(i, 1);
+      };
+      if (typeof IntersectionObserver === "function" && r.current) {
+        ob = new IntersectionObserver((L) => {
+          if (L.some((q) => q.isIntersecting)) go();
+          else if (j && THQ9.q.includes(j)) {
+            stop();
+            j = null;
+          }
+        }, { rootMargin: "60px" });
+        ob.observe(r.current);
+      } else go();
+      return () => {
+        if (ob) ob.disconnect();
+        stop();
+      };
+    }, [key]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { ref: r, style: { display: "flex", height: 58, alignItems: "center", justifyContent: "center" }, children: u ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: u, alt: "", style: { height: 58, maxWidth: 66, objectFit: "contain" } }) : null });
+  }
+  function artHard9() {
+    for (const k in ART_ALL) {
+      const im = ART_ALL[k];
+      if (im && im.close) im.close();
+      else freeC9(im);
+    }
+    for (const [, im] of ART_GRAVE) if (im && im.close) im.close();
+    for (const pg in ART_PAGES) {
+      const P = ART_PAGES[pg];
+      if (P.img && P.img.close && !P.busy) P.img.close();
+    }
+    for (const f of [() => SUIT_CACHE, () => MASK_CACHE, () => TROOP_CACHE, () => TROOP_HEADS, () => TPORT_CACHE, () => FLIPS, () => RIDER_C, () => HEAD_CACHE, () => RECRUIT_CACHE, () => SHADE, () => FIT_CACHE, () => LOOKS, () => DADS, () => WORN, () => CIV, () => RAISED_DARK, () => T4S, () => SIL7]) try {
+      for (const c of f().values()) freeC9(c);
+    } catch (e) {
+    }
+  }
+  function artPanic9(G) {
+    const now = performance.now();
+    PikN9.n = now - PikN9.t < 6e4 ? PikN9.n + 1 : 1;
+    PikN9.t = now;
+    PikN9.at = now + 4e3;
+    PikN9.got = now;
+    if (PikN9.n > 1) ART_BUDGET = Math.min(ART_BUDGET, 72 * 1048576);
+    if (PikN9.n > 2 && G && canSit9(G)) {
+      let last = 0;
+      try {
+        last = +sessionStorage.getItem("deadends_back") || 0;
+      } catch (e) {
+        last = Date.now();
+      }
+      if (Date.now() - last > 18e4) {
+        try {
+          sessionStorage.setItem("deadends_back", "" + Date.now());
+          HIDN9 = -1e9;
+          hide9(G, "play");
+          location.reload();
+          return;
+        } catch (e) {
+        }
+      }
+    }
+    artReset(G);
+  }
+  function artEmpty9(im) {
+    if (!im || !im.width) return false;
+    try {
+      const c = artEmpty9.c || (artEmpty9.c = Object.assign(document.createElement("canvas"), { width: 8, height: 8 })), x = artEmpty9.x || (artEmpty9.x = c.getContext("2d", { willReadFrequently: true }));
+      x.clearRect(0, 0, 8, 8);
+      x.drawImage(im, 0, 0, im.width, im.height, 0, 0, 8, 8);
+      const d = x.getImageData(0, 0, 8, 8).data;
+      for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
+      return true;
+    } catch (e) {
+      return true;
+    }
+  }
+  function artLook9(k, im) {
+    const now = performance.now();
+    PikN9.got = now;
+    if (now - PikN9.look < 1200) return;
+    PikN9.look = now;
+    if (artEmpty9(im)) PikN9.at = Math.min(PikN9.at || 1e15, now + 700);
+  }
+  function artAll9() {
+    const K = Object.keys(ART_ALL).sort((a, b) => (ART_SEEN[b] || 0) - (ART_SEEN[a] || 0)).slice(0, 40), S = [];
+    for (let i = 0; i < 6 && K.length; i++) S.push(K.splice(Math.floor(Math.random() * K.length), 1)[0]);
+    return S.length > 2 && S.filter((k) => artEmpty9(ART_ALL[k])).length >= S.length - 1;
+  }
+  function artSick9(now) {
+    const gap = now - PikN9.last;
+    PikN9.last = now;
+    if (gap > 2500 || document.hidden || ART_PEND < 6 || navigator.onLine === false) PikN9.got = Math.max(PikN9.got, now - (ART_PEND < 6 ? 0 : 2e3));
+    if (now > (PikN9.at || (PikN9.at = now + 6e3))) {
+      PikN9.at = now + 9e3;
+      if (artAll9()) return true;
+    }
+    return ART_PEND >= 6 && now - PikN9.got > 12e3;
+  }
+  var defTu9 = (G) => putList(G).filter((q) => q.k === "turret").length * 3;
+  var defLil9 = (G) => Math.max(0, putTot(G, "def") - defTu9(G));
+  var defCap9 = (G) => 8 + 2 * (ST(G).tw || 0);
+  var robAgo9 = (G) => {
+    const S = ST(G);
+    return S.robD == null ? 99 : dayNo(G) - S.robD;
+  };
+  var robHurt9 = (G) => {
+    const d = robAgo9(G);
+    return d < 0 || d >= 5 ? 0 : Math.ceil(8 * (1 - d / 5));
+  };
+  var defWant9 = (G) => Math.ceil(2 + citizens(G).length * 0.55);
+  function defRows9(G) {
+    const S = ST(G), gs = S.guns.reduce((a, b) => a + b, 0), tw = landHas(G, "tower"), kn = landHas(G, "kennel"), law = Math.round(sumFx(G, "safe")), W = workList(G), has = (k) => W.some((w) => w.k === k), lil = defLil9(G), cap = defCap9(G), tu = defTu9(G), nT = tu / 3;
+    return [["Fence", S.fence * 2, S.fence < 3 ? "Next is " + FENCE[S.fence + 1][0].toLowerCase() + ", +2. At YOUR LAND" : "It doesn't get better than sheet metal"], ["Gate guns", gs * 3, gs < 6 ? "+3 every time you build or improve one. At YOUR LAND" : "Two auto-cannons. That's plenty"], ["Turrets", tu, (nT ? nT + (nT === 1 ? " turret. " : " turrets. ") : "") + "+3 each, as many as you like. The wrench, YARD"], ["Watchtowers", tw * 3, "+3 each. The wrench, BIG"], ["Kennels", kn * 2, "+2 each. The wrench, BIG"], ["The law, and the guards", law, !has("sheriff") ? "Build a sheriff's office, and give somebody the job" : "Better with every guard job filled. Look under WORK"], ["Sandbags, roadblocks, floodlights", Math.min(cap, lil), lil >= cap ? "That's as much as they can help, for a town this size" : "+1 each, up to " + cap + ". The wrench, YARD"], ["Neighbors", Math.floor(S.folk.length / 2), "+1 for every two people who live here"], ["Your friends at home", landMates(G), "Companions you leave here stand watch"], ["The town's name", [0, 0, 1, 2, 4][S.tw || 0] || 0, "People think twice about a bigger town"]];
+  }
+  function DefBox9({ G }) {
+    const R = defRows9(G), have = landGuard(G), want = defWant9(G), rob = robHurt9(G), small = { fontSize: 12, color: "#a89c8a", lineHeight: 1.3 };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 12, color: "#ffd58a", margin: "10px 0 4px" }, children: "WHAT KEEPS YOU SAFE" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: "0 0 6px", padding: "8px 10px" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", justifyContent: "space-between", fontSize: 14 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+            "Defense ",
+            have
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: have >= want ? "#7ddf8f" : "#ff9a7a" }, children: have >= want ? "That's enough" : "They'd like " + want })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 8, borderRadius: 4, background: "#34302b", overflow: "hidden", margin: "5px 0" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: "100%", width: Math.min(100, have / Math.max(1, want) * 100) + "%", background: have >= want ? "#7ddf8f" : have >= want * 0.6 ? "#ffd23f" : "#ff7a5a" } }) }),
+        rob ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...small, color: "#ff9a7a" }, children: [
+          "You were robbed ",
+          robAgo9(G) === 0 ? "today" : robAgo9(G) === 1 ? "yesterday" : robAgo9(G) + " days ago",
+          ". That's \u2212",
+          rob,
+          " Safety, and it wears off a bit every day."
+        ] }) : null
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))", gap: 6 }, children: R.map(([nm, v, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, margin: 0, padding: "7px 10px", display: "flex", gap: 8, alignItems: "center" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 32, flex: "none", textAlign: "right", fontSize: 15, color: v > 0 ? "#7ddf8f" : "#8a8176" }, children: v > 0 ? "+" + v : "0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 13 }, children: nm }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: small, children: t })
+        ] })
+      ] }, nm)) })
+    ] });
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
