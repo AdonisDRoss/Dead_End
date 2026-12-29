@@ -107691,6 +107691,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       RES9.t = performance.now() + 5e3;
       RES9.n = OOPS.n;
       RES9.d = d;
+      reSeat9(G);
       G.banner = { text: "WHERE WERE WE", sub: G.area === "world" ? "On the road" : G.L && (G.L.home ? townNm(G) || "Home" : G.L.settle) || "Right here", t: 2.4 };
       if (G.wev && !WEVENTS[G.wev.id]) G.wev = null;
       G.ui9 = G.wev ? "wevent" : q.ui;
@@ -131107,7 +131108,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     });
     go(() => {
       const n = G.hm && G.hm.land ? ctS(G).cell.filter((c) => c && !c.done).length : 0;
-      if (n) add({ id: "court", k: "AT HOME", t: n > 1 ? n + " trials" : "A trial", g: "There's somebody in your jail. Go to the courthouse, and stand at the bench", w: qPlace9(G, OLD), door: "court" });
+      if (n) add({ id: "court", k: "AT HOME", t: n > 1 ? n + " trials" : "A trial", g: "Somebody's in your jail. Go stand at the courthouse bench", w: qPlace9(G, OLD), door: "court" });
     });
     go(() => {
       const S = G.ot9 && G.ot9.sy;
@@ -163038,6 +163039,87 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
+  var VER9 = { id: "d4d2fc0b", n: "", at: -1e9, f: null, said: 0 };
+  function verCk9() {
+    if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
+    VER9.at = performance.now();
+    fetch("version.txt?" + Date.now(), { cache: "no-store" }).then((r) => r.ok ? r.text() : "").then((t) => {
+      t = t.trim();
+      if (/^[0-9a-f]{8}$/.test(t) && t !== VER9.id && !location.search.includes(t)) {
+        if (VER9.n !== t) {
+          VER9.n = t;
+          VER9.said = 0;
+          if (VER9.f) VER9.f();
+        }
+      }
+    }).catch(() => {
+    });
+  }
+  function verGo9(G, ui) {
+    try {
+      if (G && canSit9(G)) hide9(G, ui);
+    } catch (e) {
+    }
+    location.replace(location.pathname + "?v=" + VER9.n);
+  }
+  function VerBar9({ G, ui }) {
+    const [, re] = (0, import_react.useState)(0);
+    (0, import_react.useEffect)(() => {
+      VER9.f = () => re((k) => k + 1);
+      verCk9();
+      const t = setInterval(verCk9, 18e4), v = () => {
+        if (!document.hidden) setTimeout(verCk9, 800);
+      };
+      document.addEventListener("visibilitychange", v);
+      return () => {
+        clearInterval(t);
+        document.removeEventListener("visibilitychange", v);
+        VER9.f = null;
+      };
+    }, []);
+    const g = G.current;
+    if (VER9.n && !VER9.said && g && (ui === "play" || ui === "world")) {
+      VER9.said = 1;
+      (g.news = g.news || []).push({ text: "THERE'S A NEW VERSION", sub: "Open the menu to get it. You'll keep your place" });
+    }
+    if (!VER9.n || ui !== "title" && ui !== "pause") return null;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => verGo9(G.current, ui), style: { position: "absolute", zIndex: 60, top: "max(8px, env(safe-area-inset-top))", right: ui === "pause" ? "calc(118px + env(safe-area-inset-right))" : "max(14px, env(safe-area-inset-right))", minHeight: 50, padding: "6px 22px", borderRadius: 13, border: "2px solid #14100c", background: "#7dff8f", color: "#0f1a10", font: "800 16px system-ui, sans-serif", boxShadow: "0 5px 18px rgba(0,0,0,0.6)", cursor: "pointer" }, children: [
+      "GET THE NEW VERSION",
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", font: "600 12px system-ui, sans-serif" }, children: "You'll keep your place" })
+    ] });
+  }
+  function reSeat9(G) {
+    const L = G.L;
+    if (!L || !L.inside || !L.gs9) return;
+    const S = L.gs9.filter((q) => onSeat9(L, q)), P = (G.survivors || []).filter((s) => s.still && s.state === "home" && !s.ct9 && !s.ctj9), at = (s, q) => Math.hypot(s.x - q[0] * T, s.y - q[1] * T), used = /* @__PURE__ */ new Set();
+    for (const s of P) {
+      const q = S.find((o) => at(s, o) < 4);
+      if (q) {
+        used.add(q);
+        s.sat9 = 1;
+      }
+    }
+    for (const s of P) {
+      if (s.sat9) {
+        delete s.sat9;
+        continue;
+      }
+      let b = null, d = 1.4 * T;
+      for (const q of S) {
+        const m = at(s, q);
+        if (!used.has(q) && m < d) {
+          d = m;
+          b = q;
+        }
+      }
+      if (b) {
+        used.add(b);
+        s.x = b[0] * T;
+        s.y = b[1] * T;
+        s.face = s.ang = b[2];
+      }
+    }
+  }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
     mayhew: { n: "THE MAYHEWS", sg: "Mayhew", boss: "PAPPY MAYHEW", at: "Pappy", col: "#ff9a4a", w: "Moonshine and guns", b: ["still", "gar"], t: "They'll sell you a gun, and a jar, and they'll tell you not to mix them.", ppl: ["PAPPY MAYHEW", "BIG LYLE", "TWILA", "SPIT"], say: ["That bear had it coming.", "Don't lean on that. Don't lean on that either.", "I weld. I don't ask what.", "It's only poison if you stop."] },
@@ -172550,6 +172632,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }) }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...btnDim, marginTop: 10 }, onClick: () => setUi("title"), children: "Back" })
       ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerBar9, { G, ui }),
       ui === "title" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
         TitleScreen,
         {

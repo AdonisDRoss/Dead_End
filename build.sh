@@ -23,6 +23,12 @@ with open("index.html", "r", encoding="utf-8") as f:
     html = f.read()
 with open(bundle_path, "r", encoding="utf-8") as f:
     bundle = f.read()
+# stamp it, so a phone that's still running an old copy can tell
+import hashlib
+ver = hashlib.md5(bundle.encode()).hexdigest()[:8]
+bundle = bundle.replace("%%BUILD%%", ver)
+with open("version.txt", "w") as f:
+    f.write(ver + "\n")
 new_html = re.sub(
     r"(<script>)(.*)(</script></body></html>)",
     lambda m: m.group(1) + bundle + m.group(3),
