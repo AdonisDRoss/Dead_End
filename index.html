@@ -51602,7 +51602,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function drawLand(ctx, G) {
     const L = G.L;
     if (!L || !L.home) return;
-    utTap9(ctx, G);
+    safe9("tap", ctx, () => utTap9(ctx, G));
     if (L.fire9) opFire(ctx, G, L.fire9[0], L.fire9[1] + 6, 0.55, 1.1);
     for (const f9 of L.fires9 || []) opFire(ctx, G, f9[0], f9[1] + 6, 0.55, 1.1);
     for (const [x, y] of L.smoke9 || []) for (let k = 0; k < 4; k++) {
@@ -81246,7 +81246,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     chLow9(ctx, G);
     rsLow9(ctx, G);
     twLow9(ctx, G);
-    cqLow9(ctx, G);
+    safe9("cqlow", ctx, () => cqLow9(ctx, G));
     twDoor9(ctx, G);
     bfLow9(ctx, G);
     dnDraw9(ctx, G);
@@ -126713,6 +126713,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   var ctS = (G) => {
     const S = ST(G);
+    utMv9(S);
     return S.ct9 = S.ct9 || { cell: [], nx: 0, n: 0, r: 0 };
   };
   var shfW9 = (G) => workList(G).find((w) => w.k === "sheriff");
@@ -163193,7 +163194,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "02764d6c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "c7b905c2", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163887,7 +163888,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function ydTake9(G, q) {
     const S = ST(G);
-    if (q.name === "yd_pole") S.ct9 = utCt9(G).filter((z) => !(z.k === "p" && z.x === (q.want9 || [q.x])[0] && z.y === (q.want9 || [0, q.y])[1]));
+    if (q.name === "yd_pole") S.utc9 = utCt9(G).filter((z) => !(z.k === "p" && z.x === (q.want9 || [q.x])[0] && z.y === (q.want9 || [0, q.y])[1]));
     (S.yc9 = S.yc9 || {})[ydId9(q.name, ...q.want9 || [q.x, q.y])] = 1;
     G.L.gd9 = 0;
     yardSync(G, G.L);
@@ -164836,11 +164837,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var utCt9 = (G) => {
     const S = ST(G);
-    return S.ct9 = S.ct9 || [];
+    utMv9(S);
+    return S.utc9 = Array.isArray(S.utc9) ? S.utc9 : [];
   };
   var utBk9 = (G, k, x, y) => {
-    const L = ST(G).ct9;
-    return !!L && L.some((q) => q.k === k && q.x === x && q.y === y);
+    const L = utCt9(G);
+    return L.some((q) => q.k === k && q.x === x && q.y === y);
   };
   var utPk9 = (G, q) => {
     const [x, y] = q.want9 || [q.x, q.y];
@@ -164889,7 +164891,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var utMend9 = (G, q) => {
     const S = ST(G);
-    S.ct9 = utCt9(G).filter((z) => z !== q);
+    S.utc9 = utCt9(G).filter((z) => z !== q);
     utDirty9(G);
     if (G.L && G.L.home && G.L.talks) {
       utFixT9(G, G.L);
@@ -164917,9 +164919,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const L = G.L;
     if (!L || !L.home || L.inside || !L.talks) return;
     const S = ST(G);
-    if (!S.ct9 || !S.ct9.length) return;
+    if (!utCt9(G).length) return;
     const d = dayNo(G);
-    for (const q of S.ct9.slice()) if (d - q.d >= 2) {
+    for (const q of S.utc9.slice()) if (d - q.d >= 2) {
       const w = workList(G).find((z) => (q.k === "p" ? /^(power|generator|workshop)$/ : /^(pump|workshop)$/).test(z.k) && crewAt(G, z).length);
       if (w) {
         const c = crewAt(G, w)[0];
@@ -164930,8 +164932,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function utLeak9(ctx, G) {
-    const L = ST(G).ct9;
-    if (!L) return;
+    const L = utCt9(G);
     const t = G.time;
     for (const q of L) {
       if (q.k !== "w") continue;
@@ -165016,6 +165017,26 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       o.gt = G.time;
       return { go: "play" };
     }]] });
+  }
+  function utMv9(S) {
+    if (Array.isArray(S.ct9)) {
+      if (!S.utc9) S.utc9 = S.ct9.filter((q) => q && q.k);
+      delete S.ct9;
+    }
+  }
+  var SFD9 = {};
+  function safe9(id, ctx, fn) {
+    if ((SFD9[id] || 0) > 2) return;
+    const m = ctx.getTransform ? ctx.getTransform() : null, a = ctx.globalAlpha;
+    try {
+      fn();
+    } catch (e) {
+      SFD9[id] = (SFD9[id] || 0) + 1;
+      if (m) ctx.setTransform(m);
+      ctx.globalAlpha = a;
+      ctx.globalCompositeOperation = "source-over";
+      oops(e);
+    }
   }
   var TWH9 = 100;
   var twAll9 = (L) => !L || L.guns || L.inside ? [] : (L.buildings || []).filter((b) => isDk9(L, b));
@@ -165478,7 +165499,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var zkU9 = (G, q) => q.zsn9.t == null || G.time < q.zsn9.t ? 1 : Math.min(1, (G.time - q.zsn9.t) / 0.62);
   var zkCt9 = (G, q) => {
     const [x, y] = q.want9 || [q.x, q.y];
-    return (ST(G).ct9 || []).find((z) => z.k === "p" && z.x === x && z.y === y);
+    return utCt9(G).find((z) => z.k === "p" && z.x === x && z.y === y);
   };
   function zkSnap9(G, q, a) {
     const L = G.L;
@@ -167510,7 +167531,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function rzSit9(G, txt) {
     const L = G.L, C = cqC9(G);
     if (!C || !L.sr9) return;
-    const S = cqS9(G, C.n), d = dayNo(G), p = G.players[0], me = (g2, t) => rzSit9(g2, t), tx = S.tx ?? 1, m = rzMd9(S), n = S.rd === d ? S.rn || 0 : 0;
+    const S = cqS9(G, C.n), d = dayNo(G), p = G.players[0], me = (g2, t) => rzSit9(g2, t), tx = S.tx ?? 1, m = rzMd9(S), n = S.rhd === d ? S.rn || 0 : 0;
     rzGo9(G);
     p.x = (L.sr9[0] + 19) * T;
     p.y = (L.sr9[1] + 1.35) * T;
@@ -167566,7 +167587,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (E.p && g.war9.pow.me < wCap9(g)) g.war9.pow.me += E.p;
       S.md = clamp(rzMd9(S) + E.m, 0, 100);
       S.rn = n + 1;
-      S.rd = d;
+      S.rhd = d;
       S.rc = (S.rc + 5) % RZC9.length;
       sfx(E.m >= 0 ? "pick" : "tick9");
       return cqAg9(g, res, me);
@@ -173900,8 +173921,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     twBar9(ctx, G);
     drawUp9(ctx, G);
-    zkOver9(ctx, G, camX, camY);
-    cqOver9(ctx, G, camX, camY);
+    safe9("zk", ctx, () => zkOver9(ctx, G, camX, camY));
+    safe9("cq", ctx, () => cqOver9(ctx, G, camX, camY));
     if (L.guns) {
       for (const t of G.troops || []) if (t.mode === "tower") sdUp9(ctx, G, DKH9, () => drawTroop(ctx, G, t));
     }
