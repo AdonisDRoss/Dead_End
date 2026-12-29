@@ -61780,6 +61780,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
       C = G.insides[floorKey(G, to)] = { L: L2, enemies: foes, pickups: [], survivors: [], splats: [] };
     }
+    if (from.way9) C.L.way9 = from.way9;
     const L = C.L, a = (L.stairs || []).find((q) => q.to === -st.to) || { x: L.start.x / T - 1.5, y: L.start.y / T - 3.6 }, x = (a.x + 1.5) * T, y = (a.y + 3.6) * T;
     G.L = L;
     G.bullets = [];
@@ -107573,10 +107574,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return D(j0);
   }
   var LATE9 = /^(town|towns|base|outside|gdL)$/;
+  var keepO9 = (G, k, n) => k === "outside" && n < 2 && G.L && G.L.inside;
   function snap9(G, ui, small) {
     const no = /* @__PURE__ */ new Set(), slim = (drop) => {
       const o = {};
-      for (const k in G) if (!DROP9.has(k) && !no.has(k) && (k !== "wev" || G.wev && G.wev.id !== "nb" && WEVENTS[G.wev.id]) && !/^want[A-Z]/.test(k) && !(drop && LATE9.test(k) && G[k] !== G.L)) o[k] = G[k];
+      for (const k in G) if (!DROP9.has(k) && !no.has(k) && (k !== "wev" || G.wev && G.wev.id !== "nb" && WEVENTS[G.wev.id]) && !/^want[A-Z]/.test(k) && !(drop && LATE9.test(k) && G[k] !== G.L && !keepO9(G, k, drop))) o[k] = G[k];
       return enc9(o, G.worldMap);
     };
     let q = slim(0);
@@ -107584,14 +107586,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (no.size) q = slim(0);
     let s = JSON.stringify(q.j);
     if (s.length > (small ? 0 : 7e5)) {
-      q = slim(1);
+      q = slim(small === 2 ? 2 : 1);
       s = JSON.stringify(q.j);
     }
     return { v: NOWV, ui: ui === "world" || G.area === "world" ? "world" : "play", s, bad: q.bad };
   }
   var canSit9 = (G) => !!(G && G.saveOn && !G.over && G.L && !(G.players || []).every((p) => p.down || p.away));
   function sitDown9(G, key, d, ui) {
-    for (const small of [0, 1]) try {
+    for (const small of [0, 1, 2]) try {
       const q = snap9(G, ui, small);
       localStorage.setItem(key, JSON.stringify({ at: d.at, rid: d.rid || null, ...q, d: key.includes("_now_") ? d : void 0 }));
       return true;
@@ -107691,6 +107693,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       RES9.t = performance.now() + 5e3;
       RES9.n = OOPS.n;
       RES9.d = d;
+      wayFix9(G);
       reSeat9(G);
       G.banner = { text: "WHERE WERE WE", sub: G.area === "world" ? "On the road" : G.L && (G.L.home ? townNm(G) || "Home" : G.L.settle) || "Right here", t: 2.4 };
       if (G.wev && !WEVENTS[G.wev.id]) G.wev = null;
@@ -163039,7 +163042,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "d4d2fc0b", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "8a45ee4d", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163119,6 +163122,73 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         s.face = s.ang = b[2];
       }
     }
+  }
+  function wayFix9(G) {
+    const I = G.L, w = I && I.way9;
+    if (!I || !I.inside || G.outside || !(w || I.homeIn || I.hsIn)) return false;
+    const loc = G.worldMap && G.worldMap.locs.find((l) => l.id === (w ? w.loc : G.settleLoc)), home = !!(I.homeIn || I.hsIn), was = { L: I, area: G.area, settleLoc: G.settleLoc, survivors: G.survivors || [], enemies: G.enemies || [], pickups: G.pickups || [], splats: G.splats || [], banner: G.banner, convoy: G.convoy, level: G.level, wev: G.wev, news: G.news, ps: G.players.map((p) => [p.x, p.y, p.roof]), cam: [G.cam.x, G.cam.y] };
+    const back = () => {
+      for (const k of ["L", "area", "settleLoc", "survivors", "enemies", "pickups", "splats", "banner", "convoy", "level", "wev", "news"]) G[k] = was[k];
+      G.players.forEach((p, i) => {
+        [p.x, p.y, p.roof] = was.ps[i];
+        p.lastX = p.x;
+        p.lastY = p.y;
+        p.inCar = null;
+        p.stuck = 0;
+      });
+      [G.cam.x, G.cam.y] = was.cam;
+      G.flow = null;
+      G.flowP1 = null;
+      G.flowT = 0;
+      G.agents = [];
+      G.troops = [];
+      G.turrets = [];
+      G.bullets = [];
+      G.hazards = [];
+      G.lobs = [];
+      G.doorArmed = false;
+      G.shopArmed = false;
+    };
+    try {
+      G.survivors = [];
+      G.convoy = [];
+      G.wantWev = false;
+      if (home || w && w.home) {
+        if (!loc) throw new Error("no home");
+        enterHome(G, loc);
+      } else if (w.a === "base") enterBase0(G);
+      else if (w.a === "town") {
+        G.area = "town";
+        enterTown(G, null, loc && CITIES[loc.name] ? loc : void 0);
+      } else if (w.a === "settle" && loc) enterSettlement(G, loc);
+      else throw new Error("nowhere");
+      const L = G.L, B = L.buildings || [], b = I.hsIn && B.find((q) => q.hs === I.hsIn) || I.homeIn && B.find((q) => /^hm_f/.test(q.sprite) && bDoor(q)) || w && B.find((q) => q.x === w.x && q.y === w.y), fr = w && w.a === "base" && L.base ? (L.doors || []).map((q) => {
+        try {
+          return fireRoom(G, q);
+        } catch (e) {
+          return null;
+        }
+      }).find((r) => r && r.b && r.b.x === w.x && r.b.y === w.y) : null, d = fr || b && bDoor(b);
+      if (!d) throw new Error("no door");
+      const key = insideKey(G, d.b || b), O = { key, area: G.area, settleLoc: G.settleLoc, L, level: G.level, enemies: G.enemies, pickups: G.pickups, survivors: (G.survivors || []).filter((s) => !was.survivors.includes(s)), splats: G.splats, agents: G.agents || [], troops: G.troops || [], turrets: G.turrets || [], car: G.car, d };
+      back();
+      G.outside = O;
+      G.car = null;
+      G.insides = G.insides || {};
+      const fk = floorKey(G, I.floor || 0);
+      if (!G.insides[fk]) G.insides[fk] = { L: I, enemies: was.enemies, pickups: was.pickups, survivors: was.survivors.filter((s) => s.state !== "follow"), splats: was.splats };
+      return true;
+    } catch (e) {
+      back();
+      G.outside = null;
+      return false;
+    }
+  }
+  function wayOut9(G) {
+    const I = G.L;
+    if (G.outside || !I || !I.inside || !(I.way9 || I.homeIn || I.hsIn)) return;
+    if (wayFix9(G)) return exitInterior(G);
+    G.wantWorld = I.way9 && I.way9.loc != null ? I.way9.loc : G.settleLoc != null ? G.settleLoc : 0;
   }
   var CFM9 = {
     vance: { n: "THE VANCES", sg: "Vance", boss: "ROSALIND VANCE", at: "Miss Rosalind", col: "#b48cff", w: "Cards and loans", b: ["card", "pawn"], t: "They'll lend you money. They'll win it back off you. They call that a service.", ppl: ["ROSALIND VANCE", "UNCLE HODGE", "COUSIN IDA", "NICKEL"], say: ["You've got honest shoes, dear. That's a shame.", "I don't break legs. I fold them.", "You're on a list. It's a good list. For now.", "Eleven dollars and forty cents. I'm not saying whose."] },
@@ -166547,6 +166617,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       C.survivors = livingIn(G, b.hs, L);
       C.enemies = [];
     }
+    L.way9 = { a: G.outside.area, loc: G.outside.area === "town" ? hereId(G) : G.outside.settleLoc, x: b.x, y: b.y, home: G.outside.L.home ? 1 : 0 };
     G.area = "settle";
     G.dungeon = null;
     G.L = L;
@@ -166594,7 +166665,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function exitInterior(G) {
     const O = G.outside;
-    if (!O) return;
+    if (!O) return wayOut9(G);
     const C = G.insides[floorKey(G, G.L.floor || 0)];
     const go = (G.survivors || []).filter((s) => s.state === "follow" && s.hp > 0);
     if (C) {
