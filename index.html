@@ -13330,9 +13330,9 @@
   var ART_PROBE = null;
   var ART_LOST = 0;
   var ART_TOUCH = typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0;
-  var ART_BUD0 = (typeof location !== "undefined" && +(/[?&]artmb=(\d+)/.exec(location.search) || [])[1] || (ART_TOUCH ? 120 : 320)) * 1048576;
+  var ART_BUD0 = (typeof location !== "undefined" && +(/[?&]artmb=(\d+)/.exec(location.search) || [])[1] || (ART_TOUCH ? 96 : 320)) * 1048576;
   var ART_BUDGET = ART_BUD0;
-  var ART_JOBS = ART_TOUCH ? 2 : 3;
+  var ART_JOBS = ART_TOUCH ? 1 : 3;
   var KDR9 = null;
   var AGS9 = /* @__PURE__ */ new Set();
   var ART = new Proxy(ART_ALL, { get(t, k) {
@@ -13352,6 +13352,7 @@
   var artSize = (im) => im ? (im.width || 0) * (im.height || 0) * 4 : 0;
   function artMiss(k) {
     const url = ART_SRC[k];
+    if (GP9.mk && url) GP9.me.add(k);
     if (url) {
       if (ART_WANT[k]) return;
       const rig = /^(p1|p2|z_\w+?)_(body|armL|armR|legL|legR|full)$/.exec(k);
@@ -13404,14 +13405,22 @@
   }
   var artUrg9 = (pg) => +pg >= 145 && +pg <= 160 ? 1 : 0;
   function artPump() {
+    if (GP9.dark) return;
     while (ART_BUSY < ART_JOBS) {
       const now = Date.now();
       let best = null;
       for (const pg in ART_PAGES) {
         const P = ART_PAGES[pg];
-        if (P.q.length && !P.busy && now >= P.after && (!best || artUrg9(pg) > artUrg9(best[0]) || artUrg9(pg) === artUrg9(best[0]) && (!!P.img > !!best[1].img || !!P.img === !!best[1].img && P.q.length > best[1].q.length))) best = [pg, P];
+        if (P.q.length && !P.busy && !gpWt9(P) && now >= P.after && (!best || gpUrg9(pg) > gpUrg9(best[0]) || gpUrg9(pg) === gpUrg9(best[0]) && (gpRd9(P) > gpRd9(best[1]) || gpRd9(P) === gpRd9(best[1]) && P.q.length > best[1].q.length))) best = [pg, P];
       }
       if (best) {
+        if (ART_TOUCH) {
+          for (const P of Object.values(ART_PAGES)) if (P !== best[1] && P.img && !P.busy) {
+            if (P.img.close) P.img.close();
+            else if (P.img.src) P.img.src = "";
+            P.img = null;
+          }
+        }
         artCut(best[0], best[1]);
         continue;
       }
@@ -13419,6 +13428,8 @@
       if (!j) break;
       artLoose(j);
     }
+    gpAhead9();
+    gpFold9();
   }
   var artImg = (url, ms) => new Promise((ok, no) => {
     const im = new Image(), t = setTimeout(() => no(new Error("slow " + url)), ms);
@@ -13486,7 +13497,7 @@
   function artShut() {
     const open = Object.values(ART_PAGES).filter((P) => P.img && !P.busy).sort((a, b) => b.t - a.t);
     open.forEach((P, n) => {
-      if (P.q.length || n < 2 && Date.now() - P.t < 5e3) return;
+      if (ART_TOUCH ? !n && P.img.width * P.img.height < 22e5 && Date.now() - P.t < 1500 : P.q.length || n < 2 && Date.now() - P.t < 5e3) return;
       if (P.img.close) P.img.close();
       else if (P.img.src) P.img.src = "";
       P.img = null;
@@ -13516,8 +13527,9 @@
   }
   var ART_GRAVE = [];
   function artTick(now, G) {
-    if (now - (artTick.t || 0) < 500) return;
+    if (now - (artTick.t || 0) < (GP9.dark ? 120 : 500)) return;
     artTick.t = now;
+    if (gpTick9(G, now)) return;
     ART_NOW = Math.floor(now / 1e3);
     artShut();
     while (ART_GRAVE.length && now - ART_GRAVE[0][0] > 12e3) {
@@ -13528,14 +13540,14 @@
     if (artSick9(now)) return artPanic9(G);
     if (ART_PEND < 1 && ART_NEXT.length && ART_BUSY === 0) for (let n = 0; n < 2 && ART_NEXT.length; n++) {
       const pg = ART_NEXT.shift(), P = artPage(pg);
-      if (typeof fetch === "function") artBlob(P, ATLAS_FILE[pg]).catch(() => {
+      if (typeof fetch === "function") artBlob(P, ATLAS_FILE[pg]).then(gpFold9, () => {
       });
     }
     let sum = 0;
     for (const k in ART_ALL) sum += artSize(ART_ALL[k]);
     artTick.mb = sum / 1048576;
     if (sum < ART_BUDGET) return;
-    const old = Object.keys(ART_ALL).filter((k) => !/^(portrait_(red|blue|orange)$|agent_orange_|p1_|p2_)/.test(k)).sort((a, b) => (ART_SEEN[a] || 0) - (ART_SEEN[b] || 0)), keep = sum > ART_BUDGET * 1.5 ? 4 : 15;
+    const old = Object.keys(ART_ALL).filter((k) => !/^(portrait_(red|blue|orange)$|agent_orange_|p1_|p2_)/.test(k)).sort((a, b) => (ART_SEEN[a] || 0) - (ART_SEEN[b] || 0)), keep = sum > ART_BUDGET * 1.5 ? 4 : ART_TOUCH ? 9 : 15;
     for (const k of old) {
       if (sum < ART_BUDGET * 0.8 || ART_NOW - (ART_SEEN[k] || 0) < keep) break;
       const im = ART_ALL[k];
@@ -13601,12 +13613,19 @@
         G.wstate.fogCanvas = null;
         G.wstate.fogDirty = true;
       }
-      for (const L of [G.L, G.outside && G.outside.L]) if (L) L.mini = void 0;
+      for (const L of [G.L, G.outside && G.outside.L]) if (L) {
+        L.mini = void 0;
+        L.mm9 = null;
+      }
     }
+    gpWipe9();
+    GSH9.key = "";
+    GSH9.ok = false;
     if (ART_ON) ART_ON();
   }
   var GATE = { L: void 0, t: 0, calm: 0, up: false, a: 0 };
   function artGate(where, now) {
+    return gpGate9(where, now);
     if (where !== GATE.L) {
       GATE.L = where;
       GATE.t = now;
@@ -13618,6 +13637,19 @@
       if (GATE.calm > 3 || now - GATE.t > 6e3) GATE.up = false;
     }
     return GATE.up;
+  }
+  function drawGate(ctx, w, h, dpr, dt) {
+    GATE.a = GATE.up ? 1 : Math.max(0, GATE.a - dt * 4);
+    if (GATE.a <= 0) return;
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = GATE.a;
+    ctx.fillStyle = "#07070c";
+    ctx.fillRect(0, 0, w, h);
+    if (GATE.up && (GP9.dark || performance.now() - GATE.t > 500)) {
+      gpSay9(ctx, w, h);
+    }
+    ctx.restore();
   }
   var ART_URL = /* @__PURE__ */ new WeakMap();
   function artSrc(im) {
@@ -13635,6 +13667,201 @@
     }
     return u;
   }
+  var GP9 = { lv: 0, dark: 0, t: 0, n: 0, look: 0, mx: 0, big: 1, msg: "" };
+  try {
+    const [v, t] = (localStorage.getItem("deadends_lite") || "0|0").split("|");
+    if (Date.now() - +t < 3 * 864e5) GP9.lv = Math.min(2, +v || 0);
+  } catch (e) {
+  }
+  var gpMB9 = () => ART_TOUCH ? [96, 76, 60][GP9.lv] : ART_BUD0 / 1048576;
+  var gpDpr9 = () => ART_TOUCH && GP9.lv ? 2 : 3;
+  if (GP9.lv) ART_BUDGET = Math.min(ART_BUDGET, gpMB9() * 1048576);
+  GP9.me = /* @__PURE__ */ new Set();
+  var gpUrg9 = (pg) => GP9.me.size && ART_PAGES[pg] && ART_PAGES[pg].q.some((k) => GP9.me.has(k)) ? 2 : artUrg9(pg);
+  var gpWt9 = (P) => ART_TOUCH && typeof fetch === "function" && !P.img && !P.blob && !(P.fl9 > 3);
+  var gpRd9 = (P) => P.img ? 2 : ART_TOUCH && P.blob ? 1 : 0;
+  function gpUp9() {
+    if (!ART_TOUCH) return;
+    GP9.lv = Math.min(2, GP9.lv + 1);
+    ART_BUDGET = Math.min(ART_BUDGET, gpMB9() * 1048576);
+    try {
+      localStorage.setItem("deadends_lite", GP9.lv + "|" + Date.now());
+    } catch (e) {
+    }
+  }
+  function gpAhead9() {
+    if (typeof fetch !== "function") return;
+    let n = 0;
+    for (const pg in ART_PAGES) if (ART_PAGES[pg].getting) n++;
+    const L = Object.keys(ART_PAGES).filter((pg) => {
+      const P = ART_PAGES[pg];
+      return P.q.length && !P.busy && !P.blob && !P.img && !P.getting && Date.now() >= P.after;
+    }).sort((a, b) => gpUrg9(b) - gpUrg9(a) || ART_PAGES[b].q.length - ART_PAGES[a].q.length);
+    for (const pg of L) {
+      if (n >= 4) break;
+      n++;
+      artBlob(ART_PAGES[pg], ATLAS_FILE[pg]).then(() => {
+        PikN9.got = performance.now();
+        artPump();
+      }, () => {
+        ART_PAGES[pg].fl9 = (ART_PAGES[pg].fl9 || 0) + 1;
+        ART_PAGES[pg].after = Date.now() + 1500;
+        setTimeout(artPump, 1600);
+      });
+    }
+  }
+  function gpFold9() {
+    if (!ART_TOUCH) return;
+    let sum = 0;
+    for (const P of Object.values(ART_PAGES).filter((q) => q.blob).sort((a, b) => b.t - a.t)) {
+      sum += P.blob.size || 0;
+      if (sum > 34e6 && !P.busy && !P.q.length) P.blob = null;
+    }
+  }
+  function gpBlank9(c) {
+    try {
+      return !!(c && c.width > 4) && artPeek(c) === 0;
+    } catch (e) {
+      return false;
+    }
+  }
+  function gpCan9() {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const x = c.getContext("2d");
+      if (!x) return false;
+      x.fillStyle = "#fff";
+      x.fillRect(0, 0, 64, 64);
+      const ok = artPeek(c) > 200;
+      c.width = 0;
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  function gpTick9(G, now) {
+    if (GP9.dark) {
+      if (now - GP9.dark > 900 && now - GP9.t > 300) {
+        GP9.t = now;
+        if (gpCan9()) {
+          if (++GP9.n >= 2 || now - GP9.dark > 9e3) {
+            GP9.dark = 0;
+            artReset(G);
+            GATE.L = null;
+            setTimeout(artPump, 0);
+            GP9.big = 1;
+          }
+        } else GP9.n = 0;
+      }
+      return true;
+    }
+    if (now - GP9.look > 1500) {
+      GP9.look = now;
+      const m9 = G && G.L;
+      if (m9 && m9.mini && (GP9.mt || 0) < 40 && gpBlank9(m9.mini)) {
+        GP9.mt = (GP9.mt || 0) + 1;
+        m9.mini = void 0;
+      }
+      if (m9 && m9.mm9 && gpBlank9(m9.mm9.c) && (GP9.mt || 0) < 40) {
+        GP9.mt = (GP9.mt || 0) + 1;
+        m9.mm9 = null;
+      }
+      if (GSH9.ok && GSH9.L && G && GSH9.L === G.L && !G.L.inside && gpBlank9(GSH9.c)) {
+        GSH9.key = "";
+        GSH9.ok = false;
+        if (artGone() || artAll9() || paintGone(G)) {
+          artPanic9(G);
+          return true;
+        }
+        if (G.L) G.L.mini = void 0;
+      }
+    }
+    return false;
+  }
+  function gpDark9(G) {
+    gpUp9();
+    GP9.dark = GP9.t = performance.now();
+    GP9.n = 0;
+    GP9.msg = "HOLD ON. PUTTING THE PICTURES BACK";
+    artReset(G);
+    if (GSH9.c) {
+      GSH9.c.width = 0;
+      GSH9.key = "";
+      GSH9.ok = false;
+    }
+  }
+  function gpGate9(where, now) {
+    if (GP9.dark) {
+      GATE.up = true;
+      GATE.calm = 0;
+      return true;
+    }
+    if (where !== GATE.L) {
+      if (GATE.L === void 0) GP9.big = 1;
+      GATE.L = where;
+      GATE.t = now;
+      GATE.calm = 0;
+      GATE.up = true;
+      GP9.mx = 0;
+    }
+    if (GATE.up) {
+      GP9.mx = Math.max(GP9.mx, ART_PEND);
+      GATE.calm = ART_PEND > 0 ? 0 : GATE.calm + 1;
+      const age = now - GATE.t, coming = ART_PEND > 5 && now - PikN9.got < 9e3;
+      if (GATE.calm > 3 || age > 6e3 && !(coming && age < (GP9.big ? 45e3 : 12e3))) {
+        GATE.up = false;
+        GP9.big = 0;
+        GP9.msg = "";
+      }
+    }
+    return GATE.up;
+  }
+  function gpSay9(ctx, w, h) {
+    const now = performance.now(), age = now - (GP9.dark || GATE.t), u = GP9.dark ? 0 : GP9.mx > 7 ? clamp(1 - ART_PEND / GP9.mx, 0, 1) : 0;
+    ctx.fillStyle = "#b9b2a4";
+    ctx.font = "700 15px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(GP9.msg || "LOADING", w / 2, h / 2 - 8);
+    if (age > 1500) {
+      ctx.fillStyle = "#24222c";
+      ctx.fillRect(w / 2 - 90, h / 2 + 8, 180, 6);
+      ctx.fillStyle = "#e8a13c";
+      ctx.fillRect(w / 2 - 90, h / 2 + 8, 180 * u, 6);
+    }
+  }
+  var gpDone9 = (c) => {
+    const F = c && c.fr9;
+    if (!F) return;
+    c.fr9 = null;
+    c.lay9 = null;
+    for (const q of F) freeC9(q);
+  };
+  function gpWipe9() {
+    const each = (f) => {
+      try {
+        f();
+      } catch (e) {
+      }
+    };
+    for (const f of [() => CUT9, () => SBC, () => SBKC, () => HALO9, () => RFX9, () => PNT9, () => OWNH9, () => SWME9, () => SWS9M, () => NSP9, () => OTTN, () => OTSU]) each(() => f().clear());
+    each(() => {
+      for (const k in CODE9) delete CODE9[k];
+    });
+    each(() => {
+      if (PDC9.u9 && gpBlank9(PDC9)) {
+        const im = new Image();
+        im.onload = () => PDC9.getContext("2d").drawImage(im, 0, 0);
+        im.src = PDC9.u9;
+      }
+    });
+  }
+  if (typeof document !== "undefined") setTimeout(() => {
+    try {
+      PDC9.u9 = PDC9.toDataURL();
+    } catch (e) {
+    }
+  }, 4e3);
   var ART_FIRST = /^(portrait_(red|blue)|title_|head_|agent_|p1_|p2_)/;
   function loadArt(onChange) {
     const src = { ...DEFAULT_ART, ...readSavedArt() };
@@ -40901,7 +41128,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!ME || !G.players || !G.players.some(isMe)) return;
     const k = lookKey(ME);
     if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k) return;
-    const L = makeLook(ME);
+    GP9.mk = 1;
+    let L = null;
+    try {
+      L = makeLook(ME);
+    } finally {
+      GP9.mk = 0;
+    }
     if (!L) return;
     ART_ALL.agent_orange_top = L.top;
     ART_ALL.agent_orange_front = L.top;
@@ -122536,7 +122769,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       z.drawImage(Q.im, c.width / 2 - Q.im.width / 2, hy);
       if (ht) hatPut9(z, c.width / 2, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
     });
-    return hat8T9(tipW9(c, fit === "mu1" ? 1.08 : void 0), c, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
+    c.fr9 = [b9, Q.im];
+    const tW9 = tipW9(c, fit === "mu1" ? 1.08 : void 0);
+    gpDone9(c);
+    return hat8T9(tW9, c, pad + chin - qh9 * 2.75, qh9 * 2.1, qh9 * 2.75, ht);
   }
   var FLT9 = { home: "fx_key", paint: "fx_paint", stash: "fx_chest", build: "fx_wrench", car: "fx_car", ln: "fx_letter", land: "fx_map", fish: "fx_fish", stall: "fx_coin", own: "fx_horn", sale: "fx_key", "sale!": "fx_key", nb: "fx_clip", wish: "fx_coin", pop: "fx_bag", lot: "fx_wrench", hs: "fx_key" };
   var FLS9 = { pub: "fx_beer", store: "fx_bag", diner: "fx_eggs", rest: "fx_burg", bakery: "fx_bread", barber: "fx_barb", clothes: "fx_armor", gun: "fx_gun", market: "fx_veg", inn: "fx_bed", movie: "fx_film", bath: "fx_bath", sheriff: "fx_star", school: "fx_sch", pump: "fx_tap", power: "fx_bolt", chapel: "fx_bell", smoke: "fx_ham", treasury: "fx_coin" };
@@ -163201,7 +163437,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "8300983a", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "b42f6497", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -163482,7 +163718,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     PikN9.t = now;
     PikN9.at = now + 4e3;
     PikN9.got = now;
-    if (PikN9.n > 1) ART_BUDGET = Math.min(ART_BUDGET, 72 * 1048576);
     if (PikN9.n > 2 && G && canSit9(G)) {
       let last = 0;
       try {
@@ -163501,7 +163736,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }
       }
     }
-    artReset(G);
+    gpDark9(G);
   }
   function artEmpty9(im) {
     if (!im || !im.width) return false;
@@ -172207,7 +172442,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return false;
     }
     if (++A.n < 3) return false;
-    const M = Math.round(2.6 * T * q), W = Math.round(w * dpr), H = Math.round(h * dpr), cw = W + M * 2, ch = H + M * 2, px = Math.round(ox * dpr), py = Math.round(oy * dpr), now = performance.now(), B = A.b;
+    const M = Math.round((ART_TOUCH ? 1.5 : 2.6) * T * q), W = Math.round(w * dpr), H = Math.round(h * dpr), cw = W + M * 2, ch = H + M * 2, px = Math.round(ox * dpr), py = Math.round(oy * dpr), now = performance.now(), B = A.b;
     let dx = px - A.kx, dy = py - A.ky, bad = !A.ok || dx > 0 || dy > 0 || dx + cw < W || dy + ch < H || A.pend && now - A.t > 110;
     if (!bad && now - A.look > 260) {
       A.look = now;
@@ -175465,7 +175700,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const resize = () => {
         const r = c.getBoundingClientRect();
         const nw = Math.max(1, Math.round(r.width)), nh = Math.max(1, Math.round(r.height));
-        const nd = Math.min(window.devicePixelRatio || 1, S.current.dprCap || (S.current.sharp === false ? 2 : 3));
+        const nd = Math.min(window.devicePixelRatio || 1, S.current.dprCap || (S.current.sharp === false ? 2 : gpDpr9()));
         S.current.dprNow = nd;
         if (nw === w && nh === h && nd === dpr) return;
         w = nw;
@@ -177152,6 +177387,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         }
         if ((uiRef.current === "world" || uiRef.current === "encounter" || uiRef.current === "wevent" && !(g.wev && g.wev.back) || uiRef.current === "campout" || (uiRef.current === "radio" || uiRef.current === "help9") && g && g.area === "world") && g && g.wstate) renderWorld(ctx, g, w, h, dpr);
         else safeRender(ctx, dpr, () => render(ctx, lctx, light, g, w, h, dpr, st, uiRef.current));
+        if (g && (uiRef.current === "play" || uiRef.current === "world")) drawGate(ctx, w, h, dpr, dt);
         cdDraw9(ctx, g, w, h, dpr);
         HN9.S = st;
         try {
