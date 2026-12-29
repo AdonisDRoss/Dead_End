@@ -13760,6 +13760,10 @@
     }
     if (now - GP9.look > 1500) {
       GP9.look = now;
+      try {
+        if (G) ldNear9(G);
+      } catch (e) {
+      }
       const m9 = G && G.L;
       if (m9 && m9.mini && (GP9.mt || 0) < 40 && gpBlank9(m9.mini)) {
         GP9.mt = (GP9.mt || 0) + 1;
@@ -13822,7 +13826,68 @@
     }
     return GATE.up;
   }
-  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix", "f_river", "f_order", "f_raider"], all: {}, last: [] };
+  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix", "f_river", "f_order", "f_raider", "f_haulers", "f_grange", "f_owls", "f_mercy", "f_guard", "f_militia", "f_saints", "f_company", "f_diggers", "f_asheaters", "f_reaper"], all: {}, last: [] };
+  var LDN9 = {
+    // who's in it. Names only
+    home: ["AT HOME", "RENA  \xB7  BASIL  \xB7  SIONE"],
+    road: ["ON THE ROAD", "D  \xB7  VIX  \xB7  REED"],
+    city: ["IN THE CITY", "FINN  \xB7  JUN  \xB7  NAOMI"],
+    war: ["ON THE FERRY", "WADE  \xB7  SGT. TATE  \xB7  GUS  \xB7  CAPT. LORNA"],
+    fix: ["AT THE THEATER", "DR. ANAND  \xB7  ODESSA  \xB7  MR. ABEL"],
+    f_river: ["THE RIVER KINGS", "THE RIVER KING"],
+    f_order: ["THE ORDER OF THE EAGLE", "THE HIGH MARSHAL"],
+    f_raider: ["THE RAIDERS", "THE WARLORD"],
+    f_haulers: ["THE HIGHWAY 61 HAULERS", "BIG EARL"],
+    f_grange: ["THE GRANGE", "AUNT JUNE"],
+    f_owls: ["THE NIGHT OWLS", "MAMA HOOT"],
+    f_mercy: ["THE MERCY", "DR. OKAFOR"],
+    f_guard: ["THE STATE GUARD", "GOVERNOR HALE"],
+    f_patrol: ["THE HIGHWAY PATROL", "COLONEL RUSK"],
+    f_militia: ["THE VALLEY MILITIA", "CHIEF BRANNIGAN"],
+    f_saints: ["THE RUST SAINTS", "FATHER RUST"],
+    f_company: ["THE COMPANY", "THE FOREMAN"],
+    f_diggers: ["THE GRAVE DIGGERS", "THE UNDERTAKER"],
+    f_asheaters: ["THE ASH EATERS", "THE ASH PROPHET"],
+    f_reaper: ["THE REAPERS", "THE HARVESTER"]
+  };
+  function ldCap9(ctx, w, h, y) {
+    const N = LDN9[LDA9.k], im = LDA9.im;
+    if (!N || !im || !im.naturalWidth) return;
+    const f = LDA9.k.slice(2), c = LDA9.k[1] === "_" && FCO9[f];
+    const x = Math.max(24, Math.min(64, w * 0.07)), up = w < 640 ? 24 : 0, b = y + 1 - up;
+    ctx.save();
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = c || "#e8a13c";
+    ctx.fillRect(x, b - 37, 4, 38);
+    ctx.shadowColor = "rgba(0,0,0,0.95)";
+    ctx.shadowBlur = 5;
+    ctx.font = "400 17px 'Bungee', system-ui, sans-serif";
+    ctx.fillStyle = "#fff3d6";
+    ctx.fillText(N[0], x + 13, b - 21, w / 2 - x - 66 + up * 8);
+    ctx.font = "700 12px system-ui, sans-serif";
+    ctx.fillStyle = "#d9c7a2";
+    ctx.fillText(N[1], x + 13, b - 2, w / 2 - x - 66 + up * 8);
+    ctx.restore();
+  }
+  function ldNear9(G) {
+    if (G.area !== "world" || !G.wstate || !G.worldMap) return;
+    const W = G.wstate, O = (G.war9 || {}).own || {};
+    let b = null, bd = 1e9;
+    for (const l of G.worldMap.locs) {
+      const f = O[l.name] || WOWN9[l.name] || FRIEND_HOME[l.name];
+      if (!f || !LDA9.has.includes("f_" + f)) continue;
+      const d = Math.hypot(l.x - W.x, l.y - W.y);
+      if (d < bd) {
+        bd = d;
+        b = "f_" + f;
+      }
+    }
+    if (b && LDA9.nr !== b) {
+      LDA9.nr = b;
+      ldGet9(b);
+    }
+  }
   function ldKey9() {
     const G = GP9.g, L0 = GATE.L;
     if (GP9.msg) return "fix";
@@ -13846,7 +13911,7 @@
     const A = LDA9.all;
     if (!A[k]) {
       A[k] = Object.assign(new Image(), { src: k ? "art/load_" + k + ".jpg" : "art/tt_table.jpg" });
-      const K = Object.keys(A).filter((q) => q && q !== k && q !== LDA9.k && q !== "fix");
+      const K = Object.keys(A).filter((q) => q && q !== k && q !== LDA9.k && q !== LDA9.nr && q !== "fix");
       if (K.length > 6) delete A[K[0]];
     }
     return A[k];
@@ -13888,6 +13953,7 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, h * 0.45, w, h * 0.55);
     const y = h - 52;
+    ldCap9(ctx, w, h, y);
     ctx.fillStyle = "#f5e3c0";
     ctx.font = "800 17px system-ui, sans-serif";
     ctx.textAlign = "center";
@@ -163582,7 +163648,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "8467b7c6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "dfa56ea6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
