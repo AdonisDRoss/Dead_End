@@ -49086,7 +49086,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const k in COMP_RIDE) if (K.home[k] && !K.gone[k] && !impd(G, COMP_RIDE[k]) && !(COMP_RIDE[k] in (G.garage || {}))) {
       (G.garage = G.garage || {})[COMP_RIDE[k]] = null;
       (G.news = G.news || []).push({ text: VEHICLES[COMP_RIDE[k]].name, sub: G.indie ? "It's parked out front. Yours to borrow" : "It's in the garage at the Firehouse. Yours to borrow" });
-      if (G.indie && G.onFoot && k === "dee") {
+      if (G.indie && (G.onFoot || G.vehicle === "moped" && !G.borrow) && k === "dee") {
         G.onFoot = false;
         G.vehicle = "roadster";
         G.ridePaint = null;
@@ -60326,7 +60326,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     K.oT = G.time + 1.6;
     G.cam.x = p.x;
     G.cam.y = p.y;
-    G.banner = { text: "YOUR OLD HOUSE", sub: "The moped gets as far as the mailbox", t: 4.5 };
+    G.banner = { text: "YOUR OLD HOUSE", sub: "The moped's yours. It does thirty, downhill", t: 4.5 };
     opHm9(G);
     setTimeout(() => {
       try {
@@ -60837,17 +60837,42 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const [x, y] = toS(...opAt9(G, g[1]));
     drawArrow(ctx, w, h, x, y, "#ffd23f", "");
   }
+  VEHICLES.moped = { name: "THE MOPED", who: "YOU", body: "moped9", open: true, seatsAt: [-0.23, -0.42], len: 106, aspect: 103 / 236, maxSpd: 330, acc: 210, turn: 3.3, hp: 90, circles: [-30, 0, 30], cr: 15, wallR: 11, doors: "none", world: [0.6, 0.28, 0, false], trunk: 4, desc: "It does thirty, downhill. It sips gas, and one person can hold on to the back." };
+  BIKES.add("moped");
+  NO_PAINT.add("moped");
+  NOT_SOLD.add("moped");
+  RIDE_PRICE.moped = 60;
+  HAND.moped = [95, 11, 0.8];
+  function mpGv9(G) {
+    const K = G.hm, was = !K.o9;
+    K.mopv = 1;
+    (G.garage = G.garage || {}).moped = null;
+    if (!G.indie || !G.onFoot || G.left || G.car) {
+      if (was) (G.news = G.news || []).push({ text: "THE MOPED'S YOURS", sub: "It's with your other rides", snd: "open" });
+      return;
+    }
+    G.onFoot = false;
+    G.borrow = 0;
+    G.vehicle = "moped";
+    G.ridePaint = null;
+    G.carHp = null;
+    G.townCar = null;
+    tuneSync(G);
+    useVehicle("moped");
+    if (G.wstate) G.wstate.fuel = 20;
+    parkCar(G);
+    const C = G.car;
+    if (C && !carHitsWall(G.L, C, 34 * T, 41.2 * T, -Math.PI / 2)) {
+      C.x = 34 * T;
+      C.y = 41.2 * T;
+      C.ang = -Math.PI / 2;
+    }
+    if (was) (G.news = G.news || []).push({ text: "THE MOPED STARTS", sub: "It's slow, but it isn't walking", snd: "open" });
+  }
   function opHm9(G) {
     const K = G.hm, L = G.L;
     if (!K || !K.o9 && !K.mop && !K.hen || !L || !L.home || L.homeIn || L.inside || L.floor || G.area !== "settle") return;
-    if (K.mop && K.st < 4 && !L.mop9) {
-      L.mop9 = 1;
-      const x = 33, y = 41;
-      if (!solid(L, x, y) && !solid(L, x + 2, y)) {
-        L.props.push({ x, y, name: K.o9 ? "moped9b" : "moped9", solid: 1, rot: 0, looted: true });
-        for (let i = 0; i < 3; i++) L.g[y * L.W + x + i] = WALL;
-      }
-    }
+    if (K.mop && !K.mopv) mpGv9(G);
     if (K.o9 && !G.pro9 && !G.wev && !G.wantWev && G.time > (K.oT || 0) && !G.enemies.some((e) => e.awake)) {
       const p = G.players[0], b = (L.talks || []).find((t) => t.id === "hm:build"), c = (L.talks || []).find((t) => t.id === "hm:car"), nr = (t, r) => t && Math.hypot(p.x - t.x, p.y - t.y) < r * T;
       if (!K.oc && (nr(c, 4.6) || !c)) {
@@ -100668,7 +100693,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       G.glv9 = (G.glv9 || 0) + dt;
       if (G.glv9 > 3 && !G.banner && !G.talk && !G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T)) {
         (G.tapes = G.tapes || {}).m_lastcall = 2;
-        G.banner = { text: "THERE'S A TAPE IN THE GLOVEBOX", sub: "It says LAST CALL ON THE INTERSTATE. It fits your Walkman, too", t: 4 };
+        G.banner = { text: isBike(G.vehicle) ? "THERE'S A TAPE UNDER THE SEAT" : "THERE'S A TAPE IN THE GLOVEBOX", sub: "It says LAST CALL ON THE INTERSTATE. It fits your Walkman, too", t: 4 };
         sfx("pick");
       }
     } else G.glv9 = 0;
@@ -164962,7 +164987,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "cd89f88e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "e0d51a6c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
