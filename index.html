@@ -122903,7 +122903,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var rodArt9 = (g, n, x0, y0, x1, y1) => {
     const im = ART[n];
     if (!im || !im.width) return false;
-    const L = Math.hypot(x1 - x0, y1 - y0), w = L * im.width / im.height, ax = n === "rd_cane" ? 0.4 : n === "rd_wood" ? 0.12 : 0.28;
+    const L = Math.hypot(x1 - x0, y1 - y0), w = L * im.width / im.height * (n === "rd_cat" ? 1.75 : n === "rd_old" ? 1.6 : 1), ax = n === "rd_cane" ? 0.4 : n === "rd_wood" ? 0.12 : n === "rd_cat" ? 0.115 : n === "rd_old" ? 0.25 : 0.28;
     g.save();
     g.translate(x0, y0);
     g.rotate(Math.atan2(y1 - y0, x1 - x0) + Math.PI / 2);
@@ -123475,7 +123475,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var LOCK6 = { nm: "THE LOCKMASTER", im: "lock", fb: "deac", lb: 1108, food: 260, cash: 900, riv: 1, lg: 1, k: "lock", say: "He's longer than the dock. He's got a mustache like a judge. There's a chain round his neck, and there's a badge on it, and it says LOCK AND DAM 18. He isn't even fighting any more. He's just had a look at who it was." };
   var FSHA6 = /* @__PURE__ */ new Set(["drum", "garf", "flat", "bcat", "padd", "stur", "m2hd", "mwalk", "meye", "mglow", "mteeth", "mdead", "mpurp", "mhand", "lock"]);
   for (const k of FSHA6) for (const p of ["fi_", "ft_"]) DEFAULT_ART[p + k] = "art/" + p + k + ".webp";
-  for (const k of ["rd_cat", "rd_old"]) DEFAULT_ART[k] = "art/rd_gold.png";
+  for (const k of ["rd_cat", "rd_old"]) DEFAULT_ART[k] = "art/" + k + ".webp";
   var fImg6 = (p, k, fb) => p + (FSHA6.has(k) || !fb ? k : fb);
   var lbs6 = (n) => (n >= 1e3 ? Math.floor(n / 1e3) + "," + String(Math.round(n % 1e3)).padStart(3, "0") : n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1)) + " LB";
   var fTx6 = () => {
@@ -124015,7 +124015,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }] : ["Go for a swim", "You'd need a swimsuit. The clothes shop's got them", () => "You look at the water, and you look at your boots. No. Not in these."]], [buy ? "Close the box" : "Not now", "", () => ({ go: "play" })]] });
   function BaitRows({ G, buy, redo, close }) {
     const B = baitBox9(G), S = ST(G), rod = rodOf9(G), row = (k, im, nm, sub, btnT, on, fn, hot) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !on, onClick: fn, style: { display: "flex", alignItems: "center", gap: 10, width: "100%", minHeight: 50, padding: "5px 9px", marginBottom: 5, borderRadius: 9, border: "1px solid " + (hot ? "#7dff8f" : "#5a4e40"), background: hot ? "#1d2a1c" : "#26201a", color: on ? "#f2ece2" : "#8a8078", textAlign: "left", fontFamily: "inherit" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 42, height: 38, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: ART[im] && ART[im].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[im]), style: { maxWidth: 42, maxHeight: 38, filter: k === "hop" ? "hue-rotate(55deg) saturate(1.3)" : "none" } }) : null }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 42, height: 38, flex: "none", display: "flex", alignItems: "center", justifyContent: "center" }, children: ART[im] && ART[im].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[im]), style: { .../^rd_(?!hook)/.test(im) ? { height: 56, width: Math.max(13, 56 * ART[im].width / ART[im].height * 1.35), transform: "rotate(48deg)" } : { maxWidth: 42, maxHeight: 38 }, filter: k === "hop" ? "hue-rotate(55deg) saturate(1.3)" : "none" } }) : null }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 14 }, children: nm }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
@@ -177451,7 +177451,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "214b1541", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "8fb25275", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
