@@ -42964,6 +42964,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function josieIn(G, st, loc) {
     const J = G.jos = G.jos || { n: 0, day: -9, good: 0 };
     if (J.n >= JOSIE.length || G.day < 3 || G.day - J.day < 4 || G.clubPick || qState(G, "mq6") || (G.day * 7 + loc.id * 3) % 5 > 1) return;
+    if (G.L.ky9) return;
     const L = G.L, p = G.players[0];
     for (let r = 3; r < 9; r++) for (let k = 0; k < 12; k++) {
       const a = k * 0.52 + 3.6, x = p.x + Math.cos(a) * r * T, y = p.y + Math.sin(a) * r * T;
@@ -48465,7 +48466,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return s;
   }
   var placeFac = (G) => {
-    if (G.area !== "settle" || !G.worldMap || G.L && (G.L.home || G.L.homeIn || G.L.hsIn)) return null;
+    if (G.area !== "settle" || !G.worldMap || G.L && (G.L.ky9 || G.L.home || G.L.homeIn || G.L.hsIn)) return null;
     const l = G.worldMap.locs.find((q) => q.id === G.settleLoc);
     return l ? FRIEND_HOME[l.name] || (l.name === "US-61 CHECKPOINT" ? "order" : "folk") : null;
   };
@@ -133576,6 +133577,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }, marks: (G, q) => q.lt6 ? [[q.lt6.x, q.lt6.y, "THE LIGHT", q.lt6.in ? "#fff3c0" : "#ff8a5a"]] : null, rings: () => {
   } };
   function kesLow6(ctx, G) {
+    goats6(ctx, G);
     const L = G.L, q = G.sos;
     if (!L || !q) return;
     const h = L.sos;
@@ -133794,10 +133796,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }
   }
-  var NELP = "portrait_surv_19";
-  var NELS = "surv_19";
-  var SAMP = "portrait_surv_41";
-  var SAMS = "surv_41";
+  var NELP = "pq_kin_nell";
+  var NELS = "sq_kin_nell";
+  var SAMP = "pq_kin_sam";
+  var SAMS = "sq_kin_sam";
   var GUP6 = "pq_co_champ";
   var JUP6 = "pq_co_owl";
   COMPQ.champ.jobs.push(
@@ -134080,6 +134082,23 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var FLT6 = { gu5: ["ticket"], gu6: [null, "gener"], gu7: ["contract"], jn6: ["tapes"], jn7: ["thermos"], jn8: ["gener"] };
   var FLTH6 = /* @__PURE__ */ new Set([]);
   for (const n of FLTH6) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".png";
+  function goats6(ctx, G) {
+    const L = G.L, im = ART.kp_goat;
+    if (!L || !L.ext6 || L.inside || !im || !im.width) return;
+    for (const [k, A] of L.ext6) if (k === "goat") A.forEach(([x, y], i) => {
+      const t = G.time * (0.16 + i * 0.013) + i * 1.9, hop2 = Math.max(0, Math.sin(t * 5 + i)) ** 12, X = (x + Math.sin(t) * 1.1) * T, Y = (y + Math.cos(t * 0.8) * 0.5) * T, a = Math.cos(t) > 0 ? 0 : Math.PI, w = 40, h = w * im.height / im.width;
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(X + 3, Y + 6, 15, 8, 0, 0, 6.283);
+      ctx.fill();
+      ctx.translate(X, Y - hop2 * 14);
+      ctx.rotate(Math.sin(t * 2.1) * 0.12);
+      ctx.scale(a ? -1 : 1, 1);
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    });
+  }
   function flt6(ctx, G) {
     const q = G.sos, L = G.L, n = q && L && !q.done && FLT6[L.sos] && FLT6[L.sos][q.s];
     if (!n || !FLTH6.has(n)) return;
@@ -168566,7 +168585,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       TRE9.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", marginTop: 6 }, children: trDir9(G, TRE9.tab).map(([t, c, L]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: c, font: "800 13px system-ui, sans-serif", letterSpacing: 0.8, margin: "6px 2px" }, children: t }),
         L.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: L.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: n, z: 58, lab: n.x ? "Day " + String(n.x.t).replace(/\D/g, "") : n.gone ? "Left" : n.boss ? "In charge" : n.gv ? "Governor" : n.kid ? "Kid" : "", onClick: () => to(n.k) }, n.k)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#a89c88", padding: 6 }, children: "Nobody yet." })
-      ] }, t)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to, land }, k)
+      ] }, t)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to, land }, k),
+      !TRE9.tab && kyOf9(k) && KPH6[kyOf9(k)[0]] && kyMt9(G, kyOf9(k)[0]) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", right: "max(12px, env(safe-area-inset-right))", bottom: "max(10px, env(safe-area-inset-bottom))", width: land ? 118 : 104, pointerEvents: "none" }, children: phIm6(kyOf9(k)[0], "100%") }) : null
     ] });
   }
   var suOld9 = (G) => G.rm && G.rm.old || [];
@@ -169052,7 +169072,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       if (G.L) G.L.fmS9 = null;
     }
   }
-  var kyPc9 = (n, alt) => () => inAtlas(n) ? n : alt;
+  var FAMA6 = new Set(["nell", "sam", "priya", "maureen", "marge", "lucia", "thomas", "kyle", "teddy", "berna", "desmond", "rick"].flatMap((n) => ["pq_kin_" + n, "sq_kin_" + n]).concat(["ellen", "waltr", "marie", "marlene", "calvin", "frank", "jean", "rosa"].map((n) => "pq_ph_" + n)));
+  for (const n of FAMA6) DEFAULT_ART[n] = "art/" + n + ".webp";
+  var kyPc9 = (n, alt) => () => inAtlas(n) || FAMA6.has(n) ? n : alt;
   var kyS9 = (G, id) => {
     const K = comps(G);
     K.ky = K.ky || {};
@@ -169072,7 +169094,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 10,
       t: "RENA'S GRANDMOTHER",
       ask: `Rena's got her head under the hood, which is how she has conversations. "My grandmother's asked about you," she says. "I didn't tell her anything. She got it off the truck." She tightens something. "She's at the Settlement, on the river, past Marshalltown. She's got a porch. You'd have to eat."`,
-      P: { gm: { n: "Josephine", g: 1, a: 85, pic: kyPc9("pq_kin_jo", "pq_granny"), spr: kyPc9("sq_kin_jo", "sq_granny"), sub: ["On her porch, by the river", "On her porch. The good chair's yours"] }, m: { n: "Marie", g: 1, pic: () => "portrait_surv_7", x: ["Before any of this", "She taught Rena to listen first."] }, b: { n: "Thomas", g: 0, a: 29, pic: () => "portrait_surv_9", sub: ["Drives the school bus. Rena built it", "Drives the school bus. He says it pulls left"] } },
+      P: { gm: { n: "Josephine", g: 1, a: 85, pic: kyPc9("pq_kin_jo", "pq_granny"), spr: kyPc9("sq_kin_jo", "sq_granny"), sub: ["On her porch, by the river", "On her porch. The good chair's yours"] }, m: { n: "Marie", g: 1, pic: () => "pq_ph_marie", x: ["Before any of this", "She taught Rena to listen first."] }, b: { n: "Thomas", g: 0, a: 29, pic: kyPc9("pq_kin_thomas", "portrait_surv_9"), spr: kyPc9("sq_kin_thomas", "surv_9"), sub: ["Drives the school bus. Rena built it", "Drives the school bus. He says it pulls left"] } },
       see: `She's on the porch with a cup of something. The river's right there, going by, the way Rena said it was. "You're the one who drives," says Josephine. She looks at your hands, and then she looks at your shoes. "Rena says you ride the brake." "Grandma," says Rena. "I'm only saying what you said." The light over the door's out, and there's a ladder under it, and it's been there a while. She picks a flashlight up off the rail. She holds it out, and she waits to see who takes it.`,
       O: [["Take the flashlight", "Don't talk. Don't move", `Rena goes up the ladder, and you hold the light where she needs it. You don't say anything, and you don't move, and your nose itches for eleven minutes. The porch light comes on. "Huh," says Josephine. She goes in, and she comes back out with three plates.`], ["Ask her about the river", "It looks like a good one", `"It floods," says Josephine. "People say that like it's the river's fault." She tells you about '93, and she tells you about 2008, and she tells you about the man from the county who came to say they ought to move. "We've still got his boat," she says.`]],
       got: (G) => {
@@ -169091,7 +169113,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 11,
       t: "VIX'S MOTHER",
       ask: `Vix has washed her jacket. She's never washed her jacket. "So, my mom's alive," she says, to the jacket. "She's got a laundromat in Waterloo. I've driven past it, like, nine times. I duck." She hangs it up. "She doesn't know what I did for a living," says Vix. "She thinks I was at the mall."`,
-      P: { m: { n: "Donna", g: 1, a: 48, pic: kyPc9("pq_kin_donna", "portrait_surv_7o"), spr: kyPc9("sq_kin_donna", "surv_7o"), sub: ["Runs a laundromat in Waterloo", "Runs a laundromat. Number six is broken again"] }, d: { n: "Rick", g: 0, pic: () => "portrait_surv_36", gone: "Went out for milk in 2014" }, b: { n: "Kyle", g: 0, a: 21, pic: () => "portrait_surv_26", sub: ["Folds the towels. He likes it", "Folds the towels. He's got a system"] } },
+      P: { m: { n: "Donna", g: 1, a: 48, pic: kyPc9("pq_kin_donna", "portrait_surv_7o"), spr: kyPc9("sq_kin_donna", "surv_7o"), sub: ["Runs a laundromat in Waterloo", "Runs a laundromat. Number six is broken again"] }, d: { n: "Rick", g: 0, pic: kyPc9("pq_kin_rick", "portrait_surv_36"), gone: "Went out for milk in 2014" }, b: { n: "Kyle", g: 0, a: 21, pic: kyPc9("pq_kin_kyle", "portrait_surv_26"), spr: kyPc9("sq_kin_kyle", "surv_26"), sub: ["Folds the towels. He likes it", "Folds the towels. He's got a system"] } },
       see: `There are twelve machines, and nine of them work, and there's a sign that says NO DYEING. "VICTORIA ANN," says somebody. You've never seen anybody stand up straight that fast. "Hi, Mom," says Vix. Donna's got a towel over her shoulder and a clothespin in her hair. She looks at the jacket. She looks at the haircut for quite a while. "How's the mall?" she says. "It's good," says Vix. "It's, um. It's closed." "It closed in 2030, Victoria," says Donna.`,
       O: [[`"She's the best person I've got"`, "It's mostly true", `Donna looks at you, and then she looks at you some more. "She was always good at things," she says. "They were just the wrong things." She takes the jacket right off Vix's back, and it goes in number four, on hot. Vix lets her. You've seen Vix bite a man for less.`], ["Let Vix tell it", "She's got to sometime", 'She tells it. She tells all of it, the clock and the peaches and the car. It takes a whole cycle, and Donna folds nine towels. "Well, I knew THAT," she says. "You robbed me, honey. You had a scarf on." Vix puts her head inside a dryer. "You wiped your feet," says Donna. "I was so proud."']],
       got: (G) => {
@@ -169110,7 +169132,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 21,
       t: "REED'S BROTHER",
       ask: `"They took two of us," says Reed. "The first morning, they shouted REED, and two people said yes." You didn't know there was another one. "Owen," says Reed. "He's my little brother. I told him I'd come back for him in a week. That was October." He's doing up his boots, and they're already done up. "They've got him on the fence at Ames," he says. "He does nights."`,
-      P: { m: { n: "Ellen Reed", g: 1, pic: () => "portrait_surv_47", x: ["The Blowdown, 2030", "She was at work. She was always at work."] }, d: { n: "Walt Reed", g: 0, pic: () => "portrait_surv_48", x: ["The first winter", "He gave them the coats."] }, b: { n: "Owen Reed", g: 0, a: 24, pic: kyPc9("pq_kin_owen", "portrait_surv_24"), spr: kyPc9("sq_kin_owen", "surv_24"), sub: ["Still in the Order. He does nights", "Still in the Order, on purpose. Tuesdays"], out: "Got out. Sleeps at yours, with his boots on" } },
+      P: { m: { n: "Ellen Reed", g: 1, pic: () => "pq_ph_ellen", x: ["The Blowdown, 2030", "She was at work. She was always at work."] }, d: { n: "Walt Reed", g: 0, pic: () => "pq_ph_waltr", x: ["The first winter", "He gave them the coats."] }, b: { n: "Owen Reed", g: 0, a: 24, pic: kyPc9("pq_kin_owen", "portrait_surv_24"), spr: kyPc9("sq_kin_owen", "surv_24"), sub: ["Still in the Order. He does nights", "Still in the Order, on purpose. Tuesdays"], out: "Got out. Sleeps at yours, with his boots on" } },
       see: `It's a chain-link fence, and it goes on for a long way. There's a soldier walking along the other side of it. He gets to the post, and he turns round, and he's got Reed's walk. "That's far enough," he says. Then he doesn't say anything. "It's nine," says Reed. "You can undo your top button." The soldier's hand goes up to his collar, all by itself. "You said you'd be a week," says Owen.`,
       O: [["Cut the fence", "He could come tonight", `Reed's got the cutters out. He's had them in his coat since October. Owen looks back at the huts. "There's three more who'd come," he says. "One of them's got a cat." You count four soldiers through the hole, and the cat.`], ['"Which nights are you on?"', "He could do more good from in there", `"Tuesdays," says Owen. He thinks about it. "I could forget to lock things, on a Tuesday." Reed puts two fingers through the fence, and Owen does too, and that's all there's room for. "If they tell you to march," says Reed, "walk."`]],
       got: (G, i) => {
@@ -169133,7 +169155,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 12,
       t: "TATE'S DAUGHTER",
       ask: `There's a truck going by, a long way off, and Tate's got his notebook out, and he isn't writing. "Sixty-eight in a fifty-five," he says. "That's Carol." You ask him who Carol is. "My daughter," says Tate. "She drives for the Haulers. I've written her eleven tickets." He puts the notebook away. "She's paid every one," he says. "She mails it in. She doesn't put a note."`,
-      P: { w: { n: "Marlene Tate", g: 1, pic: () => "portrait_surv_35", x: ["Before any of this", "She fed everybody. There'd be a prisoner eating pie."] }, c: { n: "Carol Tate", g: 1, a: 34, pic: kyPc9("pq_kin_carol", "portrait_surv_22"), spr: kyPc9("sq_kin_carol", "surv_22"), sub: ["Drives for the Haulers. Fast", "Drives for the Haulers. Fifty-five, if he's looking"] }, k: { n: "Teddy", g: 0, a: 9, kid: 1, kd: { sk: 4, hr: 0, hs: "s", g: 0, o: 17 }, sub: ["Nine. Asks a lot of questions", "Nine. Wears his seat belt indoors"] } },
+      P: { w: { n: "Marlene Tate", g: 1, pic: () => "pq_ph_marlene", x: ["Before any of this", "She fed everybody. There'd be a prisoner eating pie."] }, c: { n: "Carol Tate", g: 1, a: 34, pic: kyPc9("pq_kin_carol", "portrait_surv_22"), spr: kyPc9("sq_kin_carol", "surv_22"), sub: ["Drives for the Haulers. Fast", "Drives for the Haulers. Fifty-five, if he's looking"] }, k: { n: "Teddy", g: 0, a: 9, kid: 1, pic: kyPc9("pq_kin_teddy", "portrait_surv_58"), spr: kyPc9("sq_kin_teddy", "surv_58"), sub: ["Nine. Asks a lot of questions", "Nine. Wears his seat belt indoors"] } },
       see: `She's got her head in an engine, and she knows the footsteps. "What'd I do?" says Carol. "Nothing," says Tate. "Your taillight's good." "I know my taillight's good." There's a boy sitting up on the fuel tank with a sandwich. He's got a belt done up across him, and it isn't attached to anything. "Are you Grandpa?" says Teddy. "Mom says you're very strict."`,
       O: [["Give Tate a push", "He's only got the one speed", `"I've got your tickets," says Tate. He's got them all there. He's written on the backs. They're letters. He never mailed them, because he didn't have a stamp, and then because he did. Carol reads the first one standing up. "This one's about a casserole," she says. "It was your mother's," says Tate.`], ["Talk to Teddy", "Give them some room", `"If you're parked," says Teddy, "do you still need your seat belt?" You say you'd have to ask. "YES," says Tate, from the other side of the truck. Carol laughs, and she hadn't meant to.`]],
       got: (G) => {
@@ -169153,7 +169175,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 19,
       t: "FINN'S MOTHER",
       ask: `Finn's got a letter, and he's holding it by one corner. "It's from my mother," he says. "She's in Ferry Town. She runs the bingo, for the church." He turns it over. "She wants to meet my friends from work," says Finn. "I told her I was an accountant. You're going to be a very big client."`,
-      P: { m: { n: "Peg", g: 1, a: 62, pic: kyPc9("pq_kin_peg", "pq_ruth"), spr: kyPc9("sq_kin_peg", "sq_ruth"), sub: ["Runs the church bingo in Ferry Town", "Runs the church bingo. Watch her hands"] }, d: { n: "Finn's Dad", g: 0, pic: () => "portrait_surv_6", gone: `"Very good at cards," is all she'll say` }, s: { n: "Bernadette", g: 1, a: 38, pic: () => "portrait_surv_40", sub: ["Sells insurance. Honestly, she does", "Sells insurance. She's the black sheep"] } },
+      P: { m: { n: "Peg", g: 1, a: 62, pic: kyPc9("pq_kin_peg", "pq_ruth"), spr: kyPc9("sq_kin_peg", "sq_ruth"), sub: ["Runs the church bingo in Ferry Town", "Runs the church bingo. Watch her hands"] }, d: { n: "Finn's Dad", g: 0, pic: kyPc9("pq_kin_desmond", "portrait_surv_6"), gone: `"Very good at cards," is all she'll say` }, s: { n: "Bernadette", g: 1, a: 38, pic: kyPc9("pq_kin_berna", "portrait_surv_40"), spr: kyPc9("sq_kin_berna", "surv_40"), sub: ["Sells insurance. Honestly, she does", "Sells insurance. She's the black sheep"] } },
       see: `"B-nine," says a voice like warm milk. There are about thirty people in there, and nobody looks up. Peg's got the cage, and the cardigan, and the glasses on a chain. "There he is!" she says. "And this must be the client." She's got very soft hands. "Sit down, dear. Have a card. It's only for the roof." Finn's watching the balls come out. He's watching them very hard, and he's gone a funny color. "Mom," says Finn.`,
       O: [["Play a card", "It's only for the roof", `You win. You win the next one, too. "Isn't that nice," says Peg. On the way out Finn gets you by the elbow. "She's palming them," he says. "She's palming the BALLS. I've been doing this my whole life, and I never once saw it." He looks back through the window. She winks at him.`], ['"How much is the roof?"', "Somebody ought to ask", `"Oh, it's been paid for since 2031, dear," says Peg. "But they do like to come." Finn has to sit down. "I told you I was an accountant," he says. "I know, sweetheart," says Peg. "I told everybody you were in prison. It was easier."`]],
       got: (G) => {
@@ -169173,7 +169195,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       who: "m",
       t: "SUPPER WITH MRS. MARSH",
       home: 1,
-      P: { m: { n: "Etta Marsh", g: 1, a: 74, pic: () => "pq_odmum", spr: () => "sq_odmum", sub: ["In a green house, or she was", "Lives over your kitchen. Locks it"], mv: "Back in the green house. Four locks" }, d: { n: "Calvin Marsh", g: 0, pic: () => "portrait_surv_46", x: ["Before any of this", "He had the locks put on. She kept adding to them."] } },
+      P: { m: { n: "Etta Marsh", g: 1, a: 74, pic: () => "pq_odmum", spr: () => "sq_odmum", sub: ["In a green house, or she was", "Lives over your kitchen. Locks it"], mv: "Back in the green house. Four locks" }, d: { n: "Calvin Marsh", g: 0, pic: () => "pq_ph_calvin", x: ["Before any of this", "He had the locks put on. She kept adding to them."] } },
       see: `Mrs. Marsh has come down with a pan, and there's a padlock on the lid. "Sit," she says. You sit. Odessa sits too, and she puts her elbows on the table, and her mother looks at them, and she takes them off again. "Eleven years," says Mrs. Marsh. She's going through her keys. "Eleven years she wrote to me about that school."`,
       O: [["Ask about the school", "There wasn't one", `"There was a boy in it called Timothy," says Mrs. Marsh. "He couldn't do long division. I prayed for Timothy." Odessa's gone into her napkin. "There's no Timothy, Mama." "I know that NOW," says Mrs. Marsh. She gives you some more beans. "He'd have been twenty-two," she says.`], ["Ask for seconds", "You haven't had firsts", `She looks at you, and she looks at your plate, and there isn't anything on it yet. She finds the key. You get the feeling that not everybody gets the key. "This one can stay," says Mrs. Marsh, to Odessa. It's your house.`]],
       got: (G) => {
@@ -169195,7 +169217,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       h: 14,
       t: "WADE'S BROTHER",
       ask: `"Dale's got something he wants to show you," says Wade. "He won't say what. He's been not saying what since Tuesday." He moves his toothpick over. "It's at Loretta's, in Dubuque. Bring an appetite. Don't bring a wrench. She'll take it personal."`,
-      P: { d: { n: "Frank", g: 0, pic: () => "portrait_surv_1", x: ["Before any of this", "He painted her in '86, and he always went a bit red about it."] }, m: { n: "Jean", g: 1, pic: () => "portrait_surv_31", x: ["Before any of this", "She never asked about the painting. She did buy a wrench."] }, b: { n: "Dale", g: 0, a: 54, pic: () => "pq_dale", spr: () => "sq_dale", sub: ["Went up on the first night. He took the north side", "Chops Loretta's wood"] }, l: { n: "Loretta Kubiak", g: 1, a: 90, pic: () => "pq_loretta", spr: () => "sq_loretta", sub: ["", "Ninety. It's a nine-sixteenths"], hide: 1 } },
+      P: { d: { n: "Frank", g: 0, pic: () => "pq_ph_frank", x: ["Before any of this", "He painted her in '86, and he always went a bit red about it."] }, m: { n: "Jean", g: 1, pic: () => "pq_ph_jean", x: ["Before any of this", "She never asked about the painting. She did buy a wrench."] }, b: { n: "Dale", g: 0, a: 54, pic: () => "pq_dale", spr: () => "sq_dale", sub: ["Went up on the first night. He took the north side", "Chops Loretta's wood"] }, l: { n: "Loretta Kubiak", g: 1, a: 90, pic: () => "pq_loretta", spr: () => "sq_loretta", sub: ["", "Ninety. It's a nine-sixteenths"], hide: 1 } },
       see: `There's a tarp in Loretta's yard, and there's something under it about the size of a bus. Dale's standing next to it with his arms folded, the same way Wade does. They've both got a toothpick. "It's the ugly one," says Dale. "I got her up out of the lake. In bits." He pulls the tarp off. It's a helicopter, sort of. It's got a tree growing out of it. "She'll never fly," says Dale. "No," says Wade. They both look very happy.`,
       O: [["Get in", "There's room for four", `You all sit in it, in the yard. Dale does the switches, and Wade does the noise. Loretta's in the back with a wrench across her knees. "You're low," she tells them.`], ["Offer to help with the tree", "You've got a saw", `"Not the TREE," says Dale. You put the saw down. It turns out there's a bird in it. It turns out the bird's got a name.`]],
       got: (G) => {
@@ -169213,7 +169235,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     const [, id, r] = k.split(":"), D = KY9[id], Q = D && D.P[r];
     if (!Q || !kyKn9(G, id, r)) return null;
     const K = (comps(G).ky || {})[id] || {}, met = K.s === 2, found = id === "wade" ? kyDn9(G, "wd4") : id === "clerk" ? kyDn9(G, "od3") : 1;
-    return { k, n: Q.n, g: Q.g, kd: Q.kd || null, kid: Q.kid || 0, pic: Q.kd ? () => kdN9(Q.kd, "k", 1) : Q.pic, x: Q.x ? { t: Q.x[0], h: Q.x[1] } : null, gone: Q.gone || null, sub: Q.out && K.p === 0 && met ? Q.out : Q.mv && K.mv ? Q.mv : Q.sub ? Q.sub[id === "wade" || id === "clerk" ? found ? 1 : 0 : met ? 1 : 0] : "", ky: id };
+    return { k, n: r === "d" && id === "dealer" && kxMt6(G, "des") ? "Desmond" : Q.n, g: Q.g, kd: Q.kd || null, kid: Q.kid || 0, pic: Q.kd ? () => kdN9(Q.kd, "k", 1) : Q.pic, x: Q.x ? { t: Q.x[0], h: Q.x[1] } : null, gone: kxOf6(id, r) && kxMt6(G, kxOf6(id, r)) ? null : Q.gone || null, sub: kxOf6(id, r) ? KX6[kxOf6(id, r)].now[0] : Q.out && K.p === 0 && met ? Q.out : Q.mv && K.mv ? Q.mv : Q.sub ? Q.sub[id === "wade" || id === "clerk" ? found ? 1 : 0 : met ? 1 : 0] : "", ky: id };
   }
   var KYP9 = { mechanic: { me: ["m"], b: ["m"], m: ["gm"] }, raider: { me: ["m", "d"], b: ["m", "d"] }, deserter: { me: ["m", "d"], b: ["m", "d"] }, sergeant: { c: ["me", "w"], k: ["c"] }, dealer: { me: ["m", "d"], s: ["m", "d"] }, clerk: { me: ["m", "d"] }, wade: { me: ["m", "d"], b: ["m", "d"] } };
   var KYM9 = { raider: [["m", "d", "Used to be"]], deserter: [["m", "d", null]], sergeant: [["me", "w", null]], dealer: [["m", "d", "Used to be"]], clerk: [["m", "d", null]], wade: [["m", "d", null], ["d", "l", "An old friend"]] };
@@ -169279,7 +169301,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     return q ? (KYM9[q[0]] || []).filter((m) => m[0] === q[1] || m[1] === q[1]).map((m) => [kyKey9(q[0], m[0] === q[1] ? m[1] : m[0]), m[2]]) : [];
   };
   var kyAg9 = (G, k) => {
-    const [, id, r] = k.split(":"), Q = KY9[id].P[r];
+    const [, id, r] = k.split(":"), x6 = kxOf6(id, r), Q = x6 && kxMt6(G, x6) ? KX6[x6].P.d : KY9[id].P[r];
     return Q.a && !Q.x && !Q.gone ? Math.floor(Q.a + (Q.a > 80 ? 0 : AGD9.d / 5)) : null;
   };
   var kyOk9 = (G, id) => {
@@ -169299,7 +169321,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     S.w = 0;
     if (dayNo(G) - S.d < 2) return;
     const id = Object.keys(KY9).find((q) => (hasComp(G, q) || (K.home || {})[q]) && kyOk9(G, q) && !kyS9(G, q).s);
-    if (!id) return;
+    if (!id) {
+      const x = Object.keys(KX6).find((q) => (hasComp(G, KX6[q].co) || (K.home || {})[KX6[q].co]) && !(K.gone || {})[KX6[q].co] && !compHurt(G, KX6[q].co) && !kyVs9(G, KX6[q].co) && KX6[q].need(G) && !kxS6(G, q).s);
+      if (x) {
+        S.d = dayNo(G);
+        kxAsk6(G, x);
+      }
+      return;
+    }
     S.d = dayNo(G);
     if (KY9[id].home) kyMe9(G, id);
     else kyAsk9(G, id);
@@ -169391,6 +169420,326 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       hg: ["It's from when he was seven. He's interviewing a duck. Jun says the duck was a professional.", "Sam falls asleep in the good chair. Jun turns the clock round, so it'll face the wall. It doesn't help. He stays till morning, anyway."]
     }
   });
+  Object.assign(KY9, {
+    surgeon: {
+      at: "PRIYA'S GOATS",
+      xy: [44, 118],
+      nr: "In the Loess Hills, a long way west",
+      bl: "A red barn, a hillside, and thirty-one goats who don't like anybody.",
+      need: (G) => kyDn9(G, "an1"),
+      who: "s",
+      bt: "PRIYA'S GOATS",
+      h: 11,
+      t: "DR. ANAND'S SISTER",
+      ask: `"I have had a letter," says Dr. Anand. He's got it at arm's length. "It is from Priya. She is a vet. She has thirty-one goats, in the hills, in the west. She says, 'I hear that you have ONE goat, and that it is winning.'" He folds it up. "She is not a real doctor," says Dr. Anand. "I have told her this every year since 1998. She would like me to come and say it to her face."`,
+      P: { s: { n: "Priya Anand", g: 1, a: 58, pic: kyPc9("pq_kin_priya", "portrait_surv_22"), spr: kyPc9("sq_kin_priya", "surv_22"), sub: ["A vet, out west. Nine letters behind", "Thirty-one goats, in the hills. All of them mind her"] } },
+      see: `They're all up on the roof of something, and they're all looking at Dr. Anand. "Down," says a small woman in a yellow cardigan. She doesn't even say it loudly. Thirty-one goats get down. "So," says Priya. "The surgeon." "The vet," says Dr. Anand. They're both standing very straight. She's looking at his hands, and he's looking at hers. "You are thin," says Priya. "You are SHORT," says Dr. Anand, and then he can't say anything else, because she's got hold of him.`,
+      O: [["Give her the nine letters", "You've had them in your coat since the clinic", `She reads the first one standing up. She reads the second one sitting on a goat. "You wrote these every month," says Priya. "I did not have a stamp," says Dr. Anand. She hits him with all nine of them. Then she puts them down the front of her cardigan, and she does up the button.`], ['"Which one of you is better at stitches?"', "Somebody ought to settle it", `It takes an hour. They do a feed sack each. You're the judge. His are so small that you can't see them. Hers would hold a bridge. "It is a draw," you tell them, and they both look at you with exactly the same face.`]],
+      got: (G) => {
+        stAdd9(G, "food", 12);
+        G.meds = (G.meds || 0) + 5;
+        return "Goat cheese, and a box of things that are labeled for goats. 12 food, 5 medicine";
+      },
+      again: ['"Do not look at that one," says Priya. "He takes it as an invitation."', "There's a goat in the kitchen. Nobody's mentioned it, so you don't.", `"Tell him he is not eating," says Priya. He's three feet away.`]
+    },
+    basil: {
+      at: "THE LAST STOP",
+      xy: [78, 42],
+      nr: "On the old railroad, up past Turbine Ridge",
+      bl: "A station with no trains, one boxcar, and a great deal of washing.",
+      need: (G) => kyDn9(G, "bs2"),
+      who: "m",
+      bt: "THE LAST STOP",
+      h: 15,
+      t: "BASIL'S MUM",
+      ask: `Basil's looking inside his coat again. It's the name, the one that's sewn in. "She came for Christmas," he says. "In 2030. She was going to stay for ten days. She'd got a return ticket." He does the coat up. "Mum's living in a railway station. She says it's because there might be a train." He goes a bit pink. "She's asked if I'm wearing a vest," says Basil. "I'm thirty-eight."`,
+      P: { m: { n: "Maureen", g: 1, a: 68, pic: kyPc9("pq_kin_maureen", "portrait_surv_31"), spr: kyPc9("sq_kin_maureen", "surv_31"), sub: ["Came for Christmas, in 2030", "Lives in a train station. Sews for half the county"] } },
+      see: `She's got a sewing machine going on platform one, and she's got about a mile of canvas coming out of it. "It's sails," says Maureen. She's got pins in her mouth. "For the turbines. He told me they were windmills, so I said, 'Well, where are their sails, then?' and he went very quiet, and he drew me a picture." She looks up. She sees Basil. She takes the pins out, one at a time, and she puts them all in her collar. "Come here," says Maureen. "What have you done to that button?"`,
+      O: [[`"He's told me all about you"`, "He's told you about the vest", `"Has he," says Maureen. She's got a kettle. She's had it on the go since 2030, by the look of it. "Did he tell you about the shed?" "MUM," says Basil. "It was only a small fire," Maureen tells you. "It was a very big shed."`], ["Ask when the next train is", "There's a clock", `"Ten past four," says Maureen. She doesn't even look. You all sit on the bench, and it gets to be ten past four, and nothing comes. "There," she says. "Now we can have our tea." It turns out that's what it's for.`]],
+      got: (G) => {
+        G.cash += 40;
+        stAdd9(G, "food", 14);
+        return "She's darned everything you own, and she's found what was in the linings. $40, and a fruitcake. 14 food";
+      },
+      again: [`"You've lost weight," says Maureen. You were here on Tuesday.`, `Basil's under the platform, with a wire. "He's happy," says Maureen. "Leave him."`, "She's knitted you a hat. She's knitted the car a hat."]
+    },
+    pilot: {
+      at: "THE TOP OF IOWA",
+      xy: [40, 18],
+      nr: "The highest hill in the state. It isn't very high",
+      bl: "A garden, a windmill, and no water anywhere. That's the point of it.",
+      need: (G) => kyDn9(G, "lo3"),
+      who: "s",
+      bt: "THE TOP OF IOWA",
+      h: 10,
+      t: "LORNA'S TWIN",
+      ask: `"I've got a sister," says Lorna. You've known her for months. She's telling the river, not you. "She's eleven minutes older. She hates boats. We were both born on one, and I took to it, and Marge went and found the farthest place from water there is, and she's sat on it for forty years." She spits. "It's a hill," says Lorna, in the voice you'd use for a disease. "I said I'd visit when it floods."`,
+      P: { s: { n: "Marge", g: 1, a: 68, pic: kyPc9("pq_kin_marge", "portrait_surv_10"), spr: kyPc9("sq_kin_marge", "surv_10"), sub: ["Lives on a hill. On purpose", "Lives on the highest hill in Iowa. She's got it in writing"] } },
+      see: `It's Lorna, in a straw hat. You look at Lorna. She's right next to you. "You're late," says the one in the hat. "By forty years," says the one next to you. They've got their arms folded the same way. "You brought your BOOTS," says Marge. "You brought your FACE," says Lorna. Nobody moves. There's a bee. "You'll have to wipe them," says Marge. "I've just done the step."`,
+      O: [["Stand in the middle", "Somebody has to", `They talk to each other through you for about an hour. "Tell her that her beans are leaning." "Tell her that beans DO." By the end you've got a hand on each shoulder, and you couldn't say when that happened. They've both got soil on their noses.`], [`"It's a nice hill"`, "It is", `"It's a BUMP," says Lorna. "It's one thousand, six hundred and seventy feet," says Marge. She's got a certificate. You can see for thirty miles, and there isn't a drop of water in it. Lorna looks for a long time. "You can't half see the weather coming," she says. It's the nicest thing she's ever said about land.`]],
+      got: (G) => {
+        stAdd9(G, "food", 22);
+        worldReveal(G, G.wstate.x, G.wstate.y, 22);
+        return "Beans, and the whole view. 22 food, and there's more on your map";
+      },
+      again: ['"Has she drowned yet?" says Marge.', `There's a boat in the garden. It's got lettuce in it. "That's what they're for," says Marge.`, `"You can stay for lunch," says Marge. "SHE can stay for lunch. If she doesn't start."`]
+    },
+    dee: {
+      at: "LUCIA'S",
+      xy: [92, 138],
+      nr: "A crossroads, with nothing on any of the corners",
+      bl: "A pink light, two chairs, and a line out the door.",
+      need: (G) => kyDn9(G, "dd4"),
+      who: "a",
+      bt: "LUCIA'S",
+      h: 14,
+      t: "D'S AUNT",
+      ask: `D's had the brown shoes on the dashboard since you got back from Muscatine. "I've got to tell my T\xEDa Lucia," she says. "It's her sister. I can't do it on the radio, mijo. The Owls'd hear it." She's looking in the mirror. She isn't doing anything to her face, she's just looking. "They had the shop together, and then they had a fight over a lamp, and T\xEDa went off to do nails in the middle of a cornfield. So now I've got to go tell her that she won the lamp."`,
+      P: { a: { n: "Lucia", g: 1, a: 50, pic: kyPc9("pq_kin_lucia", "portrait_surv_7"), spr: kyPc9("sq_kin_lucia", "surv_7"), sub: ["Does nails at a crossroads", "Does nails at a crossroads. There's a line"] }, m: { n: "Rosa", g: 1, pic: () => "pq_ph_rosa", x: ["The Blowdown, 2030", "There were forty seats. She counted twice."] } },
+      see: `It's one lit window, with corn all round it for nine miles, and there are six people waiting. They've all left their boots at the door, in a row. D stops the car. She doesn't get out. A woman comes to the door with a blue streak in her hair, and she looks at the car, and she looks at what's on the dashboard. She doesn't ask. "Everybody out," says Lucia. She says it quite gently. "Come back tomorrow. It's on the house." She holds the door. "Take your shoes off, mija," she says. "Come in and sit down."`,
+      O: [["Wait in the car with Dex", "It's theirs", `It gets dark. You can see the two of them through the glass, on either side of the little table. They've each got one of the other one's hands. When D comes out her nails are red. "For weddings and funerals," she says. She's holding a lamp. It's an awful lamp.`], ["Go in, and leave your boots", "You know about the mat", `Lucia looks at your feet. She looks at D. "This one's got manners," she says. She does yours while they talk. She never stops moving, and she never once lets go of anybody's hand. It's red. You hadn't the heart to say anything. You keep it on for a week.`]],
+      got: (G) => {
+        G.cash += 65;
+        return `"That's Rosa's half of the till," says Lucia. "I kept it. I was always going to send it." $65`;
+      },
+      again: ['"Let me see," says Lucia. You show her. "No," says Lucia.', "Dex is getting his done. He's being very brave.", "The lamp's in the window now. It's still awful. It's on."]
+    },
+    neighbor: {
+      at: "THE WHITE HOUSE",
+      xy: [262, 158],
+      nr: "Out along the river road from Burlington",
+      bl: "A porch, a bicycle, and a bench across the road.",
+      need: (G) => kyDn9(G, "ab3"),
+      who: "d",
+      bt: "THE WHITE HOUSE",
+      h: 16,
+      t: "TUESDAY AT FOUR",
+      ask: `"I was wondering if you'd care to come to dinner," says Mr. Abel. He's got his hat on. It's Tuesday. "It's my daughter's idea. She says that you got me up the path, and that she's never so much as given you a potato." He's looking at his shoes, and he's trying not to smile, because it only goes up on the one side. "I'm meant to tell you there's pie," says Mr. Abel. "I've been told to say it's four o'clock SHARP."`,
+      P: { d: { n: "Ellen", g: 1, a: 45, pic: () => "pq_abeldtr", spr: () => "sq_abeldtr", sub: ["In a white house, with a light on", "Keeps dinner till he gets there"] }, k: { n: "Theo", g: 0, a: 8, kid: 1, pic: kyPc9("pq_kin_theo", "portrait_surv_53"), spr: kyPc9("sq_kin_theo", "surv_53"), sub: ["Eight. Wrote the name on the peg", "Eight. Learning his scales. Late for everything"], say: [`"Listen to this," says Theo. It's a scale. It's got a hole in it.`, "Theo's hung up a second peg, next to ABEL. It's got your name on it. The first letter's backward. It's a good try."] } },
+      see: `There are five pegs in the hall, and one of them says ABEL, in crayon, with the E the wrong way round. "You'll be the one who knocks," says Ellen. She's got a dishcloth, and she's got his ears. "Mom, that's them," says a boy, from behind her. "That's the one who walked him. He said they've got a CAR." Mr. Abel's already gone in, and he's hung his hat up without looking. You've never seen anybody be so pleased about a peg.`,
+      O: [["Play something with Theo", "He's got the lid up already", `He does the left hand, and you do the right. It's got about four notes in it. "Slower," says Mr. Abel, from the kitchen. "With the left." He can't even see you. Theo rolls his eyes, and does it slower.`], ["Help Ellen with the plates", "There are a lot of them", `"He sat on that bench for a year," says Ellen, at the sink. She's washing one plate, over and over. "I'd put the light on so he'd know which window. I didn't know if he'd..." She gives you the plate. "Well," she says. "You took your time, but you got him here."`]],
+      got: (G) => {
+        stAdd9(G, "food", 16);
+        return "There was too much pie, on purpose. 16 food";
+      },
+      again: [`"You're early," says Ellen. She's delighted. Nobody in this family's ever early.`, "There's a new note on the piano. SLOWER, it says. Somebody's written WHY under it.", "The bench over the road's got a cushion on it now. It's for whoever needs it next."]
+    },
+    choir: {
+      at: "THE QUIET FARM",
+      xy: [106, 98],
+      nr: "Down a long lane, west of Ames",
+      bl: "Eleven beds, no bells, and somebody always doing the dishes.",
+      need: (G) => kyDn9(G, "na3"),
+      who: "s",
+      bt: "THE QUIET FARM",
+      h: 9,
+      t: "NAOMI'S SISTER",
+      ask: `"Ruth's gone home," says Naomi. You ask her which home. "Ours. Mom and Dad's. It's west of Ames, down a really long lane." She's picking at the thread on her sleeve, where the bells were. "She's got some of the others there. The ones off my list. She says they needed a place where nobody hums." She's smiling, sort of. "She RANG me," says Naomi. "On the radio. She said more than one word. She said, 'Bring soup.'"`,
+      P: { s: { n: "Ruth", g: 1, a: 28, pic: kyPc9("pq_kin_ruth", "pq_naosis"), spr: kyPc9("sq_kin_ruth", "sq_naosis"), sub: ["Home, down a long lane", "Runs the farm. Eleven beds. Mostly says no"] } },
+      see: `There's a line of washing a hundred feet long, and it was all red once. They've been trying to get it out. It's gone pink. "It's an improvement," says Ruth. Her hair's growing in. There are nine or ten people about, digging, or sitting on a wall, and one of them's got a wheelbarrow, and it squeaks, and nobody walks in time to it. "Did you bring it?" says Ruth. Naomi's got the pan in both hands. "It's tomato," says Naomi. "What KIND of tomato?" says a man on the wall, and all of them laugh, and then they look round to see who did that.`,
+      O: [["Do the dishes with them", "It's how it's done here", `You wash, and Naomi dries, and Ruth puts away. Somebody starts it. You don't know which one. It's the one with the hiccup in it. By the end there are eleven people in that kitchen, and every one of them's flat, and nobody stops.`], ["Ask Ruth what she needs", "She'll tell you", `"No," says Ruth. Then she has a think about it. "A clock that doesn't tick," she says. "And a dog that does." You're not sure what that means. Naomi writes it down anyway. "That's nineteen words," she whispers to you, in the car. "I COUNTED."`]],
+      got: (G) => {
+        G.karma = (G.karma || 0) + 2;
+        stAdd9(G, "food", 14);
+        return "Everybody carried something out to the car. 14 food, and you feel better than you have in a while";
+      },
+      again: ['"No," says Ruth, to somebody. She sees you. "Yes," she says. "Come in."', "There are twelve beds now. Somebody walked up the lane on Sunday and just stood there, till Ruth went and got them.", "It's so quiet that you can hear the paint dry. They're painting. It's yellow."]
+    },
+    digger: {
+      at: "MELE'S GARDEN",
+      xy: [27, 72],
+      nr: "In the hills, outside Sioux City",
+      bl: "Roses, a birdbath, and a gnome with a view.",
+      need: (G) => kyDn9(G, "si2"),
+      who: "m",
+      bt: "MELE'S GARDEN",
+      h: 10,
+      t: "SIONE'S MOM",
+      ask: `Sione's holding a gnome. He's holding it the way you'd hold a baby. "It's for my mom," he says. "It's a friend for the other one. I thought he looked lonely, in the picture." He's packed a bag, and it's all bulbs. "She's outside Sioux City. It's a long way," says Sione. "I told her I'd bring a colleague." He looks at you. He's really hoping. "Could you be my colleague?" he says.`,
+      P: { m: { n: "Mele", g: 1, a: 61, pic: () => "pq_simum", spr: () => "sq_simum", sub: ["Outside Sioux City. She walked it once", "The best corners in Iowa"] }, d: { n: "Sione's dad", g: 0, pic: () => "portrait_surv_38", x: ["Before any of this", "He was in construction. He told everyone."] } },
+      see: `You've seen this garden before. He drew it. There's the hedge, and there's the birdbath, and there are the roses, and she's done all of it, from the pictures on her wall. She must have started the day she got home. "I had to guess what was round the side," says Mele. Sione's just standing there with the gnome. He's got his mouth open. "You put a tree where I'd have put a tree," he says. "I know, baby," says his mom. She comes up to his elbow. "I know where you'd put a tree."`,
+      O: [[`"I'm Sione's colleague"`, "You promised", `"In LANDSCAPING," says Mele. "Yes, ma'am," you say. She's got her hand out, and you shake it, and she turns yours over and has a look at the palm. "You want to get some gloves," she says. She winks. This time you're sure.`], ["Help him find a spot for the gnome", "It takes some thought", `It takes an hour and ten minutes. It's got to be able to see the other one, but it can't be looking AT him. "They've only just met," says Sione. In the end Mele picks it up and puts it down, and it's perfect, and they both let their breath out.`]],
+      got: (G) => {
+        stAdd9(G, "food", 24);
+        return "You can't get the trunk shut. 24 food, and a trowel with your name on it";
+      },
+      again: [`"Shoes," says Mele. It's a garden. You take them off.`, "Sione's doing an edge. He's got his tongue out. She's sitting in a chair, watching him, and she isn't saying a word about it.", "There are three gnomes. Nobody knows where the third one came from. Everybody's being very casual."]
+    }
+  });
+  Object.assign(KYP9, { dee: { me: ["m"] }, neighbor: { d: ["me"], k: ["d"] }, digger: { me: ["m", "d"] } });
+  Object.assign(KYM9, { surgeon: [["me", "s", "His sister"]], pilot: [["me", "s", "Her twin"]], dee: [["m", "a", "Sisters"], ["me", "a", "Her aunt"]], choir: [["me", "s", "Her sister"]], digger: [["m", "d", null]], basil: [] });
+  KYP9.basil = { me: ["m"] };
+  Object.assign(KYV9, {
+    surgeon: {
+      hm: "PRIYA'S HOUSE",
+      w: "HIS SISTER",
+      in: `You can hear them from the gate. "It is a perfectly good suture." "For a SOFA." There's a goat asleep on the mat. Dr. Anand's got an apron on, and he's got flour on his glasses. "Ah," he says. "You are just in time. My sister is wrong about something."`,
+      io: [["Take his side", "He's looking at you", `"Of course you do," says Priya. "He pays you in tea." She gives you a chair with a goat on it.`], ["Take her side", "She's got the food", `"I like this one," says Priya. Dr. Anand has to take his glasses off and wipe them.`]],
+      eat: [`It's five different things, and you're given all of them at once. "Is it too hot?" says Priya. You can't speak. "He is fine," says Dr. Anand.`, "They've got one good knife. They've been arguing about it since 1985. They cut the bread in turns."],
+      hl: "Help with the goats",
+      hg: ["You hold the front, and Dr. Anand holds the back. It isn't clear who's treating who.", 'Priya does eleven hooves in ten minutes. "Forty-four hooves," says Dr. Anand. "That is eleven GOATS." "And he can count," says Priya.']
+    },
+    basil: {
+      hm: "THE STATION HOUSE",
+      w: "HIS MUM",
+      in: `There's a bell over the door. Basil's in his socks at the table, with a napkin down his front, and he goes scarlet. "This is Mum," he says. "Sit down, love," says Maureen. "He's told me all about you. He says you never check your oil."`,
+      io: [['"I check it sometimes"', "You don't", `They both look at you, over their glasses, at exactly the same angle.`], ["Admire the wiring", "It's hard to miss", `"It plays 'Jerusalem' if you open the oven," says Basil. "It does it whether you want it or not," says Maureen.`]],
+      eat: ["It's a pie, and there's a second pie in case of the first pie. There's gravy. You've never been so full.", `"Is there sugar in this?" says Basil. "No, love," says Maureen. There's so much sugar in it that your ears are ringing.`],
+      hl: "Wait for the ten past four",
+      hg: ['You all sit on the bench. It gets to be ten past. "Leaves on the line," says Maureen. You go in.', "Basil's brought a lamp and a whistle, and he does the train. He does all of it, up and down the platform. She buys a ticket. She's got a purse full of them."]
+    },
+    pilot: {
+      hm: "MARGE'S HOUSE",
+      w: "HER SISTER",
+      in: `There are two of them at the table in two different hats, and they've both stopped talking. "I was just saying," says Lorna. "She was just WRONG," says Marge. There's a jigsaw. It's a picture of a boat. You can see how that might have started it.`,
+      io: [["Find a corner piece", "Best thing you can do", `You find one. They both say "Hm." It's the same "Hm." You feel as if you've passed something.`], [`"Who's winning?"`, "It's a jigsaw", `"I am," they both say.`]],
+      eat: [`It's beans. "They're a bit dry," says Lorna. "That's what LAND tastes like," says Marge.`, "They swap plates halfway through, without looking. They've been doing it since they were four."],
+      hl: "Look at the view",
+      hg: ["There's weather coming, a long way off. Lorna says forty minutes. Marge says thirty-eight. It's thirty-nine. Nobody speaks.", `Marge has got a telescope up here. It's pointing east. It's pointing right at the river. "It came like that," says Marge.`]
+    },
+    dee: {
+      hm: "THE SALON",
+      w: "HER AUNT",
+      in: `They're doing each other's, at the same time, across the same little table. "Don't make me laugh," says D. "I'm on the pinky." Lucia looks at you. She looks at your hands, and she lets out a long breath. "Sit," she says. "I've seen worse. He was dead."`,
+      io: [["Sit", "You haven't got a choice", `You come out of it with ten perfect ones. You're scared to touch the car.`], ["Hide your hands", "It won't work", `"Mija," says Lucia. D gets you by the elbow. They've done this before.`]],
+      eat: [`It's tamales. There's forty of them, for three of you. "It's not worth getting the pot out for less," says Lucia.`, `"Your mother would've put more salt," says Lucia. "My mother would've put LESS," says D. They both stop, and then they both laugh till they've got to hold on to the table.`],
+      hl: "Sweep up, and listen",
+      hg: ["You hear about everybody in nine counties. You'll never look at Earl the same way.", `A woman comes in who hasn't said a word since spring. Lucia does her nails. She doesn't ask her anything. On the way out the woman says, "It's a nice color."`]
+    },
+    neighbor: {
+      hm: "ELLEN'S HOUSE",
+      w: "HIS DAUGHTER",
+      in: `They've started without you, and they all stand up. "You're late," says everybody. Mr. Abel's at the end, with his good side to the lamp, and then he sees it's you, and he forgets about that, and he turns right round.`,
+      io: [[`"Sorry I'm late"`, "It's what you say here", `"It's a tradition," says Ellen. She's kept yours in the oven.`], ["Ask Theo how school is", "He's bursting", `"I was late," says Theo. "I said it's in my family." He's got a note. It's framed.`]],
+      eat: ["It's a roast. He only eats soft things, now, and she's cut his up without anybody noticing. He noticed. He's patting her hand.", `There's pie. Mr. Abel has it upside down, with the crust at the bottom. "I've always done that," he says. So does Theo.`],
+      hl: "Stay for the scales",
+      hg: [`Up, and down, and up. On the fourth one Theo gets it, all the way. Nobody breathes. "Again," says Mr. Abel. His voice isn't quite right.`, "Ellen falls asleep in the chair with her shoes on. He plays the one that he used to play. He only does the low notes. You can hear the rest."]
+    },
+    choir: {
+      hm: "THE FARMHOUSE",
+      w: "HER SISTER",
+      in: `There are thirteen people round a table for six. Naomi's on somebody's knee. "Shove up," says Ruth, and they do, and there's a space, and it's exactly your size.`,
+      io: [["Squeeze in", "Mind your elbows", `Somebody gives you a spoon. Somebody else gives you half of theirs. You don't know anybody's name, and it doesn't come up.`], ['"What are we having?"', "You can smell it", `"Tomato," says everybody. "What KIND of," says the man at the end, and he gets bread thrown at him.`]],
+      eat: ["It's soup. They all start at different times. It's the loudest meal you've ever been at, and it's lovely.", '"No," says Ruth, when you offer to wash up. Then she gives you the cloth.'],
+      hl: "Walk down the lane and back",
+      hg: [`You all go. Nobody's in step. One lot's nearly at the gate, and some of them haven't got past the shed. "Look at that," says Naomi. "It's a MESS." She's so happy.`, `There's somebody standing at the end of the lane, in red. Ruth walks down on her own. It takes an hour. She comes back with two people's shadows, and she says, "Thirteen beds."`]
+    },
+    digger: {
+      hm: "MELE'S HOUSE",
+      w: "HIS MOM",
+      in: `He's doing the dishes. He's got her flowered apron on, and it doesn't go round. "This is my colleague," says Sione, over his shoulder. "We've met," says Mele. "Has he been eating?" He's about the size of a shed.`,
+      io: [['"Like a horse"', "It's a lie. It's more", `"GOOD," says Mele. She fills your plate, and she fills it again while you're looking at him.`], ["Dry the plates", "There's a cloth", `Sione hands them to you one at a time, very gently. He's got all the little ones on one finger. "You're good at this," he tells you.`]],
+      eat: [`There's a whole pig. It's been in the ground since yesterday. "I dug the pit," says Sione. "Neat," says his mom. He goes red.`, "She says grace, and it's got everybody in it. It's got Kevin in it. There's no such person as Kevin."],
+      hl: "Do some digging",
+      hg: ["The three of you go down in a line. Nobody talks. When you look back it's dead straight. It's the best thing you've done all week.", `Mele shows you how to do a corner. You use the EDGE. Sione's got his hand over his mouth. "She never showed anybody that," he says.`]
+    }
+  });
+  var KX6 = {
+    rick: {
+      co: "raider",
+      r: "d",
+      at: "THE MILK TRUCK",
+      xy: [172, 26],
+      wet: 1,
+      nr: "On the lake, right up north",
+      bl: "A white truck, a campfire, and a man who went out for milk.",
+      who: "d",
+      bt: "THE MILK TRUCK",
+      h: null,
+      t: "VIX'S DAD",
+      need: (G) => kyMt9(G, "raider") && kyDn9(G, "vx4"),
+      now: ["Went out for milk in 2014. He's got a truck of it now", "Vix's dad"],
+      ask: `"There's this guy," says Vix. "Up north, on the lake. He sells milk out of a truck." She's got her knees up inside the good jacket. "Big Pam bought some. She said he's got a jean jacket, and he's got a face like somebody left it out in the rain. And he asked her if she knew a Victoria." She doesn't say anything for a while. "He went out for MILK," says Vix. "In 2014. I was SIX. Like, is it a joke? Is it a really long joke?"`,
+      P: { d: { n: "Rick", g: 0, a: 52, pic: kyPc9("pq_kin_rick", "portrait_surv_36"), spr: kyPc9("sq_kin_rick", "surv_36") } },
+      see: `He's sitting on the back step of the truck. He's got a carton in his hand. He sees the jacket first, and then he sees her, and he stands up, and he sits down again. "Vic," says Rick. "It's Vix," says Vix. There's a fire, and it's going out, and nobody's looking after it. "I got the milk," says Rick. It's awful. He knows it's awful. He's still holding it out.`,
+      O: [["Let Vix do the talking", "She's had since 2014", `She does it for eleven minutes. She doesn't yell. You keep thinking she'll yell. He doesn't say one word back, and he doesn't look away, and when she's done he says, "Yeah. That's all of it. That's what I did." Vix wipes her nose on her sleeve. "Okay," she says. "Well. As long as you KNOW." She takes the milk.`], [`"Why didn't you come home?"`, "Somebody ought to ask him", `"I got as far as the parking lot," says Rick. "I'd lost the job that day. I had four dollars, and I'd got the milk, and I couldn't make my hand do the door. I figured I'd do it tomorrow." He looks at the fire. "I kept figuring it," he says. Vix is looking at him like he's a hard sum. "That's so STUPID," she says. She sits down on the step, though. She leaves a gap.`]],
+      got: (G) => {
+        stAdd9(G, "food", 12);
+        return "It's good milk. 12 food";
+      },
+      again: [`"Is she eating?" says Rick. He's written down some things to ask, on a carton.`, "He's painted the truck. It says VICTORIA'S on the side. He says it's just a name.", `"I do the laundromat on Thursdays now," says Rick. "I leave it on the step. Donna leaves the empties. It's going pretty good."`],
+      hang: ['Vix skips a stone. He skips one. Hers goes farther. "Who taught you that?" says Rick. "Mom," says Vix.', "They don't say much. She's got her boots on his cooler. He keeps looking at them, like he can't believe there's boots."]
+    },
+    des: {
+      co: "dealer",
+      r: "d",
+      at: "THE WINTER LOT",
+      xy: [146, 182],
+      nr: "Down by the Missouri line",
+      bl: "It's where a carnival goes when it's cold. It didn't come out again.",
+      who: "d",
+      bt: "THE WINTER LOT",
+      h: null,
+      t: "FINN'S DAD",
+      need: (G) => kyMt9(G, "dealer") && kyDn9(G, "fi4"),
+      now: ["Runs a carnival with nobody in it", "Finn's dad"],
+      ask: `Finn's got a postcard. There isn't a stamp on it, and there isn't any mail. It was inside a deck he'd only just opened. "It's a Ferris wheel," he says. On the back it says WISH YOU WERE HERE, and it says D. "He's dead," says Finn. "I've been to the funeral. I've been to THREE of his funerals. He was at two of them." He turns it over, and he turns it back, and he looks up his own sleeve. "Mother always said he was very good at cards," he says. "She'd never say anything else. I ought to have noticed that she was crossing her fingers."`,
+      P: { d: { n: "Desmond", g: 0, a: 66, pic: kyPc9("pq_kin_desmond", "portrait_surv_6"), spr: kyPc9("sq_kin_desmond", "surv_6") } },
+      see: `It's all under tarps. There are striped awnings, and a cart, and a row of little lights, and just the one of them's lit. There's a man underneath it in a terrible jacket, dealing cards to nobody. "Pick one," he says. He doesn't look up. Finn picks one. He doesn't look at it, either. "It's the queen of hearts," says Finn. "It's got your bend in it. It was YOUR bend. I thought I'd made that up." The man puts the deck down. He's got a wonderful smile. You check that you've still got your watch. "Hello, son," says Desmond.`,
+      O: [['"Give him his watch back"', "And yours", `He gives you yours. He gives Finn his. He gives Finn another one, and it's old, and it's gold, and it's stopped. "That's your grandfather's," says Desmond. "That's the only thing I ever took that I couldn't sell." Finn winds it. It goes. He's got to turn round and look at a tarp for a minute.`], ["Play him for the truth", "One hand. If you win, he's got to say it", `Finn deals. You've never seen anybody deal that slowly. Desmond looks at his cards, and he looks at Finn's hands, and he lays down a perfectly good twenty-one, face down, so that only you can see. "You've got me," he says. "I left because I was ashamed, and I stayed gone because I was good at it." He takes off his hat. "It's a hell of a thing to be good at," says Desmond.`]],
+      got: (G) => {
+        G.cash += 111;
+        return "There's $111 in your shoe. You were wearing the shoe";
+      },
+      again: [`"You've got an honest face," says Desmond. "I'd do something about that."`, "He's got one of the rides going. It's the little one, with the ducks. There's nobody on it. He's selling tickets.", `"How's Peg?" says Desmond. He asks it as if it's nothing. He's dropped a card. He never drops a card.`],
+      hang: ["They pass a coin between them for an hour. It goes back and forth, and neither of them says a thing. You never see it change hands. In the end it's behind your ear.", `"Thumb," says Desmond. "That's what MOTHER says," says Finn. "Who d'you think taught her?" says Desmond. Finn thinks about it. "Who d'you think taught HIM?" he tells you later. "I'll bet it was her."`]
+    }
+  };
+  var KYA6 = { ...KY9, ...KX6 };
+  var kxS6 = (G, id) => {
+    const K = comps(G);
+    K.kx = K.kx || {};
+    return K.kx[id] || (K.kx[id] = { s: 0 });
+  };
+  var kxOf6 = (co, r) => Object.keys(KX6).find((q) => KX6[q].co === co && KX6[q].r === r);
+  var kxMt6 = (G, id) => ((comps(G).kx || {})[id] || {}).s === 2;
+  function kxAsk6(G, id) {
+    const D = KX6[id], N = niceName(COMP[D.co].name), go = (g) => {
+      const q = kxS6(g, id);
+      q.s = 1;
+      q.d = dayNo(g);
+      kyLoc9(g);
+    };
+    mePage(G, { pic: "pq_co_" + D.co, title: D.t, text: D.ask, opts: [['"Do you want to go and see?"', D.nr + ". Bring " + N + " along", (g) => {
+      go(g);
+      up6(g, D.co, 0.3);
+      (g.news = g.news || []).push({ text: D.t, sub: D.nr + ". It's on your map", snd: "open" });
+      return goP(g);
+    }], [`"You don't have to do anything"`, "It'll be on the map", (g) => {
+      go(g);
+      return '"I know," says ' + N + ". But you've marked where it is, and you've both seen you do it.";
+    }]] });
+  }
+  function kxMe6(G, id) {
+    const D = KX6[id], q = kxS6(G, id), Q = D.P.d, N = niceName(COMP[D.co].name), nm = Q.n.toUpperCase(), d = dayNo(G);
+    if (q.s !== 2) return mePage(G, { pic: Q.pic(), title: D.t, text: D.see, opts: D.O.map(([a, b, say2], i) => [a, b, (g) => {
+      const z = kxS6(g, id);
+      if (z.s !== 2) {
+        z.s = 2;
+        z.p = i;
+        z.d = dayNo(g);
+        up6(g, D.co, 1.6);
+        (g.news = g.news || []).push({ text: "YOU MET " + nm, sub: D.got(g), snd: "open" });
+      }
+      return say2;
+    }]) });
+    mePage(G, { pic: Q.pic(), title: nm, text: pick(D.again), opts: [...q.h !== d && hasComp(G, D.co) ? [["Stay for a bit", "Two hours. " + N + "'s pretending not to mind", (g) => {
+      kxS6(g, id).h = d;
+      evHours(g, 2);
+      up6(g, D.co, 0.6);
+      return pick(D.hang);
+    }]] : [], ["See the family tree", "", () => {
+      trGo9("L:" + D.co);
+      return { again: true };
+    }], ["Go on", "", goP]] });
+  }
+  var KPH6 = { deserter: ["reed", "Owen's got it in his hat. Reed's thirteen, and he's just been given the bugle. Nobody'd told the neighbors."], mechanic: ["rena", 'Marie, with the hood up. "She said listen to it," says Rena. "Thomas was listening to his sandwich."'], sergeant: ["tate", "It's a Sunday. Carol's got the hat on. She wrote eleven tickets that day, and nine of them were for the dog."], clerk: ["marsh", "Odessa's ten. That's her first ledger. There are four locks on the door already."], wade: ["wade", "They've both got a toothpick in. Their mother told them to take them out. You can see how that went."], champ: ["gus", `He's got both of them. He's got one on each of her feet, so she won't fall. "I had her," says Gus. "I had her the whole time."`], owl: ["jun", `Jun's two. He's driving. Sam's foot's nowhere near the pedal. "He took the mailbox off," says Sam.`], surgeon: ["anand", "It's the day that he qualified. That's the mug. She'd had it in her bag for four years, in case."], dee: ["dee", "D's eight. It's her first time. They did one hand each. You can see which one was D's."] };
+  for (const k in KPH6) DEFAULT_ART["ph_" + KPH6[k][0]] = "art/ph_" + KPH6[k][0] + ".webp";
+  var phIm6 = (id, w) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: "art/ph_" + KPH6[id][0] + ".webp", alt: "An old family photograph", style: { width: w, maxWidth: "100%", display: "block", margin: "0 auto 10px", transform: "rotate(-1.5deg)", filter: "drop-shadow(0 5px 10px rgba(0,0,0,0.6))" } });
+  var phOp6 = (id) => KPH6[id] ? [["Look at the photo", "It's an old one", (g) => {
+    mePage(g, { title: "THE PHOTO", text: KPH6[id][1], node: () => phIm6(id, "min(250px, 46vh)"), opts: [["Put it back where it was", "", goP]] });
+    return agP(g);
+  }]] : [];
   var kyVs9 = (G, id) => {
     const q = G && G.comp && KY9[id] && (comps(G).ky || {})[id];
     return !!(q && q.v && dayNo(G) < q.v);
@@ -169421,7 +169770,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
   }
   var kyNm9 = (at) => {
-    const id = Object.keys(KY9).find((k) => KY9[k].at === at);
+    const id = Object.keys(KYA6).find((k) => KYA6[k].at === at);
     return id ? "their family's, " + niceName(at) : "";
   };
   function kyIn9(G, C, b) {
@@ -169491,7 +169840,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     G.survivors = hold;
     L.kyS = [cx, cy + H * 0.5 + 0.3 * T];
   }
-  var KYH9 = { mechanic: ["b"], raider: ["b"], sergeant: ["k"], dealer: ["s"], wade: ["l"] };
+  var KYH9 = { neighbor: ["k"], mechanic: ["b"], raider: ["b"], sergeant: ["k"], dealer: ["s"], wade: ["l"] };
   function kyCo9(G, id, x, y) {
     const v = mkComp(G, id, x, y);
     return Object.assign(v, { comp: null, state: "home", home: 1, still: 1, wander: 0, gun: null, talkT: 0, line: null, face: Math.PI / 2, ang: Math.PI / 2, ky9: id, kyR: "me", lnPin: [x, y] });
@@ -169501,6 +169850,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     WICON[KY9[id].at] = "wm_farmtown";
     WICON_SIZE[KY9[id].at] = 0.8;
   }
+  for (const id of ["surgeon", "basil", "pilot", "dee", "neighbor", "choir", "digger", "champ", "owl"]) {
+    WICON[KY9[id].at] = "wm_hm1";
+    WICON_SIZE[KY9[id].at] = 0.7;
+  }
+  for (const id in KX6) {
+    WICON[KX6[id].at] = "wm_truck";
+    WICON_SIZE[KX6[id].at] = 0.6;
+  }
   DEFAULT_ART.ky_huey = "art/hy_body.png";
   PROPS.ky_huey = [9, 2, 1, 10.5, 3.2];
   {
@@ -169508,14 +169865,15 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (A) PROPS.ky_huey[4] = +(10.5 * A[4] / A[3]).toFixed(2);
   }
   var kyKn8 = (G, id) => {
+    if (KX6[id]) return ((comps(G).kx || {})[id] || {}).s >= 1;
     const q = (comps(G).ky || {})[id];
     return !!q && q.s >= 1 && (id === "clerk" ? !!q.mv : !(id === "deserter" && q.s === 2 && q.p === 0));
   };
   function kyLoc9(G) {
     const Wd = G.worldMap;
     if (!Wd || !G.comp) return;
-    for (const id in KY9) {
-      const D = KY9[id];
+    for (const id in KYA6) {
+      const D = KYA6[id];
       let l = Wd.locs.find((q) => q.name === D.at);
       if (!l) {
         const { W, H, ter, rd, bridge: bridge2 } = Wd, [x0, y0] = D.xy, wet = (x, y) => {
@@ -169545,15 +169903,15 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       l.off = !l.known;
     }
   }
-  var kyId9 = (l) => l ? Object.keys(KY9).find((id) => KY9[id].at === l.name) : null;
+  var kyId9 = (l) => l ? Object.keys(KYA6).find((id) => KYA6[id].at === l.name) : null;
   function kyPg9(G, id) {
-    const D = KY9[id], N = niceName(COMP[id].name), Q = D.P[D.who];
-    if (!hasComp(G, id) && !kyVs9(G, id) && !kyMt9(G, id)) return { pic: Q.pic(), title: D.bt, text: "You could knock. But " + N + " isn't with you, and it's " + N + "'s to do.", opts: [["Come back with " + N, "", () => ({ go: "world" })]] };
+    const D = KYA6[id], co = D.co || id, N = niceName(COMP[co].name), Q = D.P[D.who];
+    if (!hasComp(G, co) && !kyVs9(G, id) && !(D.co ? kxMt6(G, id) : kyMt9(G, id))) return { pic: Q.pic(), title: D.bt, text: "You could knock. But " + N + " isn't with you, and it's " + N + "'s to do.", opts: [["Come back with " + N, "", () => ({ go: "world" })]] };
     return kyGo9(G, id);
   }
   function kyGo9(G, id) {
     kyLoc9(G);
-    const D = KY9[id], l = G.worldMap.locs.find((q) => q.name === D.at), W = 38, H = 30, o = plBase9(W, H, id === "deserter" ? "bs_weedcrete" : "gt_prairie", D.at), P = [], T9 = (k, x, y) => o.put(k, x, y), hs = (n, x, y, st, k, nm, f = 1) => o.bld(n, x, y, { inKind: k, inName: nm, leanStyle: st, ownRoof: st ? "bld_" + n : void 0, floorsN: f, lean: void 0, ky: 1 });
+    const D = KYA6[id], l = G.worldMap.locs.find((q) => q.name === D.at), W = 38, H = 30, o = plBase9(W, H, id === "deserter" ? "bs_weedcrete" : "gt_prairie", D.at), P = [], T9 = (k, x, y) => o.put(k, x, y), hs = (n, x, y, st, k, nm, f = 1) => o.bld(n, x, y, { inKind: k, inName: nm, leanStyle: st, ownRoof: st ? "bld_" + n : void 0, floorsN: f, lean: void 0, ky: 1 }), L6 = [];
     o.fl("bs_gravel", 17, 15, 21, H - 1);
     if (D.h != null && G.wstate) {
       const h = G.wstate.time / 60 % 24, w = (D.h - h + 24) % 24;
@@ -169608,6 +169966,167 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       T9("sf_mailbox", 23, 23);
       T9("tn_swing", 28, 17);
       P.push(["c", 19.4, 12.6], ["k", 23, 12]);
+    } else if (id === "surgeon") {
+      hs("roof_22", 15, 3, "wood", "house", "PRIYA'S HOUSE");
+      hs("roof_05", 24, 2, "wood", null, "");
+      o.fl("gt_farmyard", 23, 12, 36, 20);
+      T9("fp_trough", 28, 13);
+      T9("gr_hay", 32, 13);
+      T9("fp_hay_round", 26, 18);
+      T9("fp_pump", 14, 13);
+      for (const x of [23, 27, 31]) T9("fp_fence_h", x, 21);
+      for (const [x, y] of [[4, 5], [9, 8], [5, 15]]) T9("fp_rock_l", x, y);
+      T9("sf_mailbox", 23, 24);
+      T9("sf_bench", 11, 12);
+      o.sc("prop_tree", 5, 2, 18, 13, 28);
+      P.push(["s", 19.6, 14.4]);
+      L6.push(["goat", [[26, 15], [30, 15.4], [33, 17], [28, 17], [6, 11], [11, 6], [24.6, 13.4]]]);
+    } else if (id === "basil") {
+      o.fl("bs_gravel", 1, 14, 36, 17);
+      hs("roof_11", 6, 3, "brick", "house", "THE STATION HOUSE");
+      for (let x = 1; x < 34; x += 6) T9("cx_rail", x, 15);
+      o.props.push({ x: 22, y: 14.8, fw: 9, fh: 2.7, name: "cx_boxcar", solid: 0, rot: 0 });
+      for (let y = 15; y < 18; y++) for (let x = 22; x < 31; x++) o.set(x, y, WALL);
+      o.fl("gt_frwood", 15, 11, 31, 13);
+      T9("yd_wash", 17, 8);
+      T9("yd_wash", 23, 8);
+      T9("yd_wash", 29, 8);
+      T9("sf_bench", 17, 12);
+      T9("tn_lantern", 15, 12);
+      T9("tn_lantern", 28, 12);
+      T9("kp_flowers", 4, 13);
+      T9("tn_flowers", 31, 11);
+      T9("cmp_crates", 32, 6);
+      T9("sf_mailbox", 23, 23);
+      o.sc("prop_tree", 4, 2, 21, 14, 28);
+      P.push(["m", 21.4, 12.8]);
+    } else if (id === "pilot") {
+      hs("roof_20", 14, 3, "wood", "house", "MARGE'S HOUSE");
+      T9("yd_mill", 29, 3);
+      T9("gr_garden", 5, 6);
+      T9("gr_garden", 5, 11);
+      T9("gr_garden", 9, 11);
+      T9("gr_coop", 28, 13);
+      T9("gf_hives", 9, 7);
+      T9("fp_boat", 26, 20);
+      T9("kp_flowers", 13, 13);
+      T9("kp_flowers", 23, 13);
+      T9("sf_bench", 24, 17);
+      T9("tn_flag", 31, 20);
+      for (const [x, y] of [[3, 20], [7, 24], [31, 25], [12, 19]]) T9("fp_rock_l", x, y);
+      T9("fp_ledge", 3, 17);
+      T9("sf_mailbox", 23, 23);
+      P.push(["s", 19.4, 14.2]);
+    } else if (id === "dee") {
+      o.fl("bs_asphalt", 1, 20, 36, 24);
+      o.fl("bs_asphalt", 17, 15, 21, H - 1);
+      o.fl("bs_weedcrete", 9, 12, 29, 19);
+      for (const [x, y] of [[2, 2], [2, 6], [6, 2], [2, 10], [6, 6], [30, 2], [33, 2], [30, 6], [33, 6], [33, 10], [2, 25], [6, 25], [30, 25], [33, 25], [10, 25]]) T9("fp_corn", x, y);
+      hs("roof_26", 14, 1, "brick", "store", "THE SALON");
+      T9("tn_neon", 24, 9);
+      T9("sf_bench", 12, 13);
+      T9("sf_bench", 24, 13);
+      T9("tn_flowers", 10, 13);
+      T9("tn_flowers", 27, 13);
+      T9("car_beater", 24, 16);
+      T9("car_pickup", 9, 16);
+      T9("prop_dumpster", 11, 8);
+      T9("tn_lantern", 29, 12);
+      P.push(["a", 19.4, 13.4]);
+    } else if (id === "neighbor") {
+      o.fl("bs_asphalt", 1, 22, 36, 25);
+      hs("roof_13", 14, 3, "wood", "house", "ELLEN'S HOUSE");
+      for (const x of [6, 10, 13, 22, 26, 30]) T9("kp_picket", x, 19);
+      T9("kp_rosesb", 11, 13);
+      T9("kp_rosesb", 24, 13);
+      T9("tn_swing", 27, 13);
+      T9("kp_bush", 8, 13);
+      T9("prop_mailbox", 22, 20);
+      T9("sf_bench", 24, 26);
+      T9("fp_tree_l", 27, 26);
+      T9("tn_picnic", 7, 7);
+      T9("yd_wash", 26, 6);
+      T9("prop_lamp", 13, 21);
+      o.sc("prop_tree", 3, 2, 3, 11, 17);
+      P.push(["d", 19.4, 14.2], ["k", 24, 16.6]);
+    } else if (id === "choir") {
+      hs("roof_12", 14, 3, "wood", "house", "THE FARMHOUSE");
+      hs("roof_00", 26, 1, "wood", null, "");
+      for (const [x, y] of [[3, 5], [3, 8], [3, 11], [8, 5], [8, 8], [8, 11]]) T9("yd_wash", x, y);
+      T9("gr_garden", 25, 17);
+      T9("gr_garden", 29, 17);
+      T9("tn_picnic", 9, 16);
+      T9("tn_picnic", 13, 16);
+      T9("gf_barrow", 24, 21);
+      T9("fp_pump", 24, 13);
+      T9("vg_well", 31, 22);
+      T9("tn_flowers", 12, 13);
+      T9("sf_mailbox", 23, 25);
+      o.sc("prop_tree", 4, 2, 21, 13, 28);
+      P.push(["s", 19.4, 14.2]);
+      L6.push(["folk", [[10, 19.6], [28, 21.4], [14.6, 19.8], [6, 14.6], [25.6, 23]]]);
+    } else if (id === "digger") {
+      hs("roof_22", 14, 3, "wood", "house", "MELE'S HOUSE");
+      for (let y = 5; y < 20; y += 2) {
+        T9("kp_hedge", 4, y);
+        T9("kp_hedge", 32, y);
+      }
+      for (let x = 6; x < 12; x += 2) T9("kp_hedge", x, 19);
+      for (let x = 26; x < 32; x += 2) T9("kp_hedge", x, 19);
+      T9("kp_bbath", 28, 12);
+      for (const [x, y] of [[7, 6], [10, 6], [7, 14], [10, 14], [26, 8], [30, 8], [26, 16], [30, 16]]) T9("kp_rosesb", x, y);
+      T9("kp_petun", 7, 9);
+      T9("kp_flowers", 12, 13);
+      T9("kp_flowers", 23, 13);
+      T9("kp_gnome", 25, 13);
+      T9("kp_gnome", 13, 17);
+      T9("sf_bench", 27, 5);
+      T9("fp_tree_l", 23, 21);
+      T9("sf_mailbox", 16, 24);
+      P.push(["m", 19.4, 14.2]);
+    } else if (id === "rick") {
+      o.fl("gt_water", 1, 1, W - 2, 9);
+      for (let y = 1; y < 10; y++) for (let x = 1; x < W - 1; x++) o.set(x, y, WALL);
+      o.fl("bs_dirt", 12, 12, 26, 20);
+      T9("rk_dock", 26, 10);
+      T9("fp_boat", 30, 11);
+      T9("fp_reeds", 5, 10);
+      T9("fp_reeds", 8, 10);
+      T9("fp_reeds", 22, 10);
+      T9("fp_reeds", 13, 10);
+      T9("car_boxvan", 13, 13);
+      T9("cf_tent", 9, 14);
+      o.fires.push([21.5, 16.5]);
+      T9("fp_log", 20, 18);
+      T9("cmp_crates", 24, 13);
+      T9("prop_barrel", 12, 17);
+      T9("tn_string", 14, 11);
+      o.sc("prop_tree", 8, 2, 20, 15, 28);
+      o.sc("prop_tree", 6, 24, 20, 36, 28);
+      P.push(["d", 18.6, 14.6]);
+    } else if (id === "des") {
+      o.fl("bs_dirt", 6, 7, 31, 22);
+      T9("di_snack", 7, 6);
+      T9("yd_umb", 15, 8);
+      T9("yd_umb", 26, 8);
+      T9("yd_stall", 21, 6);
+      T9("tn_cart", 30, 13);
+      T9("cmp_wagon", 5, 13);
+      T9("cmp_wagon", 9, 13);
+      T9("cmp_tentc", 30, 3);
+      T9("kp_slot6", 26, 13);
+      T9("kp_slot6", 28, 13);
+      T9("axf_mat", 24, 17);
+      T9("tn_string", 13, 12);
+      T9("tn_string", 20, 12);
+      T9("tn_string", 14, 20);
+      T9("kp_table6", 17, 13);
+      T9("vh_lowrider", 7, 20);
+      T9("tn_lanterns", 25, 23);
+      T9("rt_poster1", 2, 9);
+      T9("cmp_crates", 12, 16);
+      o.sc("prop_tree", 5, 2, 23, 14, 28);
+      P.push(["d", 22, 15]);
     } else if (id === "champ") {
       o.fl("bs_weedcrete", 5, 13, 33, 20);
       hs("roof_18", 14, 3, "tin", "house", "NELL'S HOUSE");
@@ -169672,6 +170191,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     plGo9(G, { id: l.id, name: D.at, blurb: D.bl }, o.done({ ky9: id }), []);
     const L = G.L;
     L.pl9 = null;
+    L.ext6 = L6;
+    for (const [k, A] of L6) if (k === "folk") A.forEach(([x, y], i) => {
+      const v = mkSurvivor(x * T, y * T, false), n = [26, 43, 20, 34, 31][i % 5];
+      v.spr = "surv_" + n;
+      Object.assign(v, { state: "home", wander: 0, still: 1, story: true, nameSet: "", line: null, talkT: 0, face: [1.6, 0.4, 2.6, 1.2, 3.1][i % 5], qPic: "portrait_surv_" + n });
+      v.lnPin = [x * T, y * T];
+      G.survivors.push(v);
+    });
     for (const b of L.buildings) if (b.leanStyle && b.ky) {
       delete b.lean;
       b.leanBase = 1;
@@ -169681,11 +170208,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (!vs || id === "deserter") for (const [r, x, y] of P) kyPut9(G, id, r, x * T, y * T);
     if (vs && id === "deserter") G.survivors.push(kyCo9(G, id, 21.6 * T, 15.6 * T));
     if (id === "deserter") for (const [x, y] of [[9, 9.8], [28, 9.6]]) plMan9(G, "order", x, y, "rifle", 3);
-    G.banner = { text: D.bt, sub: vs ? id === "deserter" ? "Reed's here already. He's brought soup" : niceName(COMP[id].name) + "'s here. They're all inside, and something smells good" : kyMt9(G, id) ? pick(["The light's on", "They saw the car", "Somebody's put the kettle on"]) : "That's " + D.P[D.who].n.split(" ")[0] + ", over there", t: 4 };
+    G.banner = { text: D.bt, sub: vs ? id === "deserter" ? "Reed's here already. He's brought soup" : niceName(COMP[id].name) + "'s here. They're all inside, and something smells good" : kyMt9(G, id) || kxMt6(G, id) ? pick(["The light's on", "They saw the car", "Somebody's put the kettle on"]) : "That's " + D.P[D.who].n.split(" ")[0] + ", over there", t: 4 };
     return { go: "play" };
   }
   function kyPut9(G, id, r, x, y) {
-    const Q = KY9[id].P[r];
+    const Q = KYA6[id].P[r];
     let v;
     if (Q.kd) {
       v = mkSurvivor(x, y, true);
@@ -169722,6 +170249,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     return true;
   }
   function kyMe9(G, id, r) {
+    if (KX6[id]) return kxMe6(G, id);
     const D = KY9[id], V = KYV9[id], q = kyS9(G, id), N = niceName(COMP[id].name), me = r === "me", Q = me ? { n: COMP[id].name, pic: () => "pq_co_" + id } : D.P[r || D.who], nm = me ? COMP[id].name : Q.n.split(" ")[0].toUpperCase(), vs = kyVs9(G, id) && !hasComp(G, id), I = vs && V.in;
     if (q.s !== 2) return mePage(G, { pic: (Q.kd || me ? D.P[D.who].pic : Q.pic)(), title: D.t, text: I ? V.in : D.see, opts: (I ? V.io : D.O).map(([a, b, say2], i) => [a, b, (g) => {
       const z = kyS9(g, id);
@@ -169746,7 +170274,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           p.face = -Math.PI / 2;
         }
       }
-    }, txt = me ? pick([N + " slides over. There's room.", '"You found it," says ' + N + ". You've never seen " + N + " in a sweater before.", `"I'm back in a day or so," says ` + N + ", with a mouthful of something."]) : Q.kid ? pick(['"Do cars get tired?" says Teddy. You say it depends on the car.', "Teddy's asleep, sitting up, with his belt on."]) : inn ? '"' + pick(["It's not Tuesday", "Is it Tuesday?", "You're early"]) + '," says Owen. He looks behind him. "You can stay till the light comes round."' : pick(D.again);
+    }, txt = me ? pick([N + " slides over. There's room.", '"You found it," says ' + N + ". You've never seen " + N + " in a sweater before.", `"I'm back in a day or so," says ` + N + ", with a mouthful of something."]) : Q.say ? pick(Q.say) : Q.kid ? pick(['"Do cars get tired?" says Teddy. You say it depends on the car.', "Teddy's asleep, sitting up, with his belt on."]) : inn ? '"' + pick(["It's not Tuesday", "Is it Tuesday?", "You're early"]) + '," says Owen. He looks behind him. "You can stay till the light comes round."' : pick(D.again);
     const O = [];
     if (q.e !== d) O.push([inn ? "Share some supper" : "Sit down and eat", "An hour. It fills everybody up", (g) => {
       kyS9(g, id).e = d;
@@ -169804,7 +170332,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       (g.news = g.news || []).push({ text: "MRS. MARSH WENT HOME", sub: "The green house is on your map. Odessa's got a key", snd: "open" });
       return "The boards come off the windows, and it's still green. She goes round and tries all four locks. Then she sits down on the step, and she doesn't say anything about your elbows.";
     }]);
-    mePage(G, { pic: Q.kd ? kdN9(Q.kd, "k", 1) : Q.pic(), title: nm, text: txt, opts: [...O, ["See the family tree", "", (g) => {
+    mePage(G, { pic: Q.kd ? kdN9(Q.kd, "k", 1) : Q.pic(), title: nm, text: txt, opts: [...O, ...phOp6(id), ["See the family tree", "", (g) => {
       trGo9("L:" + id);
       return { again: true };
     }], ["Go on", "", goP]] });
@@ -169812,12 +170340,13 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   function kyMap9(ctx, G, ox, oy, cell, w, h) {
     if (!G.worldMap || !G.comp || !comps(G).ky) return;
     const s = clamp(cell * 2.4, 26, 40);
-    if (G.worldMap.kyn !== 7) {
+    if (G.worldMap.kyn !== 8) {
       kyLoc9(G);
-      G.worldMap.kyn = 7;
+      G.worldMap.kyn = 8;
     }
-    for (const id in comps(G).ky) {
-      const D = KY9[id], q = comps(G).ky[id];
+    const all6 = { ...comps(G).ky, ...comps(G).kx || {} };
+    for (const id in all6) {
+      const D = KYA6[id], q = all6[id];
       if (!D || !kyKn8(G, id)) continue;
       const l = G.worldMap.locs.find((z) => z.name === D.at);
       if (!l) continue;
@@ -172270,7 +172799,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "ea816312", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "697e6701", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
