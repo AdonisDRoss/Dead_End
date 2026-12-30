@@ -13828,7 +13828,7 @@
     }
     return GATE.up;
   }
-  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix", "f_river", "f_order", "f_raider", "f_haulers", "f_grange", "f_owls", "f_mercy", "f_guard", "f_militia", "f_saints", "f_company", "f_diggers", "f_asheaters", "f_reaper", "f_patrol", "colors", "f_club", "ortega"], all: {}, last: [] };
+  var LDA9 = { im: null, k: "", has: ["home", "road", "city", "war", "fix", "f_river", "f_order", "f_raider", "f_haulers", "f_grange", "f_owls", "f_mercy", "f_guard", "f_militia", "f_saints", "f_company", "f_diggers", "f_asheaters", "f_reaper", "f_patrol", "colors", "f_club", "ortega", "iron", "hawk"], all: {}, last: [] };
   var LDN9 = {
     // who's in it. Names only
     ortega: ["ORTEGA", "RED  \xB7  BLUE  \xB7  YELLOW  \xB7  GREEN  \xB7  BLACK  \xB7  WHITE"],
@@ -168478,7 +168478,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "ccf008f9", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "9eb039a0", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
