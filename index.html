@@ -130425,7 +130425,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return K.hawk = K.hawk || { have: 0 };
   };
   var hup6 = (G, k) => (((G.comp || {}).hawk || {}).up || {})[k] || 0;
-  var clk6 = (G) => 25 + 10 * hup6(G, "bt");
+  var clk6 = (G) => 35 + 15 * hup6(G, "bt");
   var hkHas6 = (G) => !!(G.comp && G.comp.hawk && G.comp.hawk.have);
   var hkOn6 = (G, p) => !!(p && G.players && p === G.players[0] && hkHas6(G) && G.comp.hawk.on && G.wear !== "iron" && !G.mcA && !G.pro9 && !G.dogP);
   var hkFull6 = (G, p) => hkOn6(G, p) && (!G.hkU6 || G.hkU6.u >= 0.92 && G.hkU6.dir > 0);
@@ -131208,7 +131208,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return say2(null, yes);
       }];
     };
-    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "The suit and the cloak last longer", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
+    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "Suit runs " + batM6(G) + " seconds now, " + (batM6(G) + 40) + " after. The cloak lasts longer too", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
   }
   Object.assign(WEAPONS, { nailr: { name: "NAIL RIFLE", cls: "rifle", hands: 2, grip: 0.22, support: 0.58, rate: 0.12, dmg: 1.9, spd: 860, spread: 0.06, life: 0.8, ammo: 240, scale: 0.86, nl9: 1, fx9: "nail" }, rail: { name: "RAILGUN", cls: "heavy", hands: 2, grip: 0.24, support: 0.56, rate: 1.8, dmg: 20, spd: 2e3, ammo: 24, scale: 0.98, fn6: "rail" }, shockb: { name: "SHOCK BATON", cls: "melee", hands: 1, grip: 0.14, rate: 0.42, dmg: 4.5, reach: 66, arc: 2, scale: 0.66, stn6: 1.8 }, dxbow: { name: "DOUBLE CROSSBOW", cls: "rifle", hands: 2, grip: 0.2, support: 0.56, rate: 0.85, dmg: 6, pellets: 2, spread: 0.05, spd: 900, life: 1.1, ammo: 40, scale: 0.9, pierce: 3, silent: true }, sonic: { name: "SOUND CANNON", cls: "heavy", hands: 2, grip: 0.2, support: 0.5, rate: 1.15, dmg: 2.5, spd: 700, ammo: 60, scale: 0.9, fn6: "sonic" }, csword: { name: "CHAINSAW SWORD", cls: "melee", hands: 1, grip: 0.12, rate: 0.3, dmg: 8.5, reach: 86, arc: 2.3, scale: 0.86, sw6: 1 }, freeze: { name: "FREEZE SPRAYER", cls: "heavy", hands: 2, grip: 0.3, support: 0.66, rate: 0.07, dmg: 0.3, spd: 500, ammo: 420, scale: 0.86, silent: true, fn6: "frz" }, sticky: { name: "STICKY LAUNCHER", cls: "heavy", hands: 2, grip: 0.2, support: 0.6, rate: 0.75, dmg: 1, spd: 620, ammo: 28, scale: 0.86, fn6: "stk" } });
   for (const k of ["nailr", "rail", "shockb", "dxbow", "sonic", "csword", "freeze", "sticky"]) DEFAULT_ART["w_" + k] = "art/w_" + k + ".png";
@@ -131253,7 +131253,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     S.done[k] = 1;
     S.on = null;
     if (k === "hawk") H.have = 1;
-    G.news = [...G.news || [], { text: "IT WORKS: " + RDL6[k][0], sub: k === "hawk" ? "It's a belt. Press the helmet button, top right, and it paints itself on. A minute and a half, and then it has to cool down" : k === "hlas" || k === "hclk" ? "Take the plans to the Hawkeye bench, in the workshop" : who + " wants you to come and see. Bring scrap, and pick what's next", snd: "cheer" }];
+    G.news = [...G.news || [], { text: "IT WORKS: " + RDL6[k][0], sub: k === "hawk" ? "It's a belt. Press the helmet button, top right, and it paints itself on. Two minutes, and then it has to cool down" : k === "hlas" || k === "hclk" ? "Take the plans to the Hawkeye bench, in the workshop" : who + " wants you to come and see. Bring scrap, and pick what's next", snd: "cheer" }];
   }
   function rdAdd6(G, n) {
     const S = rdS6(G);
@@ -132456,7 +132456,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const q of L.rf6) if (a >= q[0] && a < q[0] + q[2] && b >= q[1] && b < q[1] + q[3]) return { H: q[4] * T, floors: 1 };
     return null;
   };
-  var batM6 = (G) => 90 + 30 * hup6(G, "bt");
+  var batM6 = (G) => 120 + 40 * hup6(G, "bt");
   var hwB6 = (G, p) => p === G.players[0] && hkHas6(G) && !(G.comp.hawk.on && (!G.hkU6 || G.hkU6.u > 0.25)) && G.wear !== "iron";
   function bat6(G, dt, H, p) {
     const M = batM6(G), t = wNow(G);
@@ -132469,8 +132469,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (H.on) {
       const w = H.bat;
       H.bat -= dt * (G.cloakOn === 2 ? 1.5 : 1);
-      if (w > 15 && H.bat <= 15) {
-        addText(G, p.x, p.y - 54, "15 SECONDS LEFT", "#ffb03a");
+      if (w > 20 && H.bat <= 20) {
+        addText(G, p.x, p.y - 54, "20 SECONDS LEFT", "#ffb03a");
         sfx("alarm");
       } else if (H.bat < 5 && Math.ceil(w) !== Math.ceil(H.bat)) sfx("hit");
       if (H.bat <= 0 && !p.jj9) {
@@ -168421,7 +168421,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "7588a72e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "b4eba251", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
