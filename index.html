@@ -36435,6 +36435,186 @@
     }
     ctx.restore();
   }
+  var lft6 = (x, y, z) => {
+    const k = LEAN.Z / (LEAN.Z - z * T);
+    return [CAM7.x + (x - CAM7.x) * k, CAM7.y + (y - CAM7.y) * k];
+  };
+  function seg6(ctx, x0, y0, x1, y1, H, X) {
+    const im = X.im;
+    if (!im || !im.width) return;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 2) return;
+    const ux = (x1 - x0) / len, uy = (y1 - y0) / len, sl = X.sl || 36, n = Math.ceil(len / sl), P = X.p, sw0 = X.x1 - X.x0;
+    let tx = null, ty = null, a = null;
+    const M = (o, u, v, sx, sy, sw, sh) => {
+      ctx.save();
+      ctx.transform(u[0] / sw, u[1] / sw, v[0] / sh, v[1] / sh, o[0], o[1]);
+      ctx.drawImage(im, sx, sy, sw, sh, 0, 0, sw, sh);
+      ctx.restore();
+    };
+    for (let k = 0; k < n; k++) {
+      const d0 = k * len / n, d1 = (k + 1) * len / n, bx = x0 + ux * d0, by = y0 + uy * d0;
+      if (Math.abs(bx - CAM7.x) > 1050 || Math.abs(by - CAM7.y) > 900) continue;
+      const cx = x0 + ux * d1, cy = y0 + uy * d1, t0 = lft6(bx, by, H), t1 = lft6(cx, cy, H), q = (d0 + (X.o || 0)) % P, sx = X.x0 + sw0 * q / P, sw = Math.min(X.x1 - sx, sw0 * (d1 - d0) / P + 1);
+      a = [bx, by];
+      tx = t0;
+      ty = t1;
+      const out = X.th ? [-uy * X.th, ux * X.th] : [0, 0], fh = Math.abs((t0[0] - bx) * uy - (t0[1] - by) * ux);
+      if (X.sh !== 0) {
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + 13 + H * 8, cy + 15 + H * 10);
+        ctx.lineTo(bx + 13 + H * 8, by + 15 + H * 10);
+        ctx.fill();
+      }
+      if (fh > 1.4) {
+        const e = 0.7;
+        M([t0[0] - ux * e, t0[1] - uy * e], [t1[0] - t0[0] + ux * e * 2, t1[1] - t0[1] + uy * e * 2], [bx - t0[0], by - t0[1]], sx, X.f0, sw, X.f1 - X.f0);
+        if (X.dk) {
+          const g = ctx.createLinearGradient(bx, by, bx + (t0[0] - bx) * 0.98 + 0.01, by + (t0[1] - by) * 0.98 + 0.01);
+          g.addColorStop(0, "rgba(8,6,10," + X.dk + ")");
+          g.addColorStop(1, "rgba(8,6,10,0.04)");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(t1[0], t1[1]);
+          ctx.lineTo(t0[0], t0[1]);
+          ctx.fill();
+        }
+      }
+      if (X.r1) {
+        const c = X.cp || 13, nx = -uy * c, ny = ux * c, e = 0.8, s = (ny || nx) >= 0 ? 1 : -1;
+        M([t0[0] - nx * s / 2 - ux * e, t0[1] - ny * s / 2 - uy * e], [t1[0] - t0[0] + ux * e * 2, t1[1] - t0[1] + uy * e * 2], [nx * s, ny * s], sx, X.r0, sw, X.r1 - X.r0);
+      }
+      void out;
+    }
+    void tx;
+    void ty;
+    void a;
+  }
+  function post6(ctx, x, y, H, w) {
+    const t = lft6(x, y, H), N = 16, h = w / 2;
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(x - h + 7 + H * 6, y - h + 9 + H * 7, w, w);
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, k = LEAN.Z / (LEAN.Z - H * u * T), q = lft6(x, y, H * u), v2 = h * k;
+      ctx.fillStyle = i === N ? "#8d8578" : "rgb(" + [46 + 52 * u, 40 + 47 * u, 39 + 42 * u].map(Math.round).join(",") + ")";
+      ctx.fillRect(q[0] - v2, q[1] - v2, v2 * 2, v2 * 2);
+    }
+    const v = h * LEAN.Z / (LEAN.Z - H * T);
+    ctx.strokeStyle = "#1b1416";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(t[0] - v, t[1] - v, v * 2, v * 2);
+    ctx.fillStyle = "rgba(255,244,220,0.28)";
+    ctx.fillRect(t[0] - v + 2, t[1] - v + 2, v * 2 - 4, 3);
+    ctx.fillStyle = "#5a2f1c";
+    ctx.fillRect(t[0] - v + 4, t[1] + v * 0.25, v * 0.7, v * 0.4);
+    ctx.fillStyle = "#c9c2b2";
+    ctx.beginPath();
+    ctx.arc(t[0], t[1], v * 0.26, 0, 6.283);
+    ctx.fill();
+    ctx.strokeStyle = "#1b1416";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+  var YH6 = 2.3;
+  function kind6(G, L) {
+    if (L.home) {
+      const f = ST(G).fence;
+      if (!f) return null;
+      if (f < 3) return f;
+    } else if (L.noFence) return null;
+    return 3;
+  }
+  var tex6 = (k, w) => {
+    if (k === 1) {
+      const im2 = ART.fp_fence_h;
+      return im2 && im2.width ? { im: im2, x0: 0, x1: im2.width, f0: 0, f1: im2.height, p: 4 * T * 0.93, H: 1.15, sh: 0, cp: 0 } : null;
+    }
+    if (k === 2) {
+      const im2 = ART.prop_fence;
+      return im2 && im2.width ? { im: im2, x0: 0, x1: im2.width, f0: 0, f1: im2.height, p: 3.3 * T * 0.93, H: 1.9, sh: 0 } : null;
+    }
+    const im = w && ART.bw_wire && ART.bw_wire.width ? ART.bw_wire : ART.bw_h, d = im === ART.bw_wire ? 15 : 0;
+    return im && im.width ? { im, x0: 4, x1: 410, f0: 98 + d, f1: 200 + d, r0: 73 + d, r1: 98 + d, p: 410 * (3 * T) / 414, H: YH6, dk: 0.34, cp: 12, wr: d } : null;
+  };
+  function runs6(L) {
+    const W = L.W, H = L.yardH || L.H, a = 0.5 * T, b = (W - 0.5) * T, n = 0.42 * T, s = (H - 0.62) * T, g0 = L.gate ? L.gate.x * T : 0, g1 = L.gate ? (L.gate.x + L.gate.w) * T : 0;
+    return { n: [a, n, b, n], w: [a, n, a, s], e: [b, n, b, s], s: L.gate ? [[a, s, g0, s], [g1, s, b, s]] : [[a, s, b, s]], g0, g1, s0: s };
+  }
+  function gate6(ctx, G, L, k, X, R) {
+    if (!L.gate) return;
+    const w = (R.g1 - R.g0) / 2, y = R.s0, H = X.H, rd = G.raid && L.home ? G.raid : null, g = rd && rd.gate, dn = g && g.hp <= 0, shut = rd && g && !dn || !L.home && !L.settle && !L.guns;
+    L.ga6 = L.ga6 ?? (shut ? 0 : 1);
+    L.ga6 += ((shut ? 0 : 1) - L.ga6) * 0.08;
+    const sk = g ? Math.sin(G.time * 70) * 2.4 * (g.sh || 0) : 0, a = L.ga6 * 1.75;
+    if (!dn) for (const s of [1, -1]) {
+      const px = s > 0 ? R.g0 : R.g1, c = Math.cos(a), q = Math.sin(a), ex = px + s * c * w + sk, ey = y + q * w;
+      seg6(ctx, px, y, ex, ey, H * 0.92, { ...X, dk: X.dk ? 0.42 : 0, cp: X.cp ? 10 : 0, o: s > 0 ? 20 : 74 });
+    }
+    if (k === 1) for (const px of [R.g0, R.g1]) pole9(ctx, CAM7.x, CAM7.y, px / T, y / T, H + 0.35, 0.24);
+    else for (const px of [R.g0, R.g1]) post6(ctx, px, y, H + 0.35, 21);
+  }
+  function yard6(ctx, G, L) {
+    const k = kind6(G, L);
+    if (!k) return false;
+    const X = tex6(k), N = tex6(k, 1);
+    if (!X) return false;
+    const R = runs6(L);
+    if (L.home) {
+      ctx.save();
+      zkClip9(ctx, G);
+    }
+    seg6(ctx, ...R.n, X.H, N);
+    if (N.wr) {
+      const im = N.im, H = X.H;
+      for (let x = R.n[0]; x < R.n[2]; x += N.p) {
+        const e = Math.min(R.n[2], x + N.p);
+        if (e < CAM7.x - 1e3 || x > CAM7.x + 1e3) continue;
+        const t0 = lft6(x, R.n[1], H), t1 = lft6(e, R.n[1], H), h = 26;
+        ctx.drawImage(im, 4, 44, 406 * (e - x) / N.p, 44, t0[0], t0[1] - h, t1[0] - t0[0], h + 3);
+      }
+    }
+    seg6(ctx, ...R.w, X.H, X);
+    seg6(ctx, ...R.e, X.H, X);
+    for (const r of R.s) seg6(ctx, ...r, X.H, X);
+    if (k === 3) for (const [x, y] of [[R.w[0], R.n[1]], [R.e[0], R.n[1]], [R.w[0], R.s0], [R.e[0], R.s0]]) post6(ctx, x, y, X.H + 0.12, 19);
+    if (L.home) ctx.restore();
+    gate6(ctx, G, L, k, X, R);
+    return true;
+  }
+  function yardOver6(ctx, G) {
+    const L = G.L;
+    if (!L || !L.base && !L.home) return;
+    if (G.area === "world" || L.inside) return;
+    const k = kind6(G, L);
+    if (!k) return;
+    const X = tex6(k), R = runs6(L);
+    if (!X) return;
+    const who = [...G.players.filter((p) => !p.away && !p.inCar), ...G.survivors || [], ...G.enemies || []], y = R.s0;
+    let n = 0;
+    for (const p of who) {
+      if (p.roof || p.y < y + 2 || p.y > y + 2.2 * T || Math.abs(p.x - CAM7.x) > 900 || y < CAM7.y) continue;
+      const t = lft6(p.x, y, X.H);
+      if (p.y - 26 > t[1] + 8 || p.x > R.g0 - 6 && p.x < R.g1 + 6 || n++ > 14) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p.x - 30, y - 2, 60, t[1] - y + 12);
+      ctx.clip();
+      if (G.players.includes(p)) ctx.globalAlpha = 0.55;
+      for (const r of R.s) {
+        const a = Math.max(r[0], p.x - 90), b = Math.min(r[2], p.x + 90);
+        if (b > a) {
+          const o = Math.floor((a - r[0]) / 36) * 36;
+          seg6(ctx, r[0] + o, y, b, y, X.H, { ...X, sh: 0, o });
+        }
+      }
+      ctx.restore();
+    }
+  }
   function drawBaseWalls(ctx, L) {
     if (L.noFence) return;
     const k = 3 * T / 414, W = L.W, H = L.yardH || L.H;
@@ -52450,6 +52630,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const g = R.gate, f = ST(G).fence, H = L.yardH || L.H, x0 = L.gate.x * T, x1 = (L.gate.x + L.gate.w) * T, w = (x1 - x0) / 2, l = zkGt9(G, "mh_gate_l"), r = zkGt9(G, "mh_gate_r"), sh = g ? Math.sin(G.time * 70) * 2.4 * g.sh : 0, open = !g || g.hp <= 0, y = (H - 1.24) * T, h = 1.5 * T;
     ctx.save();
     if (g && g.hp <= 0 && zkGw9(ctx, f, x0, x1, H)) {
+    } else if (kind6(G, L) && tex6(kind6(G, L))) {
     } else if (!open && f >= 3 && ART.bw_gate && ART.bw_gate.width) {
       ctx.drawImage(zkGt9(G, "bw_gate"), x0 - 4 + sh, (H - 1) * T - 64 * (3 * T) / 414, x1 - x0 + 8, 273 * (3 * T) / 414);
     } else if (l && l.width && r && r.width) for (const [im, s] of [[l, -1], [r, 1]]) {
@@ -52701,49 +52882,52 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.fill();
     }
     const f = ST(G).fence, W = L.W, H = L.yardH || L.H, gx0 = L.gate.x * T, gx1 = (L.gate.x + L.gate.w) * T;
-    ctx.save();
-    zkClip9(ctx, G);
-    if (f === 1) {
-      const h = ART.fp_fence_h, v = ART.fp_fence_v;
-      if (h && h.width && v && v.width) {
-        const lw = 4 * T, hh = lw * h.height / h.width, vh = 4 * T, vw = vh * v.width / v.height;
-        for (const x of [0.5 * T, (W - 0.5) * T]) for (let y = 0.4 * T; y < (H - 1) * T; y += vh * 0.93) ctx.drawImage(v, x - vw / 2, y, vw, Math.min(vh, (H - 0.6) * T - y));
-        for (const y of [0.35 * T, (H - 1) * T]) for (const [a, b] of y < T ? [[0.4 * T, (W - 0.4) * T]] : [[0.4 * T, gx0], [gx1, (W - 0.4) * T]]) tileX(ctx, h, a, b, y, lw, hh, 0.93);
-      }
-    } else if (f === 2) {
-      const h = ART.prop_fence;
-      if (h && h.width) {
-        const lw = 3.3 * T, hh = lw * h.height / h.width * 0.62;
-        for (const y of [0.05 * T, (H - 1.3) * T]) for (const [a, b] of y < T ? [[0.3 * T, (W - 0.3) * T]] : [[0.3 * T, gx0], [gx1, (W - 0.3) * T]]) tileX(ctx, h, a, b, y, lw, hh, 0.93);
-        ctx.strokeStyle = "#14141a";
-        for (const x of [0.5 * T, (W - 0.5) * T]) {
-          ctx.lineWidth = 7;
-          ctx.beginPath();
-          ctx.moveTo(x, 0.6 * T);
-          ctx.lineTo(x, (H - 0.6) * T);
-          ctx.stroke();
-          ctx.strokeStyle = "#8f979c";
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          for (let y = 0.6 * T; y < (H - 0.5) * T; y += 3 * T) {
-            ctx.fillStyle = "#14141a";
-            ctx.beginPath();
-            ctx.arc(x, y, 8, 0, 6.283);
-            ctx.fill();
-            ctx.fillStyle = "#b4bcc0";
-            ctx.beginPath();
-            ctx.arc(x - 1, y - 1, 5, 0, 6.283);
-            ctx.fill();
-          }
-          ctx.strokeStyle = "#14141a";
+    if (yard6(ctx, G, L)) {
+    } else {
+      ctx.save();
+      zkClip9(ctx, G);
+      if (f === 1) {
+        const h = ART.fp_fence_h, v = ART.fp_fence_v;
+        if (h && h.width && v && v.width) {
+          const lw = 4 * T, hh = lw * h.height / h.width, vh = 4 * T, vw = vh * v.width / v.height;
+          for (const x of [0.5 * T, (W - 0.5) * T]) for (let y = 0.4 * T; y < (H - 1) * T; y += vh * 0.93) ctx.drawImage(v, x - vw / 2, y, vw, Math.min(vh, (H - 0.6) * T - y));
+          for (const y of [0.35 * T, (H - 1) * T]) for (const [a, b] of y < T ? [[0.4 * T, (W - 0.4) * T]] : [[0.4 * T, gx0], [gx1, (W - 0.4) * T]]) tileX(ctx, h, a, b, y, lw, hh, 0.93);
         }
+      } else if (f === 2) {
+        const h = ART.prop_fence;
+        if (h && h.width) {
+          const lw = 3.3 * T, hh = lw * h.height / h.width * 0.62;
+          for (const y of [0.05 * T, (H - 1.3) * T]) for (const [a, b] of y < T ? [[0.3 * T, (W - 0.3) * T]] : [[0.3 * T, gx0], [gx1, (W - 0.3) * T]]) tileX(ctx, h, a, b, y, lw, hh, 0.93);
+          ctx.strokeStyle = "#14141a";
+          for (const x of [0.5 * T, (W - 0.5) * T]) {
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(x, 0.6 * T);
+            ctx.lineTo(x, (H - 0.6) * T);
+            ctx.stroke();
+            ctx.strokeStyle = "#8f979c";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            for (let y = 0.6 * T; y < (H - 0.5) * T; y += 3 * T) {
+              ctx.fillStyle = "#14141a";
+              ctx.beginPath();
+              ctx.arc(x, y, 8, 0, 6.283);
+              ctx.fill();
+              ctx.fillStyle = "#b4bcc0";
+              ctx.beginPath();
+              ctx.arc(x - 1, y - 1, 5, 0, 6.283);
+              ctx.fill();
+            }
+            ctx.strokeStyle = "#14141a";
+          }
+        }
+      } else if (f >= 3) {
+        L.noFence = 0;
+        drawBaseWalls(ctx, L);
+        L.noFence = 1;
       }
-    } else if (f >= 3) {
-      L.noFence = 0;
-      drawBaseWalls(ctx, L);
-      L.noFence = 1;
+      ctx.restore();
     }
-    ctx.restore();
     zkFenceD9(ctx, G);
     ST(G).guns.forEach((lv2, k) => {
       if (!lv2) return;
@@ -165759,7 +165943,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "004c11e8", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "3a06710b", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -168894,9 +169078,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.beginPath();
     ctx.rect(-200, -200, L.W * T + 400, L.H * T + 400);
     ctx.moveTo(x0 - 6, y - 2.2 * T);
-    for (const [i, d] of [8, -7, 9, -6, 7].entries()) ctx.lineTo(x0 + d, y - 2.2 * T + (i + 1) * 0.6 * T);
-    ctx.lineTo(x1 - 6, y + 0.8 * T);
-    for (const [i, d] of [7, -8, 6, -9, 6].entries()) ctx.lineTo(x1 + d, y + 0.8 * T - (i + 1) * 0.6 * T);
+    for (const [i, d] of [8, -7, 9, -6, 7].entries()) ctx.lineTo(x0 + d, y - 2.2 * T + (i + 1) * 0.96 * T);
+    ctx.lineTo(x1 - 6, y + 2.6 * T);
+    for (const [i, d] of [7, -8, 6, -9, 6].entries()) ctx.lineTo(x1 + d, y + 2.6 * T - (i + 1) * 0.96 * T);
     ctx.closePath();
     ctx.clip("evenodd");
   }
@@ -176306,7 +176490,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     if (L.base) {
       drawLand(ctx, G);
-      drawBaseWalls(ctx, L);
+      if (!L.home && !yard6(ctx, G, L)) drawBaseWalls(ctx, L);
       gateDraw9(ctx, G);
       drawBaseSigns(ctx, L);
       for (const t of G.troops || []) if (!(L.guns && t.mode === "tower")) drawTroop(ctx, G, t);
@@ -176700,6 +176884,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     whDraw9(ctx, G);
     porchUp9(ctx, G);
     dutyDraw9(ctx, G);
+    yardOver6(ctx, G);
     fltDraw9(ctx, G, S);
     for (const p of G.players) {
       if (p.fsh) fshDraw9(ctx, G, p);
