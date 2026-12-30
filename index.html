@@ -33697,6 +33697,7 @@
   }
   function updateSurvivors(G, dt) {
     const L = G.L, list = G.survivors;
+    walkTick6(G, dt);
     for (let i = list.length - 1; i >= 0; i--) {
       const sv = list[i];
       if (sv.tpr9) continue;
@@ -33965,14 +33966,18 @@
         continue;
       }
       sv.layerT = 0;
-      if (sv.comp && compFight(G, sv, p, dt)) continue;
+      if (sv.comp && compFight(G, sv, p, dt)) {
+        if (sv.id6 || sv.ps6) brk6(G, sv);
+        continue;
+      }
       if (sv.gun && !sv.climb && lunge9(G, sv, p, dt)) continue;
-      let tgt = p, gap = 1.7 * T;
-      for (const o of list) if (o !== sv && o.state === "follow" && o.leader === sv.leader && !o.riding && !o.incar && !!o.roof === !!sv.roof && (o.seq || 0) < (sv.seq || 0) && (tgt === p || (o.seq || 0) > (tgt.seq || 0))) tgt = o;
-      if (tgt !== p) gap = 1.15 * T;
+      if (sv.comp && form6(G, sv, p, dt)) continue;
+      let tgt = p, gap = 2 * T;
+      for (const o of list) if (o !== sv && (!o.comp || sv.comp) && o.state === "follow" && o.leader === sv.leader && !o.riding && !o.incar && !!o.roof === !!sv.roof && (o.seq || 0) < (sv.seq || 0) && (tgt === p || (o.seq || 0) > (tgt.seq || 0))) tgt = o;
+      if (tgt !== p) gap = 1.5 * T;
       let nth = 0;
-      for (const o of list) if (o !== sv && o.state === "follow" && o.leader === sv.leader && !o.riding && !o.incar && (o.seq || 0) < (sv.seq || 0)) nth++;
-      const long = (1.7 + 1.15 * nth) * T, dp0 = Math.hypot(p.x - sv.x, p.y - sv.y);
+      for (const o of list) if (o !== sv && (!o.comp || sv.comp) && o.state === "follow" && o.leader === sv.leader && !o.riding && !o.incar && (o.seq || 0) < (sv.seq || 0)) nth++;
+      const long = (2 + 1.5 * nth) * T, dp0 = Math.hypot(p.x - sv.x, p.y - sv.y);
       if (tgt !== p) {
         sv.byp = Math.max(0, (sv.byp || 0) - dt);
         if (!sv.byp && dp0 > long + 3 * T && ((tgt.walkAmt || 0) < 0.35 || (tgt.jam9 || 0) > 0.6)) sv.byp = 4;
@@ -49380,17 +49385,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function stepS9(G, p, moved, dt) {
     if (p.inCar || p.down || p.slide || p.climb || p.sit9 || moved / Math.max(dt, 1e-3) > 900) return;
-    p.fst9 = (p.fst9 || 0) + moved;
+    p.stp6 = (p.stp6 || 0) + moved;
     if (suited(G, p)) {
-      if (p.fst9 >= 80) {
-        p.fst9 = 0;
+      if (p.stp6 >= 80) {
+        p.stp6 = 0;
         snd("mcStep", { gap: 0.15, vol: 0.62 });
         G.shake = Math.max(G.shake || 0, 0.05);
       }
       return;
     }
-    if (p.fst9 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
-    p.fst9 = 0;
+    if (p.stp6 < (p.crouch ? 60 : p.run ? 88 : 70)) return;
+    p.stp6 = 0;
     const s = p.roof ? "hard" : surf9(G, p.x, p.y), S = SNO.on && !G.L.inside && !p.roof ? ["crunch", 0.32, 0.82] : STP9[s], q = p.crouch ? 0.34 : p.run ? 1.35 : 1;
     snd(S[0], { key: "stp" + p.id, gap: 0.14, vol: S[1] * q, rate: S[2] * (p.crouch ? 0.9 : 1) });
     if (s === "plank" && G.L.inside && Math.random() < 0.06) snd("fcreak", { key: "fcr", gap: 9, vol: 0.3 * (p.crouch ? 0.6 : 1) });
@@ -50605,6 +50610,472 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.drawImage(im, -w / 2, -len * 0.56, w, len);
     ctx.restore();
   }
+  var FRM6 = { loose: ["THEIR OWN WAY", "Blades go on ahead, long guns hang back, and everybody else walks beside you"], wedge: ["ARROWHEAD", "You're the point. They're fanned out behind you"], line: ["SIDE BY SIDE", "Spread out in a line, with you in the middle"], file: ["SINGLE FILE", "One behind the other. Good for hallways and bad ideas"], point: ["THEM FIRST", "They go in front. You supervise"] };
+  var SPT6 = { ahead: ["GO AHEAD", "Out in front of you"], left: ["ON MY LEFT", "On your left"], right: ["ON MY RIGHT", "On your right"], back: ["BEHIND ME", "Behind you"], far: ["WAY BACK", "A long way behind you, watching everything"] };
+  var GAP6 = { close: ["CLOSE", 0.75], normal: ["NORMAL", 1], wide: ["WIDE", 1.35] };
+  var LONG6 = /* @__PURE__ */ new Set(["sniper", "crossbow", "bow", "rifle", "lrlever"]);
+  var role6 = (G, sv) => {
+    const id = sv.comp, g = sv.gun && sv.gun.w, W = g && WEAPONS[g];
+    return !W || W.cls === "melee" || armOf9(G, id) === "mel" ? "ahead" : LONG6.has(g) || AIM_GUN[g] && AIM_GUN[g][1] >= 9 ? "far" : "side";
+  };
+  var with6 = (s) => !!s.comp && (s.state === "comp" || s.state === "follow");
+  function slots6(G) {
+    const K = comps(G), L = (G.survivors || []).filter((s) => with6(s) && !s.riding && !s.incar && !s.gated && s.hp > 0).sort((a, b) => (a.seq || 0) - (b.seq || 0)), f = FRM6[K.fm6] ? K.fm6 : "loose", g = (GAP6[K.gp6] || GAP6.normal)[1], n = {}, out = /* @__PURE__ */ new Map(), nth = (k) => (n[k] = (n[k] || 0) + 1) - 1;
+    let i = 0;
+    if (sneaking(G)) {
+      L.forEach((s, j) => out.set(s, [-(1.7 + 1.5 * j) * Math.min(1, g), 0]));
+      return out;
+    }
+    const at = { ahead: (k) => [3.1, k % 2 ? -1.5 : 1.3], left: (k) => [0.2 - k * 1.9, -2.5], right: (k) => [0.2 - k * 1.9, 2.5], back: (k) => [-2.5 - (k >> 1) * 1.6, k % 2 ? -1.2 : 0.7], far: (k) => [-5.2, k % 2 ? -1.8 : 0.9] };
+    for (const s of L) {
+      const own = (K.sp6 || {})[s.comp];
+      let q;
+      if (at[own]) q = at[own](nth(own));
+      else {
+        const j = i++, sd = j % 2 ? -1 : 1, r = j >> 1;
+        if (f === "wedge") q = [-1.9 - r * 1.8, sd * (1.9 + r * 1.6)];
+        else if (f === "line") q = [0, sd * (2.4 + r * 2.1)];
+        else if (f === "file") q = [-2.2 - j * 2.1, 0];
+        else if (f === "point") q = [3 + r * 1.6, sd * 1.4];
+        else {
+          const k = role6(G, s), w = k === "side" ? (n.right || 0) <= (n.left || 0) ? "right" : "left" : k;
+          q = at[w](nth(w));
+        }
+      }
+      out.set(s, [q[0] * g, q[1] * g]);
+    }
+    return out;
+  }
+  function brk6(G, sv) {
+    sv.id6 = null;
+    if (sv.ps6) {
+      sv.pose9 = null;
+      sv.ps6 = 0;
+    }
+    if (sv.gn6) {
+      sv.gn6 = 0;
+    }
+    if (sv.ac9 && sv.ac9.pr && sv.a6) actOff9(G, sv.ac9.pr, sv.ac9);
+    sv.a6 = 0;
+    sv.on6 = 0;
+  }
+  var near6 = (G, p, R) => G.enemies.some((e) => enFoe(G, e) && e.awake && Math.hypot(e.x - p.x, e.y - p.y) < R * T);
+  function walkTick6(G, dt) {
+    const p = G.players[0], L = G.L, V = G.pv9;
+    if (!p || !L || !(dt > 0)) return;
+    let F = G.fw6;
+    if (!F || F.L !== L || Math.hypot(F.x - p.x, F.y - p.y) > 5 * T) {
+      F = G.fw6 = { L, x: p.x, y: p.y, hx: Math.cos(p.face || 0), hy: Math.sin(p.face || 0), cr: [[p.x, p.y]], still: 0, go: 0, ax: p.x, ay: p.y };
+      for (const s of G.survivors || []) if (s.id6 || s.a6) brk6(G, s);
+    }
+    const v = V && V.p === p ? V.s : 0, on = v > 35;
+    F.x = p.x;
+    F.y = p.y;
+    F.v = (F.v || 0) + (v - (F.v || 0)) * Math.min(1, dt * 6);
+    if (on) {
+      const k = Math.min(1, dt * 3.2);
+      F.hx += (V.x - F.hx) * k;
+      F.hy += (V.y - F.hy) * k;
+      const m = Math.hypot(F.hx, F.hy);
+      if (m > 0.05) {
+        F.hx /= m;
+        F.hy /= m;
+      } else {
+        F.hx = V.x;
+        F.hy = V.y;
+      }
+    }
+    const c = F.cr[0];
+    if (Math.hypot(c[0] - p.x, c[1] - p.y) > 0.4 * T) {
+      F.cr.unshift([p.x, p.y]);
+      if (F.cr.length > 26) F.cr.pop();
+    }
+    if (Math.hypot(F.ax - p.x, F.ay - p.y) > 1.5 * T) {
+      F.ax = p.x;
+      F.ay = p.y;
+      F.still = 0;
+      F.up = 1;
+    } else F.still += dt;
+    F.slots = slots6(G);
+    F.calm = !(p.crouch || p.down || p.inCar || p.roof || p.climb || G.raid || G.siege || G.w9f || L.wd9 || (G.combatT || 0) > 0) && !near6(G, p, 11);
+    const idle = F.calm && F.still > 4;
+    for (const s of G.survivors || []) {
+      if (!s.comp || !(s.id6 || s.a6)) continue;
+      if (!with6(s) || s.riding || s.roof) {
+        brk6(G, s);
+        continue;
+      }
+      if (idle) {
+        s.hl6 = 0;
+        continue;
+      }
+      const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy) || 1, to = on && V ? (dx * V.x + dy * V.y) / d : 0;
+      if (F.calm && d < 7 * T && (to > 0.8 || d < 1.9 * T) && (s.hl6 = (s.hl6 || 0) + dt) < 5) continue;
+      s.hl6 = 0;
+      brk6(G, s);
+    }
+  }
+  var SAY6 = { look: ["NOTHING", "SOMEBODY'S BEEN HERE", "HUH", "THIS WAS SOMEBODY'S", "I'D HAVE TAKEN IT TOO"], watch: ["ALL CLEAR", "NOTHING MOVING", "QUIET. I DON'T LIKE QUIET", "SOMETHING MOVED. IT WAS A BAG"], eat: ["STILL GOOD", "PEACHES", "BEST BEFORE 2031", "WANT SOME?"], coin: ["HEADS", "TAILS", "BEST OF THREE"], clean: ["THERE SHE IS", "JAMMED ON ME ONCE. ONCE"], swing: ["HAH", "PICTURE A HEAD THERE", "IT'S ALL IN THE HIPS"], stretch: ["OW", "I'M TOO OLD FOR THIS", "THAT CLICKED"], fire: ["THAT'S BETTER", "WARM HANDS. WARM EVERYTHING"], chat: ["SO THEN I SAID", "NO. REALLY?", "DON'T TELL THEM", "HA!", "I'M NOT SAYING IT WAS ME", "YOU HAD TO BE THERE"] };
+  var free6 = (G, sv, x, y) => !hitsWall(G.L, x, y, 15) && hasLOS(G.L, sv.x, sv.y, x, y, false) && !G.players.some((q) => !q.away && Math.hypot(q.x - x, q.y - y) < 1.9 * T) && !(G.survivors || []).some((o) => o !== sv && o.hp > 0 && (Math.hypot(o.x - x, o.y - y) < 1.5 * T || o.id6 && Math.hypot(o.id6.x - x, o.id6.y - y) < 1.5 * T));
+  function spot6(G, sv, r0, r1) {
+    const p = G.players[0], b = Math.atan2(sv.y - p.y, sv.x - p.x);
+    for (let k = 0; k < 14; k++) {
+      const a = b + (Math.random() - 0.5) * (1.2 + k * 0.4), r = (r0 + Math.random() * (r1 - r0)) * T * (k > 8 ? 0.7 : 1), x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+      if (free6(G, sv, x, y)) return [x, y, a];
+    }
+    return null;
+  }
+  function plan6(G, sv) {
+    const L = G.L, p = G.players[0], W = sv.gun && WEAPONS[sv.gun.w], mel = !W || W.cls === "melee", put = (k2, x, y, f, t, o) => {
+      sv.id6 = { k: k2, x, y, f, t: 0, d: t + Math.random() * t * 0.6, was: k2, ...o || {} };
+    }, last = sv.lk6;
+    if (L.home && !L.homeIn && L.props && dayPart(G) !== "night" && Math.random() < 0.75) {
+      const like = CLIKE9[sv.comp] || "", Q = L.props.filter((q2) => ACT9[q2.name] && Math.hypot((q2.x + 1) * T - p.x, (q2.y + 1) * T - p.y) < 13 * T && spotFree9(G, q2).length).sort((a, b) => (like.includes(b.name) - like.includes(a.name)) * 6 + Math.hypot(a.x * T - sv.x, a.y * T - sv.y) / T - Math.hypot(b.x * T - sv.x, b.y * T - sv.y) / T);
+      const q = Q[rnd(Math.min(3, Q.length))];
+      if (q) {
+        const i = spotFree9(G, q)[0], w = (ACT9[q.name].wk || ACT9[q.name].at)(q, i), [x, y] = putNear(L, w[0] * T, w[1] * T, 14);
+        sv.lk6 = "gear";
+        put("gear", x, y, 0, 60, { pr: q, i });
+        return;
+      }
+    }
+    const fr = [L.fire9, ...L.fires9 || []].filter((f) => f && Array.isArray(f) && Math.hypot(f[0] - p.x, f[1] - p.y) < 9 * T)[0], mate = (G.survivors || []).find((o) => o !== sv && with6(o) && !o.a6 && (!o.id6 || o.id6.t < 3) && !o.riding && !o.roof && Math.hypot(o.x - sv.x, o.y - sv.y) < 9 * T);
+    const C = [["look", 3], ["watch", mel ? 1 : 3], ["eat", 1.3], ["coin", 1], [mel ? "swing" : "clean", 2.2], ["stretch", 1.2]];
+    if (fr) C.push(["fire", 4]);
+    if (mate) C.push(["chat", 4.5]);
+    const L2 = C.filter((c) => c[0] !== last);
+    let r = Math.random() * L2.reduce((a, c) => a + c[1], 0), k = L2[0][0];
+    for (const c of L2) if ((r -= c[1]) <= 0) {
+      k = c[0];
+      break;
+    }
+    sv.lk6 = k;
+    if (k === "fire") for (let n = 0; n < 8; n++) {
+      const a = Math.random() * 6.283, x = fr[0] + Math.cos(a) * 1.7 * T, y = fr[1] + Math.sin(a) * 1.7 * T;
+      if (!hitsWall(L, x, y, 14)) return put("fire", x, y, a + Math.PI, 10, { low: 1 });
+    }
+    if (k === "chat") {
+      const s2 = spot6(G, sv, 2.6, 4.6);
+      if (s2) {
+        const a = Math.random() * 6.283, x2 = s2[0] + Math.cos(a) * 1.25 * T, y2 = s2[1] + Math.sin(a) * 1.25 * T;
+        if (!hitsWall(L, x2, y2, 15) && hasLOS(L, s2[0], s2[1], x2, y2, false) && Math.hypot(x2 - p.x, y2 - p.y) > 1.8 * T) {
+          brk6(G, mate);
+          const d = 11 + Math.random() * 6;
+          put("chat", s2[0], s2[1], a, 9, { wi: mate, d });
+          mate.id6 = { k: "chat", x: x2, y: y2, f: a + Math.PI, t: 0, d, wi: sv, was: "chat", b: 1 };
+          mate.lk6 = "chat";
+          return;
+        }
+      }
+      k = sv.lk6 = "stretch";
+    }
+    if (k === "look") {
+      const P = (L.props || []).filter((q) => PROPS[q.name] && !ACT9[q.name] && Math.hypot((q.x + PROPS[q.name][0] / 2) * T - p.x, (q.y + PROPS[q.name][1] / 2) * T - p.y) < 6.5 * T);
+      for (let n = 0; n < 6 && P.length; n++) {
+        const q = pick(P), Z = PROPS[q.name], cx = (q.x + Z[0] / 2) * T, cy = (q.y + Z[1] / 2) * T, b = Math.atan2(sv.y - cy, sv.x - cx), rr0 = Math.max(Z[0], Z[1]) / 2 * T;
+        for (let r2 = 0.5 * T; r2 < rr0 + T; r2 += 10) {
+          const x = cx + Math.cos(b) * r2, y = cy + Math.sin(b) * r2;
+          if (!hitsWall(L, x, y, 14)) {
+            if (free6(G, sv, x, y)) return put("look", x, y, b + Math.PI, 5, { low: 1 });
+            break;
+          }
+        }
+      }
+    }
+    const s = spot6(G, sv, k === "watch" ? 3.6 : 2.4, k === "watch" ? 6 : 4.4);
+    if (!s) return;
+    if (k === "look") k = sv.lk6 = pick(["watch", "eat", "coin", mel ? "swing" : "clean"].filter((c) => c !== last));
+    put(k, s[0], s[1], k === "watch" ? s[2] : Math.random() * 6.283, k === "watch" ? 11 : 7);
+  }
+  var POSE6 = {
+    // both hands. +y is in front of them
+    look: (t) => hnd9([-7 + Math.sin(t * 5) * 3, 17 + Math.cos(t * 4) * 2], [7 + Math.cos(t * 4.3) * 3, 17 + Math.sin(t * 5.2) * 2]),
+    fire: (t) => hnd9([-6, 17 + Math.sin(t * 2) * 1.2], [6, 17 - Math.sin(t * 2.3) * 1.2]),
+    stretch: (t) => {
+      const u = 0.5 - 0.5 * Math.cos(Math.min(1, t % 3.4 / 2.4) * 6.283);
+      return hnd9([-13 - 9 * u, 7 - 12 * u], [13 + 9 * u, 7 - 12 * u]);
+    },
+    chat: (t, q) => {
+      const on = Math.sin(t * 0.9 + (q.b ? 3.14 : 0)) > 0;
+      return on ? hnd9([-11 + Math.sin(t * 5) * 3, 12 + Math.cos(t * 4) * 3], [11 + Math.cos(t * 4.6) * 3, 13 + Math.sin(t * 5.4) * 3]) : hnd9([-5, 9], [5, 10]);
+    },
+    eat: (t) => {
+      const u = Math.max(0, Math.sin(t * 2.1));
+      return hnd9([-3, 15], [5 - 4 * u, 15 - 9 * u], (c) => {
+        c.fillStyle = "#15120f";
+        c.beginPath();
+        c.arc(-3, 17, 5.2, 0, 6.283);
+        c.fill();
+        c.fillStyle = "#b9bdc0";
+        c.beginPath();
+        c.arc(-3, 17, 4.2, 0, 6.283);
+        c.fill();
+        c.fillStyle = "#e39a3a";
+        c.beginPath();
+        c.arc(-3, 17, 2.9, 0, 6.283);
+        c.fill();
+        c.strokeStyle = "#dfe3e6";
+        c.lineWidth = 1.8;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(5 - 4 * u, 17 - 9 * u);
+        c.lineTo(1 - 2 * u, 18 - 9 * u);
+        c.stroke();
+      });
+    },
+    coin: (t) => {
+      const u = t % 1.7 / 1.7, up = u < 0.55 ? Math.sin(u / 0.55 * Math.PI) : 0;
+      return hnd9([-7, 9], [5, 15 - (u < 0.08 ? 3 : 0)], (c) => {
+        const r = 2.6 + up * 1.8, sq = up > 0 ? Math.abs(Math.cos(t * 22)) : 1;
+        c.save();
+        c.translate(5 + up * 3, 18 + up * 7);
+        c.scale(1, 0.25 + 0.75 * sq);
+        c.fillStyle = "#3a2608";
+        c.beginPath();
+        c.arc(0, 0, r + 1, 0, 6.283);
+        c.fill();
+        c.fillStyle = "#ffd23f";
+        c.beginPath();
+        c.arc(0, 0, r, 0, 6.283);
+        c.fill();
+        c.restore();
+      });
+    },
+    clean: (t, q, sv) => {
+      const im = ART["w_" + sv.gun.w], w = Math.min(36, WEAPONS[sv.gun.w].hands === 2 ? 36 : 20), u = Math.sin(t * 4.5) * w * 0.22;
+      return hnd9([-w * 0.3, 14], [u + 3, 16], (c) => {
+        at9(c, im, 0, 16, w, 0);
+        c.fillStyle = "#e6dfd0";
+        c.strokeStyle = "#4a443a";
+        c.lineWidth = 1;
+        c.beginPath();
+        c.ellipse(u + 3, 17, 4.4, 3.2, 0.3, 0, 6.283);
+        c.fill();
+        c.stroke();
+      });
+    }
+  };
+  function idle6(G, sv, p, dt) {
+    const F = G.fw6;
+    if (!F) return false;
+    if (!sv.id6) {
+      if (!F.calm || F.still < 4 + (sv.seq || 0) % 3 * 0.9 || sv.nx6 > G.time) return false;
+      sv.nx6 = G.time + 1.2;
+      plan6(G, sv);
+      if (!sv.id6) return false;
+    }
+    const q = sv.id6;
+    if (q.wi && !(q.wi.id6 && q.wi.id6.wi === sv)) {
+      brk6(G, sv);
+      return false;
+    }
+    const d = Math.hypot(q.x - sv.x, q.y - sv.y);
+    if (!q.on) {
+      q.w = (q.w || 0) + dt;
+      if (d < 0.22 * T || d < 0.8 * T && q.w > 5) {
+        q.on = 1;
+        if (q.k === "gear") {
+          const S = q.pr.ac9;
+          if (!(G.L.props || []).includes(q.pr) || S && S.k.some((r) => r.i === q.i)) {
+            brk6(G, sv);
+            return false;
+          }
+          actOn9(G, q.pr, q.i, sv);
+          sv.a6 = 1;
+          sv.id6 = null;
+          return true;
+        }
+      } else {
+        if (q.w > 14) {
+          brk6(G, sv);
+          sv.nx6 = G.time + 3;
+          return false;
+        }
+        step6(G, sv, q.x, q.y, 105, dt);
+        return true;
+      }
+    }
+    q.t += dt;
+    sv.walkAmt *= Math.max(0, 1 - dt * 10);
+    let f = q.f;
+    if (q.k === "watch") f += Math.sin(q.t * 0.7) * 0.9;
+    if (q.k === "chat" && q.wi) f = Math.atan2(q.wi.y - sv.y, q.wi.x - sv.x);
+    sv.ang = f;
+    sv.face += angDiff(f, sv.face) * Math.min(1, dt * 5);
+    if (POSE6[q.k] && (q.k !== "clean" || sv.gun && ART["w_" + sv.gun.w])) {
+      sv.pose9 = POSE6[q.k](q.t, q, sv);
+      sv.ps6 = 1;
+    }
+    if (q.k === "swing") {
+      q.sw = (q.sw ?? 1) - dt;
+      if (q.sw <= 0) {
+        q.sw = 0.9 + Math.random();
+        sv.swing = 0.22;
+        near9s(G, sv.x / T, sv.y / T, "swish");
+      }
+      sv.swing = Math.max(0, (sv.swing || 0) - dt);
+    }
+    q.st = (q.st ?? 1 + Math.random() * 3) - dt;
+    if (q.st <= 0) {
+      q.st = q.k === "chat" ? 4.4 : 9 + Math.random() * 6;
+      if (!q.b || q.sd) sayB9(G, sv, pick(SAY6[q.k] || SAY6.watch), 2.6);
+      q.sd = 1;
+      if (q.k === "chat" && !q.b) q.wi.id6.st = 2.2;
+    }
+    if (q.t > q.d) {
+      brk6(G, sv);
+      sv.nx6 = G.time + 0.6 + Math.random() * 2;
+    }
+    return true;
+  }
+  function step6(G, sv, x, y, v, dt) {
+    const L = G.L, p = G.players[0], dx = x - sv.x, dy = y - sv.y, d = Math.hypot(dx, dy);
+    if (d < 2) return 0;
+    let ux = dx / d, uy = dy / d;
+    if (d > 0.8 * T && !hasLOS(L, sv.x, sv.y, x, y, false)) {
+      const o = flowStep(L, G.flow, sv, -1);
+      if (o) {
+        ux = o.x;
+        uy = o.y;
+      }
+    }
+    const px = p.x - sv.x, py = p.y - sv.y, pd = Math.hypot(px, py) || 1, al = px * ux + py * uy, sd = px * uy - py * ux;
+    if (al > 0 && al < d && pd < 2.2 * T && Math.abs(sd) < 0.95 * T) {
+      const s = sd >= 0 ? 1 : -1, k = 1.1 * (1 - Math.abs(sd) / (0.95 * T)) + 0.25, ax = ux - uy * s * k, ay = uy + ux * s * k, m = Math.hypot(ax, ay) || 1;
+      ux = ax / m;
+      uy = ay / m;
+    }
+    const ox = sv.x, oy = sv.y, st = Math.min(d, v * dt);
+    moveCircle(L, sv, ux * st, uy * st);
+    const mv = Math.hypot(sv.x - ox, sv.y - oy);
+    sv.ang = Math.atan2(uy, ux);
+    sv.walk += mv * 0.085;
+    sv.walkAmt += ((mv / dt > 25 ? 1 : 0) - sv.walkAmt) * Math.min(1, dt * 10);
+    sv.face += angDiff(sv.ang, sv.face) * Math.min(1, dt * 9);
+    return mv;
+  }
+  function goal6(G, sv, p) {
+    const F = G.fw6, L = G.L, s = F.slots && F.slots.get(sv);
+    if (!s) return null;
+    const x = F.hx * s[0] - F.hy * s[1], y = F.hy * s[0] + F.hx * s[1], r = Math.hypot(x, y) * T, a = Math.atan2(y, x);
+    let g = 0;
+    for (let k = 12; k <= r; k += 12) {
+      if (hitsWall(L, p.x + Math.cos(a) * k, p.y + Math.sin(a) * k, 16)) break;
+      g = k;
+    }
+    if (g >= r - 13) return [p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, s];
+    if (g > Math.max(1.6 * T, r * 0.55)) return [p.x + Math.cos(a) * (g - 4), p.y + Math.sin(a) * (g - 4), s];
+    let n = 0;
+    for (const [o] of F.slots) {
+      if (o === sv) break;
+      n++;
+    }
+    const far = (1.7 + 1.5 * n) * T;
+    let m = 0;
+    for (let i = 0; i < F.cr.length; i++) {
+      const c = F.cr[i], q = i ? F.cr[i - 1] : [p.x, p.y];
+      m += Math.hypot(c[0] - q[0], c[1] - q[1]);
+      if (m >= far) return [c[0], c[1], s, 1];
+    }
+    return null;
+  }
+  function form6(G, sv, p, dt) {
+    const F = G.fw6;
+    if (!F || F.L !== G.L || sv.gated || sv.lnPin || sv.pin || sv.roof || p.roof || p.climb || p.inCar || p !== G.players[0]) {
+      if (sv.id6 || sv.a6) brk6(G, sv);
+      return false;
+    }
+    if (idle6(G, sv, p, dt)) {
+      if (sv.gun && !sv.a6 && sv.id6 && !sv.id6.on) survFight(G, sv, dt);
+      sv.stuckT = 0;
+      return true;
+    }
+    const L = G.L, ox = sv.x, oy = sv.y, q = goal6(G, sv, p), dp = Math.hypot(p.x - sv.x, p.y - sv.y), hush = sneaking(G);
+    let [gx, gy] = q || [sv.x, sv.y];
+    if (!q && dp > 3 * T) {
+      gx = p.x;
+      gy = p.y;
+    }
+    const d = Math.hypot(gx - sv.x, gy - sv.y), run = F.v > 40;
+    if (sv.mv6 ? d < 0.2 * T : d > (run ? 0.3 : 0.8) * T) sv.mv6 = !sv.mv6;
+    if (sv.mv6) {
+      const v = clamp(F.v * 0.95 + d / T * 70, 95, hush ? 170 : 345);
+      step6(G, sv, gx, gy, v, dt);
+    } else {
+      sv.walkAmt *= Math.max(0, 1 - dt * 10);
+      const s = q ? q[2] : [0, 0], h = Math.atan2(F.hy, F.hx), look = s[0] < -1 ? h + (F.still > 1.2 ? 2.5 : 0) * (s[1] < 0 ? -1 : 1) : h + (Math.abs(s[1]) > 1.8 ? 0.6 * Math.sign(s[1]) : 0);
+      sv.ang = look;
+      sv.face += angDiff(look, sv.face) * Math.min(1, dt * 4);
+    }
+    const tight = q && q[3] ? 0.75 : 1.25;
+    for (const o of [...G.survivors || [], p]) {
+      if (o === sv || o !== p && (o.hp <= 0 || o.incar || o.riding || o.roof || o.state === "gated")) continue;
+      const dx = sv.x - o.x, dy = sv.y - o.y, dd = Math.hypot(dx, dy), m = (o === p ? 1.1 : tight) * T;
+      if (dd < m) {
+        const k = Math.min(130, (m - dd) * 4) * dt, u = dd > 0.01 ? [dx / dd, dy / dd] : [Math.cos(sv.seq || 1), Math.sin(sv.seq || 1)];
+        moveCircle(L, sv, u[0] * k, u[1] * k);
+      }
+    }
+    stepAside(G, sv, p, dt);
+    sv.jw6 = (sv.jw6 || 0) + dt;
+    if (sv.jx6 == null || !sv.mv6 || dp < 4 * T || Math.hypot(sv.x - sv.jx6, sv.y - sv.jy6) > 0.8 * T) {
+      sv.jx6 = sv.x;
+      sv.jy6 = sv.y;
+      sv.jw6 = 0;
+    }
+    if (sv.gun) survFight(G, sv, dt);
+    if (sv.jw6 > 1.8 || dp > 22 * T) {
+      burst(G, sv.x, sv.y, "#c9b48f", 8, 90);
+      const c = F.cr[Math.min(F.cr.length - 1, 4 + (sv.seq || 0) % 3)] || [p.x, p.y];
+      sv.x = c[0];
+      sv.y = c[1];
+      if (hitsWall(L, sv.x, sv.y, sv.r)) {
+        sv.x = p.x;
+        sv.y = p.y;
+      }
+      sv.jw6 = 0;
+      sv.jx6 = null;
+    }
+    void ox;
+    void oy;
+    return true;
+  }
+  var Form6 = ({ G, act, lab, row }) => {
+    const K = comps(G), f = FRM6[K.fm6] ? K.fm6 : "loose", g = GAP6[K.gp6] ? K.gp6 : "normal";
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: lab, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffb861" }, children: "How you walk" }),
+        " \xB7 ",
+        FRM6[f][1]
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: row, children: Object.keys(FRM6).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(f === k), "aria-pressed": f === k, onClick: act(() => {
+        K.fm6 = k;
+        K.sp6 = {};
+      }), children: FRM6[k][0] }, k)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: lab, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffb861" }, children: "How far apart" }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: row, children: Object.keys(GAP6).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(g === k), "aria-pressed": g === k, onClick: act(() => {
+        K.gp6 = k;
+      }), children: GAP6[k][0] }, k)) })
+    ] });
+  };
+  var Spot6 = ({ G, act, lab, row, id }) => {
+    const K = comps(G), cur = (K.sp6 || {})[id], nm = niceName(COMP[id].name);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...lab, marginTop: -4 }, children: [
+        nm,
+        " walks: ",
+        cur ? SPT6[cur][1].toLowerCase() : "wherever the group shape puts them"
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(!cur), "aria-pressed": !cur, onClick: act(() => {
+          if (K.sp6) delete K.sp6[id];
+        }), children: "WITH THE GROUP" }),
+        Object.keys(SPT6).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(cur === k), "aria-pressed": cur === k, onClick: act(() => {
+          (K.sp6 = K.sp6 || {})[id] = k;
+        }), children: SPT6[k][0] }, k))
+      ] })
+    ] });
+  };
   var chip = (on, dim) => ({ minHeight: 38, padding: "0 11px", borderRadius: 9, border: on ? "2px solid #ffd23f" : "1px solid rgba(255,255,255,0.28)", background: on ? "#3a3018" : "rgba(20,20,28,0.9)", color: on ? "#ffd23f" : "#fff", font: "700 12px system-ui, sans-serif", opacity: dim ? 0.5 : 1 });
   var ArmRow9 = ({ G, act, lab, row, id, nm }) => {
     const K = comps(G), cur = id ? armOf9(G, id) : K.armA || null, set = (v) => act(() => {
@@ -50654,6 +51125,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         ] })
       ] }),
       K.with.length > 1 || G.players[1] && !G.players[1].human && !G.players[1].away ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArmRow9, { G, act, lab, row, id: null, nm: "Everybody's weapons" }) : null,
+      K.with.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Form6, { G, act, lab, row }) : null,
       K.with.map((id) => {
         const t = tactOf(G, id);
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -50672,6 +51144,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             }), children: TACT[q][0] }, q)),
             !G.sos && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...chip(false), color: "#ffb861" }, onClick: act(() => sendHome(G, id)), children: "SEND HOME" })
           ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Spot6, { G, act, lab, row, id }),
           COMP[id].gun && (WEAPONS[COMP[id].gun] || {}).cls !== "melee" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArmRow9, { G, act, lab, row, id, nm: niceName(COMP[id].name) + "'s weapons" }) : null
         ] }, id);
       })
@@ -97083,7 +97556,23 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           compJoin(g, id);
           return stay();
         }]);
-      } else if (sv && sv.gun && (WEAPONS[sv.gun.w] || {}).cls !== "melee" && armOf9(G, id) !== "mel") opts.push(['"Put the gun away"', "Melee only, till you say. Nothing hears a bat", (g) => {
+      }
+      if (hasComp(G, id)) {
+        const at6 = (K.sp6 || {})[id], go6 = (k, say2) => (g) => {
+          const c = comps(g);
+          (c.sp6 = c.sp6 || {})[id] = k;
+          talkPage(g, W, W.nm + say2);
+          return agP(g);
+        };
+        if (at6 !== "ahead") opts.push(['"Go on ahead"', "Walks out in front of you", go6("ahead", " nods, and goes out in front.")]);
+        if (at6 !== "far") opts.push(['"Hang back"', "A long way behind, keeping an eye out", go6("far", ` drops back. "I'll be watching."`)]);
+        opts.push(["Where everybody walks", "Shapes, spacing, and who goes where", (g) => {
+          g.wev = null;
+          ordersPage(g);
+          return agP(g);
+        }]);
+      }
+      if (hasComp(G, id) && sv && sv.gun && (WEAPONS[sv.gun.w] || {}).cls !== "melee" && armOf9(G, id) !== "mel") opts.push(['"Put the gun away"', "Melee only, till you say. Nothing hears a bat", (g) => {
         const k = comps(g);
         k.armA = null;
         (k.arm = k.arm || {})[id] = "mel";
@@ -131926,7 +132415,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.restore();
     }
   }
-  var crWith9 = (G, sv) => (sv.comp || sv.state === "follow") && !sv.sits && !sv.pose9 && !sv.ac9 && !sv.riding && !sv.cov && sneaking(G) && G.players.some((p) => !p.away && Math.hypot(p.x - sv.x, p.y - sv.y) < 8 * T);
+  var crWith9 = (G, sv) => sv.id6 && sv.id6.on && sv.id6.k !== "gear" && (sv.id6.k === "look" || sv.id6.k === "fire") || (sv.comp || sv.state === "follow") && !sv.sits && !sv.pose9 && !sv.ac9 && !sv.riding && !sv.cov && sneaking(G) && G.players.some((p) => !p.away && Math.hypot(p.x - sv.x, p.y - sv.y) < 8 * T);
   function knee9(ctx, part, cx, lH, lY, dy, dh, off) {
     const u = KN9, h = dy + dh - lY + 6;
     if (!off.legR) {
@@ -136647,7 +137136,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           }
         }
       }
-      if (has("machine")) B.wm.push(wmNew9(G, B.f[sd], sd));
+      if (has("machine")) B.wm.push(wmNew9(G, B.f[sd], sd, B));
       if (has("arty")) gnNew9(G, B, sd);
     }
     hlMake9(G, L, B, M, N);
@@ -137009,12 +137498,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.restore();
   }
-  function wmNew9(G, f, sd) {
+  function wmNew9(G, f, sd, B6 = G.w9f && G.w9f.bf) {
     const L = G.L, k = WMA9[f] ? f : "order";
     const [x, y] = axP9(L, sd, -5, 6.6), a = axA9(L, sd);
     return { f, k, sd, x, y, a, l9: (() => {
-      const u = G.w9f && G.w9f.bf ? G.w9f.bf.wm.filter((m) => m.sd === sd && !m.dead).map((m) => m.l9) : [];
-      return [1.6, -1.9, 6.6].find((q) => !u.includes(q)) ?? -6.9;
+      const u = B6 ? B6.wm.filter((m) => m.sd === sd && !m.dead).map((m) => m.l9) : [], e = B6 ? B6.wm.filter((m) => m.sd !== sd && !m.dead).map((m) => m.tl9 ?? m.l9 ?? 1.6) : [], C = [1.6, -1.9, 6.6, -6.9].filter((q) => !u.includes(q));
+      return C.find((q) => !e.some((z) => Math.abs(z - q) < 4)) ?? C[0] ?? -6.9;
     })(), ta: a, hp: 900, max: 900, cd: 3, v: 0, w: 5, lz: f === "order" && (G.w9f && G.w9f.bf ? G.w9f.bf.wm.filter((q) => q.sd === sd && q.f === "order").length + (G.w9f.lz0 = G.w9f.lz0 ?? rnd(2)) : rnd(2)) % 2 ? 1 : 0 };
   }
   var wmBox9 = (m) => {
@@ -137095,14 +137584,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           nd = Math.min(nd, d);
         }
       }
-      const own = axD9(L, m.sd, m), past = own > axN9(L) - 19, ai = tkAi9(G, dt, S, B, U, m, F, nd), fw = ai.go > 0, tq = fw ? wmTr9(G, B, S, m, ln) : {}, sv = fw && wmShv9(G, B, m, ln, wd, dt), go = fw && !past && !tq.stop && !m.dis9;
+      const own = axD9(L, m.sd, m), past = own > axN9(L) - 19, ai = tkAi9(G, dt, S, B, U, m, F, nd), fw = ai.go > 0, wp = ai.wp, wq = wp ? Math.atan2(wp[1] - m.y, wp[0] - m.x) : 0, we = wp ? Math.abs(angDiff(wq, m.a)) : 0, wr = wp && (m.rv6 = we > (m.rv6 ? 1.5 : 2.2) && Math.hypot(wp[0] - m.x, wp[1] - m.y) < 6 * T), tq = fw ? wmTr9(G, B, S, m, ln) : {}, sv = (fw || wp && !wr) && wmShv9(G, B, m, ln, wd, dt), go = fw && !past && !tq.stop && !m.dis9;
       if (ai.tg && (B.wm.includes(ai.tg) ? !ai.tg.dead : ai.tg.hp > 0)) {
         tg = ai.tg;
         td = Math.hypot(tg.x - m.x, tg.y - m.y);
       }
-      m.v += ((go ? sv ? 21 : 62 * ai.sp : ai.go < 0 ? -58 : 0) - m.v) * Math.min(1, dt * (tq.stop ? 5 : sv ? 4 : ai.go < 0 ? 2.6 : ai.go === 0 ? 3 : 1.5));
-      const Fx = axF9(L, m.sd), Lx = axL9(L), se = clamp(((brLn9(L, own, m) != null ? brLn9(L, own, m) : tq.s != null ? tq.s : rsLn9(L, own) ?? (own > 15 || m.tl9 != null ? m.tl9 ?? m.l9 ?? 1.6 : 6.6)) - axS9(L, m)) * T, -60, 60), sr = m.v < -6 ? -1 : 1, wa = Math.abs(m.v) < 12 && ai.go === 0 && ai.an != null ? ai.an : Math.atan2(Fx[1] * 110 + Lx[1] * se * sr, Fx[0] * 110 + Lx[0] * se * sr);
-      m.a += clamp(angDiff(wa, m.a), -0.6 * dt, 0.6 * dt);
+      m.v += ((wp ? sv ? 21 : wr ? -58 : we > 1.1 ? 14 : 84 * Math.cos(we * 0.9) : go ? sv ? 21 : 62 * ai.sp : ai.go < 0 ? -58 : 0) - m.v) * Math.min(1, dt * (tq.stop ? 5 : sv ? 4 : ai.go < 0 ? 2.6 : ai.go === 0 ? 3 : 1.5));
+      const Fx = axF9(L, m.sd), Lx = axL9(L), se = clamp(((brLn9(L, own, m) != null ? brLn9(L, own, m) : tq.s != null ? tq.s : rsLn9(L, own) ?? (own > 15 || m.tl9 != null ? m.tl9 ?? m.l9 ?? 1.6 : 6.6)) - axS9(L, m)) * T, -60, 60), sr = m.v < -6 ? -1 : 1, wa = wp ? wq + (wr ? Math.PI : 0) : ai.bk != null ? ai.bk : Math.abs(m.v) < 12 && ai.go === 0 && ai.an != null ? ai.an : Math.atan2(Fx[1] * 110 + Lx[1] * se * sr, Fx[0] * 110 + Lx[0] * se * sr);
+      m.a += clamp(angDiff(wa, m.a), -(wp ? 1.05 : 0.6) * dt, (wp ? 1.05 : 0.6) * dt);
       m.x += Math.cos(m.a) * m.v * dt;
       m.y += Math.sin(m.a) * m.v * dt;
       m.ro = (m.ro || 0) + m.v * dt;
@@ -155150,6 +155639,145 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     tkSay9(G, m, "SMOKE");
     return true;
   }
+  function tkCut6(L, B, x0, y0, x1, y1) {
+    for (const t of B.tr) {
+      const [a0, b0] = uv9(t.v, { x: x0, y: y0 }), [a1, b1] = uv9(t.v, { x: x1, y: y1 });
+      let s0 = 0;
+      for (let k = 0; k <= 6; k++) {
+        const a = a0 + (a1 - a0) * k / 6, b = b0 + (b1 - b0) * k / 6, c = bfCx9(t, b);
+        if (c == null) {
+          s0 = 0;
+          continue;
+        }
+        const s = a > c ? 1 : -1;
+        if (s0 && s !== s0 && !B.pl.some((q) => Math.hypot(q.x - (x0 + (x1 - x0) * k / 6), q.y - (y0 + (y1 - y0) * k / 6)) < 2 * T)) return true;
+        s0 = s;
+      }
+    }
+    return false;
+  }
+  function tkSpot6(G, B, m, foe, R, F, fa) {
+    const L = G.L, N = axN9(L), M = axM9(L) - 4, mt = B.wm.filter((q) => q !== m && q.sd === m.sd && !q.dead && !(q.w > 0)), here = Math.atan2(m.y - foe.y, m.x - foe.x);
+    let b = null, bv = -1e9;
+    const keep = R[0] < 6 ? 0 : 6.2;
+    for (let i = 0; i < 20; i++) for (const r of R) {
+      const a = i / 20 * 6.283, x = foe.x + Math.cos(a) * r * T, y = foe.y + Math.sin(a) * r * T, o = axD9(L, m.sd, { x, y }), s = axS9(L, { x, y }), d = Math.hypot(x - m.x, y - m.y) / T;
+      if (o < 6 || o > N - 20 || Math.abs(s) > M || d < 3.2 || d > 17) continue;
+      let v = -d * 1.15 + Math.random() * 5 + (fa == null ? 0 : Math.abs(angDiff(a, fa)) * 9.5) - (fa == null ? Math.max(0, Math.abs(angDiff(a, here)) - 0.7) * 14 : 0);
+      const n = Math.ceil(d);
+      let w = 0, c = 0;
+      for (let k = 1; k <= n; k++) {
+        const X = m.x + (x - m.x) * k / n, Y = m.y + (y - m.y) * k / n, g = L.g[Math.floor(Y / T) * L.W + Math.floor(X / T)];
+        if (g === void 0) w += 9;
+        else if (g === WALL) w++;
+        if (keep && Math.hypot(X - foe.x, Y - foe.y) < keep * T) c++;
+      }
+      v -= w * 1.6 + c * 4;
+      for (const u of F) {
+        const q = Math.hypot(u.x - x, u.y - y);
+        if (q < 4.5 * T) v -= u.sp9 === "at" ? 9 : 2.2;
+      }
+      for (const q of mt) {
+        const e = Math.hypot(q.x - x, q.y - y) / T;
+        if (e < 6) v -= (6 - e) * 5;
+        if (q.tc && q.tc.foe === foe) v += Math.min(2, Math.abs(angDiff(a, Math.atan2(q.y - foe.y, q.x - foe.x)))) * 8;
+      }
+      if (v > bv - 26 && tkCut6(L, B, m.x, m.y, x, y)) v -= 26;
+      if (v > bv) {
+        bv = v;
+        b = [x, y];
+      }
+    }
+    return bv > -34 ? b : null;
+  }
+  function tkDuel6(G, dt, B, m, F, C, R, W, own, mate) {
+    const L = G.L, foe = C.foe, cone = W[0] === "cone", rng = m.lz ? 11.5 : Math.min(11, TKR9[W[0]] || 11);
+    if (!foe || L.brf9 || rsLn9(L, own) != null || rsLn9(L, own + 8) != null || rsLn9(L, own - 8) != null) {
+      C.du = null;
+      return false;
+    }
+    let Q = C.du;
+    if (!Q || Q.f !== foe) Q = C.du = { f: foe, k: "set", t: 0, n: C.n, w: null, c: 0, q: mate && mate.tc && mate.tc.du && mate.tc.du.f === foe ? 1 : 0, s: C.i % 2 ? 1 : -1, fx: foe.x, fy: foe.y };
+    Q.t += dt;
+    Q.c -= dt;
+    const D = Math.hypot(foe.x - m.x, foe.y - m.y) / T, w = Math.atan2(foe.y - m.y, foe.x - m.x), to = (k) => {
+      Q.k = k;
+      Q.t = 0;
+      Q.n = C.n;
+    }, hot = C.dm > 85 || C.aim;
+    R.tg = foe;
+    R.an = w + Q.s * 0.38;
+    const roll = (why, smk) => {
+      const [ln] = wmBox9(m), near2 = cone ? [4.4] : [Math.min(8.2, rng - 1), rng - 0.4], p = tkSpot6(G, B, m, foe, near2, F, foe.a);
+      void ln;
+      if (smk && tkSmk9(G, m)) C.dm = 0;
+      if (!p) {
+        to("set");
+        Q.c = 2;
+        return;
+      }
+      Q.w = p;
+      Q.fx = foe.x;
+      Q.fy = foe.y;
+      Q.s = -Q.s;
+      to("roll");
+      if (why) {
+        const q = Math.abs(angDiff(Math.atan2(p[1] - foe.y, p[0] - foe.x), foe.a));
+        tkSay9(G, m, q > 1.9 ? "GOING ROUND THE BACK" : q > 0.9 ? "GOING ROUND" : why);
+      }
+    };
+    if (!cone && D < 5.8 && Q.k !== "rev" && Q.c <= 0) {
+      to(C.rr ? "set" : "rev");
+      Q.c = 2.5;
+      if (Q.k === "rev") tkSay9(G, m, "TOO CLOSE, TOO CLOSE");
+      else {
+        roll("MOVING", 0);
+        return true;
+      }
+    }
+    if (Q.k === "rev") {
+      if (C.rr || D > 8 || Q.t > 4) {
+        roll("MOVING", 0);
+      } else {
+        R.go = -1;
+        R.bk = w;
+        return true;
+      }
+    }
+    if (Q.k === "roll") {
+      const d = Math.hypot(Q.w[0] - m.x, Q.w[1] - m.y) / T;
+      if (d < 1.2 || Q.t > 13) {
+        to("set");
+      } else {
+        if (Q.c <= 0) {
+          Q.c = 0.5;
+          if (Math.hypot(foe.x - Q.fx, foe.y - Q.fy) > 5 * T || tkCut6(L, B, m.x, m.y, m.x + (Q.w[0] - m.x) * Math.min(1, 4 / d), m.y + (Q.w[1] - m.y) * Math.min(1, 4 / d))) {
+            const p = tkSpot6(G, B, m, foe, cone ? [4.4] : [Math.min(8.2, rng - 1), rng - 0.4], F, foe.a);
+            if (!p) {
+              to("set");
+              return true;
+            }
+            Q.w = p;
+            Q.fx = foe.x;
+            Q.fy = foe.y;
+          }
+        }
+        if (hot && C.dm > 85 && tkSmk9(G, m)) C.dm = 0;
+        R.wp = Q.w;
+        return true;
+      }
+    }
+    R.go = 0;
+    const shots = C.n - Q.n, far = D > (cone ? 5.6 : rng + 1.6);
+    if (Q.q && Q.t > 0.3) {
+      Q.q = 0;
+      if (mate) tkSay9(G, mate, "I'VE GOT THEIR ATTENTION");
+      roll("GOING ROUND", 0);
+    } else if (hot && Q.t > 0.5) roll("MOVING", 1);
+    else if (far && Q.t > 0.4 && Q.c <= 0) roll("", 0);
+    else if (shots >= (m.lz || W[1] > 1 ? 1 : 2) || Q.t > (cone ? 6 : 9)) roll("MOVING", 0);
+    return true;
+  }
   function tkAi9(G, dt, S, B, U, m, F, nd) {
     const L = G.L, C = m.tc || (m.tc = { s: "adv", t: 0, n: 0, dm: 0, hp: m.hp, sm: 2, x0: m.x, y0: m.y, cd: m.cd, wt: 0, i: B.tkn = (B.tkn || 0) + 1 }), W = WMT9[m.f] || WMT9.order, cone = W[0] === "cone", rng = m.lz ? 12 : TKR9[W[0]] || 11, own = axD9(L, m.sd, m), [ln, wd] = wmBox9(m), go = (s) => {
       C.s = s;
@@ -155218,8 +155846,27 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       return R;
     }
     if (C.s === "wait") {
-      if (C.t > 1.1) go("adv");
+      if (C.t > 1.1) {
+        const p = !C.foe && !cone && m.tg9 && !L.brf9 && rsLn9(L, own) == null && rsLn9(L, own + 8) == null ? tkSpot6(G, B, m, m.tg9, [rng - 1.5], F, null) : null;
+        if (p) {
+          C.wp = p;
+          go("move");
+          m.tl9 = axS9(L, { x: p[0], y: p[1] });
+        } else go("adv");
+      }
       return R;
+    }
+    if (tkDuel6(G, dt, B, m, F, C, R, W, own, mate)) {
+      if (C.s !== "adv") go("adv");
+      return R;
+    }
+    if (C.s === "move") {
+      const d = Math.hypot(C.wp[0] - m.x, C.wp[1] - m.y) / T;
+      if (d < 1.2 || C.t > 10 || !m.tg9 || C.t > 0.6 && tkCut6(L, B, m.x, m.y, m.x + (C.wp[0] - m.x) * Math.min(1, 4 / d), m.y + (C.wp[1] - m.y) * Math.min(1, 4 / d))) go("adv");
+      else {
+        R.wp = C.wp;
+        return R;
+      }
     }
     const danger = C.dm > 85 || C.aim, close = cone ? 4.6 : rng, near2 = cone ? nd / T <= close : Math.min(td, nd / T + 1) <= close || C.foe && Math.hypot(C.foe.x - m.x, C.foe.y - m.y) < (rng + 1.5) * T;
     if (C.s === "fire") {
@@ -165011,7 +165658,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d2313ca2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "af42bef5", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
