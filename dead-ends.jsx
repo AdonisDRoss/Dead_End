@@ -7670,7 +7670,7 @@ const KID0 = 50, NEW6 = 70, kid6 = (t) => t >= KID0 && t < NEW6; // survivor typ
 let SURV_DECK = [];
 function drawSurvType() { // named people come out of a shuffled deck so nobody shows up twice until everyone has
   if (!SURV_DECK.length) {
-    SURV_DECK = Array.from({ length: 63 }, (_, k) => k + 5);
+    SURV_DECK = [...Array.from({ length: 63 }, (_, k) => k + 5), ...Array.from({ length: 40 }, (_, k) => k + NEW6)];
     for (let i = SURV_DECK.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [SURV_DECK[i], SURV_DECK[j]] = [SURV_DECK[j], SURV_DECK[i]]; }
   }
   return Math.random() < 0.2 ? Math.floor(Math.random() * 5) : SURV_DECK.pop(); // the original five stay as generic townsfolk
@@ -7948,6 +7948,7 @@ function survSprite(tint) {
 }
 // lift a survivor's head off their sprite (rows above where the silhouette widens into shoulders)
 const HEAD_CACHE = new Map(), RECRUIT_CACHE = new Map();
+const HAND9 = "b75ca8fb9754b86754b87b86b87c97b87964976644a87a76b86644b87b87da8a87865865765c97c98da8754caa000b87864976987854a86ea7a86da8c97976754c98000b87754c97965c98000000000000000000000000000000000000000000000000000000000000da7d97d97da8a65a64c86b86b86b86b86b86964964b86a75753854854854b87a76c87c97964a65a75b75965965a75b86854854865b86754744754854", hand9 = (t) => { const c = HAND9.substr(t * 3, 3); return c.length === 3 && c !== "000" ? [...c].map((z) => parseInt(z, 16) * 17) : null; }; // the skin on their portrait, for their hands in uniform
 const survHead = (tint) => artHead("surv_" + tint);
 function artHead(key) {
   if (HEAD_CACHE.has(key)) return HEAD_CACHE.get(key);
@@ -7979,7 +7980,7 @@ function recruitSprite(sv, masked) { // the uniform with this person's own head 
   const pad = Math.max(0, Math.round(Math.max(hh / 2, mTop) - cy)) + 2;
   const c = document.createElement("canvas"); c.width = B.width; c.height = B.height + pad;
   const x = c.getContext("2d"); x.drawImage(B, 0, pad); x.imageSmoothingEnabled = true;
-  try { const s = document.createElement("canvas"); s.width = s.height = 1; const sx = s.getContext("2d"); sx.drawImage(Hd, Hd.width * 0.42, Hd.height * 0.62, Hd.width * 0.16, Hd.height * 0.16, 0, 0, 1, 1); const [r, g, b] = sx.getImageData(0, 0, 1, 1).data, tone = r > b * 1.15 && r > 50 ? [r * 1.15, g * 1.15, b * 1.15] : SKIN_TONES[2], im = x.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] > 100 && d[i] > d[i + 1] * 2.4 && d[i] > d[i + 2] * 2.4) shadePix(d, i, tone, 0.1, 0.4); x.putImageData(im, 0, 0); } catch (e) { /* as drawn */ }
+  try { const s = document.createElement("canvas"); s.width = s.height = 1; const sx = s.getContext("2d"); sx.drawImage(Hd, Hd.width * 0.42, Hd.height * 0.62, Hd.width * 0.16, Hd.height * 0.16, 0, 0, 1, 1); const [r, g, b] = sx.getImageData(0, 0, 1, 1).data, tone = hand9(sv.tint) || (r > b * 1.15 && r > 50 ? [r * 1.15, g * 1.15, b * 1.15] : SKIN_TONES[2]), im = x.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] > 100 && d[i] > d[i + 1] * 2.4 && d[i] > d[i + 2] * 2.4) shadePix(d, i, tone, 0.1, 0.4); x.putImageData(im, 0, 0); } catch (e) { /* as drawn */ }
   { const b9 = laySn9(c); layPut9(c, (z) => z.drawImage(b9, 0, 0), (z) => (M ? drawMaskOn(z, M, B.width / 2, pad + cy, hw) : z.drawImage(Hd, B.width / 2 - hw / 2, pad + cy - hh / 2, hw, hh))); }
   if (M) drawMaskOn(x, M, B.width / 2, pad + cy, hw);
   else x.drawImage(Hd, B.width / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
@@ -12130,7 +12131,7 @@ function landDays(G, here) { // everything that happened while you were out
   }
   if (!here && (S.till || 0) > till0 + 20) log.push("There's $" + Math.floor(S.till) + " in the " + (hasTill(G) ? "treasury" : "coffee can") + "."); if (came) log.push(came > 1 ? came + " new people live here now. " + FOLK_CAME[Math.floor(Math.random() * FOLK_CAME.length)] : FOLK_CAME[Math.floor(Math.random() * FOLK_CAME.length)]); }
 function newFolk(G, q) { // a face, and a name that goes with it, and nobody twice
-  const L = ST(G).folk, used = L.map((f) => f.n), faces = L.map((f) => f.i ?? f.t); let t = q ? q.type : null; if (t == null) { const open = Array.from({ length: 48 }, (_, k) => k).filter((k) => !YOUNG9.has(k) && k !== 3 && !faces.includes(k)); t = open.length ? open[Math.floor(Math.random() * open.length)] : 5 + Math.floor(Math.random() * 6); }
+  const L = ST(G).folk, used = L.map((f) => f.n), faces = L.map((f) => f.i ?? f.t); let t = q ? q.type : null; if (t == null) { const open = [...Array(48).keys(), ...Array.from({ length: 40 }, (_, k) => k + NEW6)].filter((k) => !YOUNG9.has(k) && k !== 3 && !faces.includes(k)); t = open.length ? open[Math.floor(Math.random() * open.length)] : 5 + Math.floor(Math.random() * 6); }
   const pool = FEM9.has(t) ? NAMES_F : NAMES_M, left = pool.filter((n) => !used.includes(n)), n = q && q.name && !used.includes(q.name) ? q.name : (left.length ? left : pool)[Math.floor(Math.random() * (left.length || pool.length))]; return { n, t, l: Math.floor(Math.random() * FOLK_LINES.length), i: q && q.tint != null ? q.tint : t, sb9: { ...svSk9(q && q.name === n ? q : { name: n, tint: t, kid: q && q.kid }) } }; }
 const FEM9 = new Set([0, 5, 7, 10, 16, 19, 20, 22, 25, 27, 29, 31, 35, 37, 39, 40, 43, 47, 50, 54, 55, 59]), YOUNG9 = new Set([2, 25, 26, 28, 40, 49]);
 const NAMES_F = "DENISE PATTY JOLENE TINA BEV LUZ SHEILA RUTH FAYE MAVIS NADINE IRMA PEGGY DOLLY JUNE RAMONA TRUDY ESTHER GLORIA ROSA INEZ NORMA CORA MABEL PEARL VERA".split(" "), NAMES_M = "WALT CARL MARCUS HAROLD OSCAR RAY GLEN DARNELL OTIS CLYDE ROSCOE LEROY HANK VERN ALVIN CECIL MILO DUANE WENDELL LESTER BUCK ELI TRAVIS HECTOR LOU SIMON".split(" ");
@@ -24581,6 +24582,47 @@ const KDP9 = "33u 01z 03s 50z 10s 40c 01z 30c 00s 10s 02s 20s 01z 40z 01s 10z 01
 const kdG9 = (q, g) => ({ sk: +q[0], hr: +q[1], hs: q[2], g: g ? 1 : 0 });
 /* forty more faces. Women are 70 to 89, men are 90 to 109. Four to a row: seventies, fifties, thirties, twenties */
 const NWF6 = "10s a 70 1,10s a 55 1,10l a 35 1,10s a 24 1,20l n 72 1,20l n 54 1,20l n 36 1,20l n 23 1,20u l 71 1,20c l 52 1,20l l 34 1,30c l 22 1,30l s 69 1,30u s 53 1,10l a 33 1,30l s 24 1,40a b 70 1,40d b 54 1,40b b 35 1,50b b 23 1,10z a 72 0,10s a 56 0,10s a 36 0,10s a 23 0,20l n 73 0,20l n 55 0,20s n 37 0,20l n 24 0,20z l 70 0,20s l 53 0,20f l 34 0,20c l 22 0,30s s 71 0,30z s 54 0,30s s 35 0,10s a 24 0,40z b 72 0,40z b 55 0,40d b 36 0,50f b 23 0".split(",").map((q) => q.split(" "));
+// their names, what they say when you find them, and what they say once they're settled in
+[["GRANDMA SOON", "I've got kimchi older than this problem. It'll outlast it, too.", "You're too thin. Sit down. I wasn't asking."],
+  ["HELEN", "I taught algebra for thirty years. I've been stared at by worse.", "I count everybody at supper. You're all accounted for."],
+  ["MAI", "I told my boss I'd be five minutes late. That was five years ago.", "I've fixed the gate. It wasn't broken. It was only ANNOYING."],
+  ["MIKA", "I've got one headphone. I'm saving the other ear for danger.", "It's nice here. I took the other headphone out."],
+  ["JOSETTE", "My people bought our land back in 1857. We're not leaving it for a few dead folks.", "This is good ground. Somebody ought to thank it now and then."],
+  ["DARLENE", "I drove a school bus. I've still got the voice. SIT DOWN. See?", "Everybody sits when I say so. Even the dog."],
+  ["TESSA", "I've been tracking you for a mile. You walk like a refrigerator.", "I've put tracks round the fence. They're fake. They'll drive somebody crazy."],
+  ["JOLIE", "Did you see a horse? He's brown. He's kind of a jerk.", "He came back on his own. He won't say where he's been."],
+  ["CARMEN", "I lit a candle for everybody I know. I've run out of candles.", "I've got a candle for you now. It's a birthday one. It'll do."],
+  ["YOLANDA", "I had tamales going when it started. I finished them. You have to finish them.", "Nobody touches the big pot. That's the only rule. It's a serious one."],
+  ["MARISOL", "It's not the alternator. Everybody always thinks that it's the alternator.", "It was the alternator. I don't want to talk about it."],
+  ["XIMENA", "I was a week from graduating. I'm still wearing the socks.", "They gave me a diploma. It's a paper plate. I cried."],
+  ["MRS. PATEL", "I ran the motel. Nobody has checked out. I've kept a list.", "I've turned your bed down. There's a mint. It's my last one."],
+  ["SUNITA", "I'm a pharmacist. No, I haven't got any. Everybody asks.", "I've labeled all of the jars. Please don't lick anything to find out."],
+  ["JADE", "It's a very bright raincoat, I know. I bought it so that I wouldn't get hit by a car.", "Nobody's lost me in a crowd yet."],
+  ["ANIKA", "I was doing my residency. I've now done about nine of them.", "I sleep now. It's amazing. Have you tried it?"],
+  ["MISS PEARL", "I wore this to church, and then there wasn't any church. So I'm wearing it to everything.", "I've picked out who's singing on Sunday. You're a tenor."],
+  ["LORRAINE", "I've buried two husbands and a tractor. I miss the tractor.", "The hens like me. They don't like anybody. Think about that."],
+  ["SIMONE", "I walked here from Chicago. It's flat. Nobody warned me how FLAT.", "I went for a walk today, and I came back. That's new."],
+  ["TASHA", "I can run a four-minute... okay, a six-minute mile. But they're really slow.", "I've started a track team. It's me and a goat. The goat's winning."],
+  ["MR. WU", "I'm retired. I've been trying to get everybody to understand that.", "I do my exercises at six. You may join me. You may not talk."],
+  ["HANK PARK", "They were biting this morning. And then the FISH were biting.", "Don't tell anybody where I got these. It was the pond."],
+  ["VICTOR", "The bike's out of gas. I've been pushing it for a week. It's a matter of principle.", "She runs again. I'm not going anywhere. I just like to hear her."],
+  ["TOBY", "I was asleep. No, I mean for the first two weeks.", "I do the night watch. I'm up anyway."],
+  ["ELDON", "My grandfather said there'd be a bad winter. He didn't say which one.", "Come and sit. There's a story. It's got a skunk in it."],
+  ["WES", "I had forty head of cattle. Now I've got one, and she won't look at me.", "She looked at me today. It's a start."],
+  ["TRAVIS", "I'm a lineman. I've been putting the wires back up. Nobody asked me to.", "There's a light on in the kitchen. I did that."],
+  ["JESSE", "I play guitar. I haven't got a guitar. It's quieter, anyway.", "Somebody found me a banjo. I'm so sorry."],
+  ["DON ERNESTO", "The hat stays on. We can talk about anything else.", "I planted beans. I told them about you. They're coming up."],
+  ["HECTOR", "I can weld anything to anything. That's been a problem before.", "I've welded the gate. And the bucket. The bucket was a mistake."],
+  ["LUIS", "I work for the county. That's my road you're standing on. You're welcome.", "I filled in the pothole. I've been wanting to do that since 2024."],
+  ["MIGUEL", "I'm not lost. I'm just early for something.", "I had a birthday here. There was a cake. It was corn, but it was a CAKE."],
+  ["MR. SHARMA", "I've done the crossword from the last paper nine times. I still can't get eleven across.", "It was MARMALADE. I've been a new man since Tuesday."],
+  ["GURPREET", "The truck's nineteen tons. She's called Sweetheart. Please don't lean on her.", "I've made tea. It's mostly milk. That's how you'd know that it's right."],
+  ["SAMIR", "I sold umbrellas. You wouldn't believe how it went, the last month.", "It's going to rain at four. I can feel it in my inventory."],
+  ["BRANDON", "I've got a backup of the whole internet. No, I've got about a third of it. It's mostly cats.", "I got one computer going. It wants a password. I'll get there."],
+  ["DEACON JAMES", "I've prayed for a ride since Easter. You're late. He's usually late.", "Bow your heads. ...Not yet. When the soup comes."],
+  ["OTHA", "I've rebuilt that engine four times. I'm just keeping it company now.", "I hear a tick in that generator. You can't hear it? You'll hear it."],
+  ["MALIK", "I came home on leave for a weekend. That was the weekend.", "I've stopped checking the roof every hour. It's every two hours now."],
+  ["TERRELL", "State semifinals. We were up by one, with nine seconds left. I think about it a lot.", "I've put a hoop up. Come on. Nine seconds."]].forEach((q, i) => { SURV_PEOPLE[NEW6 - 5 + i] = q; DEFAULT_ART["surv_" + (NEW6 + i)] = "art/surv_" + (NEW6 + i) + ".webp"; });
 NWF6.forEach(([kd, , , g], i) => { const n = NEW6 + i; KDP9[n] = kd; DEFAULT_ART["portrait_surv_" + n] = "art/portrait_surv_" + n + ".webp"; if (+g) FEM9.add(n); });
 /* what everybody with their own portrait really looks like, so their mother can look like it, too: skin, and whose side of the family (w, b, a, n, l, s) */
 const EG6 = (() => { const E = {}; for (const [k, L] of Object.entries({ b: [0, 3, 5, 13, 17, 22, 28, 35, 42, 46], a: [9, 18, 37, 45], n: [11, 32], l: [7, 38, 48], s: [23] })) for (const i of L) E[i] = k; NWF6.forEach((q, i) => { E[NEW6 + i] = q[1]; }); return E; })(), KDE6 = { "COLONEL RUSK": "5b", "DR. OKAFOR": "4b", "SGT. BELL": "4b", "ORDERLY KNOX": "1a", "LOW-BAND LOU": "2n" }, EGK6 = { owl: "a", surgeon: "s", digger: "l", mechanic: "l", raider: "l" }, eg6 = (kd) => (kd && kd.eg) || (!kd || kd.sk <= 1 ? "w" : kd.sk <= 3 ? "l" : "b");
@@ -27170,7 +27212,7 @@ function suTk9(G) { const R = G.rm; if (!R || !R.due2 || G.wev || G.wantWev || G
 /* A grown-up gets a year older every five days. Kids are quicker: sixty days and they're eighteen. Story leaders stay the age they are */
 const AGD9 = { d: 0, k: "" }, SAG9 = [36, 68, 14, 52, 40, 28, 50, 26, 76, 24, 72, 30, 62, 34, 58, 46, 29, 24, 33, 31, 23, 66, 34, 30, 39, 17, 17, 22, 16, 21, 37, 70, 50, 64, 47, 70, 48, 35, 46, 27, 16, 74, 38, 24, 47, 55, 43, 33, 41, 16];
 for (const k in ATLAS) if (ATLAS[k][0] >= 132 && ATLAS[k][0] <= 139) DEFAULT_ART[k.slice(4, -4)] = k;
-NWF6.forEach((q, i) => { SAG9[NEW6 + i] = +q[2]; });
+NWF6.forEach((q, i) => { if (+q[2] > 64) ELD9.add(NEW6 + i); if (q[1] === "b") DARK9.add(NEW6 + i); }); NWF6.forEach((q, i) => { SAG9[NEW6 + i] = +q[2]; });
 const CAG9 = { dee: 24, raider: 27, mechanic: 31, deserter: 29, basil: 38, choir: 30, clerk: 33, dealer: 34, digger: 36, owl: 20, wade: 57, sergeant: 58, neighbor: 66, pilot: 64, surgeon: 61, storms: 32, plug: 26, ida: 34, hodge: 52, twila: 25, lyle: 40, odile: 38, marcel: 40 };
 for (const n of ["pq_cliff", "pq_hy_lloyd", "pq_lind", "pq_farmmum", "pq_hub1", "pq_krol", "pq_lyle", "pq_ruth", "pq_ruthanne", "pq_cb_proof", "pq_tb_3", "pq_tb_2", "pq_novotny", "pq_pieman", "pq_abeldtr", "pq_fitch", "pq_painter", "pq_ot_midge", "pq_loomis", "pq_novak_m", "pq_ivman", "cm_company", "cm_order", "cm_saints", "cm_guard", "cm_haulers"]) if (inAtlas(n + "o")) AGS9.add(n);
 SAG9.forEach((a, i) => { for (const n of ["surv_" + i, "portrait_surv_" + i]) { if (a >= 45 && inAtlas(n + "o")) AGS9.add(n); } if (SWH9["surv_" + i]) SWH9["surv_" + i + "o"] = SWH9["surv_" + i]; if (HTD9.has("surv_" + i)) HTD9.add("surv_" + i + "o"); });
