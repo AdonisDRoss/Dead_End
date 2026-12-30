@@ -16475,12 +16475,12 @@
   function bedPlan(G) {
     const beds = START_BEDS + buildFx(G).beds, need = [];
     (G.residents || []).forEach((r, rid) => {
-      if (!r.dead && !r.recruit && r.type < KID0) need.push(rid);
+      if (!r.dead && !r.recruit && !kid6(r.type)) need.push(rid);
     });
     const housed = new Set(need.slice(0, beds));
     return { beds, need: need.length, housed, noBed: need.filter((rid) => !housed.has(rid)) };
   }
-  var hasBed = (G, rid) => rid == null || !G.residents || !G.residents[rid] || G.residents[rid].recruit || G.residents[rid].type >= KID0 || bedPlan(G).housed.has(rid);
+  var hasBed = (G, rid) => rid == null || !G.residents || !G.residents[rid] || G.residents[rid].recruit || kid6(G.residents[rid].type) || bedPlan(G).housed.has(rid);
   function buildingAt(G, id) {
     for (const k in G.builds || {}) if (G.builds[k] && G.builds[k].id === id) return k;
     return null;
@@ -19395,7 +19395,7 @@
       const sv = mkSurvivor((12 + k * 7 % 60 + 0.5) * T, (26 + k * 5 % 30 + 0.5) * T, false);
       sv.type = r.type;
       sv.tint = r.tint || r.type;
-      sv.kid = r.type >= KID0;
+      sv.kid = kid6(r.type);
       sv.nameSet = r.name;
       sv.state = "home";
       sv.wander = 0;
@@ -25565,7 +25565,7 @@
   function mkVip(G, S, i, x, y, roof) {
     const [nm, type] = S.who[i], sv = mkSurvivor(x, y, roof);
     sv.type = sv.tint = type;
-    sv.kid = type >= KID0;
+    sv.kid = kid6(type);
     sv.nameSet = nm;
     sv.vip = i + 1;
     sv.max = sv.hp = 90;
@@ -31051,7 +31051,7 @@
   }
   function gainXP(G, o, k, amt, at, who) {
     if (!o || !amt) return;
-    if (G.residents && !o.recruit && o.type != null && o.type < KID0) {
+    if (G.residents && !o.recruit && o.type != null && !kid6(o.type)) {
       const rid = G.residents.indexOf(o);
       if (rid >= 0 && !hasBed(G, rid)) return;
     }
@@ -31172,7 +31172,7 @@
   var potential = (o) => Math.round((skLv(o, bestOf(o, GUN_SKILLS)) * 2 + skLv(o, "tough") + skLv(o, "melee")) / 2);
   function kidCount(G) {
     let n = 0;
-    for (const r of G.residents || []) if (!r.dead && r.type >= KID0) n += KID_PAIRS[r.type] ? 2 : 1;
+    for (const r of G.residents || []) if (!r.dead && kid6(r.type)) n += KID_PAIRS[r.type] ? 2 : 1;
     return n;
   }
   function roster(G) {
@@ -31184,7 +31184,7 @@
       mil.push({ o: t, kind: "soldier", name: plainName(t.name) });
     }
     (G.residents || []).forEach((r, rid) => {
-      if (r.dead || r.type >= KID0) return;
+      if (r.dead || kid6(r.type)) return;
       ensureStats(r, false);
       const side = r.recruit ? "mil" : "civ";
       if (r.duty && DUTIES[r.duty] && DUTIES[r.duty].who !== side && r.duty !== "rest") r.duty = null;
@@ -33406,6 +33406,8 @@
   DEFAULT_ART.portrait_baby = "art/portrait_baby.png";
   for (const k of [0, 1, 2, 4, 5, 6]) DEFAULT_ART["portrait_baby_" + k] = "art/portrait_baby_" + k + ".png";
   var KID0 = 50;
+  var NEW6 = 70;
+  var kid6 = (t) => t >= KID0 && t < NEW6;
   var SURV_DECK = [];
   function drawSurvType() {
     if (!SURV_DECK.length) {
@@ -33435,7 +33437,7 @@
       walk: 0,
       walkAmt: 0,
       tint: type,
-      kid: type >= KID0,
+      kid: kid6(type),
       get name() {
         return this.nameSet;
       },
@@ -39449,7 +39451,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       Object.assign(s, { type: r.type, tint: r.tint || r.type, nameSet: r.name, state: "home", wander: 0, story: true, line, talkT: 0, kid: false, face: Math.PI / 2 });
       G.survivors.push(s);
     };
-    const some = (n, spots, lines, pick02) => (G.residents || []).filter((r) => !r.dead && r.type < KID0 && (pick02 ? pick02(r) : r.duty === duty && !(r.wounded > 0))).slice(0, n).forEach((r, k) => folk(r, spots[k][0], spots[k][1], lines[k % lines.length]));
+    const some = (n, spots, lines, pick02) => (G.residents || []).filter((r) => !r.dead && !kid6(r.type) && (pick02 ? pick02(r) : r.duty === duty && !(r.wounded > 0))).slice(0, n).forEach((r, k) => folk(r, spots[k][0], spots[k][1], lines[k % lines.length]));
     L.lamps = (kind === "fh_command" ? [[3, 1], [11, 1], [19, 1], [27, 1], [3, 16], [27, 16], [8, 7.4], [16, 9], [25, 8], [15, 15]] : [[(IK.w - 2) * 0.22, 2], [(IK.w - 2) * 0.75, 2], [(IK.w - 2) * 0.5, IK.h * 0.55]]).map(([u, v]) => [ix0 + u, iy0 + v]);
     if (kind === "fh_command") {
       const sq = frSquad(G);
@@ -39474,7 +39476,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       };
       some(2, [[6.5, 7.72], [15.1, 7.62]], ["Shh. ...No. Thought I had somebody.", warLine(G)]);
       set([-Math.PI / 2, Math.PI / 2]);
-      const c1 = G.survivors.length, off = (G.residents || []).filter((r) => !r.dead && r.type < KID0 && !["lab", "kitchen", "guard"].includes(r.duty) && !(r.wounded > 0)), h = frHour(G), n = h >= 18 && h < 23 ? 3 : h >= 6 ? 1 + (G.day || 0) % 2 : 0;
+      const c1 = G.survivors.length, off = (G.residents || []).filter((r) => !r.dead && !kid6(r.type) && !["lab", "kitchen", "guard"].includes(r.duty) && !(r.wounded > 0)), h = frHour(G), n = h >= 18 && h < 23 ? 3 : h >= 6 ? 1 + (G.day || 0) % 2 : 0;
       for (let q = 0; q < Math.min(n, off.length); q++) {
         const [u, v, a, line] = [[1.98, 8.72, Math.PI / 2, "Sit down. That end's got a spring. I'm not getting up to show you which end."], [4.42, 10.5, Math.PI, "He's bluffing. He's always bluffing. He owes me nine hundred bottle caps."], [3.05, 8.72, Math.PI / 2, "I'm on break. If anybody asks, I've been on break for ten minutes."]][q];
         folk(off[((G.day || 0) + q) % off.length], u, v, line);
@@ -39491,7 +39493,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         folk(r, spots[k][0], spots[k][1], lines[(k * 2 + (G.day || 0)) % 4]);
         Object.assign(G.survivors[G.survivors.length - 1], { cook: 1, still: 1, atWork: true, idle: true, face: spots[k][2], ang: spots[k][2], tool: spots[k][3], duty: "kitchen" });
       });
-      if (dayPhase(G) === "mess") (G.residents || []).filter((r) => !r.dead && r.type < KID0 && r.duty !== "kitchen" && !(r.wounded > 0)).slice(0, 16).forEach((r, k) => {
+      if (dayPhase(G) === "mess") (G.residents || []).filter((r) => !r.dead && !kid6(r.type) && r.duty !== "kitchen" && !(r.wounded > 0)).slice(0, 16).forEach((r, k) => {
         const b = MESS_AT[k * 5 % 6], s = Math.floor(k / 6), L1 = (k + s) % 2, u = b[0] + (L1 ? 3.1 : 0.9), v = b[1] + [0.75, 2.15, 1.45][s % 3], a = L1 ? 3.14 : 0;
         folk(r, u, v, ["Pass the salt. Pass it like you mean to come back alive tomorrow.", "Best meal I've had since the Blowdown. Don't tell my mother. She's sitting right there.", "I had this same bowl at this same table yesterday. I'm not complaining. I'm saying it's nice.", "If you're not going to finish that, I've got a system."][k % 4]);
         Object.assign(G.survivors[G.survivors.length - 1], { still: 1, face: a, ang: a });
@@ -39802,7 +39804,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const K = kit(G);
     K.sacks[c] = Math.min(12, (K.sacks[c] || 0) + n);
   }
-  var cooksOf = (G) => (G.residents || []).filter((r) => r && r.duty === "kitchen" && !r.dead && !(r.wounded > 0) && r.type < KID0);
+  var cooksOf = (G) => (G.residents || []).filter((r) => r && r.duty === "kitchen" && !r.dead && !(r.wounded > 0) && !kid6(r.type));
   var cookLv = (r) => skLv(r, "cook");
   var plateCap = (G) => Math.min(16, cooksOf(G).reduce((a, r) => a + 5 + cookLv(r), 0));
   var cookSave = (lvs) => Math.min(0.25, lvs.reduce((a, l) => a + 0.06 + 0.02 * l, 0));
@@ -56317,7 +56319,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     while (b === a || TR_CLASH.some((q) => q.includes(a) && q.includes(b))) b = ks[Math.floor(R() * ks.length)];
     return [a, b];
   };
-  var isKid9 = (f) => f.t != null && f.t >= KID0;
+  var isKid9 = (f) => f.t != null && kid6(f.t);
   function citizens(G) {
     const S = ST(G), J = S.jb = S.jb || {}, out = S.folk.map((f, i) => {
       if (f.u == null) {
@@ -56656,7 +56658,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var VISIT_SAY = ["We drove four hours. Is there a gift shop?", "My sister said there was a pub. She said it like it was the ocean.", "Is this it? It's lovely. Is this all of it?", "I'm only here for the eggs.", "We've got a town, but ours has got a smell.", "Do you live here? What's that like?", "I'd move here. I'd want to see a menu first.", "There's a man over there selling squash. I've bought all his squash."];
   var grownUp = () => {
     let s = mkSurvivor(0, 0, false);
-    for (let k = 0; k < 12 && s.type >= KID0; k++) s = mkSurvivor(0, 0, false);
+    for (let k = 0; k < 12 && kid6(s.type); k++) s = mkSurvivor(0, 0, false);
     return s;
   };
   function visitPut(G) {
@@ -105922,7 +105924,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (const c of citizens(G)) if (c.f && grown9(c)) out.push({ id: c.u, nm: String(c.nm).toUpperCase(), sk: num((k) => skl9(G, c, k)), mk: () => sbFace(c.f.s || "surv_" + (c.f.i ?? c.f.t ?? 0), "you") });
     }
     (G.residents || []).forEach((r, i) => {
-      if (!r.dead && r.type < KID0 && !(r.wounded > 0)) out.push({ id: "r" + i, nm: String(r.name || "NOBODY").toUpperCase(), sk: num((k) => (r.recruit ? 2 : 1) + strHash(r.name + k) % 3), mk: () => sbFace("surv_" + r.type, "you") });
+      if (!r.dead && !kid6(r.type) && !(r.wounded > 0)) out.push({ id: "r" + i, nm: String(r.name || "NOBODY").toUpperCase(), sk: num((k) => (r.recruit ? 2 : 1) + strHash(r.name + k) % 3), mk: () => sbFace("surv_" + r.type, "you") });
     });
     return out;
   }
@@ -151229,9 +151231,19 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   var KDK9 = { deserter: "02z", clerk: "40a", raider: "30l", sergeant: "40z", owl: "10s", neighbor: "00s", pilot: "02b", choir: "40z", digger: "20u", mechanic: "20b", surgeon: "30s", dealer: "03s", dee: "00w", basil: "03z", wade: "02z", champ: "00z" };
   var KDW9 = /* @__PURE__ */ new Set(["raider", "pilot", "choir", "mechanic", "dee"]);
   var kdG9 = (q, g) => ({ sk: +q[0], hr: +q[1], hs: q[2], g: g ? 1 : 0 });
+  var NWF6 = "10s a 70 1,10s a 55 1,10l a 35 1,10s a 24 1,20l n 72 1,20l n 54 1,20l n 36 1,20l n 23 1,20u l 71 1,20c l 52 1,20l l 34 1,30c l 22 1,30l s 69 1,30u s 53 1,10l a 33 1,30l s 24 1,40a b 70 1,40d b 54 1,40b b 35 1,50b b 23 1,10z a 72 0,10s a 56 0,10s a 36 0,10s a 23 0,20l n 73 0,20l n 55 0,20s n 37 0,20l n 24 0,20z l 70 0,20s l 53 0,20f l 34 0,20c l 22 0,30s s 71 0,30z s 54 0,30s s 35 0,10s a 24 0,40z b 72 0,40z b 55 0,40d b 36 0,50f b 23 0".split(",").map((q) => q.split(" "));
+  NWF6.forEach(([kd, , , g], i) => {
+    const n = NEW6 + i;
+    KDP9[n] = kd;
+    DEFAULT_ART["portrait_surv_" + n] = "art/portrait_surv_" + n + ".webp";
+    if (+g) FEM9.add(n);
+  });
   var EG6 = (() => {
     const E = {};
     for (const [k, L] of Object.entries({ b: [0, 3, 5, 13, 17, 22, 28, 35, 42, 46], a: [9, 18, 37, 45], n: [11, 32], l: [7, 38, 48], s: [23] })) for (const i of L) E[i] = k;
+    NWF6.forEach((q, i) => {
+      E[NEW6 + i] = q[1];
+    });
     return E;
   })();
   var KDE6 = { "COLONEL RUSK": "5b", "DR. OKAFOR": "4b", "SGT. BELL": "4b", "ORDERLY KNOX": "1a", "LOW-BAND LOU": "2n" };
@@ -172211,12 +172223,18 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var trNm9 = (n) => niceName(String(n));
   var TRH9 = ["The Blowdown, 2030", "The Blowdown, 2030", "The Blowdown, 2030", "The first winter", "The first winter", "Before any of this"];
   var TRA9 = ["Out west, last anybody heard", "In Ohio, or they were", "Somewhere. There was a postcard", "On the coast. It's a long walk", "Up north, with cows"];
-  function trPk9(G, k, g, sk, eg, not) {
-    let P = Array.from({ length: 48 }, (_, i) => i).filter((i) => i !== 3 && i !== 30 && !YOUNG9.has(i) && FEM9.has(i) === !!g && !(/\/m$/.test(k) && (i === 27 || i === 29 || i === 39)));
+  function trPk9(G, k, g, sk, eg, not, old) {
+    const up = /\/[md]$/.test(k), dp = k.split("/").length - 1, ag6 = (i) => {
+      const a = SAG9[i] || 40, o = up && i < 50 && a < 45 && agO9(i, "portrait_surv_") ? 62 : a;
+      return up ? dp > 1 || old ? o >= 60 : o >= 50 : old ? a >= 50 : a >= 22 && a <= 56;
+    };
+    let P = [...Array(48).keys(), ...NWF6.map((_, i) => NEW6 + i)].filter((i) => i !== 3 && i !== 30 && !YOUNG9.has(i) && FEM9.has(i) === !!g && !(/\/m$/.test(k) && (i === 27 || i === 29 || i === 39)));
     if (eg) {
-      if (eg === "n" && g) return "N";
       let Q2 = P.filter((i) => (EG6[i] || "w") === eg);
-      if (eg === "l" && g) Q2.push(20);
+      {
+        const A = Q2.filter(ag6);
+        if (A.length > 1) Q2 = A;
+      }
       const R = Q2.filter((i) => !(not || []).includes(i));
       if (R.length) return R[trSd9(k, "face") % R.length];
       if (Q2.length) return Q2[trSd9(k, "face") % Q2.length];
@@ -172262,7 +172280,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       const d = r === "d", M0 = own === "me" ? fmMe9(G) : suOld9(G)[0], look = d ? { body: "male_mil4", head: 5, skin: M0.skin, hair: 0 } : { body: "female_mil2", head: 24, skin: M0.skin, hair: M0.hair || 0 };
       return { k, n: d ? "Dad" : "Mom", g: d ? 0 : 1, kd: M0.skin != null ? { sk: M0.skin, hr: M0.hair || 0, hs: "s", g: d ? 0 : 1 } : null, pic: () => survPortrait({ look }), x: { t: "The Blowdown, 2030", h: d ? "He put you on the bus." : "She packed two sandwiches." } };
     }
-    const eg = r[0] === "w" ? null : trEg6(G, own, r, O), g = r[0] === "m" ? 1 : r[0] === "d" ? 0 : r[0] === "w" ? O.g ? 0 : 1 : eg === "a" || eg === "s" ? 0 : sd % 2, L = g ? NAMES_F : NAMES_M, sk = r[0] === "w" ? (sd >>> 5) % 6 : O.kd ? O.kd.sk : 1, tn = trPk9(G, k, g, sk, eg, eg ? trNo6(G, k, own, r, O) : null), kd = { ...tn === "N" ? { sk: 2, hr: 0, hs: "l" } : kdOf9({ tn }), ...eg ? { eg } : {}, g }, first = (j2) => L[(sd + j2) % L.length];
+    const eg = r[0] === "w" ? null : trEg6(G, own, r, O), g = r[0] === "m" ? 1 : r[0] === "d" ? 0 : r[0] === "w" ? O.g ? 0 : 1 : sd % 2, L = g ? NAMES_F : NAMES_M, sk = r[0] === "w" ? (sd >>> 5) % 6 : O.kd ? O.kd.sk : 1, tn = trPk9(G, k, g, sk, eg, eg ? trNo6(G, k, own, r, O) : null, /TOOLEY|OKADA|HOOT|AUNT JUNE|RUSK|OKAFOR|WINSLOW|BIG EARL|WIDOW|TEX WHEELER/i.test(O.n)), kd = { ...tn === "N" ? { sk: 2, hr: 0, hs: "l" } : kdOf9({ tn }), ...eg ? { eg } : {}, g }, first = (j2) => L[(sd + j2) % L.length];
     const used = new Set(Object.values(trS9(G).F).map((q) => q.n));
     if (r[0] === "s") for (const q of ["/m", "/d"]) {
       const z = trGen9(G, own + q);
@@ -173688,6 +173706,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var AGD9 = { d: 0, k: "" };
   var SAG9 = [36, 68, 14, 52, 40, 28, 50, 26, 76, 24, 72, 30, 62, 34, 58, 46, 29, 24, 33, 31, 23, 66, 34, 30, 39, 17, 17, 22, 16, 21, 37, 70, 50, 64, 47, 70, 48, 35, 46, 27, 16, 74, 38, 24, 47, 55, 43, 33, 41, 16];
   for (const k in ATLAS) if (ATLAS[k][0] >= 132 && ATLAS[k][0] <= 139) DEFAULT_ART[k.slice(4, -4)] = k;
+  NWF6.forEach((q, i) => {
+    SAG9[NEW6 + i] = +q[2];
+  });
   var CAG9 = { dee: 24, raider: 27, mechanic: 31, deserter: 29, basil: 38, choir: 30, clerk: 33, dealer: 34, digger: 36, owl: 20, wade: 57, sergeant: 58, neighbor: 66, pilot: 64, surgeon: 61, storms: 32, plug: 26, ida: 34, hodge: 52, twila: 25, lyle: 40, odile: 38, marcel: 40 };
   for (const n of ["pq_cliff", "pq_hy_lloyd", "pq_lind", "pq_farmmum", "pq_hub1", "pq_krol", "pq_lyle", "pq_ruth", "pq_ruthanne", "pq_cb_proof", "pq_tb_3", "pq_tb_2", "pq_novotny", "pq_pieman", "pq_abeldtr", "pq_fitch", "pq_painter", "pq_ot_midge", "pq_loomis", "pq_novak_m", "pq_ivman", "cm_company", "cm_order", "cm_saints", "cm_guard", "cm_haulers"]) if (inAtlas(n + "o")) AGS9.add(n);
   SAG9.forEach((a, i) => {
@@ -177501,7 +177522,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "84c03341", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "67ea64b9", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
