@@ -24294,6 +24294,7 @@
     G.dungeon = null;
     G.L = L;
     if (C) twMake9(L, C);
+    pierOn6(G);
     G.level = C ? C.lv : 1 + G.cleared * 3;
     G.outside = null;
     G.bullets = [];
@@ -95932,7 +95933,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } else {
         A.up -= dt;
         if (tap) {
-          good(ak === "fish" ? pick(["A BIG ONE", "IT'S A BOOT", "A FISH!"]) : "PING");
+          good(ak === "fish" ? pick([fTx6(), fTx6(), fTx6(), "IT'S A BOOT"]) : "PING");
           A.up = 0;
           A.n++;
           A.w = 1.2 + Math.random() * 1.9;
@@ -123067,7 +123068,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const d = 2.6;
       bits9(G.L, q.x + Math.cos(q.f) * d, q.y + Math.sin(q.f) * d, 0.1, ["#cfe8ea", "#9cc8cc"], 7);
       near9s(G, q.x, q.y, "tick9");
-      if (Math.random() < 0.6) addText(G, q.x * T, q.y * T - 42, pick(["GOT ONE", "GOT ONE!", "IT'S A BOOT", "HE GOT AWAY"]), "#9dffb0");
+      if (Math.random() < 0.6) addText(G, q.x * T, q.y * T - 42, pick([fTx6(), fTx6(), fTx6(), "IT'S A BOOT", "HE GOT AWAY"]), "#9dffb0");
     }
     q.gt = Math.max(0, (q.gt || 0) - dt);
   }, draw(c, G, p, q) {
@@ -123082,8 +123083,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   } };
   var FISH9 = [["BLUEGILL", 0.3, 0.9, 28, 1, 3, "It's about the size of your hand, and it's furious."], ["CRAPPIE", 0.5, 2, 22, 2, 6, "It's pronounced croppy. You've had this argument before."], ["BULLHEAD", 0.8, 2.5, 13, 2, 5, "It's got whiskers, and it stings you with one, and you deserve it."], ["CHANNEL CATFISH", 3, 18, 12, 5, 18, "It makes a noise at you. It's nearly a word."], ["LARGEMOUTH BASS", 1.5, 7, 11, 3, 20, "You could fit your fist in there. You don't, but you think about it."], ["WALLEYE", 1.5, 9, 7, 4, 28, "It looks at you with those eyes, like you owe it money."], ["CARP", 4, 25, 8, 3, 6, "It's huge, and nobody wants it, and it knows."]];
   var JUNKF9 = [["A BOOT", "It's a left. You've got a left."], ["A LICENSE PLATE", "Iowa, 2031. Somebody drove a long way to get into this pond."], ["A TOASTER", "It isn't plugged in. You check."], ["A TROMBONE", "It gives you one note, and a minnow."]];
-  var pnStock9 = (G) => {
-    const S = ST(G), d = dayNo(G), F = S.fs9 = S.fs9 || { n: 14, d };
+  var pnStock9 = (G, riv) => {
+    const S = ST(G), d = dayNo(G), F = riv ? S.fr6 = S.fr6 || { n: 14, d } : S.fs9 = S.fs9 || { n: 14, d };
     if (d > F.d) {
       F.n = Math.min(14, F.n + 6 * (d - F.d));
       F.d = d;
@@ -123091,7 +123092,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return F;
   };
   function fshGo9(G) {
-    const p = G.players[0], pr = G.L.props.filter((q) => q.name === "tn_pond" || q.name === "tn_lake").sort((a, b) => Math.hypot(a.x + PROPS[a.name][0] / 2 - p.x / T, a.y + PROPS[a.name][1] * 0.6 - p.y / T) - Math.hypot(b.x + PROPS[b.name][0] / 2 - p.x / T, b.y + PROPS[b.name][1] * 0.6 - p.y / T))[0];
+    const p = G.players[0];
+    if (G.area === "town" && G.L.pier6) {
+      const P = G.L.pier6, [x, y] = pierAt6(P);
+      p.x = x * T;
+      p.y = y * T;
+      p.fsh = { pr: P, hp: p.hp, e: 0 };
+      return fshCast9(G, p);
+    }
+    const pr = G.L.props.filter((q) => q.name === "tn_pond" || q.name === "tn_lake").sort((a, b) => Math.hypot(a.x + PROPS[a.name][0] / 2 - p.x / T, a.y + PROPS[a.name][1] * 0.6 - p.y / T) - Math.hypot(b.x + PROPS[b.name][0] / 2 - p.x / T, b.y + PROPS[b.name][1] * 0.6 - p.y / T))[0];
     if (!pr) return;
     const Q = PND9(pr.name);
     p.x = (pr.x + Q.cx) * T;
@@ -123100,14 +123109,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     fshCast9(G, p);
   }
   function fshCast9(G, p) {
-    const F = p.fsh, Q = PND9(F.pr.name), a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, d = Q.dy * (0.42 + Math.random() * 0.22);
+    const F = p.fsh, V = F.pr.riv, Q = V ? null : PND9(F.pr.name), a = (V ? F.pr.d > 0 ? 0 : Math.PI : -Math.PI / 2) + (Math.random() - 0.5) * 0.9, d = V ? 3.4 + Math.random() * 1.6 : Q.dy * (0.42 + Math.random() * 0.22);
     F.st = "cast";
     F.t = 0;
     F.a = a;
     F.tx = p.x + Math.cos(a) * d * T;
     F.ty = p.y + Math.sin(a) * d * T;
     F.b = baitOn9(G);
-    F.w = (2.6 + Math.random() * 5.5) * BAIT9[F.b][3] * fWait9(G) + (pnStock9(G).n < 4 ? 5 : 0);
+    F.w = (2.6 + Math.random() * 5.5) * BAIT9[F.b][3] * fWait9(G) + (pnStock9(G, V).n < 4 ? 5 : 0);
     F.nb = F.w * (0.35 + Math.random() * 0.3);
     sfx("fcast");
   }
@@ -123116,7 +123125,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (t) addText(G, p.x, p.y - 46, t, "#ffb08a");
   }
   function fshHook9(G, F) {
-    const B = BAIT9[F.b || "bare"], big2 = F.pr.name === "tn_lake", S = ST(G);
+    const B = BAIT9[F.b || "bare"], big2 = F.pr.name === "tn_lake", S = ST(G), X6 = fHk6(G, F);
+    if (X6) return X6;
     if (big2 && !S.deac && Math.random() < 0.035 * B[5]) return { nm: "THE DEACON", im: "deac", lb: 61, food: 14, cash: 90, say: "It's the biggest catfish you've ever seen. There are four other hooks in its lip. It's been waiting for somebody to be worth it.", deac: 1 };
     if (Math.random() < 0.08) {
       const j = pick(JUNKF9);
@@ -123133,7 +123143,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (!F) return false;
     F.e += dt;
     F.t += dt;
-    if (p.down || p.hp < F.hp - 1 || p.inCar || !G.L.props.includes(F.pr) || F.e > 0.7 && Math.hypot(c.mx, c.my) > 0.55) {
+    if (p.down || p.hp < F.hp - 1 || p.inCar || !(F.pr.riv ? G.L.pier6 === F.pr : G.L.props.includes(F.pr)) || F.e > 0.7 && Math.hypot(c.mx, c.my) > 0.55) {
       fshEnd9(G, p, "");
       return false;
     }
@@ -123164,7 +123174,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return true;
       }
       if (F.t > F.w) {
-        if (pnStock9(G).n <= 0) {
+        if (pnStock9(G, F.pr.riv).n <= 0) {
           fshEnd9(G, p, "NOTHING LEFT IN THERE TODAY");
           return true;
         }
@@ -123188,13 +123198,32 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         F.rn = 0;
         F.nx = 1 + Math.random();
         sfx("fzip");
-        addText(G, p.x, p.y - 46, F.fish.lb > 9 ? "IT'S A BIG ONE" : "GOT HIM", "#9dffb0");
+        if (F.fish.lg) {
+          G.shake = 0.6;
+          sfx("horn" in SFX_REAL ? "horn" : "thump9");
+          padBuzz9(1, 900);
+          if (!rodOf9(G)) {
+            fshEnd9(G, p, "HE TOOK THE WHOLE POLE. YOU'D NEED A BETTER ONE");
+            return true;
+          }
+          G.banner = { text: "IT'S HIM", sub: "The whole dock moved. Don't pull when he pulls", t: 3.4 };
+        }
+        addText(G, p.x, p.y - 46, F.fish.lg ? "OH NO" : F.fish.lb > 9 ? "IT'S A BIG ONE" : "GOT HIM", "#9dffb0");
       } else if (F.t > 1.25 + 0.05 * fLv9(G)) {
         learn(G, "fish", 1);
         addText(G, p.x, p.y - 46, F.b === "bare" ? "HE CHANGED HIS MIND" : "HE TOOK THE BAIT", "#ffb08a");
         baitUse9(G, F.b);
         sfx("nope");
         fshCast9(G, p);
+      }
+      return true;
+    }
+    if (F.st === "land") {
+      if (F.t > (F.fish.lg ? 3 : 1.7) || hit && F.t > 0.8) {
+        const Q = F.fish;
+        p.fsh = null;
+        Q.riv = F.pr.riv;
+        fshLand9(G, Q);
       }
       return true;
     }
@@ -123232,13 +123261,31 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       sfx("nope");
       return true;
     }
-    if (F.t > 45) {
+    if (Z.lg && F.d < 0.85 && Math.random() < dt * 1.4) {
+      G.shake = Math.max(G.shake || 0, 0.12);
+      splash9(G, p.x / T + Math.cos(F.a) * 4 * F.d, p.y / T, 8);
+    }
+    if (F.t > (Z.lg ? 150 : 45)) {
       fshEnd9(G, p, "IT GOT BORED AND LEFT");
       return true;
     }
     if (F.d <= 0) {
-      p.fsh = null;
-      fshLand9(G, Z);
+      if (Z.lg && (F.ph = (F.ph || 0) + 1) < 3) {
+        F.d = 0.9;
+        F.rn = 1;
+        F.nx = 1.6;
+        F.sn = Math.min(F.sn, 0.35);
+        G.shake = 0.5;
+        sfx("splash9");
+        splash9(G, p.x / T + Math.cos(F.a) * 1.6, p.y / T, 26);
+        padBuzz9(1, 500);
+        addText(G, p.x, p.y - 64, F.ph === 1 ? "HE'S GOING BACK DOWN" : "ONE MORE. HE'S TIRED", "#ffd23f");
+        return true;
+      }
+      F.st = "land";
+      F.t = 0;
+      splash9(G, p.x / T + Math.cos(F.a) * 1.4, p.y / T, Z.lg ? 40 : 14);
+      sfx(Z.lb > 9 ? "splash9" : "fplip");
     }
     return true;
   }
@@ -123250,7 +123297,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   };
   function fshLand9(G, Z) {
-    const S = ST(G), K = pnStock9(G), lb = Z.lb >= 10 ? Math.round(Z.lb) : Math.round(Z.lb * 10) / 10, rec = !Z.junk && Z.lb > (S.fb9 ? S.fb9[1] : 0);
+    const S = ST(G), K = pnStock9(G, Z.riv), Bk = fBk6(G), bk = Z.k || Z.im, was = Bk[bk], lb = Z.lb >= 10 ? Math.round(Z.lb) : Math.round(Z.lb * 10) / 10, rec = !Z.junk && Z.lb > (S.fb9 ? S.fb9[1] : 0);
     sfx("pick");
     sfx(Z.lb > 9 ? "splash9" : "fplip");
     if (Z.junk) {
@@ -123260,16 +123307,25 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return { go: "play" };
       }], ["Put the rod down", "", () => ({ go: "play" })]] });
     }
+    if (Z.nm && bk) Bk[bk] = { n: (was ? was.n : 0) + 1, lb: Math.max(was ? was.lb : 0, Z.lb) };
     K.n--;
-    learn(G, "fish", 5 + Math.min(14, Z.lb * 0.7));
+    learn(G, "fish", Z.lg ? 60 : 5 + Math.min(14, Z.lb * 0.7) + (Z.mut ? 5 : 0));
+    if (Z.lg) {
+      if (rec) S.fb9 = [Z.nm, Z.lb];
+      return fLock6(G, Z);
+    }
     if (rec) S.fb9 = [Z.nm, lb];
     if (Z.deac) S.deac = 1;
-    return mePage(G, { pic: Z.im ? "fi_" + Z.im : "ro_fish", title: Z.nm + " \xB7 " + lb + " LB", text: Z.say + (rec ? " It's the biggest one yet." : S.fb9 ? " (Biggest so far: " + S.fb9[0].toLowerCase() + ", " + S.fb9[1] + " lb.)" : ""), opts: [["Put it in the pantry \xB7 +" + Z.food + " food", "Everybody gets a bit", (g) => {
+    return mePage(G, { pic: Z.im ? fImg6("fi_", Z.im, Z.fb) : "ro_fish", title: Z.nm, node: fCard6(Z, !was, was && Z.lb > was.lb, was && was.lb), text: Z.say + (rec ? " It's the biggest thing you've ever caught." : S.fb9 ? " (Biggest so far: " + S.fb9[0].toLowerCase() + ", " + S.fb9[1] + " lb.)" : ""), opts: [["Put it in the pantry \xB7 +" + Z.food + " food", "Everybody gets a bit", (g) => {
       ST(g).food = (ST(g).food || 0) + Z.food;
       fshGo9(g);
       return { go: "play" };
-    }], ["Cook it right here", "Fills you up, and patches you up", (g) => {
+    }], ["Cook it right here", Z.mut ? "Are you sure?" : "Fills you up, and patches you up", (g) => {
       needFill(g);
+      if (Z.mut && Z.mut.eat) {
+        for (const p of g.players) p.hp = clamp(p.hp + Z.mut.eat[0], 5, Math.max(p.hp, p.max || 100));
+        return Z.mut.eat[1];
+      }
       for (const p of g.players) p.hp = Math.min(Math.max(p.hp, p.max || 100), p.hp + 20 + Z.food * 6);
       return pick(["You eat it off a shovel. It's the best thing you've had on a shovel.", "It tastes like the pond, in a good way.", "There are bones. You find most of them."]);
     }], ["Sell it \xB7 $" + Z.cash, "", (g) => {
@@ -123277,14 +123333,18 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       cashSound();
       fshGo9(g);
       return { go: "play" };
-    }], ["Let it go", "", (g) => {
-      pnStock9(g).n++;
+    }], ...Z.mut && hasComp(G, "surgeon") ? [["Give it to Dr. Anand", "+3 medicine. He's very excited", (g) => {
+      g.meds = (g.meds || 0) + 3;
+      return `He's got it in a bucket. He's talking to it. "This is EXTRAORDINARY," he says. He hasn't looked up in an hour. (+3 medicine)`;
+    }]] : [], ["Let it go", "", (g) => {
+      pnStock9(g, Z.riv).n++;
       partyUp(g, 1);
-      return Z.deac ? "It hangs there in the shallow bit for a second, next to the dock. Then the whole pond moves, and it's gone. You'll tell people. They won't believe you." : pick(["It doesn't say thank you.", "It goes about a foot, and turns round, and looks at you.", "You feel better. You're still hungry, but you feel better."]);
+      return Z.mut && Z.mut.let ? Z.mut.let : Z.deac ? "It hangs there in the shallow bit for a second, next to the dock. Then the whole pond moves, and it's gone. You'll tell people. They won't believe you." : pick(["It doesn't say thank you.", "It goes about a foot, and turns round, and looks at you.", "You feel better. You're still hungry, but you feel better."]);
     }]] });
   }
-  var fshBtn9 = (p) => ({ cast: "...", wait: "WAIT", bite: "HOOK!", reel: p.fsh.rn ? "WAIT" : "REEL" })[p.fsh.st];
+  var fshBtn9 = (p) => ({ cast: "...", wait: "WAIT", bite: "HOOK!", land: "NICE!", reel: p.fsh.rn ? "WAIT" : "REEL" })[p.fsh.st];
   function fshDraw9(ctx, G, p) {
+    if (p.fsh.st === "land") return p.fsh.pr.riv ? 0 : fUp6(ctx, G, p);
     const F = p.fsh, t = G.time, a = F.a, S = F.st, u = S === "cast" ? Math.min(1, F.t / 0.55) : 1, bend = S === "reel" ? (F.rn ? 0.9 : 0.35) + (F.hit || 0) * 0.3 : S === "bite" ? 0.5 : 0, hx = p.x + Math.cos(a) * 16, hy = p.y + Math.sin(a) * 16, L9 = 60 - bend * 14, wb = S === "reel" ? Math.sin(t * 24) * (F.rn ? 5 : 2) : 0, ex = hx + Math.cos(a + bend * 0.3) * L9 + wb, ey = hy + Math.sin(a + bend * 0.3) * L9;
     let bx, by;
     if (S === "cast") {
@@ -123315,9 +123375,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ctx.quadraticCurveTo((ex + bx) / 2, (ey + by) / 2 + (S === "reel" ? 2 : 12), bx, by);
     ctx.stroke();
     if (S === "reel") {
-      const z = 10 + Math.min(26, F.fish.lb * 1.1), an = Math.atan2(by - p.y, bx - p.x) + (F.rn ? 0 : Math.PI) + Math.sin(t * 14) * 0.25;
+      const z = F.fish.lg ? 104 : 10 + Math.min(34, F.fish.lb * 1.1), an = Math.atan2(by - p.y, bx - p.x) + (F.rn ? 0 : Math.PI) + Math.sin(t * 14) * 0.25;
       {
-        const fi = ART["ft_" + (F.fish.im || "")];
+        const fi = ART[fImg6("ft_", F.fish.im || "", F.fish.fb)];
         ctx.save();
         ctx.translate(bx, by);
         if (fi && fi.width) {
@@ -123386,6 +123446,281 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       bar(Y + 28, F.sn, F.sn > 0.6 ? "#ff5a46" : "#ffb347", "LINE");
     }
     ctx.restore();
+  }
+  var RFSH6 = [
+    ["chan", "CHANNEL CATFISH", 2, 22, 12, 5, 18, "It makes a noise at you. It's nearly a word.", { liver: 2, dough: 2 }],
+    ["wall", "WALLEYE", 1.5, 11, 8, 4, 28, "It looks at you with those eyes, like you owe it money.", { minn: 3, spin: 2.4 }],
+    ["carp", "CARP", 4, 30, 10, 3, 6, "It's huge, and nobody wants it, and it knows.", { corn: 4, dough: 2 }],
+    ["drum", "SHEEPSHEAD", 1, 14, 10, 2, 5, "It grunts at you. That's a real thing they do. It's got a stone in its head, and it's supposed to be lucky.", { worm: 2, crick: 1.6 }, "carp"],
+    ["garf", "LONGNOSE GAR", 3, 22, 6, 2, 24, "It was here before the dinosaurs, and it watched them go. It's got a good feeling about you, too.", { minn: 2.6, spin: 1.6 }, "wall"],
+    ["flat", "FLATHEAD CATFISH", 8, 70, 7, 9, 45, "It's got a head like a shovel. It's looking at you as if you've come about the rent.", { liver: 2.6, minn: 2, grub: 1.5 }, "bull"],
+    ["bcat", "BLUE CATFISH", 10, 95, 4.5, 11, 55, "It's the color of a battleship, and it's got about the same attitude.", { liver: 3, grub: 1.5 }, "chan"],
+    ["padd", "PADDLEFISH", 15, 80, 3, 9, 65, "It's got a canoe paddle for a nose. It doesn't even bite. You hooked it by accident, and it's being very nice about it.", {}, "chan"],
+    ["stur", "LAKE STURGEON", 20, 140, 2, 12, 90, "It's got armor on. It's older than anybody you know. It looks like it remembers your grandpa.", { worm: 2.4 }, "wall"]
+  ];
+  var MUT6 = [["m2hd", "TWO-HEADED BASS", 4, 16, 1, 5, 60, "Both of them bit. They're not speaking to each other.", { let: "One head wants to go left. They're still working it out when you leave.", eat: [30, "You eat one side and leave the other. It seemed fair."] }, "bass"], ["mwalk", "WALKING BULLHEAD", 3, 12, 1, 4, 45, "It's got legs. There are four of them, and they're all going.", { let: "It gets up, and it walks to the edge, and it looks back at you. Then it gets in like you'd get in a pool.", eat: [26, "There are drumsticks. On a FISH. They're the best bit."] }, "bull"], ["meye", "THREE-EYED WALLEYE", 2, 12, 1, 4, 70, "Two of them are looking at you. The middle one's looking at something behind you.", { let: "The middle one winks.", eat: [22, "You saw your own back for about a minute. It needs a wash."] }, "wall"], ["mglow", "GLOWING CRAPPIE", 1, 5, 1, 2, 55, "It's lit up like a gas station. You can read by it. You do, for a bit.", { let: "You can see it going all the way down. It takes a lot longer than you'd think.", eat: [18, "Your teeth are glowing. You'll be easy to find."] }, "crap"], ["mteeth", "CARP WITH TEETH", 8, 40, 0.9, 5, 50, "They're people teeth. It's got a filling. It's smiling at you.", { let: `"Thank you," says the carp. No, it didn't. It didn't. It just looked like it was going to.`, eat: [-10, "It bit you back. It was on a PLATE."] }, "carp"], ["mdead", "DEAD PADDLEFISH", 20, 85, 0.8, 1, 40, "You can see its ribs. You can see right through to the other bank. It's still swimming.", { let: "It didn't need you to let it go. It was only being polite.", eat: [-24, "Well, what did you think was going to happen?"] }, "chan"], ["mpurp", "PURPLE GAR", 6, 34, 0.8, 2, 130, "It's purple all the way through, and it's humming. It's been up by one of those hives.", { let: "The water goes purple, just for a second. Something downstream starts to hum along.", eat: [-8, "Everything's got an edge on it. You can hear the color of the dock."] }, "wall"], ["mhand", "HANDY CATFISH", 20, 90, 0.7, 8, 85, "It's got hands. They're little. It's holding the hook out to you, so you can have it back.", { let: "You shake on it. It's got a good firm grip.", eat: [40, "You couldn't do the hands. You buried the hands."] }, "chan"]];
+  var LOCK6 = { nm: "THE LOCKMASTER", im: "lock", fb: "deac", lb: 1108, food: 260, cash: 900, riv: 1, lg: 1, k: "lock", say: "He's longer than the dock. He's got a mustache like a judge. There's a chain round his neck, and there's a badge on it, and it says LOCK AND DAM 18. He isn't even fighting any more. He's just had a look at who it was." };
+  var FSHA6 = /* @__PURE__ */ new Set([]);
+  for (const k of FSHA6) for (const p of ["fi_", "ft_"]) DEFAULT_ART[p + k] = "art/" + p + k + ".webp";
+  var fImg6 = (p, k, fb) => p + (FSHA6.has(k) || !fb ? k : fb);
+  var lbs6 = (n) => (n >= 1e3 ? Math.floor(n / 1e3) + "," + String(Math.round(n % 1e3)).padStart(3, "0") : n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1)) + " LB";
+  var fTx6 = () => {
+    const q = pick(FISH9), u = Math.pow(Math.random(), 1.7);
+    return q[0] + ", " + lbs6(q[1] + (q[2] - q[1]) * u);
+  };
+  var fBk6 = (G) => {
+    const S = ST(G);
+    return S.fbk6 = S.fbk6 || {};
+  };
+  var fAll6 = () => [...FISH9.map((q, i) => ({ k: FIM9[i], nm: q[0], c: 0 })), ...RFSH6.slice(3).map((q) => ({ k: q[0], nm: q[1], fb: q[9], c: 1 })), ...MUT6.map((q) => ({ k: q[0], nm: q[1], fb: q[9], c: 2 })), { k: "deac", nm: "THE DEACON", c: 3 }, { k: "lock", nm: "THE LOCKMASTER", fb: "deac", c: 3 }];
+  var mutUp6 = (G, F) => (F.pr.riv ? 0.13 : F.pr.name === "tn_lake" ? 0.08 : 0.05) * (dayPart(G) === "night" ? 1.6 : 1) * (F.b === "grub" ? 2.5 : 1);
+  var fMk6 = (G, q, F, m) => {
+    const u = Math.pow(Math.random(), (F.b === "bare" ? 2 : F.b === "grub" ? 0.8 : 1.5) * (perk(G, "fbig") ? 0.75 : 1) * (1 - 0.03 * fLv9(G))), lb = q[2] + (q[3] - q[2]) * u;
+    return { nm: q[1], im: q[0], k: q[0], fb: q[m ? 9 : 9], lb, food: Math.max(1, Math.round(q[5] * (0.6 + 0.8 * u))), cash: Math.max(1, Math.round(q[6] * (0.6 + 0.9 * u))), say: q[7], mut: m ? q[8] : 0, riv: F.pr.riv };
+  };
+  function fHk6(G, F) {
+    const S = ST(G), dark = dayPart(G) !== "work", R = F.pr.riv;
+    if (R && dark && !S.lock6 && (F.b === "liver" || F.b === "grub")) {
+      S.lkn6 = (S.lkn6 || 0) + 1;
+      if (Math.random() < 0.03 + 0.04 * S.lkn6) return { ...LOCK6 };
+    }
+    if (Math.random() < mutUp6(G, F)) {
+      const L = MUT6.filter((q, i) => R || i < 5);
+      let r2 = Math.random() * L.reduce((a, q) => a + q[4], 0);
+      return fMk6(G, L.find((q) => (r2 -= q[4]) < 0) || L[0], F, 1);
+    }
+    if (!R || Math.random() < 0.08) return null;
+    const w = (q) => q[4] * ((q[8] || {})[F.b] || 1);
+    let r = Math.random() * RFSH6.reduce((a, q) => a + w(q), 0);
+    return fMk6(G, RFSH6.find((q) => (r -= w(q)) < 0) || RFSH6[0], F);
+  }
+  function fUp6(ctx, G, p) {
+    const F = p.fsh, Z = F.fish, t = F.t, u = clamp(t / 0.45, 0, 1), e = 1 - Math.pow(1 - u, 3), im = Z.im && ART[fImg6("fi_", Z.im, Z.fb)], bx = p.x + Math.cos(F.a) * 60, by = p.y, hx = p.x, hy = p.y - 40, x = bx + (hx - bx) * e, y = by + (hy - by) * e - Math.sin(u * 3.14) * 40, W = clamp(78 + Z.lb * 1.7, 84, Z.lg ? 330 : 190) * (0.3 + 0.7 * e), wg = Math.sin(t * 17) * 0.13 * Math.max(0.25, 1 - t);
+    ctx.save();
+    if (im && im.width) {
+      const h = W * im.height / im.width;
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(x + 10, p.y + 20, W * 0.4, W * 0.1, 0, 0, 6.283);
+      ctx.fill();
+      if (Z.mut || Z.lg) {
+        const g = ctx.createRadialGradient(x, y, 4, x, y, W * 0.75), c = Z.lg ? "255,210,63" : Z.im === "mpurp" ? "190,90,255" : "120,255,120";
+        g.addColorStop(0, "rgba(" + c + "," + (0.4 + 0.12 * Math.sin(t * 6)) + ")");
+        g.addColorStop(1, "rgba(" + c + ",0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(x - W, y - W, W * 2, W * 2);
+      }
+      ctx.translate(x, y);
+      ctx.rotate(wg);
+      ctx.drawImage(im, -W / 2, -h / 2, W, h);
+      ctx.restore();
+    }
+    if (u >= 1) {
+      const k = clamp((t - 0.45) / 0.18, 0, 1), Y = p.y + 50;
+      ctx.globalAlpha = k;
+      ctx.textAlign = "center";
+      ctx.font = "900 21px system-ui, sans-serif";
+      const a = Z.nm, w1 = ctx.measureText(a).width;
+      ctx.font = "900 34px system-ui, sans-serif";
+      const b = Z.junk ? "" : lbs6(Z.lb), w = Math.max(w1, ctx.measureText(b).width);
+      ctx.fillStyle = "rgba(10,10,14,0.84)";
+      ctx.strokeStyle = Z.lg ? "#ffd23f" : Z.mut ? "#7dff8f" : "#e8e4da";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(p.x - w / 2 - 16, Y - 24, w + 32, b ? 74 : 36, 9);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = Z.lg ? "#ffd23f" : Z.mut ? "#9dffb0" : "#f2ece2";
+      ctx.font = "900 21px system-ui, sans-serif";
+      ctx.fillText(a, p.x, Y + 1);
+      if (b) {
+        ctx.fillStyle = "#ffd23f";
+        ctx.font = "900 34px system-ui, sans-serif";
+        ctx.fillText(b, p.x, Y + 37);
+      }
+    }
+    ctx.restore();
+  }
+  var FTag6 = ({ t, c }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "inline-block", padding: "2px 9px", marginRight: 6, borderRadius: 7, border: "1.5px solid " + c, color: c, font: "800 12px system-ui, sans-serif" }, children: t });
+  var fCard6 = (Z, first, rec, best) => () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "2px 0 8px" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "900 34px system-ui, sans-serif", color: "#ffd23f", lineHeight: 1.1 }, children: lbs6(Z.lb) }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 5 }, children: [
+      Z.lg || Z.deac ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FTag6, { t: "LEGEND", c: "#ffd23f" }) : Z.mut ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FTag6, { t: "MUTANT", c: "#7dff8f" }) : null,
+      first ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FTag6, { t: "FIRST ONE", c: "#8fd0ff" }) : null,
+      rec ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FTag6, { t: "BIGGEST ONE YET", c: "#ffb347" }) : !first && best ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 13, opacity: 0.8 }, children: [
+        "Your best one: ",
+        lbs6(best)
+      ] }) : null
+    ] })
+  ] });
+  function fBook6(G) {
+    const B = fBk6(G), A = fAll6(), n = A.filter((q) => B[q.k]).length;
+    for (const q of A) void ART[fImg6("fi_", q.k, q.fb)];
+    mePage(G, { pic: "rd_hook", title: "THE FISH BOOK \xB7 " + n + " OF " + A.length, text: "It's got a waterproof cover. It's needed it.", low: 1, node: () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(96px, 1fr))", gap: 6, clear: "both", marginTop: 8 }, children: A.map((q) => {
+      const b = B[q.k], im = ART[fImg6("fi_", q.k, q.fb)];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { border: "1px solid " + (b ? ["#5a7a8a", "#5a7a8a", "#7dff8f", "#ffd23f"][q.c] : "#4a4238"), borderRadius: 9, background: "#211c17", padding: "6px 4px", textAlign: "center", minHeight: 92 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 46, display: "flex", alignItems: "center", justifyContent: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 84, maxHeight: 46, filter: b ? "none" : "brightness(0) opacity(0.45)" } }) : null }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 10.5, lineHeight: 1.15, display: "block", color: b ? "#f2ece2" : "#8a8078" }, children: b ? q.nm : "?" }),
+        b ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 11.5, color: "#ffd23f" }, children: [
+          lbs6(b.lb),
+          " \xB7 \xD7",
+          b.n
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 10.5, color: "#8a8078" }, children: ["Pond or river", "River", "Something's wrong with it", "They say"][q.c] })
+      ] }, q.k);
+    }) }), opts: [["Back", "", (g) => {
+      baitPg9(g);
+      return agP(g);
+    }]] });
+  }
+  function fLock6(G, Z) {
+    const S = ST(G);
+    S.lock6 = 1;
+    G.shake = Math.max(G.shake || 0, 0.5);
+    const out = (t, f) => (g) => {
+      f(g);
+      return t;
+    };
+    mePage(G, { pic: fImg6("fi_", "lock", "deac"), title: "THE LOCKMASTER", node: fCard6(Z, 1, 1), text: Z.say, opts: [["Let him go", "He's older than the dam", out("You get the hook out. You have to put your whole arm in. He holds very still for it. Then he coughs, and there's a hubcap, and a wedding ring, and a cash box out of a towboat that went down in 1964. He looks at you a bit longer. He goes backward, so he doesn't have to turn round, and the river comes up over the dock, and then it goes flat. (+$1,400. Everybody thinks more of you.)", (g) => {
+      g.cash += 1400;
+      g.karma = (g.karma || 0) + 3;
+      partyUp(g, 3);
+      cashSound();
+    })], ["Feed the whole town", "+" + Z.food + " food", out(`It takes eleven people and a tow truck. There's a line down the block with plates. It's quiet, though. An old man takes his hat off. "My dad told me about him," he says. He has seconds. (+` + Z.food + " food)", (g) => {
+      ST(g).food = (ST(g).food || 0) + Z.food;
+    })], ["Get your picture with him, then let him go", "Somebody's got a camera", out("You're in the front. He takes up all of the back, and he's got his good side to you. They've put it up in the bait shop. There's a jar next to it, and people keep on putting money in. (+$500, and you'll never have to buy a drink on this river again)", (g) => {
+      g.cash += 500;
+      partyUp(g, 2);
+      cashSound();
+    })]] });
+  }
+  var fSign6 = (G) => {
+    const S = ST(G);
+    mePage(G, { pic: fImg6("fi_", "lock", "deac"), title: "THE SIGN ON THE POST", text: S.lock6 ? "THE LOCKMASTER, it says. Somebody's crossed out DO NOT FISH AFTER DARK. They've put your name, and they've spelled it wrong, and they've drawn a very big fish." : "DO NOT FISH AFTER DARK, it says. And then there's a lot more, in different pens. THERE'S ONE UNDER THE DAM AS BIG AS A BUICK. Two divers went down to look at the gates in '71, and they came back up, and they sold their gear. HE LIKES LIVER. HE ONLY COMES UP WHEN IT'S DARK. And at the bottom, very small: he took my pole. get a better pole than mine.", opts: [["Huh", "", (g) => {
+      baitPg9(g);
+      return agP(g);
+    }]] });
+  };
+  function pier6(G, L) {
+    if (!L || L.pier6 !== void 0) return;
+    L.pier6 = 0;
+    const W = L.W, H = L.H, wet = (x, y) => x >= 0 && y >= 0 && x < W && y < H && L.vis[y * W + x] === "gt_water", dry2 = (x, y) => x > 1 && y > 1 && x < W - 2 && y < H - 2 && !wet(x, y) && L.g[y * W + x] === FLOOR, S = L.start || { x: W / 2 * T, y: H / 2 * T }, sx = S.x / T, sy = S.y / T;
+    let b = null;
+    for (let y = 5; y < H - 5; y++) for (let x = 5; x < W - 5; x++) if (wet(x, y)) for (const d of [1, -1]) {
+      if (wet(x - d, y) || !dry2(x - d, y)) continue;
+      const c = Math.hypot(x - sx, y - sy);
+      if (b && c >= b.c) continue;
+      let ok = 1;
+      for (let k = 1; k < 6 && ok; k++) for (const v of [0, 1]) if (!dry2(x - d * k, y + v)) ok = 0;
+      for (let k = 0; k < 13 && ok; k++) for (let v = -4; v < 6; v++) if (!wet(x + d * k, y + v) && k + Math.abs(v) > 3) {
+        ok = 0;
+        break;
+      }
+      if (!ok || !wet(x, y + 1) || L.props.some((q) => /bridge|rail/.test(q.name) && Math.abs(q.x - x) < 26 && Math.abs(q.y - y) < 12)) continue;
+      b = { x, y, d, c };
+    }
+    if (!b) return;
+    const P = L.pier6 = { x: b.x, y: b.y, d: b.d, n: 5, riv: 1, name: "riv6" };
+    for (let k = -1; k < P.n; k++) for (const v of [0, 1]) L.g[(P.y + v) * W + P.x + b.d * k] = FLOOR;
+    L.nav = L.nav && L.nav.length ? null : L.nav;
+  }
+  var pierAt6 = (P) => [P.x + 0.5 + P.d * (P.n - 1.1), P.y + 1];
+  function pierOn6(G) {
+    const L = G.L;
+    if (!L || G.area !== "town") return;
+    pier6(G, L);
+    if (!L.pier6) return;
+    L.talks = L.talks || [];
+    if (!L.talks.some((t) => t.id === "hm:fish")) {
+      const [x, y] = pierAt6(L.pier6);
+      L.talks.push({ id: "hm:fish", x: x * T, y: y * T, r: 0.9, label: "FISH THE RIVER" });
+    }
+  }
+  function pierDraw6(ctx, G) {
+    const L = G.L, P = L && L.pier6;
+    if (!P || Math.hypot(P.x * T - G.cam.x, P.y * T - G.cam.y) > 1500) return;
+    const d = P.d, x0 = (d > 0 ? P.x - 1 : P.x + 2) * T, len = (P.n + 1) * T, t = G.time, S = ST(G);
+    ctx.save();
+    if (!S.lock6 && dayPart(G) !== "work" && !G.players.some((p) => p.fsh && p.fsh.fish && p.fsh.fish.lg)) {
+      const n = 24, u = t % n / 10;
+      if (u < 1) {
+        const y = (P.y - 8 + 18 * (Math.floor(t / n) % 2 ? 1 - u : u)) * T, x = (P.x + 0.5 + d * (P.n + 2.2 + Math.sin(u * 5) * 0.8)) * T, dn = Math.floor(t / n) % 2 ? -1 : 1, im = ART[fImg6("ft_", "lock", "deac")];
+        ctx.save();
+        ctx.globalAlpha = 0.42 * Math.sin(u * 3.1416);
+        ctx.translate(x, y);
+        ctx.rotate((dn > 0 ? -1 : 1) * Math.PI / 2 + Math.sin(t * 1.6) * 0.07);
+        if (im && im.width) {
+          const w = 6.2 * T;
+          ctx.filter = "brightness(0.16)";
+          ctx.drawImage(im, -w / 2, -w * im.height / im.width / 2, w, w * im.height / im.width);
+        }
+        ctx.restore();
+        const p = G.players[0];
+        if (p.fsh && p.fsh.pr === P && u > 0.45 && P.sh !== Math.floor(t / n)) {
+          P.sh = Math.floor(t / n);
+          G.shake = Math.max(G.shake || 0, 0.25);
+          sfx("thump9");
+          padBuzz9(0.5, 500);
+          addText(G, p.x, p.y - 60, pick(["THE DOCK MOVED", "SOMETHING WENT UNDER YOU", "THAT WASN'T A BOAT"]), "#8fd0ff");
+        }
+      }
+    }
+    ctx.translate(x0, P.y * T);
+    if (d < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillRect(T + 8, 12, len - T, 2 * T - 6);
+    ctx.fillStyle = "#3b2716";
+    ctx.fillRect(0, 5, len, 2 * T - 10);
+    for (let x = 0, k = 0; x < len - 2; x += 13, k++) {
+      const j = (hash01("rp" + k) - 0.5) * 7;
+      ctx.fillStyle = ["#8d6b47", "#7d5d3c", "#967350", "#846341"][k * 7 % 4];
+      ctx.fillRect(x, 3 + j, 12, 2 * T - 6);
+      ctx.fillStyle = "rgba(255,232,190,0.15)";
+      ctx.fillRect(x, 3 + j, 2, 2 * T - 6);
+      ctx.fillStyle = "rgba(24,14,6,0.8)";
+      ctx.fillRect(x + 11.4, 3 + j, 1.6, 2 * T - 6);
+      ctx.fillStyle = "#2a1a0e";
+      ctx.fillRect(x + 5, 12 + j, 2.4, 2.4);
+      ctx.fillRect(x + 5, 2 * T - 16 + j, 2.4, 2.4);
+    }
+    const bk = ART.pn_buck, tk = ART.pn_tack;
+    if (bk && bk.width) ctx.drawImage(bk, len - 2.1 * T, 4, 30, 30 * bk.height / bk.width);
+    if (tk && tk.width) ctx.drawImage(tk, len - 2.9 * T, 2 * T - 38, 40, 40 * tk.height / tk.width);
+    ctx.restore();
+  }
+  function pierTop6(ctx, G) {
+    const P = G.L && G.L.pier6;
+    if (!P || Math.hypot(P.x * T - G.cam.x, P.y * T - G.cam.y) > 1500) return;
+    const d = P.d;
+    for (const [k, v] of [[0.6, 0.04], [0.6, 1.96], [2.7, 0.04], [2.7, 1.96], [P.n - 0.1, 0.04], [P.n - 0.1, 1.96]]) {
+      const a2 = pole9(ctx, G.cam.x, G.cam.y, P.x + 0.5 + d * (k - 0.5), P.y + v, 0.6, 0.24);
+      ctx.fillStyle = "#a9835a";
+      ctx.strokeStyle = "#1e140c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(a2[0], a2[1], 0.14 * T, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+    }
+    const a = pole9(ctx, G.cam.x, G.cam.y, P.x + 0.5 - d * 1.9, P.y - 0.35, 1.25, 0.15);
+    ctx.save();
+    ctx.translate(a[0], a[1]);
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(-36, -14, 80, 40);
+    ctx.fillStyle = "#d9cfb4";
+    ctx.strokeStyle = "#1e140c";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-40, -20, 80, 40, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#8c2418";
+    ctx.textAlign = "center";
+    ctx.font = "900 11px system-ui, sans-serif";
+    ctx.fillText("DO NOT FISH", 0, -5);
+    ctx.fillText("AFTER DARK", 0, 8);
+    ctx.restore();
+    for (const p of G.players) if (p.fsh && p.fsh.st === "land") fUp6(ctx, G, p);
   }
   var BAGN9 = ["", "CANVAS RUCKSACK", "ARMY PACK", "FRAME PACK", "HUNTER'S HAULER", "THE WHOLE CLOSET"];
   var BAGD9 = [0, 60, 130, 240, 420, 700];
@@ -123651,7 +123986,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       addText(G, G.players[0].x, G.players[0].y - 66, "THAT WAS THE LAST OF THE " + BAIT9[k][0], "#ffd58a");
     }
   }
-  var baitPg9 = (G, buy) => mePage(G, { pic: "rd_hook", title: buy ? "BAIT AND POLES" : "WHAT'S ON THE HOOK?", text: buy ? "There's a box on the dock with prices in the lid. Nobody's watching it. Everybody pays." : "Fishing " + fLv9(G) + ". You're using the " + ROD9[rodOf9(G)][1].toLowerCase() + ". " + ROD9[rodOf9(G)][4] + ".", low: 1, node: (g, redo, close) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BaitRows, { G: g, buy, redo, close }, buy ? "b" : "f"), opts: [...buy ? [] : [mySw9(G) ? ["Go for a swim", SNO.on ? "It's frozen over, more or less" : "In the " + FIT[mySw9(G)][0].toLowerCase(), (g) => {
+  var baitPg9 = (G, buy) => mePage(G, { pic: "rd_hook", title: buy ? "BAIT AND POLES" : "WHAT'S ON THE HOOK?", text: buy ? "There's a box on the dock with prices in the lid. Nobody's watching it. Everybody pays." : "Fishing " + fLv9(G) + ". You're using the " + ROD9[rodOf9(G)][1].toLowerCase() + ". " + ROD9[rodOf9(G)][4] + ".", low: 1, node: (g, redo, close) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BaitRows, { G: g, buy, redo, close }, buy ? "b" : "f"), opts: [...buy ? [] : [["The fish book", Object.keys(fBk6(G)).length + " of " + fAll6().length + " so far", (g) => {
+    fBook6(g);
+    return agP(g);
+  }]], ...!buy && G.area === "town" ? [["Read the sign on the post", "DO NOT FISH AFTER DARK", (g) => {
+    fSign6(g);
+    return agP(g);
+  }]] : [], ...buy || G.area === "town" ? [] : [mySw9(G) ? ["Go for a swim", SNO.on ? "It's frozen over, more or less" : "In the " + FIT[mySw9(G)][0].toLowerCase(), (g) => {
     if (SNO.on) return "You put one foot on it. It says something. You take the foot off.";
     swGo9(g);
     return { go: "play" };
@@ -133783,6 +134124,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function kesTop6(ctx, G) {
     hand6(ctx, G);
+    if (G.L && G.L.pier6 && G.area === "town") pierTop6(ctx, G);
     sky6(ctx, G);
     flt6(ctx, G);
     vbDraw6(ctx, G);
@@ -134161,6 +134503,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   function goats6(ctx, G) {
     const L = G.L;
+    if (L && L.pier6) {
+      camSet7(G);
+      pierDraw6(ctx, G);
+    }
     if (!L || !(L.ext6 || L.cano6)) return;
     camSet7(G);
     const t = G.time;
@@ -176521,7 +176867,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "de259d9e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "1a1632f4", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
