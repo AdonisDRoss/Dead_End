@@ -31855,6 +31855,10 @@
     return null;
   }
   function startClimb(G, p, act) {
+    if (act.kind === "dig") {
+      if (act.o && !p.dig9) digStart(G, p, act.o);
+      return;
+    }
     if (roofGo9(G, p, act) || roofUse(G, p, act) || hookStart(G, p, act)) return;
     let tx, ty, up;
     if (act.kind === "climb") {
@@ -31870,6 +31874,7 @@
       ty = act.gy;
       up = false;
     }
+    if (!Number.isFinite(tx) || !Number.isFinite(ty)) return;
     p.climb = { fx: p.x, fy: p.y, tx: (tx + 0.5) * T, ty: (ty + 0.5) * T, t: 0, dur: act.kind === "jump" ? 0.38 : act.ld && !act.ld.hidden ? 0.95 : 0.55, up, jump: act.kind === "jump", ld: act.ld && !act.ld.hidden ? act.ld : null, ...act.kind === "jump" ? { drop9: 1, hA: roofH9(G.L, p.x, p.y), hB: 0 } : null };
     sfx(act.kind === "jump" ? "swish" : "pick");
   }
@@ -34235,7 +34240,7 @@
     return out;
   }
   function drawSurvGun(ctx, sv, ww, hh) {
-    const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
+    const gn = sv.gun && hands9(sv), g = gn ? gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return;
     const W = gn ? WEAPONS[gn.w] : null, len = !W ? TOOL_LEN[sv.tool] || 26 : W.cls === "melee" ? 26 : W.hands === 2 ? 34 : 18, gh = len * g.height / g.width;
     ctx.save();
@@ -34787,7 +34792,29 @@
       ctx.restore();
     }
   }
+  function okAt6(G) {
+    for (const p2 of G.players) {
+      if (Number.isFinite(p2.x) && Number.isFinite(p2.y)) {
+        if (p2.climb) continue;
+        const o2 = p2.ok6 || (p2.ok6 = [0, 0]);
+        o2[0] = p2.x;
+        o2[1] = p2.y;
+        o2[2] = G.L;
+        continue;
+      }
+      const o = p2.ok6 && p2.ok6[2] === G.L ? p2.ok6 : [G.L.start.x, G.L.start.y];
+      p2.x = p2.lastX = o[0];
+      p2.y = p2.lastY = o[1];
+      p2.climb = p2.dig9 = p2.act = null;
+    }
+    const c = G.cam, p = G.players[0];
+    if (c && p && !(Number.isFinite(c.x) && Number.isFinite(c.y))) {
+      c.x = p.x;
+      c.y = p.y;
+    }
+  }
   function update(G, dt, inp) {
+    if (G.L && G.L.start) okAt6(G);
     if (G.pro9) {
       proTick(G, dt, inp);
       return;
@@ -47447,7 +47474,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const q = sv.pose9;
       return { ...q, draw: () => q.draw(ctx) };
     }
-    const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
+    const gn = sv.gun && hands9(sv), g = gn ? gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return null;
     const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
     return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => {
@@ -171425,7 +171452,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "20368055", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "55077a2c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();

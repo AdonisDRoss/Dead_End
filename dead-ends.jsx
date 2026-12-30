@@ -7002,11 +7002,13 @@ function roofAction(G, p) {
   return null;
 }
 function startClimb(G, p, act) {
+  if (act.kind === "dig") { if (act.o && !p.dig9) digStart(G, p, act.o); return; } // it's a hole, not a ladder
   if (roofGo9(G, p, act) || roofUse(G, p, act) || hookStart(G, p, act)) return;
   let tx, ty, up;
   if (act.kind === "climb") { tx = act.ld.rx; ty = act.ld.ry; up = true; }
   else if (act.kind === "down") { tx = act.ld.gx; ty = act.ld.gy; up = false; }
   else { tx = act.gx; ty = act.gy; up = false; }
+  if (!Number.isFinite(tx) || !Number.isFinite(ty)) return;
   p.climb = { fx: p.x, fy: p.y, tx: (tx + 0.5) * T, ty: (ty + 0.5) * T, t: 0, dur: act.kind === "jump" ? 0.38 : act.ld && !act.ld.hidden ? 0.95 : 0.55, up, jump: act.kind === "jump", ld: act.ld && !act.ld.hidden ? act.ld : null, ...(act.kind === "jump" ? { drop9: 1, hA: roofH9(G.L, p.x, p.y), hB: 0 } : null) };
   sfx(act.kind === "jump" ? "swish" : "pick");
 }
@@ -7984,7 +7986,7 @@ function recruitSprite(sv, masked) { // the uniform with this person's own head 
   RECRUIT_CACHE.set(key, out); return out;
 }
 function drawSurvGun(ctx, sv, ww, hh) { // the weapon in their right hand, pointing where they face
-  const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === undefined) && ART[sv.tool]; if (!g || !g.width) return;
+  const gn = sv.gun && hands9(sv), g = gn ? (gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w]) : sv.tool && (sv.atWork || sv.atWork === undefined) && ART[sv.tool]; if (!g || !g.width) return;
   const W = gn ? WEAPONS[gn.w] : null, len = !W ? TOOL_LEN[sv.tool] || 26 : W.cls === "melee" ? 26 : W.hands === 2 ? 34 : 18, gh = len * g.height / g.width;
   ctx.save(); ctx.translate(ww * 0.22, hh * 0.18 + (sv.recoil || 0) * -3); ctx.rotate(Math.PI / 2 + (sv.swing > 0 ? -sv.swing * 6 : 0));
   ctx.drawImage(g, -len * 0.2, -gh / 2, len, gh);
@@ -8204,7 +8206,11 @@ function drawCritters(ctx, G, inView) {
     if (c.moving && !c.fly) beast7(ctx, im, w, len, G.time * (c.run > 0 ? 17 : 9) + c.x * 0.05 + c.y * 0.05, c.run > 0); else { ctx.scale(bob, 1 + (c.moving ? 0 : 0.012 * Math.sin(G.time * 2.4 + c.x))); ctx.drawImage(im, -w / 2, -len / 2, w, len); } ctx.restore();
   }
 }
+function okAt6(G) { // if somebody ends up nowhere, put them back where they last were
+  for (const p of G.players) { if (Number.isFinite(p.x) && Number.isFinite(p.y)) { if (p.climb) continue; const o = p.ok6 || (p.ok6 = [0, 0]); o[0] = p.x; o[1] = p.y; o[2] = G.L; continue; } const o = p.ok6 && p.ok6[2] === G.L ? p.ok6 : [G.L.start.x, G.L.start.y]; p.x = p.lastX = o[0]; p.y = p.lastY = o[1]; p.climb = p.dig9 = p.act = null; }
+  const c = G.cam, p = G.players[0]; if (c && p && !(Number.isFinite(c.x) && Number.isFinite(c.y))) { c.x = p.x; c.y = p.y; } }
 function update(G, dt, inp) {
+  if (G.L && G.L.start) okAt6(G);
   if (G.pro9) { proTick(G, dt, inp); return; }
   if (G.sp9) { sbTick(G, dt, inp); return; } if (G.o9) { otTick(G, dt, inp); return; } if (G.rc) { raceTick(G, dt, inp); return; } if (G.ch9) { chTick(G, dt, inp); return; } if (G.rd9) { rdTick9(G, dt, inp); return; }
   if (G.w9f && (G.w9f.bm || G.w9f.gm)) dt *= G.w9f.gm ? 0.12 : 0.22; if (G.us9) dt *= 0.12;
@@ -11425,7 +11431,7 @@ function foeGun(ctx, G, e, d, W, H, top) { // what they're holding, by the grip
 }
 function survGun(ctx, sv, W, H, top) {
   if (sv.pose9) { const q = sv.pose9; return { ...q, draw: () => q.draw(ctx) }; }
-  const gn = sv.gun && hands9(sv), g = gn ? ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === undefined) && ART[sv.tool]; if (!g || !g.width) return null; const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
+  const gn = sv.gun && hands9(sv), g = gn ? (gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w]) : sv.tool && (sv.atWork || sv.atWork === undefined) && ART[sv.tool]; if (!g || !g.width) return null; const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
   return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => { ctx.fillStyle = dishOf(HUD_G)[1]; ctx.beginPath(); ctx.ellipse(l * (0.69 - gr), 0, l * 0.19, th * 0.3, 0, 0, 6.283); ctx.fill(); } : null });
 }
 const fitBox = (c, w, h) => { const s = Math.min(w / c.width, h / c.height); return [c.width * s, c.height * s]; }; // as big as it goes in there
