@@ -134080,24 +134080,77 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     groundRing(ctx, G, x * T, y * T, S.r * T, K.on ? "#ffd23f" : "#ff5a3a", K.t / S.sec, S.label, true);
   } };
   var FLT6 = { gu5: ["ticket"], gu6: [null, "gener"], gu7: ["contract"], jn6: ["tapes"], jn7: ["thermos"], jn8: ["gener"] };
-  var FLTH6 = /* @__PURE__ */ new Set([]);
-  for (const n of FLTH6) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".png";
+  var FLTH6 = /* @__PURE__ */ new Set(["ticket", "contract", "tapes", "thermos", "gener"]);
+  for (const n of FLTH6) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".webp";
+  Object.assign(KH7, { fm6_goatb: 0.36, fm6_goats: 0.24, fm6_goatk: 0.24, fm6_truck: 0.5, fm6_milk: 0.75, fm6_duck: 0.2, fm6_booth: 0.9, fm6_sew: 0.42, fm6_nail: 0.38, fm6_chair: 0.45, fm6_arms: 0.42, fm6_forge: 0.8, fm6_hands: 0.1, fm6_anvil: 0.4 });
+  for (const n of Object.keys(KH7)) if (n.startsWith("fm6_")) DEFAULT_ART[n] = "art/" + n + ".webp";
+  var ext6 = (L, set, list) => {
+    const A = L.ext6 = L.ext6 || [];
+    A.push(["art", list.map(([n, x, y, w, c, a]) => {
+      if (c) for (let v = c[1]; v < c[1] + c[3]; v++) for (let u = c[0]; u < c[0] + c[2]; u++) set(u, v);
+      return [n, x, y, w, a || 0];
+    })]);
+  };
   function goats6(ctx, G) {
-    const L = G.L, im = ART.kp_goat;
-    if (!L || !L.ext6 || L.inside || !im || !im.width) return;
-    for (const [k, A] of L.ext6) if (k === "goat") A.forEach(([x, y], i) => {
-      const t = G.time * (0.16 + i * 0.013) + i * 1.9, hop2 = Math.max(0, Math.sin(t * 5 + i)) ** 12, X = (x + Math.sin(t) * 1.1) * T, Y = (y + Math.cos(t * 0.8) * 0.5) * T, a = Math.cos(t) > 0 ? 0 : Math.PI, w = 40, h = w * im.height / im.width;
-      ctx.save();
-      ctx.fillStyle = "rgba(0,0,0,0.3)";
-      ctx.beginPath();
-      ctx.ellipse(X + 3, Y + 6, 15, 8, 0, 0, 6.283);
-      ctx.fill();
-      ctx.translate(X, Y - hop2 * 14);
-      ctx.rotate(Math.sin(t * 2.1) * 0.12);
-      ctx.scale(a ? -1 : 1, 1);
-      ctx.drawImage(im, -w / 2, -h / 2, w, h);
-      ctx.restore();
+    const L = G.L;
+    if (!L || !L.ext6) return;
+    camSet7(G);
+    const t = G.time;
+    for (const [k, A] of L.ext6) if (k === "art") for (const [n, x, y, w, a] of A) {
+      if (Math.hypot(x * T - G.cam.x, y * T - G.cam.y) > 1500) continue;
+      img5(ctx, n, x, y, w, n === "fm6_duck" ? t * 0.22 : a, 0.28);
+      if (n === "fm6_forge") {
+        const f = 0.3 + 0.1 * Math.sin(t * 9) + 0.07 * Math.sin(t * 23), X = x * T, Y = (y + 0.35) * T;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(X, Y, 4, X, Y, 84);
+        g.addColorStop(0, "rgba(255,150,60," + f + ")");
+        g.addColorStop(1, "rgba(255,110,30,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(X - 84, Y - 84, 168, 168);
+        ctx.restore();
+        if (Math.random() < 0.03) puff(G, X, Y - 40, (Math.random() - 0.5) * 14, -36, 1.2, "rgba(160,155,148,0.35)", 6);
+      }
+    }
+    else if (k === "goat") A.forEach(([x, y, m], i) => {
+      const q = t * (0.2 + i * 0.017) + i * 1.9;
+      if (m === "s") return img5(ctx, "fm6_goats", x, y, 1.42 * (1 + 0.012 * Math.sin(t * 1.6 + i)), i % 2 ? 0.3 : 2.7, 0.28);
+      const kid = m === "k", R = kid ? 1.5 : 1.15, go = Math.sin(q * 0.7 + i) > -0.25, u = L["gt" + i] || (L["gt" + i] = { a: i, p: i, l: t }), dt = Math.min(0.1, t - u.l);
+      u.l = t;
+      if (go && dt > 0) u.p += dt * (kid ? 0.62 : 0.34);
+      const X = x + Math.cos(u.p) * R, Y = y + Math.sin(u.p * 2) * R * 0.42, h = Math.atan2(Math.cos(u.p * 2) * 0.84, -Math.sin(u.p));
+      u.a += clamp(angDiff(h, u.a), -2 * dt, 2 * dt);
+      const hop2 = kid ? Math.max(0, Math.sin(t * 3.1 + i)) ** 6 : 0;
+      img5(ctx, kid ? "fm6_goatk" : "fm6_goatb", X, Y - hop2 * 0.32, (kid ? 0.94 : 1.52) * (1 + hop2 * 0.12), u.a + (go ? Math.sin(t * 7 + i) * 0.05 : Math.sin(t * 0.9 + i) * 0.03), 0.28);
     });
+  }
+  function salon6(L) {
+    L.sal6 = 1;
+    const pr = L.props.filter((q) => /^(st_|fu_|po_|prop_|sto_)/.test(q.name));
+    for (const q of pr) {
+      const P1 = PROPS[q.name] || [1, 1, 0], w = q.fw || P1[0], h = q.fh || P1[1];
+      if (P1[2] || q.solid) {
+        for (let v = Math.floor(q.y); v < q.y + h; v++) for (let u = Math.floor(q.x); u < q.x + w; u++) if (v > 0 && v < L.H - 1 && u > 0 && u < L.W - 1) L.g[v * L.W + u] = FLOOR;
+      }
+    }
+    L.props = L.props.filter((q) => !pr.includes(q));
+    const cx = L.start.x / T, sy = L.start.y / T, wl = /* @__PURE__ */ new Set();
+    for (const q of L.buildings) for (let v = q.y; v < q.y + q.h; v++) for (let u = q.x; u < q.x + q.w; u++) wl.add(v * L.W + u);
+    const ok = (x, y, w, h) => {
+      for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) if (u < 1 || v < 1 || u > L.W - 2 || v > L.H - 2 || L.g[v * L.W + u] !== FLOOR || wl.has(v * L.W + u)) return false;
+      return true;
+    }, out = [], put = (n, w, dx, y0, cw, ch, hh) => {
+      const x = Math.round(cx + dx - cw / 2);
+      for (let y = Math.max(2, Math.round(y0)); y < sy - 1; y++) if (ok(x, y, cw, ch)) {
+        out.push([n, x + cw / 2, y + ch / 2 + (hh || 0), w, [x, y, cw, ch]]);
+        for (let v = y; v < y + ch; v++) for (let u = x; u < x + cw; u++) L.g[v * L.W + u] = WALL;
+        return;
+      }
+    };
+    for (const dx of [-7.5, -5, 5, 7.5]) put("fm6_chair", 1.75, dx, sy - 9, 2, 3);
+    for (const dx of [-6.5, 6.5]) put("fm6_nail", 2.5, dx, sy - 5, 3, 3);
+    ext6(L, () => {
+    }, out.map((q) => q.slice(0, 4)));
   }
   function flt6(ctx, G) {
     const q = G.sos, L = G.L, n = q && L && !q.done && FLT6[L.sos] && FLT6[L.sos][q.s];
@@ -134290,6 +134343,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       h.put("no_batt", 50, 13);
       h.put("prop_dumpster", 27, 12);
+      ext6(L, (u, v) => {
+        L.g[v * L.W + u] = WALL;
+      }, [["fm6_hands", 39, 12.4, 2.5, [38, 12, 2, 1]], ["fm6_anvil", 42.4, 12.5, 1.25, [42, 12, 1, 1]], ["fm6_arms", 32.2, 13.4, 3.3, [31, 13, 3, 1]]]);
       h.spots.mid = [[37, 19]];
     },
     gu7: (L, h) => {
@@ -134316,6 +134372,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.spots.door = [[23.6, 18]];
       h.spots.mid = [[30, 18]];
       h.put("po_chair", 44, 14, 0);
+      ext6(L, (u, v) => {
+        L.g[v * L.W + u] = WALL;
+      }, [["fm6_arms", 54.8, 15.4, 3.2, [54, 14, 1, 3], Math.PI / 2], ["fm6_hands", 54.6, 25.4, 2.4, [54, 25, 1, 1]]]);
       const C = [["surv_35", "MRS. ITO"], ["surv_28", "WALTER"], ["surv_55", "ROSIE"], ["surv_26", ""], ["surv_43", ""]];
       L.stg6 = C.map(([s, n], k) => [s, n, 52.4, 8 + k * 5]);
     },
@@ -134331,7 +134390,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.drop(12, 1, 57, 34);
       h.floor("gt_farmyard", 16, 11, 40, 26);
       h.bld("house_a", 24, 0);
-      h.put("car_pickup", 18, 21);
+      ext6(L, (u, v) => {
+        L.g[v * L.W + u] = WALL;
+      }, [["fm6_truck", 20.4, 22, 4.7, [18, 21, 5, 2]]]);
       h.put("no_batt", 34, 12);
       h.put("prop_mailbox", 16, 15);
       h.put("fp_pump", 36, 22);
@@ -169779,6 +169840,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     L.settle = b.inName;
     L.ky9 = id;
     L.kyI = 1;
+    if (id === "dee" && !L.sal6) salon6(L);
     L.boomed = 1;
     C.enemies = [];
     C.survivors = [];
@@ -169911,7 +169973,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   }
   function kyGo9(G, id) {
     kyLoc9(G);
-    const D = KYA6[id], l = G.worldMap.locs.find((q) => q.name === D.at), W = 38, H = 30, o = plBase9(W, H, id === "deserter" ? "bs_weedcrete" : "gt_prairie", D.at), P = [], T9 = (k, x, y) => o.put(k, x, y), hs = (n, x, y, st, k, nm, f = 1) => o.bld(n, x, y, { inKind: k, inName: nm, leanStyle: st, ownRoof: st ? "bld_" + n : void 0, floorsN: f, lean: void 0, ky: 1 }), L6 = [];
+    const D = KYA6[id], l = G.worldMap.locs.find((q) => q.name === D.at), W = 38, H = 30, o = plBase9(W, H, id === "deserter" ? "bs_weedcrete" : "gt_prairie", D.at), P = [], T9 = (k, x, y) => o.put(k, x, y), hs = (n, x, y, st, k, nm, f = 1) => o.bld(n, x, y, { inKind: k, inName: nm, leanStyle: st, ownRoof: st ? "bld_" + n : void 0, floorsN: f, lean: void 0, ky: 1 }), L6 = [], E6 = (A) => {
+      const q = {};
+      ext6(q, (u, v) => o.set(u, v, WALL), A);
+      L6.push(...q.ext6);
+    };
     o.fl("bs_gravel", 17, 15, 21, H - 1);
     if (D.h != null && G.wstate) {
       const h = G.wstate.time / 60 % 24, w = (D.h - h + 24) % 24;
@@ -169980,7 +170046,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       T9("sf_bench", 11, 12);
       o.sc("prop_tree", 5, 2, 18, 13, 28);
       P.push(["s", 19.6, 14.4]);
-      L6.push(["goat", [[26, 15], [30, 15.4], [33, 17], [28, 17], [6, 11], [11, 6], [24.6, 13.4]]]);
+      L6.push(["goat", [[25.4, 14.8], [30.6, 15.6, "s"], [31.6, 18.4], [28.2, 15, "k"], [6.6, 11.4], [10.6, 6.6, "s"], [12.6, 17.6, "k"], [24.4, 17.4, "k"], [7, 19]]]);
     } else if (id === "basil") {
       o.fl("bs_gravel", 1, 14, 36, 17);
       hs("roof_11", 6, 3, "brick", "house", "THE STATION HOUSE");
@@ -169997,9 +170063,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       T9("kp_flowers", 4, 13);
       T9("tn_flowers", 31, 11);
       T9("cmp_crates", 32, 6);
+      E6([["fm6_sew", 25, 11.8, 2.9, [24, 11, 2, 1]]]);
       T9("sf_mailbox", 23, 23);
       o.sc("prop_tree", 4, 2, 21, 14, 28);
-      P.push(["m", 21.4, 12.8]);
+      P.push(["m", 25, 13.1]);
     } else if (id === "pilot") {
       hs("roof_20", 14, 3, "wood", "house", "MARGE'S HOUSE");
       T9("yd_mill", 29, 3);
@@ -170094,7 +170161,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       T9("fp_reeds", 8, 10);
       T9("fp_reeds", 22, 10);
       T9("fp_reeds", 13, 10);
-      T9("car_boxvan", 13, 13);
+      E6([["fm6_milk", 15.4, 14.1, 5.1, [13, 13, 5, 2]]]);
       T9("cf_tent", 9, 14);
       o.fires.push([21.5, 16.5]);
       T9("fp_log", 20, 18);
@@ -170103,26 +170170,24 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       T9("tn_string", 14, 11);
       o.sc("prop_tree", 8, 2, 20, 15, 28);
       o.sc("prop_tree", 6, 24, 20, 36, 28);
-      P.push(["d", 18.6, 14.6]);
+      P.push(["d", 19.2, 14.8]);
     } else if (id === "des") {
       o.fl("bs_dirt", 6, 7, 31, 22);
       T9("di_snack", 7, 6);
       T9("yd_umb", 15, 8);
-      T9("yd_umb", 26, 8);
-      T9("yd_stall", 21, 6);
+      E6([["fm6_booth", 25, 6.6, 7.6, [21, 5, 8, 3]], ["fm6_duck", 27.4, 19.4, 5.6, [25, 17, 5, 5]]]);
       T9("tn_cart", 30, 13);
       T9("cmp_wagon", 5, 13);
       T9("cmp_wagon", 9, 13);
       T9("cmp_tentc", 30, 3);
       T9("kp_slot6", 26, 13);
       T9("kp_slot6", 28, 13);
-      T9("axf_mat", 24, 17);
       T9("tn_string", 13, 12);
       T9("tn_string", 20, 12);
       T9("tn_string", 14, 20);
       T9("kp_table6", 17, 13);
       T9("vh_lowrider", 7, 20);
-      T9("tn_lanterns", 25, 23);
+      T9("tn_lanterns", 25, 24);
       T9("rt_poster1", 2, 9);
       T9("cmp_crates", 12, 16);
       o.sc("prop_tree", 5, 2, 23, 14, 28);
@@ -170131,9 +170196,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       o.fl("bs_weedcrete", 5, 13, 33, 20);
       hs("roof_18", 14, 3, "tin", "house", "NELL'S HOUSE");
       T9("no_gen", 9, 10);
-      T9("cmp_crates", 27, 11);
-      T9("cmp_table", 12, 16);
-      T9("prop_barrel", 26, 13);
+      E6([["fm6_forge", 28, 12, 2.3, [27, 11, 2, 2]], ["fm6_anvil", 30.4, 13.4, 1.25, [30, 13, 1, 1]], ["fm6_hands", 26, 15.2, 2.5, [25, 15, 2, 1]], ["fm6_arms", 13, 16.4, 3.3, [12, 16, 2, 1]]]);
       T9("sf_mailbox", 23, 21);
       T9("sf_bench", 27, 17);
       o.sc("prop_tree", 4, 2, 21, 12, 28);
@@ -170141,7 +170204,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     } else if (id === "owl") {
       o.fl("gt_farmyard", 5, 13, 33, 20);
       hs("roof_11", 14, 3, "wood", "house", "SAM'S HOUSE");
-      T9("car_pickup", 7, 15);
+      E6([["fm6_truck", 9.2, 16, 4.7, [7, 15, 5, 2]]]);
       T9("vg_well", 29, 12);
       T9("tn_flowers", 12, 13);
       T9("prop_barrel", 26, 13);
@@ -172799,7 +172862,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d61aa155", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "b6cdf996", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
