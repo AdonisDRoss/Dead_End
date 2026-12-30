@@ -26309,7 +26309,7 @@
     if (S.op) opLay(kind, L, { drop, floor, put, bld, spots, R });
     spots.mid = spots.mid || spots.porch || spots.truck || spots.bus || spots.cellar || spots.scout;
     L.sos = kind;
-    L.biomeName = { farm: "FARMLAND", corn: "COUNTY ROAD", woods: "TIMBER", ruins: "HIGHWAY", waste: S.op ? "BURNT LAND" : "BURNT CHURCHYARD", prairie: "PRAIRIE", marsh: "RIVERBANK", bluffs: "LOESS BLUFFS" }[S.ter];
+    L.biomeName = S.bn || { farm: "FARMLAND", corn: "COUNTY ROAD", woods: "TIMBER", ruins: "HIGHWAY", waste: S.op ? "BURNT LAND" : "BURNT CHURCHYARD", prairie: "PRAIRIE", marsh: "RIVERBANK", bluffs: "LOESS BLUFFS" }[S.ter];
     {
       const d = bfs(L, [[Math.floor(L.start.x / T), Math.floor(L.start.y / T)]]);
       for (const k in spots) for (const [x, y] of spots[k]) if (!(d[Math.floor(y) * W + Math.floor(x)] >= 0)) {
@@ -27938,7 +27938,7 @@
     OP_LAY[kind](L, h);
     walls7(L, kind);
     L.low = null;
-    if (/^(hp|ol|hu|my|nw|rv|rd|gv|gf|dd|bs|wd|vx|re|gu|od|tt|jn|ab|lo|na|si|an|fi|os)\d/.test(kind)) {
+    if (/^(hp|ol|hu|my|nw|rv|rd|gv|gf|dd|bs|wd|vx|re|gu|od|tt|jn|ab|lo|na|si|an|fi|os|ks)\d/.test(kind)) {
       for (const p of L.props) if (/^(car|vh)_/.test(p.name)) p.mv = 1;
     }
   }
@@ -30773,6 +30773,7 @@
     G.splats.push({ x, y, r: 16 * big2, seed: Math.random() * 6.283, red: rnd(6) });
   }
   function killEnemy(G, e, idx) {
+    if (keep6(G, e)) return;
     bfKill9(G, e);
     if (e.type === "hv_worm" || e.type === "hv_egg") return squish9(G, e, idx);
     if ((e.hunt9 || e.ko9) && keep9(G, e)) return;
@@ -34233,6 +34234,7 @@
   }
   function drawSurvivor(ctx, G, sv) {
     if (sv.gl9z > 0 && !sv.gl9d) return;
+    if ((sv.comp === "kes" || sv.kes6) && !sv.riding && !CRU9 && !KN9 && kesDraw6(ctx, G, sv)) return;
     if (sv.fmm9 && fmDraw9(ctx, G, sv)) return;
     if (sv.bo9 || sv.tpr9 && !TKD9) return;
     if (sv.tz9 && tzDo9(ctx, G, sv, () => drawSurvivor(ctx, G, sv))) return;
@@ -48409,7 +48411,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var COMP_MAX = 2;
   function mkComp(G, id, x, y) {
     const C = COMP[id], s = mkSurvivor(x, y, false);
-    Object.assign(s, { comp: id, nameSet: C.name, spr: "co_" + id, qPic: "pq_co_" + id, state: "comp", story: true, leader: 0, seq: 9e5, hp: 1e3, max: 1e3, chp: palMax(G, id), kid: false, type: 10, tint: 10, voice: id === "clerk" || /raider|pilot|choir|mechanic/.test(id) ? "f" : "m", gun: C.gun ? { w: C.gun, ammo: 9999 } : null, tough: 3, incar: false, riding: false });
+    Object.assign(s, { comp: id, nameSet: C.name, spr: "co_" + id, qPic: "pq_co_" + id, state: "comp", story: true, leader: 0, seq: 9e5, hp: 1e3, max: 1e3, chp: palMax(G, id), kid: false, type: 10, tint: 10, voice: id === "clerk" || /raider|pilot|choir|mechanic|kes/.test(id) ? "f" : "m", gun: C.gun ? { w: C.gun, ammo: 9999 } : null, tough: 3, incar: false, riding: false });
     return s;
   }
   var placeFac = (G) => {
@@ -56254,7 +56256,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   var TR_CLASH = [["hard", "lazy"], ["grump", "cheerful"], ["honest", "sticky"], ["gossip", "shy"], ["greedy", "kind"], ["hot", "grump"], ["funny", "grump"], ["hot", "funny"]];
   var TR_MATCH = [["funny", "cheerful"], ["kind", "shy"], ["lazy", "funny"], ["hard", "handy"], ["honest", "hard"], ["gossip", "cheerful"], ["brave", "kind"], ["greedy", "sticky"], ["brave", "honest"], ["handy", "grump"]];
-  var COMP_TR = { deserter: ["honest", "shy"], clerk: ["honest", "gossip"], raider: ["hot", "sticky"], sergeant: ["honest", "grump"], owl: ["gossip", "handy"], neighbor: ["kind", "shy"], pilot: ["grump", "brave"], choir: ["shy", "brave"], digger: ["kind", "hard"], mechanic: ["handy", "grump"], surgeon: ["kind", "hard"], dealer: ["sticky", "funny"], dee: ["cheerful", "hot"], basil: ["handy", "funny"], wade: ["funny", "brave"], champ: ["cheerful", "brave"] };
+  var COMP_TR = { kes: ["brave", "shy"], deserter: ["honest", "shy"], clerk: ["honest", "gossip"], raider: ["hot", "sticky"], sergeant: ["honest", "grump"], owl: ["gossip", "handy"], neighbor: ["kind", "shy"], pilot: ["grump", "brave"], choir: ["shy", "brave"], digger: ["kind", "hard"], mechanic: ["handy", "grump"], surgeon: ["kind", "hard"], dealer: ["sticky", "funny"], dee: ["cheerful", "hot"], basil: ["handy", "funny"], wade: ["funny", "brave"], champ: ["cheerful", "brave"] };
+  var COMP_JOB = { deserter: "tower", clerk: "treasury", raider: "gun", sergeant: "sheriff", owl: "mast", neighbor: "school", pilot: "pump", choir: "inn", digger: "garden", mechanic: "garage", surgeon: "clinic", dealer: "pub", dee: "clothes", basil: "power", wade: "movie", champ: "bakery" };
   var trRoll = (seed) => {
     const R = mulberry(strHash(seed)), ks = Object.keys(TRAIT), a = ks[Math.floor(R() * ks.length)];
     let b = a;
@@ -62813,6 +62816,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   COMP_TONE.wade = 2;
   TACT0.wade = "cover";
   COMP.wade = { name: "WADE", was: "Flew for the Guard, then Channel 9, then a man with a lot of beans", gun: "revolver", hp: 90, no: ["order"], perk: "Brings his Huey and flies it, which leaves you the gun in the door", like: { help: 0.6, steal: -0.2, bad: -0.8 }, lines: ["That noise is normal. That one isn't. That one is.", "Everybody ducks. It's eleven feet up. You're not eleven feet.", "Anything's a landing pad if you're not fussy.", "I did traffic for Channel 9 for six years. There's a lot less of it now. You're welcome.", "The beans shot at me more than the war did."], bye: "I've set down in worse places than this. I never wanted to leave one more.", meet: `You hear it before you see it, and so does everything else in the county. It comes down in a bean field and flattens a circle of beans. The man in it waits for the blades to stop before he gets out, because he's polite. "Wade," he says. There's a girl painted on the side, winking. "That's Loretta. My dad painted her in '86. Go ahead and look, everybody does." He moves his toothpick over. "You look like people who go around things."` };
+  for (const k of ["co_", "pq_co_", "coh_"]) DEFAULT_ART[k + "kes"] = "art/" + k + "kes.png";
+  COMP_TONE.kes = 0;
+  TACT0.kes = "rush";
+  COMP.kes = { name: "KES", was: "A Hawkeye, for five years. She was seventeen, and she was in a ditch", gun: "pistol", hp: 105, no: ["guard"], perk: "Hawkeyes can't creep up on you, and your own suit's battery lasts half as long again", like: { help: 0.7, steal: 0.1, bad: -0.7 }, get lines() {
+    const n = cqDone(HUD_G || {}, "kes");
+    return n >= 4 ? ["Grandpa's singing. I've asked him to stop. I haven't asked him very hard.", "I slept till seven. SEVEN. I thought somebody had died.", "There's nobody on my list. I keep getting it out and looking at it."] : n >= 2 ? ["I'm not talking to him. I'm just sitting where he's sitting.", "He puts food out for me like I'm a cat. It's working.", "I keep nearly calling somebody Grandfather. I bite my tongue. It's getting sore."] : ["Tell him to stop looking at me.", "Grandfather says you should never sit with your back to a window. He's right about some things.", "I'm going to kill him. I'm just waiting till he's finished his soup."];
+  }, bye: "I've already been somebody's bird. I'm not doing it twice.", meet: `She's sitting on your roof with her boots off. "I came back," says Kes. "You had crackers."` };
+  PAL.kes = [{ melee: 4, sneak: 3, run: 2 }, "melee sneak run", "swing soft quiet slide quick nobody thick", "I knew that already. I'd just never done it for somebody."];
   PAL.wade = [{ drive: 4, shoot: 1 }, "drive shoot mech", "mileage lead steady crumple quick engine", "Loretta called it. I just work here."];
   MEET.wade = (G) => G.area === "world" && G.wstate.travelling && dayNo(G) >= 1 && !(G.convoy || []).length && Math.random() < (dayNo(G) >= 5 ? 6e-3 : 15e-4);
   var HY = { len: 460, hub: 0.677, door: [0.684, 0.177, -0.03], back: [0.5324, 0.282, -0.437], sill: 52, nose: [128, 55] };
@@ -130413,6 +130424,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var HKD6 = { b: { hd: [26, 32.4, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 34.1, 0.5, 0.45], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 30.6, 0.45, 0.1], bd: [45, 35.5, 0.5, 0.4], bp: [28, 9.3, 0.5, 0.5] } };
   HKD6.c = { hd: [22.5, 34.2, 0.5, 0.45], ar: [19.5, 40, 0.6, 0.08], arl: [20.8, 40.4, 0.62, 0.08], lg: [14, 32, 0.45, 0.1], bd: [46, 38, 0.5, 0.42], bp: [62, 27, 0.5, 0.3] };
   HKD6.d = { ...HKD6.c };
+  HKD6.k = { ...HKD6.c, lg: [14, 38, 0.45, 0.2] };
   var hkL6 = (H) => H.look === "b" ? "b" : H.look === "s" ? "a" : "d";
   DEFAULT_ART.hk_cdn = "art/hk_cdn.png";
   for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
@@ -130898,6 +130910,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return true;
   }
   function hkFoe6(ctx, G, e, d) {
+    if (d.vane6) return vnDraw6(ctx, G, e);
     if (e.hp <= 0 && ART.hk_cdn && ART.hk_cdn.width) {
       const im = ART.hk_cdn, w = 58, h = w * im.height / im.width;
       ctx.save();
@@ -130907,7 +130920,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.restore();
       return true;
     }
-    const o = { walk: e.walk, amt: e.walkAmt, las: d.hawk6 === "b", W: d.hawk6 === "b" ? 69 : 62, sl: e.sl6 > 0 ? clamp(e.sl6 / 0.22, 0.05, 1) : 0, dir: e.sd6 || 1, fly: e.pn6 ? 2 : 0, flash: e.flash > 0 ? 0.1 : 0 }, dr = (c, n) => hk6(c, G, d.hkl6 || d.hawk6, e.x, e.y, e.face || 0, n ? { ...o, nosh: 1 } : o);
+    const o = { walk: e.walk, amt: e.walkAmt, las: d.hawk6 === "b", W: d.hawk6 === "b" ? 69 : 62, sl: e.sl6 > 0 ? clamp(e.sl6 / 0.22, 0.05, 1) : 0, dir: e.sd6 || 1, fly: e.pn6 ? 2 : 0, flash: e.flash > 0 ? 0.1 : 0 }, dr = (c, n) => hk6(c, G, e.hkl6 || d.hkl6 || d.hawk6, e.x, e.y, e.face || 0, n ? { ...o, nosh: 1 } : o);
     if (!(ART["hk_" + d.hawk6 + "_bd"] || {}).width) return false;
     if (e.pn6) {
       ctx.strokeStyle = "#1a1a1e";
@@ -131787,6 +131800,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (!dt || !L) return;
     const p = G.players[0];
     hkTick6(G, dt);
+    kesTick6(G, dt);
     rdTick6(G);
     irOffer6(G);
     if (G.rep6 > 0) {
@@ -131906,6 +131920,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Low(ctx, G) {
     const L = G.L;
     if (!L) return;
+    kesLow6(ctx, G);
     irArr6(ctx, G);
     for (const m of G.mns6 || []) {
       const im = ART.ic_bounce;
@@ -131948,6 +131963,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Top(ctx, G) {
     const L = G.L;
     if (!L) return;
+    kesTop6(ctx, G);
     {
       const q = (performance.now() - (G.rmT6 || -9e9)) / 1300, im2 = ART.rm_remote, p = G.players[0];
       if (q < 1 && im2 && im2.width && !p.inCar) {
@@ -132513,7 +132529,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const q of L.rf6) if (a >= q[0] && a < q[0] + q[2] && b >= q[1] && b < q[1] + q[3]) return { H: q[4] * T, floors: 1 };
     return null;
   };
-  var batM6 = (G) => 120 + 40 * hup6(G, "bt");
+  var batM6 = (G) => Math.round((120 + 40 * hup6(G, "bt")) * (hasComp(G, "kes") ? 1.5 : 1));
   var hwB6 = (G, p) => p === G.players[0] && hkHas6(G) && !(G.comp.hawk.on && (!G.hkU6 || G.hkU6.u > 0.25)) && G.wear !== "iron";
   function bat6(G, dt, H, p) {
     const M = batM6(G), t = wNow(G);
@@ -132540,11 +132556,1029 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         }
       }
     } else if (H.bat < M) {
-      H.bat = Math.min(M, H.bat + dt * M / 60);
+      H.bat = Math.min(M, H.bat + dt * M / (palBig(G, "kes") ? 30 : 60));
       if (H.hot && H.bat >= M * 0.4) {
         H.hot = 0;
         addText(G, p.x, p.y - 50, "SUIT'S COOL AGAIN", "#7fe0ff");
         sfx("mclock");
+      }
+    }
+  }
+  Promise.resolve().then(() => {
+    MEL9.kes = "claws";
+    HOME_FAV.kes = "tree";
+    FAV_SAY.kes = `She doesn't go in. She goes up it. "It's good," says Kes, from the top.`;
+    COMP_JOB.kes = "tower";
+    CJP9.kes = ["tower guard drill", { safe: 6 }, "the lookout, the fence or the drill hall", "Nothing gets over a roof she's sitting on. +6 safety"];
+    COMP_CAR.kes = "car_louver";
+    GUEST9.kes = "I checked the roof first. It's a good roof.";
+    COMP_PACK.kes = ["knife", "photo", "crackers"];
+    CLIKE9.kes = "axe_pit axf_bag axe_darts axp_locks";
+    ARL9.kes = ["L", "I've got my own. It hasn't got anybody else's name in it"];
+    CAG9.kes = 22;
+    CAG9.wade = 63;
+    CPL9.kes = ["tower", "diner", "chapel"];
+    COF9.add("kes");
+    KDK9.kes = "10r";
+    KDW9.add("kes");
+    SAY8.kes = [`"You went round the outside," says Kes. "I'd have gone over the top."`, `"You lost," says Kes. "You're still alive. I was told those were different things."`, '"Again," says Kes.'].concat(SAY8.wade.slice(3).map(() => `"Hm," says Kes. It's a good one. You can tell.`));
+    WHO15.kes = ["Kes", SHE15, `You tell her that Wade's looking for her. "I know," says Kes. "I'm watching him do it." You look up. She's been over your head the whole time, on a beam, eating an apple.`];
+    CCH9.kes = [["Why do you sit up there?", "I can see everybody.", "What are we doing?", "You're mostly looking for your glasses."], ["Have you ever had a birthday?", "I had seventeen.", "What about after that?", "Nobody said."]];
+    COMP_TALK.kes = [
+      "I'm not staying. I'm just not leaving yet.",
+      "You walk on your heels. I could hear you from the next town.",
+      "I put your keys where you can find them. You're welcome. You leave them everywhere.",
+      "I'd come down off a roof for you. I don't say that to people.",
+      "It's better at night. Nobody asks you what you're doing.",
+      "You're bleeding. Sit. I'm fast at this. I'm not gentle.",
+      "They fed us at four. I still wake up at four. I just lie there and I'm hungry.",
+      "Seven ways up, and one bad gutter.",
+      "Two awake. One's pretending to be. Give me a minute.",
+      "Don't stand in the middle of a room. Nobody ever told you that?",
+      "There was a blanket on the roof this morning. Folded. I don't know who did that. I know who did that.",
+      "There's a lot of us. I'm counting. I'm not worried. I'm just counting.",
+      "The kid asked me what my favorite color was. I had to go and think about it.",
+      "Good. I was going to go without you.",
+      "I don't know what you do when there isn't anything to do. Do you just stand here?",
+      "{N} sings. I haven't said anything. It's not bad.",
+      "For me? Why?|She puts it inside her jacket, right at the bottom.",
+      "Take it. I've got two. I took the other one.",
+      "No. That was my mom's.",
+      { raider: "Vix tried to take my knife. We both had a really nice time.", owl: "Jun can hear me on the roof. Nobody can hear me on the roof. I like him.", deserter: "Reed and I don't talk. We sit. He knows what a whistle does.", choir: "Naomi keeps her bells quiet when I'm asleep. I didn't ask her to." }
+    ];
+    for (const [k, t] of [["wade", "Kes fixed my chin strap. She didn't say anything about it. I'm not going to say anything about it."], ["mechanic", "Kes brought me a nine-sixteenths. I hadn't said it out loud yet."], ["owl", "Kes is up on the roof again. She thinks I can't hear her. I say goodnight anyway."]]) {
+      const L = COMP_TALK[k], o = L && L[L.length - 1];
+      if (o && typeof o === "object") o.kes = t;
+    }
+  });
+  for (const n of ["sq_vane", "sq_vaneb", "pq_vane", "pq_vaneb", "vn_bd", "vn_helm", "vn_hd", "vn_arx", "vn_arf", "vn_bld", "vn_blh", "vn_fbody", "vn_fwing", "vn_fdive", "vn_fsit", "kw_whistle", "kw_collar", "kw_hood", "kw_tape", "kw_photo"]) DEFAULT_ART[n] = "art/" + n + ".png";
+  Object.assign(ENEMY, { f_gg_kes: { ...ENEMY.f_gg_hawkc, hp: 80, title: "HAWKEYE", bar: true, score: 0 }, f_vane: { ...ENEMY.f_gg_hawkc, r: 17, hp: 260, spd: 150, dmg: 26, boss: true, bar: true, score: 9e3, port: "pq_vane", pi: "", title: "THE FALCONER", vane6: 1 } });
+  for (const n of ["f_gg_hawk", "f_gg_hawkc", "f_gg_kes"]) Object.assign(ENEMY[n], { port: "hk_c_hd", pi: "" });
+  Object.defineProperty(RAIDER_LINES, "f_gg_kes", { enumerable: true, get: () => HUD_G && HUD_G.sos ? ["Grandfather says I've got to.", "Don't. Please don't. Hold still.", "Who's your grandfather? He is. He is."] : ["Where is he?", "It's nothing personal. It's a bit personal.", "Hold still. It's quicker."] });
+  RAIDER_LINES.f_vane = ["You've had her for a month. I've had her for five years.", "Come home, granddaughter.", "She'll thank me. They always do.", "Take the left one. Leave me this one."];
+  var KESP = "pq_co_kes";
+  var VANP = "pq_vane";
+  var kesA6 = (G) => qState(G, "ks3") === "active";
+  var wHm6 = (G) => {
+    const K = comps(G);
+    return !K.gone.wade && (hasComp(G, "wade") || K.home.wade);
+  };
+  MEET.kes = () => false;
+  MEET_BY.kes = { by: [], n: 99, ok: (G) => dayNo(G) >= 3, need: "Be outside after dark, from the third night on", at: "Something's been walking about on the roofs at night. It's got very good balance" };
+  function kes16(G) {
+    const w = wHm6(G);
+    G.banner = null;
+    G.talk = null;
+    mePage(G, { pic: KESP, low: 1, title: "SHE COULD HAVE HAD YOU", text: `The helmet's split right down the beak. It comes off in two halves, and there's a girl under it. She's about twenty-two. She's got red hair and a nosebleed. She could have had you. She had you twice, and you both know it. "I was told one person, asleep," she says. "You weren't asleep." She sits down on the ground, all at once, like somebody's let go of her. "Have you got anything to eat?" she says.`, opts: [["Give her something", "She's looking at your pockets", (g) => {
+      kes26(g);
+      return agP(g);
+    }], ['"Who sent you?"', "", (g) => {
+      kes26(g, `"My grandfather," she says. She says it the way you'd say a rank. "He's not my real one. He's the one I've got." She holds her hand out. She's still waiting for the food. `);
+      return agP(g);
+    }], ['"Get out of here"', "She'll be back. She knows where you sleep", (g) => {
+      comps(g).kesD = dayNo(g) + 1;
+      return "She goes up the wall. There isn't anything on the wall to hold on to. She stops at the top, and she looks at you, and she's gone.";
+    }]] });
+    void w;
+  }
+  function kes26(G, pre) {
+    const w = wHm6(G), K = comps(G), full = K.with.length >= COMP_MAX, join = (t, ride) => (g) => {
+      const C = comps(g);
+      C.met.kes = 1;
+      delete C.gone.kes;
+      if (ride) compJoin(g, "kes");
+      else C.home.kes = 1;
+      C.mood.kes = Math.max(C.mood.kes || 0, 3.2);
+      C.cqT = 0;
+      indieSave(g);
+      g.banner = { text: "KES IS STAYING", sub: ride ? "She's with you. She walks where you can't hear her" : "She's picked the roof", t: 4 };
+      return t;
+    };
+    mePage(G, { pic: KESP, low: 1, title: "KESTREL", text: (pre || "") + (w ? `She eats like somebody's timing her. "Kes," she says, with her mouth full. Then a door opens. It's Wade, in his long johns, with his toothpick in, come to see what the noise was. He looks at her. He looks for a long time. The toothpick falls out. "Kestrel?" says Wade. She's up, and the claws are out, and it isn't you that she's pointing them at. "You don't get to say that," says Kes. "You were on the RADIO. You said, take 34. My mom said, that's Grandpa, and she was so happy, and we took 34." Nobody says anything. "You flew right over us," says Kes, "and you kept going." Wade hasn't got anything in his hands. He's holding them out anyway. "I didn't know you were on it," he says.` : `She eats like somebody's timing her. "Kes," she says, with her mouth full. "I'm looking for a man. He's got a helicopter with a girl on it, and a stupid toothpick. He used to do the traffic, on nine." She wipes her mouth. "He was on the radio that night. He said, take 34. My mom said, that's Grandpa, and she was so happy, and we took 34." She looks at what's left, and she eats that too. "He flew right over us," says Kes, "and he kept going. So he's not my grandfather any more. I've got a different one. I've only got one name on my list, and nobody gave it to me. I put it there."`), opts: [...full ? [] : [[`"Come with me. Nobody's killing anybody tonight"`, COMP.kes.perk, join(w ? `She looks at Wade for a bit longer. The claws go in. "Tonight," says Kes. She won't sit next to him.` : `"Tonight," says Kes. She thinks that's fair.`, 1)]], [`"Stay here till you've worked it out"`, full ? "You've already got two people with you" : "There's room", join(`She looks round at all of it. "Which one's got the best roof?" says Kes.`, 0)], ['"Not here"', "She'll go. She might come back", (g) => {
+      comps(g).kesD = dayNo(g) + 2;
+      return '"Okay," says Kes. She takes the rest of the crackers.';
+    }]] });
+  }
+  function kesDrop6(G) {
+    const L = G.L, p = G.players[0];
+    let b = null;
+    for (let k = 0; k < 24 && !b; k++) {
+      const a = k * 2.4 + G.time, x = p.x + Math.cos(a) * 7.5 * T, y = p.y + Math.sin(a) * 6 * T;
+      if (x > 2 * T && y > 2 * T && x < (L.W - 2) * T && y < (L.H - 2) * T && !hitsWall(L, x, y, 16)) b = [x, y];
+    }
+    if (!b) return false;
+    const e = mkFoe(G, "f_gg_kes", b[0], b[1], { awake: true });
+    Object.assign(e, { rk6: 1, kes6: 1, hkl6: "c", cc6: 6, hc6: 1.6 });
+    e.pn6 = { t: 0, x0: b[0] + (b[0] - p.x) * 0.9, y0: b[1] + (b[1] - p.y) * 0.9, x1: b[0], y1: b[1], a: Math.atan2(p.y - b[1], p.x - b[0]), v: null, ax: b[0], ay: b[1] };
+    G.enemies.push(e);
+    G.banner = { text: "SOMETHING CAME OFF THE ROOF", sub: "It's a Hawkeye. It's by itself, and it's only looking at you", t: 3.6 };
+    G.shake = Math.max(G.shake || 0, 0.3);
+    cloakSnd(0);
+    sfx("alarm");
+    return true;
+  }
+  function keep6(G, e) {
+    if (e.type === "f_gg_kes") {
+      e.hp = Math.max(1, (e.max || 80) * 0.4);
+      e.groggy = 5;
+      e.ck6 = 0;
+      if (e.kes6) {
+        e.kd6 = 1;
+        e.awake = false;
+      } else {
+        addText(G, e.x, e.y - 50, "SHE'S ONLY DAZED", "#c89aff");
+        burst(G, e.x, e.y, "#c89aff", 12, 130);
+      }
+      return true;
+    }
+    if (e.type === "f_vane") {
+      e.hp = 1;
+      if (!e.fd6) {
+        e.fd6 = 1;
+        e.sq = 0;
+        e.groggy = 1e9;
+        e.awake = false;
+        e.ck6 = 0;
+        e.vs6 = null;
+        const V = G.vb6;
+        if (V) {
+          V.st = "sit";
+          V.t = 0;
+        }
+        G.shake = Math.max(G.shake || 0, 0.6);
+        burst(G, e.x, e.y, "#ff9a3a", 40, 260);
+        sfx("bigboom");
+        G.banner = { text: "THE HELMET'S OFF", sub: "He's only an old man. He looks surprised about it", t: 4 };
+        for (const o of G.enemies) if (o !== e && ENEMY[o.type].hawk6 && o.hp > 0) {
+          o.groggy = Math.max(o.groggy || 0, 3);
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+  var kesWh6 = () => {
+    try {
+      if (!AC) return;
+      const n = AC.currentTime;
+      for (const [d, f] of [[0, 2300], [0.34, 2750]]) {
+        const o = AC.createOscillator(), l = AC.createOscillator(), m = AC.createGain(), a = AC.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        l.frequency.value = 26;
+        m.gain.value = 70;
+        l.connect(m);
+        m.connect(o.frequency);
+        a.gain.setValueAtTime(1e-4, n + d);
+        a.gain.exponentialRampToValueAtTime(0.09, n + d + 0.04);
+        a.gain.setValueAtTime(0.09, n + d + 0.24);
+        a.gain.exponentialRampToValueAtTime(1e-4, n + d + 0.36);
+        o.connect(a);
+        a.connect(fxBus());
+        o.start(n + d);
+        l.start(n + d);
+        o.stop(n + d + 0.4);
+        l.stop(n + d + 0.4);
+      }
+    } catch (e) {
+    }
+  };
+  function kesTick6(G, dt) {
+    const K = comps(G), L = G.L, p = G.players[0];
+    for (const e of [...G.enemies]) if (e.kd6) {
+      G.enemies = G.enemies.filter((o) => o !== e);
+      if (!K.met.kes && !G.wev) {
+        G.combatT = 0;
+        kes16(G);
+      }
+      return;
+    }
+    if (G.sos && /^ks\d/.test(G.sos.kind)) {
+      for (const v of G.survivors) if (v.comp === "kes") v.chp = palMax(G, "kes");
+    }
+    if (kesA6(G)) {
+      (K.hurt = K.hurt || {}).kes = wNow(G) + 30;
+      K.kesO = 1;
+    } else if (K.kesO) {
+      K.kesO = 0;
+      if (K.hurt) delete K.hurt.kes;
+    }
+    G.kdt6 = dt;
+    for (const v of G.survivors || []) if (v.hs6) {
+      if (v.hs6 > G.time) {
+        v.x = v.hp6[0];
+        v.y = v.hp6[1];
+        v.walkAmt = 0;
+      } else {
+        v.hs6 = 0;
+        addText(G, v.x, v.y - 48, "NO.", "#c89aff");
+      }
+    }
+    if (G.vnT6 > 0 && G.sos && G.sos.kind === "ks3" && G.sos.s === 0) {
+      G.vnT6 -= dt;
+      if (G.vnT6 <= 0) {
+        G.vnT6 = 7.5;
+        kesWh6();
+        say(G, VANP, "THE LOUDSPEAKERS", pick(["HOLD STILL, GRANDDAUGHTER.", "WHO'S YOUR GRANDFATHER? THAT'S RIGHT. I AM.", "DON'T LET THEM TOUCH THOSE, GRANDDAUGHTER. THERE'S A GOOD GIRL.", "HE LEFT YOU IN A DITCH. I CAME AND GOT YOU."]), "#ff9a4a");
+      }
+    }
+    vane6(G, dt);
+    if (hasComp(G, "kes") && !compHurt(G, "kes") && !(G.kesS > G.time) && !G.sos && !G.talk) {
+      const e = G.enemies.find((o) => o.hp > 0 && /^f_gg_hawk/.test(o.type) && !o.seen6 && Math.hypot(o.x - p.x, o.y - p.y) < 22 * T);
+      if (e) {
+        for (const o of G.enemies) o.seen6 = 1;
+        G.kesS = G.time + 60;
+        say(G, KESP, "KES", pick(["Hawkeye. On the left. Don't look at it, it likes that.", "One of ours is here. One of THEIRS.", "Above you. It's all right. It drops its shoulder first."]), "#c89aff");
+      }
+    }
+    if (K.met.kes || K.gone.kes || G.sos || G.wev || G.enc || G.banner || G.talk || G.pit || G.siege || G.raid || G.tape || G.poker || G.pro9 || G.bf9 || G.combatT > 0 || !L || L.inside || L.tunnels || L.under || L.base && !L.home || !G.wstate || !(G.compT > 9) || p.inCar || p.down || p.roof || G.area !== "town" && G.area !== "settle" || dayNo(G) < 3 || !isNight(G.wstate) || (K.kesD ?? -1) >= dayNo(G)) return;
+    if (G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 11 * T)) return;
+    if (kesDrop6(G)) K.kesD = dayNo(G);
+  }
+  var kesOn6 = (G, sv) => (sv.comp === "kes" || sv.kes6) && !!(G.combatT > 0 || G.sos && G.sos.kind !== "ks1" || G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - sv.x, e.y - sv.y) < 9 * T));
+  function kesDraw6(ctx, G, sv) {
+    if (sv.su7) return false;
+    const on = kesOn6(G, sv);
+    sv.su6 = clamp((sv.su6 || 0) + (on ? 1 : -1) * Math.min(0.05, G.kdt6 || 0.016) / 0.9, 0, 1);
+    if (sv.su6 <= 0.02) return false;
+    const dr = (c) => hk6(c, G, "k", sv.x, sv.y, sv.face ?? 1.57, { walk: sv.walk, amt: sv.walkAmt, las: 1, W: 58, sl: sv.swing > 0 ? clamp(sv.swing / 0.18, 0.05, 1) : 0, dir: Math.floor(G.time * 3) % 2 ? 1 : -1 });
+    if (!(ART.hk_k_bd || {}).width) return false;
+    if (sv.su6 < 0.98) {
+      sv.su7 = 1;
+      const f = sv.su6;
+      sv.su6 = 0;
+      drawSurvivor(ctx, G, sv);
+      sv.su6 = f;
+      sv.su7 = 0;
+      hkNano6(ctx, G, sv, f, dr);
+    } else dr(ctx);
+    return true;
+  }
+  function vnDraw6(ctx, G, e) {
+    const bd = ART.vn_bd, dn = e.fd6, hd = ART[dn ? "vn_hd" : "vn_helm"], V = e.vs6, arm = ART[V || e.sl6 > 0 ? "vn_arx" : "vn_arf"];
+    if (!bd || !bd.width || !hd || !hd.width) return false;
+    const s = 0.335, a = (e.face || 0) - Math.PI / 2, cr = Math.cos(a), sr = Math.sin(a), cam = G.cam, up = (h) => {
+      const q = LEAN.Z / (LEAN.Z - h * T) - 1, dx = clamp((e.x - cam.x) * q, -22, 22), dy = clamp((e.y - cam.y) * q, -22, 22);
+      return [dx * cr + dy * sr, -dx * sr + dy * cr];
+    }, st = Math.sin(e.walk || 0) * (e.walkAmt || 0);
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.fillStyle = "rgba(0,0,0,0.36)";
+    ctx.beginPath();
+    ctx.ellipse(6, 9, 33, 25, 0, 0, 6.283);
+    ctx.fill();
+    if (V && V.w > 0) {
+      const A = V.a - 1.25, R = 3 * T;
+      ctx.fillStyle = "rgba(255,120,40," + (0.1 + 0.16 * (1 - V.w / 0.7)) + ")";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R, A, A + 2.5);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,160,70,0.8)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.rotate(a + (dn ? 0.12 : st * 0.05));
+    if (dn) ctx.scale(1, 0.86);
+    const B = up(0.35), put = (im, x, y, r2 = 0, px = 0, py = 0) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(r2);
+      ctx.drawImage(im, -px * s, -py * s, im.width * s, im.height * s);
+      ctx.restore();
+    };
+    let r = -0.12 + st * 0.2;
+    if (V) r = V.w > 0 ? 1.25 * (1 - V.w / 0.7) : 1.25 - 2.9 * clamp(-V.w / 0.2, 0, 1);
+    else if (e.sl6 > 0) r = 0.9 - 1.8 * (1 - e.sl6 / 0.22);
+    if (dn) r = 0.3;
+    if (arm && arm.width) {
+      const AX = -25 + B[0], AY = -12 + B[1];
+      put(arm, AX, AY, r, arm.width * 0.8, 24);
+      if (V && ART.vn_blh && ART.vn_blh.width) {
+        ctx.save();
+        ctx.translate(AX, AY);
+        ctx.rotate(r);
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.35 + 0.3 * Math.sin(G.time * 30);
+        ctx.fillStyle = "#ff8a30";
+        ctx.beginPath();
+        ctx.ellipse(-26, 52, 5, 22, 0.32, 0, 6.283);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    put(bd, B[0], B[1] + 4, 0, 115, 78);
+    for (const h of [0.6, 0.68]) {
+      const H = up(h);
+      put(hd, H[0] - 1.6, H[1] + 4, 0, hd.width / 2, 78 + (dn ? 66 : 88));
+    }
+    if (V && V.w <= 0) {
+      ctx.strokeStyle = "rgba(255,170,80,0.85)";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      const q = clamp(-V.w / 0.2, 0, 1);
+      ctx.arc(0, 0, 2.5 * T, Math.PI / 2 + 1.25 - 2.5 * q, Math.PI / 2 + 1.25 - 2.5 * Math.max(0, q - 0.6), false);
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (!dn) {
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(e.x - 34, e.y - 60, 68, 7);
+      ctx.fillStyle = "#ff8a30";
+      ctx.fillRect(e.x - 33, e.y - 59, 66 * clamp(e.hp / e.max, 0, 1), 5);
+    }
+    return true;
+  }
+  function vane6(G, dt) {
+    const e = G.enemies.find((o) => o.type === "f_vane");
+    if (!e) {
+      if (G.vb6) G.vb6 = null;
+      return;
+    }
+    const p = G.players.filter((q) => !q.down && !q.away && !q.roof).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0], B = G.vb6 = G.vb6 || { x: e.x, y: e.y, a: 0, o: 0, st: "orb", t: 3.4, fl: 0 };
+    B.fl += dt * (B.st === "dive" ? 4 : 13);
+    if (B.st === "sit") {
+      const x = e.x + 1.5 * T, y = e.y + 0.6 * T;
+      B.x += (x - B.x) * Math.min(1, dt * 3);
+      B.y += (y - B.y) * Math.min(1, dt * 3);
+      return;
+    }
+    if (!p || G.gate) return;
+    const hot = e.hp < e.max * 0.5, vd = Math.hypot(p.x - e.x, p.y - e.y);
+    if (e.vs6) {
+      const V = e.vs6;
+      V.w -= dt;
+      e.face = e.ang = V.a;
+      e.walkAmt = 0;
+      e.groggy = Math.max(e.groggy || 0, 0.1);
+      if (V.w <= 0 && !V.hit) {
+        V.hit = 1;
+        sfx("swish");
+        G.shake = Math.max(G.shake || 0, 0.25);
+        for (const o of [...G.players, ...G.survivors || []]) {
+          if (o.down || o.away || o.pin) continue;
+          const d = Math.hypot(o.x - e.x, o.y - e.y);
+          if (d < 3 * T && (d < 0.8 * T || Math.abs(angDiff(Math.atan2(o.y - e.y, o.x - e.x), V.a)) < 1.25)) {
+            if (G.players.includes(o)) damagePlayer(G, o, 32);
+            else {
+              o.hp -= 26;
+              o.hurt = 0.3;
+            }
+            burst(G, o.x, o.y, "#b02020", 14, 190);
+          }
+        }
+      }
+      if (V.w < -0.3) {
+        e.vs6 = null;
+        e.vsT = hot ? 2.2 : 3.6;
+      }
+    } else if (e.awake) {
+      e.vsT = (e.vsT ?? 2) - dt;
+      if (e.vsT <= 0 && vd < 2.7 * T && !e.pn6) {
+        e.vs6 = { w: 0.7, a: Math.atan2(p.y - e.y, p.x - e.x), hit: 0 };
+        sfx("open");
+      }
+    }
+    e.whT = (e.whT ?? 9) - dt;
+    if (e.whT <= 0 && e.awake) {
+      e.whT = hot ? 13 : 18;
+      kesWh6();
+      addText(G, e.x, e.y - 66, "\u266A \u266A", "#ffd8a0");
+      if (G.enemies.filter((o) => o.hp > 0 && /^f_gg_hawk/.test(o.type)).length < 4) sosWave(G, hot ? ["f_gg_hawk", "f_gg_hawk"] : ["f_gg_hawk"]);
+      const k = (G.survivors || []).find((v) => v.comp === "kes" || v.kes6);
+      say(G, VANP, "THE FALCONER", pick(["Granddaughter. HEEL.", "Come here, granddaughter. That's enough now.", "I taught you to walk, girl. Walk.", "Who cut your hair? Who fed you? Come here."]), "#ff9a4a");
+      if (k) {
+        k.hs6 = G.time + 2;
+        k.hp6 = [k.x, k.y];
+      }
+    }
+    B.t -= dt;
+    if (B.st === "orb" || B.st === "back") {
+      B.o += dt * (hot ? 1.9 : 1.4);
+      const tx = e.x + Math.cos(B.o) * 3.6 * T, ty = e.y + Math.sin(B.o) * 2.8 * T, a = Math.atan2(ty - B.y, tx - B.x), d = Math.hypot(tx - B.x, ty - B.y), v = Math.min(d, 420 * dt);
+      B.x += Math.cos(a) * v;
+      B.y += Math.sin(a) * v;
+      B.a += clamp(angDiff(d > 6 ? a : B.o + Math.PI / 2, B.a), -7 * dt, 7 * dt);
+      if (B.t <= 0 && vd < 15 * T) {
+        B.st = "warn";
+        B.t = 0.85;
+        B.tx = p.x;
+        B.ty = p.y;
+        sndAt(G, "whWoosh", B.x, B.y, { key: "vb6", gap: 0.3, vol: 0.5 });
+      }
+    } else if (B.st === "warn") {
+      const w = Math.min(1, dt * 3.4);
+      if (B.t > 0.3) {
+        B.tx += (p.x - B.tx) * w;
+        B.ty += (p.y - B.ty) * w;
+      }
+      B.a += clamp(angDiff(Math.atan2(B.ty - B.y, B.tx - B.x), B.a), -9 * dt, 9 * dt);
+      if (B.t <= 0) {
+        B.st = "dive";
+        B.t = 0.3;
+        B.sx = B.x;
+        B.sy = B.y;
+        B.hit = 0;
+        sfx("swish");
+      }
+    } else {
+      const q = clamp(1 - B.t / 0.3, 0, 1), k = q * q;
+      B.x = B.sx + (B.tx - B.sx) * k;
+      B.y = B.sy + (B.ty - B.sy) * k;
+      if (B.t <= 0) {
+        for (const o of G.players) if (!o.down && !o.away && Math.hypot(o.x - B.tx, o.y - B.ty) < 1.1 * T) {
+          damagePlayer(G, o, 18);
+          burst(G, o.x, o.y, "#b02020", 12, 170);
+        }
+        burst(G, B.tx, B.ty, "#ffb060", 14, 200);
+        G.shake = Math.max(G.shake || 0, 0.18);
+        B.st = "back";
+        B.t = hot ? 2.6 : 4.6;
+      }
+    }
+  }
+  function vbDraw6(ctx, G) {
+    const B = G.vb6;
+    if (!B) return;
+    if (B.st === "sit") {
+      const im = ART.vn_fsit;
+      if (im && im.width) {
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(B.x + 3, B.y + 16, 17, 8, 0, 0, 6.283);
+        ctx.fill();
+        ctx.drawImage(im, B.x - 20, B.y - 26, 40, 40 * im.height / im.width);
+      }
+      return;
+    }
+    if (B.st === "warn" || B.st === "dive") {
+      const u = B.st === "dive" ? 1 : 1 - B.t / 0.85;
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,120,40,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(B.tx, B.ty, 1.1 * T, 0, 6.283);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,110,40," + (0.1 + 0.25 * u) + ")";
+      ctx.beginPath();
+      ctx.arc(B.tx, B.ty, 1.1 * T * u, 0, 6.283);
+      ctx.fill();
+      ctx.restore();
+    }
+    const body = ART.vn_fbody, w = ART.vn_fwing, dv = ART.vn_fdive, dive = B.st === "dive", hi = dive ? 16 * B.t / 0.3 : 26;
+    ctx.save();
+    ctx.translate(B.x + hi * 0.7, B.y + hi);
+    ctx.rotate(B.a - Math.PI / 2);
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 8, 22, 0, 0, 6.283);
+    ctx.ellipse(0, 2, dive ? 14 : 40 * (0.7 + 0.3 * Math.sin(B.fl)), 7, 0, 0, 6.283);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(B.x, B.y - hi * 0.5);
+    ctx.rotate(B.a - Math.PI / 2);
+    const z = 0.27;
+    if (dive && dv && dv.width) ctx.drawImage(dv, -dv.width * z / 2, -dv.height * z * 0.6, dv.width * z, dv.height * z);
+    else if (body && body.width && w && w.width) {
+      const f = 0.66 + 0.34 * Math.sin(B.fl), g = Math.cos(B.fl) * 0.16;
+      for (const m of [1, -1]) {
+        ctx.save();
+        ctx.scale(m, 1);
+        ctx.translate(4.5, 6);
+        ctx.rotate(-g);
+        ctx.scale(f, 1);
+        ctx.drawImage(w, -w.width * 0.05 * z, -w.height * 0.64 * z, w.width * z, w.height * z);
+        ctx.restore();
+      }
+      ctx.drawImage(body, -body.width * z / 2, -body.height * z * 0.62, body.width * z, body.height * z);
+    }
+    ctx.restore();
+  }
+  COMPQ.kes = {
+    jobs: [
+      {
+        id: "ks1",
+        t: "Thirty-four",
+        goal: "Find her family's car on Highway 34",
+        op: { k: "ks1", at: "MOUNT PLEASANT", r: [5, 14] },
+        yes: `"I'll come and look with you"`,
+        say: `"He's not coming," says Kes. Wade's already in the car.`,
+        ask: `Kes is up on the roof with her knees under her chin. "There's four thousand cars on 34," she says. "I've been through about nine hundred. I do it when I can't sleep." She's got a photograph. It's been folded so many times that it's coming apart in squares. It's her mom, and her dad, and her, in front of a helicopter. "It's a wagon, with a canoe on it. My dad wouldn't take the canoe off, even in the winter. He said, what if there's a lake?" She folds it up again, in the same squares. "Grandfather says you can tell a lot from which way a car's pointing," says Kes. She doesn't mean Wade. "I'd just like to see it," she says. "I'd like to see which way it was pointing."`,
+        get after() {
+          return qState(HUD_G || {}, "wd2") === "done" ? `"It's facing west," says Kes. She's said it nine times since you got home. Everybody on that road was going east, four thousand of them, and there was one wagon with a canoe on it, pointing the other way. "They turned round. Why would they turn round?" "Because I told them to," says Wade. He's on the stairs. He's got his hat in his hands. "I got it wrong, and then I got it right. I've got the tape. It's my voice. I said turn round, I said follow the light." Kes looks at him for a long time. "You could have made that tape on Tuesday," she says, and she goes back up on the roof.` : `"It's facing west," says Kes. She's said it nine times since you got home. Everybody on that road was going east, four thousand of them, and there was one wagon with a canoe on it, pointing the other way. "They turned round. Why would they turn round?" Wade's on the stairs. He's got his mouth open. He's got hold of the end of something, and he can't pull it out. "I said something else," says Wade. "After. I said something, after." "I BET you did," says Kes, and she goes back up on the roof.`;
+        },
+        got: (G) => {
+          up6(G, "kes", 1.6);
+          const K = comps(G);
+          if (!K.met.wade && !K.gone.wade) {
+            K.met.wade = 1;
+            K.home.wade = 1;
+            K.mood.wade = 1;
+            (G.news = G.news || []).push({ text: "WADE'S STAYING, TOO", sub: "He's put the helicopter where Kes can see it. She's moved to the other side of the roof" });
+          }
+        }
+      },
+      {
+        id: "ks2",
+        t: "Suitable",
+        goal: "Steal her file out of the Governor's basement",
+        op: { k: "ks2", at: "CEDAR RAPIDS", r: [4, 11] },
+        yes: `"Let's go and read it"`,
+        say: `"You do the drawers," says Kes. "I'll do the people."`,
+        ask: `"There's a room," says Kes. "In Cedar Rapids, under everything. There's a drawer in it for each of us. We weren't supposed to know." She's sharpening something that's already sharp. "Grandfather used to read them out, if you'd been bad. He's got a lovely voice. Mine goes, GRANDFATHER, PILOT. SAW FAMILY FROM THE AIR. DID NOT STOP." She says it the way you'd say your own phone number. "And then he'd shut the drawer, and he'd say, 'So who's your grandfather?' And I'd say, 'You are, sir.' And then I could have supper." She tries the edge on her thumb. "I've never seen it written down," says Kes. "I've only heard him read it. I'd like to see it written down."`,
+        after: "",
+        afterBy: {
+          play: `She's played it so many times that you all know it now. TURN ROUND, says Wade, five years younger. SCRATCH 34. FOLLOW THE LIGHT. And then a different voice, very calm, a long way from the microphone. SHUT THE COUNTY ROAD, it says. TURN THEM BACK. ALL OF THEM. Kes stops it there. She plays that bit again. "That's Grandfather," she says. She looks at the file. SUBJECT TO ADDRESS ME AS GRANDFATHER, it says. It's typed. There's a box next to it, and he's ticked it. "He closed the road," says Kes. "They were coming, and he closed the road. And then he got me out of the ditch, and he put his coat on me." Wade's sitting on the other end of the step. It's the closest that he's been. "I went round for three hours," he says. "I thought you'd all got through."`,
+          wade: `He didn't play it to her. He just put it down on the roof, next to where she sleeps, with the player, and he went away again. It took her two days. You could hear it, about four in the morning, very quiet. FOLLOW THE LIGHT. EVERYBODY FOLLOW THE HELICOPTER. And then the other voice. SHUT THE COUNTY ROAD. TURN THEM BACK. When you come down there are two of them at the table. They aren't talking. There's a file between them, and it's open. SUBJECT TO ADDRESS ME AS GRANDFATHER, it says, and there's a box, and it's been ticked. "He put his coat on me," says Kes. "He shut the road, and he put his COAT on me." Wade pushes the crackers across, about an inch. She takes one.`
+        },
+        got: (G) => up6(G, "kes", 1.7)
+      },
+      {
+        id: "ks3",
+        t: "Heel",
+        goal: "He's whistled, and she's gone. Get her back",
+        op: { k: "ks3", at: "BURLINGTON", r: [6, 14] },
+        yes: '"Start the Huey"',
+        say: `It's already going. He hasn't got any shoes on.`,
+        ask: `You're awake, and you don't know why. It's ten past three. There's a noise. It's very high, and it's a long way off, and every dog in the place is standing up. The ladder's down from the roof. Her boots are at the bottom of it, next to each other. Wade's out in the yard with his coat on over his long johns. "She walked right past me," he says. "I said her name. She walked past me like I was a post." It comes again, two notes, and then there's a voice behind it, on loudspeakers, all the way across the fields. It's a lovely voice. "COME HOME, GRANDDAUGHTER," it says. Wade's holding her photograph. She must have dropped it. "That's MY word," says Wade.`,
+        after: "",
+        afterBy: {
+          say: `She slept for a day and a half. She came down in her socks. "I could hear it," says Kes. "I knew it was wrong, and my feet were going. He used to do it when we were asleep. He'd do it till we'd walk in our sleep." She's got her hand flat on the table. It's shaking, and she's watching it, as if it's somebody else's. "And then there was a light, and it was the wrong voice," she says. "It was a really stupid voice. It said it was going to run out of gas." "I was at an eighth of a tank," says Wade. She laughs. It's only one. It gets out before she can stop it. You've never heard it before, and you don't think he has, either, not for five years.`,
+          shoes: `Wade's got a cold. He stood in a field for two hours in his bare feet, and he wouldn't go in till she did. "You're an idiot," says Kes. She's put his feet in a bucket. She's got a kettle. "He'd never have done that. Grandfather wouldn't. He'd have sent somebody, and he'd have stood in the car." She stops. She looks at the kettle. "Vane," she says. "VANE wouldn't." It's quite a big word, for one syllable. Wade doesn't say a thing. He's got his eyes shut, and he's holding on to the bucket.`
+        },
+        got: (G) => {
+          const K = comps(G);
+          if (K.hurt) delete K.hurt.kes;
+          up6(G, "kes", 1.7);
+        }
+      },
+      {
+        id: "ks4",
+        t: "The mews",
+        goal: "Get the kids out of the Falconer's school",
+        op: { k: "ks4", at: "THE CAPITOL", r: [5, 13] },
+        yes: '"All three of us"',
+        say: `"He'll be wearing the helmet," says Kes. "Don't look at the helmet. Look at his left foot."`,
+        ask: `Kes has drawn it on the floor. It's a long building, with a wall round it, and a lot of very small rooms. "It's called the mews," she says. "It's where you keep hawks. There's five in there now. The littlest one's nine. He'll have started her on the stairs." She's drawn a square at one end, and she's gone over it, and over it. "That's his," says Kes. "He's got a fire, and a bird. It's not a real bird. He made it, and he likes it better than us." She stands on the square. "He'll say it. When he sees me. He'll say granddaughter, and my feet'll go." She looks at Wade. She has to work up to it. "So I thought you could come," says Kes. "I thought you could say it first."`,
+        after: "",
+        afterBy: {
+          her: `The five of them are asleep in the hall, in a row. They all woke up at four, and Kes was sitting there with a pan of eggs, and she said, "You don't have to eat it fast." The littlest one asked her who her grandfather was. It got very quiet. Kes had to have a think about how you say it. "Him," she said. She pointed with the spatula. "The one with the toothpick. He's a terrible singer. He came and got me." Wade had to go and check on the rotor. There's a whistle on the step outside, and somebody's driven a truck over it. She's been over it twice. You can see where she turned round.`,
+          law: `They read all of it out in court, every drawer, and it took four days. When they got to hers Kes stood up, so that he'd have to see her. "Granddaughter," said Vane. It's a lovely voice. Nobody's feet went anywhere. "No, thank you," said Kes. "I've got one." The five of them are staying till there's somebody to fetch them, and there's somebody to fetch two of them already. Wade's teaching the littlest one to do the traffic. "THERE ISN'T ANY," she shouts into a hairbrush. "That's good," says Wade. "That's what you want." Kes is on the roof. There's two of them up there. He brought a cushion.`
+        },
+        gotL: "Kes has got a grandfather",
+        got: (G) => {
+          up6(G, "kes", 2.4);
+          up6(G, "wade", 1.5);
+          const S = G.hm && ST(G);
+          G.scrap = (G.scrap || 0) + 150;
+          G.banner = { text: "SHE'S GOT A GRANDFATHER", sub: "Kes and Wade both think more of you. +150 scrap, off the mews", t: 4.6 };
+          void S;
+        }
+      }
+    ],
+    top: { t: "THE CANOE", nm: "THE CANOE", gives: "Your Hawkeye suit charges twice as fast, and it cools down in half the time", text: `There's a canoe on the helicopter. It's been strapped on underneath, very neatly. You've got a lot of questions. "What if there's a lake?" says Kes. Wade's in the front with his headset on, not looking at anybody, looking about as happy as a man can. Kes gives you your belt back. You hadn't noticed that it was gone. "There's a pin in the buckle," she says. "They put it in so you'd have to come home and be charged. That was the point of it. You'd always have to come home." She drops it in your hand. It's very small. "Now you can just go where you like," says Kes. "And come home because you want to."` }
+  };
+  COMPQ.kes.jobs.forEach((e) => cOp("kes", e));
+  var wWho6 = (x, y) => (G) => withHim("wade", x, y)(G);
+  var kWho6 = (x, y) => (G) => {
+    if (!hasComp(G, "kes") || compHurt(G, "kes")) {
+      const v = opActor(G, ["co_kes", "KES", '"Shh," says Kes.', KESP], x * T, y * T);
+      v.kes6 = 1;
+    }
+  };
+  Object.assign(SOS, {
+    ks1: opp({
+      who: "Highway 34",
+      ter: "ruins",
+      hwy: 1,
+      pic: KESP,
+      voice: "KES",
+      land: `They go all the way to the top of the hill, and then you can see the next hill. They're all pointing the same way. The doors are open on most of them. There's a teddy bear on a dashboard, with its seat belt on. Kes goes down the line, touching each one on the roof as she goes past. She's counting. Wade's got out, and he's stopped by the first one, and he hasn't gone any further. "I told them thirty-four," he says. It isn't to anybody.`,
+      steps: [
+        { k: "look", at: "car", n: 6, last: 5, sec: 1.7, every: 17, wave: 3, label: "LOOK", found: "THE CANOE", wait: `"Do the others first," says Kes. She's seen it. She saw it before you did.`, miss: ["Eleven suitcases and a birdcage. The cage is open. That's something.", "A birthday cake, on the back seat. It's got all its candles.", "A map, with the way to Grandma's on it, in crayon.", "Somebody's turned the lights off, so as not to run down the battery.", "It's locked. Who locked it? They were coming back."], text: "Look through the cars. She's looking for a wagon with a canoe on it", say: "Nine hundred and one. Nine hundred and two.", pre: (G, q) => {
+          kWho6(14, 15)(G, q);
+          wWho6(9, 20)(G, q);
+        } },
+        { k: "use", at: "glove", n: 1, sec: 3.4, label: "GLOVE BOX", text: "She can't open it. You do it", say: "It sticks. You have to hit it. My mom always hit it." },
+        { k: "clear", at: "mid", spawn: ["grunt", "runner", "grunt", "grunt", "brute", "runner", "grunt", "grunt"], text: "They were asleep in the cars. They aren't now", say: "Don't shoot near the wagon. DON'T shoot near the wagon." }
+      ],
+      end: { text: `The keys are in it. It's got a quarter of a tank. All the others are pointing at the sunrise, and this one's pointing back the way it came, half up the bank, with its wheels turned right round. There's a map on the dash. Somebody's drawn on it in pen: up off 34, and over to the county road, and then there's a circle at the end of it, and they've gone round and round it until the paper's ripped. LIGHT, it says, next to the circle. The belts are undone. There's nobody in it. "They walked," says Kes. "They got out and they walked. At what?"`, opts: [['"At the light"', "It's written down", { pick: "light", karma: 1, say: `"What light?" says Kes. Wade's come up behind you. He's looking at the word. He puts out his finger, and he doesn't quite touch it. "I had my light on," says Wade.` }], ["Give her the map", "It's her mom's writing", { pick: "map", karma: 1, say: `She folds it in squares. She puts it with the photograph. Then she climbs up on the roof of the wagon, and she sits in the canoe, and nobody tells her that you've got to go.` }]] }
+    }),
+    ks2: opp({
+      who: "The records room",
+      bn: "CEDAR RAPIDS",
+      ter: "ruins",
+      pic: KESP,
+      voice: "KES",
+      land: `It says BOILERS on the door, and there's a guard on it, and nobody guards a boiler. There's a corridor, and then there's a room with green lamps, and it's drawers. It's drawers right up to the ceiling. "They change over at six," says Kes. "The one with the mustache reads. The one by the door's asleep, but he's got his eyes open. He's proud of it." She's already got her hair tied back. "If anybody sees you," she says, "he'll send the others. The ones I grew up with." She thinks about that. "Don't hurt Pip," she says.`,
+      guard: ["f_gg_clerk", "f_gg_rifle", "f_gg_clerk", "f_gg_officer", "f_gg_rifle"],
+      bonus: 150,
+      steps: [
+        { k: "look", at: "file", n: 6, sec: 1.9, quiet: 1, label: "DRAWER", found: "K. AGE 17. SUITABLE", miss: ["FINCH. Age 12. SUITABLE. There's a school photograph.", "WREN. Age 9. SUITABLE. She's got no front teeth.", "PIPIT. Age 14. SUITABLE. He's got written on his hand: MILK.", "ROOK. Age 11. NOT SUITABLE. There's nothing else in it.", "This one's just whistles. They've got numbers on."], text: "Find Kes's drawer. Crouch, and stay out of the lamps", say: "Under K. Or under G, for good. He used to say I was good.", pre: (G, q) => {
+          kWho6(13, 22)(G, q);
+        } },
+        { k: "use", at: "tape", n: 1, sec: 3.6, label: "THE TAPE", quiet: 1, text: "There's a reel in the drawer, and a machine by the wall. Copy it", say: "That's got a number on it. That's the same number. What's that got to do with me?" },
+        { k: "clear", at: "mid", spawn: ["f_gg_hawk", "f_gg_hawk", "f_gg_hawk"], text: "He's sent the ones she grew up with", say: "Hi, Pip. ...Sorry, Pip." }
+      ],
+      end: { text: `It's four pages, and she reads it standing up. GRANDFATHER, PILOT, it says. It does say that. OBSERVED FROM AIR. And then there's a line that he never read out. SUBJECT'S FAMILY AND 211 OTHERS APPROACHED CO. RD. 9 ON FOOT, FOLLOWING AIRCRAFT LIGHT. ROAD CLOSED 2340 BY MY ORDER. TURNED BACK. A. VANE, COL. She turns it over. ONE FEMALE, 17, RECOVERED FROM DITCH. SUITABLE. SUBJECT TO ADDRESS ME AS GRANDFATHER. Kes shuts it. She gets it lined up exactly with the edge of the table. "He followed," she says. "I mean THEY did. They followed him, and it was working."`, opts: [["Play her the tape", "Here. Now", { pick: "play", karma: 1, say: `You press the button. It's an old machine, and it takes a second. SCRATCH THAT, says Wade. SCRATCH 34. She sits down on the floor, in the middle of all those drawers, and she puts her hands over her ears, and she's listening as hard as she can.` }], ["Give it to Wade", "He ought to be the one", { pick: "wade", karma: 1, say: `He's outside, with the engine running. He turns it over and over. "I'll have to find the right time," says Wade. He looks as though he'd sooner fly into a barn.` }]] }
+    }),
+    ks3: opp({
+      who: "The water tower",
+      bn: "THE HILL",
+      ter: "prairie",
+      ppl: "",
+      pic: WADP,
+      voice: "WADE",
+      land: `There's a hill with nothing on it, and he's put loudspeakers up, four of them, on posts, all pointing in. It's two notes. You can feel it in your teeth. She's in the middle. She's got the suit on, and the helmet, and her arms are down by her sides. She's waiting to be told. "HOLD STILL, GRANDDAUGHTER," says the lovely voice. "SOMEBODY'S COMING TO FETCH YOU." There's a light above you, and a lot of wind. "Break those things," says Wade over the radio. "I'll get the lamp on her. Don't you hurt her. And don't you let her hurt you, she'd never forgive herself. That's an order, both ways."`,
+      steps: [
+        { k: "use", at: "spk", n: 4, sec: 2.3, label: "SPEAKER", every: 17, wave: ["f_gg_hawk"], text: "Smash all four speakers. You can knock Kes down, but you can't hurt her", say: "She can't hear me over that. Break them. All four.", pre: (G) => {
+          lnClock(G, 3.4);
+          G.survivors = G.survivors.filter((v) => v.comp !== "kes");
+          const e = sosPut(G, "f_gg_kes", 34 * T, 17 * T, { sq: 5 });
+          Object.assign(e, { rk6: 1, awake: true, hkl6: "k", cc6: 9 });
+          G.vnT6 = 3;
+        } },
+        { k: "light6", at: "light", r: 2.9, every: 15, wave: ["f_gg_hawk", "f_gg_hawk"], text: "Stay in Wade's light with her, and walk her out", say: "Kes. Kestrel. It's Grandpa. I've got my light on. Can you see me? Follow the light.", lines: ["That's it. That's my girl. Follow the light.", "I'm not going anywhere. I'm at an eighth of a tank, but I'm not going anywhere.", "Your mom used to be scared of the noise. You never were.", "I looked for you. I went round for three hours. I should have gone round for four.", "Nearly there, Kestrel. Keep walking. Everybody follow the helicopter."], pre: (G) => {
+          G.enemies = G.enemies.filter((e) => e.type !== "f_gg_kes");
+          G.vnT6 = 9;
+          const [x, y] = G.L.spots.light[0], v = opActor(G, ["co_kes", "KES", "She isn't looking at you. She's looking at the light.", KESP], x * T, y * T);
+          v.kes6 = 1;
+          G.sos.kv = v;
+        } }
+      ],
+      end: { text: `The light stops, and so does she. It's very quiet. All the grass is lying down. Kes puts her hands up, slowly, and she takes hold of the helmet, and she pulls. There's a collar underneath, with a little orange lamp on it, and it isn't lit any more. She drops them both. She's looking up into the light with her eyes screwed shut. "Grandpa?" says Kes. She's about six. She's twenty-two. The helicopter wobbles.`, opts: [["Tell Wade to come down", "He's earned it", { pick: "shoes", karma: 1, say: `He puts it down in about four feet of space, the worst landing you've ever seen. He gets out, and he hasn't got any shoes on. He stops about a yard away. "Hello, Kestrel," says Wade. She walks into him, head first, like a goat.` }], ['"Say something to her"', "On the radio", { pick: "say", karma: 1, say: `There's a long crackle. "This is, uh," says Wade. "This is Channel Nine. We've got a clear road, folks. We've got a clear road all the way home." She's laughing, or something like it. She's got both hands over her face.` }]] }
+    }),
+    ks4: opp({
+      who: "The mews",
+      bn: "THE OLD SCHOOL",
+      ter: "waste",
+      ppl: "kkkkk",
+      home: 1,
+      pic: KESP,
+      voice: "KES",
+      land: `It used to be a school. It's still got the swings. Somebody's taken the seats off them. There's a wall, and a yard, and five little doors in a row with the bolts on the outside. There's a light on at the end. "That's him," says Kes. "He'll know we're here. He'll have put the helmet on, and he'll have done his buttons up." Wade's got his good shirt on. He's holding a flashlight. He hasn't got anything else. "Granddaughter," he says. He's practicing. "Grandd... Kestrel. Granddaughter." "That's fine," says Kes. "Say it like that. Say it wrong."`,
+      steps: [
+        { k: "clear", at: "yard", spawn: ["f_gg_hawk", "f_gg_hawk", "f_gg_riot", "f_gg_hawk", "f_gg_riot"], text: "They're coming over the wall. Clear the yard", say: "He's sent them out in twos. He always sends them out in twos.", pre: (G, q) => {
+          kWho6(15, 17)(G, q);
+          wWho6(12, 20)(G, q);
+        } },
+        { k: "clear", at: "den", spawn: ["f_vane"], text: "The Falconer. Watch the blade, and watch the bird", say: "There he is. Left foot. Watch his LEFT FOOT.", pre: (G) => {
+          G.vb6 = null;
+        } },
+        { k: "use", at: "door", n: 5, sec: 1.8, label: "THE BOLT", text: "Undo the five little doors", say: "It's all right. It's me. It's Kes. You can come out. You can be as loud as you like." },
+        { k: "bring", at: "door", text: "Get them all to the car", line: "Are we allowed?" }
+      ],
+      end: { text: `He's sitting on the ground, with his coat all round him. The helmet's come off. He's just an old man with nice hair. The bird's sitting next to him, and its eyes have gone out. "Granddaughter," says Vane. "Come here and help me up." It's a lovely voice. It goes right through you. You see her foot move. "GRANDDAUGHTER," says Wade, much too loud. It cracks in the middle. "Kestrel. Honey. You don't have to do a darn thing." Kes looks at her foot. She puts it back. She takes the whistle off over the old man's head, quite gently, like you'd take something off a baby. "What do you want done with him?" you say.`, opts: [[`"It's up to you, Kes"`, "Nobody's asked her that in five years", { pick: "her", karma: 2, say: `She thinks about it for a long time. Then she puts him in one of the little rooms, the smallest one, and she does the bolt. "I'll tell somebody you're in there," says Kes. "I'll tell them after breakfast." It isn't even dark yet.` }], ["Take him to court", "Every drawer. Out loud", { pick: "law", karma: 1, cash: 200, rep: { patrol: 6 }, say: `"I'd like that," says Kes. "I'd like somebody to read HIS out." You put him in the trunk. The bird goes on the seat, with its belt on. The littlest one wants to keep it.` }]] }
+    })
+  });
+  for (const k of ["ks1", "ks2", "ks3", "ks4"]) SNOW_NO.add(k);
+  Object.assign(OP_LAY, {
+    ks1: (L, h) => {
+      h.drop(6, 1, 57, 34);
+      h.spots.car = [];
+      const C = [["wreck_sedan", 14, 12], ["car_minivan", 21, 20], ["car_taxi", 28, 11], ["wreck_hatch", 35, 21], ["car_van", 42, 12]];
+      for (const [n, x, y] of C) {
+        const p = h.put(PROPS[n] ? n : "wreck_sedan", x, y), P = PROPS[p.name];
+        h.spots.car.push([x + P[0] / 2, y + P[1] + 0.9]);
+      }
+      for (const [n, x, y] of [["wreck_pickup", 21, 10], ["car_wagon2", 14, 21], ["car_suv", 35, 11], ["car_beater", 28, 21], ["car_minivan", 48, 21], ["prop_trash", 26, 15], ["wreck_sedan", 42, 24]]) if (PROPS[n]) h.put(n, x, y);
+      const w = h.put("cc_canoe", 50, 12);
+      if (w) w.rot = Math.PI;
+      h.spots.car.push([52.2, 14.9]);
+      h.spots.glove = [[51, 14.9]];
+      h.spots.mid = [[46, 18]];
+    },
+    ks2: (L, h) => {
+      h.drop(10, 1, 57, 34);
+      h.floor("bs_concrete", 18, 2, 56, 33);
+      L.shop6 = [18, 2, 56, 33];
+      for (let y = 1; y <= 33; y++) if (y < 16 || y > 21) L.g[y * L.W + 17] = WALL;
+      h.spots.file = [];
+      for (const [x, y] of [[21, 3], [29, 3], [37, 3], [45, 3], [27, 27], [41, 27]]) {
+        h.put("gv_cabs", x, y);
+        h.put("gv_cabs", x + 3, y);
+        h.spots.file.push([x + 3, y + 3]);
+      }
+      for (const [x, y] of [[26, 12], [36, 16], [46, 12], [26, 20], [46, 20]]) h.put("po_desk", x, y);
+      h.put("gg_flag", 52, 15, 0);
+      h.put("po_files", 51, 4);
+      h.put("gg_crates", 51, 27);
+      h.spots.tape = [[52.6, 23.4]];
+      h.put("axe_radio" in PROPS ? "axe_radio" : "gg_crates", 52, 20);
+      h.spots.guard = [[24, 9], [34, 10], [44, 9], [38, 22], [28, 23]];
+      h.spots.mid = [[38, 13]];
+    },
+    ks3: (L, h) => {
+      h.drop(8, 1, 57, 34);
+      h.floor("gt_burnt", 28, 13, 40, 22);
+      h.spots.spk = [[20, 8.6], [49, 8.6], [21, 28], [49, 28]];
+      for (const [x, y] of h.spots.spk) {
+        L.g[Math.floor(y - 1.4) * L.W + Math.floor(x)] = WALL;
+      }
+      L.spk6 = h.spots.spk;
+      h.put("fp_tree_dead", 30, 3);
+      h.put("prop_sandbags", 40, 26);
+      h.put("fp_hay_round", 26, 20);
+      h.spots.light = [[34, 17], [40, 13], [47, 15], [48, 22], [40, 26.4], [30, 25], [24, 19], [17, 18], [12, 18]];
+      h.spots.mid = [[34, 17.6]];
+    },
+    ks4: (L, h) => {
+      h.drop(8, 1, 57, 34);
+      h.floor("bs_concrete", 24, 2, 56, 33);
+      for (let y = 1; y <= 33; y++) if (y < 14 || y > 21) L.g[y * L.W + 23] = WALL;
+      L.wal6 = [23, 1, 33, 14, 21];
+      h.spots.door = [];
+      for (let k = 0; k < 5; k++) {
+        const x = 27 + k * 5;
+        for (let a = x; a < x + 4; a++) for (let b = 2; b < 5; b++) L.g[b * L.W + a] = WALL;
+        h.spots.door.push([x + 2, 6.4]);
+      }
+      L.cel6 = h.spots.door.map(([x]) => x);
+      h.put("gg_booth", 26, 27);
+      h.put("gg_light", 34, 27);
+      h.put("gg_light", 52, 7);
+      h.put("gg_crates", 48, 28);
+      h.put("gg_wire", 25, 10);
+      h.put("gg_wire", 25, 23);
+      h.put("gg_flag", 45, 14, 0);
+      h.spots.yard = [[36, 18]];
+      h.spots.den = [[49, 19], [50, 19]];
+      h.spots.mid = [[38, 18]];
+    }
+  });
+  LNK.light6 = (G, dt, q, S) => {
+    const P = G.L.spots[S.at], Q = q.lt6 = q.lt6 || { i: 1, x: P[0][0] * T, y: P[0][1] * T, n: 0, sy: 5, out: 0 }, p = G.players[0], v = q.kv, r = S.r * T, inn = G.players.some((o) => !o.down && !o.away && Math.hypot(o.x - Q.x, o.y - Q.y) < r);
+    q.t += dt;
+    Q.in = inn;
+    Q.out = inn ? 0 : Q.out + dt;
+    if (inn && Q.i < P.length) {
+      const [tx, ty] = [P[Q.i][0] * T, P[Q.i][1] * T], a = Math.atan2(ty - Q.y, tx - Q.x), d = Math.hypot(tx - Q.x, ty - Q.y), m = Math.min(d, 1.35 * T * dt);
+      Q.x += Math.cos(a) * m;
+      Q.y += Math.sin(a) * m;
+      Q.a = a;
+      if (d < 5) Q.i++;
+    }
+    if (v) {
+      const a = Math.atan2(Q.y - v.y, Q.x - v.x), d = Math.hypot(Q.x - v.x, Q.y - v.y), go = d > 0.45 * T;
+      if (go) {
+        const m = Math.min(d, 1.5 * T * dt);
+        v.x += Math.cos(a) * m;
+        v.y += Math.sin(a) * m;
+      }
+      v.pin = [v.x, v.y];
+      v.pace = go ? 1 : 0;
+      v.walk = (v.walk || 0) + (go ? dt * 7 : 0);
+      v.face = v.ang = go ? a : Q.a ?? 1.57;
+      v.hp = v.max;
+      for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - v.x, e.y - v.y) < 1.4 * T && !(e.shv6 > G.time)) {
+        e.shv6 = G.time + 1.2;
+        v.swing = 0.18;
+        e.hp -= 6;
+        e.flash = 0.1;
+        const b = Math.atan2(e.y - v.y, e.x - v.x);
+        e.x += Math.cos(b) * 26;
+        e.y += Math.sin(b) * 26;
+        if (e.hp <= 0) killEnemy(G, e, G.enemies.indexOf(e));
+      }
+    }
+    Q.sy -= dt;
+    if (Q.sy <= 0 && Q.n < S.lines.length) {
+      Q.sy = 8.5;
+      say(G, WADP, "WADE", S.lines[Q.n++], "#ffd23f");
+    }
+    if (Q.out > 5 && !Q.sd) {
+      Q.sd = 1;
+      G.banner = { text: "SHE'S STOPPED", sub: "Get back in the light. She won't walk without you", t: 2.6 };
+    }
+    if (inn) Q.sd = 0;
+    void p;
+    if (Q.i >= P.length) {
+      q.kv = null;
+      sosNext(G);
+    }
+    return true;
+  };
+  LNX.light6 = { line: (G, q, S) => {
+    const Q = q.lt6;
+    return Q ? "  " + Math.round((Q.i - 1) / (G.L.spots[S.at].length - 1) * 100) + "%" + (Q.in ? "" : "  \xB7 GET BACK IN THE LIGHT") : "";
+  }, marks: (G, q) => q.lt6 ? [[q.lt6.x, q.lt6.y, "THE LIGHT", q.lt6.in ? "#fff3c0" : "#ff8a5a"]] : null, rings: () => {
+  } };
+  function kesLow6(ctx, G) {
+    const L = G.L, q = G.sos;
+    if (!L || !q) return;
+    const h = L.sos;
+    if (h === "ks4" && L.cel6) {
+      const [x, a, b, c, d] = L.wal6;
+      for (const [y0, y1] of [[a, c], [d + 1, b + 1]]) {
+        ctx.fillStyle = "#4a4038";
+        ctx.fillRect(x * T, y0 * T, T, (y1 - y0) * T);
+        ctx.fillStyle = "#6c5c4e";
+        ctx.fillRect(x * T + 5, y0 * T, T - 10, (y1 - y0) * T);
+        ctx.strokeStyle = "#1c1814";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x * T, y0 * T, T, (y1 - y0) * T);
+        ctx.strokeStyle = "rgba(20,16,12,0.5)";
+        ctx.lineWidth = 1.5;
+        for (let y = y0; y < y1; y += 0.5) {
+          ctx.beginPath();
+          ctx.moveTo(x * T, y * T);
+          ctx.lineTo((x + 1) * T, y * T);
+          ctx.stroke();
+        }
+      }
+      L.cel6.forEach((X, k) => {
+        const o = q.s > 2 || q.s === 2 && q.objs[k] && q.objs[k].done || q.done;
+        ctx.fillStyle = "#5a4c40";
+        ctx.fillRect((X - 2) * T, 1.6 * T, 4 * T, 3.6 * T);
+        ctx.fillStyle = "#74624f";
+        ctx.fillRect((X - 2) * T, 1.6 * T, 4 * T, 1.7 * T);
+        ctx.strokeStyle = "#17130f";
+        ctx.lineWidth = 3;
+        ctx.strokeRect((X - 2) * T, 1.6 * T, 4 * T, 3.6 * T);
+        ctx.fillStyle = o ? "#0c0a08" : "#33383e";
+        ctx.fillRect((X - 0.62) * T, 3.35 * T, 1.24 * T, 1.85 * T);
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect((X - 0.62) * T, 3.35 * T, 1.24 * T, 1.85 * T);
+        if (!o) {
+          ctx.fillStyle = "#c87a3a";
+          ctx.fillRect((X - 0.5) * T, 4.35 * T, T, 6);
+          ctx.fillStyle = "#0c0a08";
+          ctx.fillRect((X - 0.28) * T, 3.6 * T, 0.56 * T, 0.32 * T);
+          ctx.fillStyle = "#e8e0c8";
+          const t = G.time * 0.6 + k * 1.7;
+          if (Math.sin(t) > -0.3 && Math.sin(t * 7) > -0.96) {
+            ctx.beginPath();
+            ctx.arc((X - 0.09) * T, 3.77 * T, 2.4, 0, 6.283);
+            ctx.arc((X + 0.09) * T, 3.77 * T, 2.4, 0, 6.283);
+            ctx.fill();
+          }
+        } else {
+          ctx.save();
+          ctx.translate((X - 0.62) * T, 5.2 * T);
+          ctx.rotate(0.5);
+          ctx.fillStyle = "#33383e";
+          ctx.fillRect(-4, 0, 8, 1.2 * T);
+          ctx.strokeRect(-4, 0, 8, 1.2 * T);
+          ctx.restore();
+        }
+      });
+    }
+    if (h === "ks3" && L.spk6) L.spk6.forEach(([x, y], k) => {
+      const X = x * T, Y = (y - 1.1) * T, ob = q.s === 0 ? q.objs[k] : null, on = q.s === 0 && ob && !ob.done, cx = 34 * T, cy = 17 * T, a = Math.atan2(cy - Y, cx - X), cam = G.cam, q3 = LEAN.Z / (LEAN.Z - 1.6 * T) - 1, dx = clamp((X - cam.x) * q3, -40, 40), dy = clamp((Y - cam.y) * q3, -30, 30);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(X + 8, Y + 8, 22, 12, 0, 0, 6.283);
+      ctx.fill();
+      ctx.strokeStyle = "#17130f";
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(X, Y);
+      ctx.lineTo(X + dx, Y + dy);
+      ctx.stroke();
+      ctx.strokeStyle = "#6a5540";
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(X + dx, Y + dy);
+      ctx.rotate(on ? a : a + 0.7);
+      if (on) for (let n = 0; n < 3; n++) {
+        const r = (G.time * 1.6 + n / 3 + k * 0.2) % 1;
+        ctx.strokeStyle = "rgba(255,170,90," + 0.6 * (1 - r) + ")";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(14, 0, 14 + r * 70, -0.55, 0.55);
+        ctx.stroke();
+      }
+      for (const s of [-1, 1]) {
+        ctx.save();
+        ctx.translate(0, s * 11);
+        ctx.rotate(s * 0.16);
+        ctx.fillStyle = on ? "#8a9098" : "#3c3a38";
+        ctx.strokeStyle = "#15120f";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-12, -4);
+        ctx.lineTo(4, -5);
+        ctx.lineTo(24, -13);
+        ctx.lineTo(24, 13);
+        ctx.lineTo(4, 5);
+        ctx.lineTo(-12, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = on ? "#2a2c30" : "#15120f";
+        ctx.beginPath();
+        ctx.ellipse(24, 0, 4.5, 13, 0, 0, 6.283);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = on ? Math.sin(G.time * 9) > 0 ? "#ff8a3a" : "#7a3a14" : "#1c1814";
+      ctx.beginPath();
+      ctx.arc(-4, 0, 5, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+  var KIC6 = { ks1: [null, "kw_photo"], ks2: ["kw_hood", "kw_tape"], ks3: ["kw_whistle"], ks4: [null, null, "kw_collar"] };
+  function kesIc6(ctx, G) {
+    const q = G.sos, L = G.L;
+    if (!q || !L || q.done || !KIC6[L.sos]) return;
+    const n = KIC6[L.sos][q.s], im = n && ART[n];
+    if (!im || !im.width) return;
+    (q.objs || []).forEach((o, k) => {
+      if (o.done) return;
+      const w = 34, h = w * im.height / im.width, y = o.y - 46 + Math.sin(G.time * 2.4 + k) * 5;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(o.x, y, 2, o.x, y, 32);
+      g.addColorStop(0, "rgba(255,220,140,0.34)");
+      g.addColorStop(1, "rgba(255,220,140,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(o.x - 34, y - 34, 68, 68);
+      ctx.restore();
+      ctx.drawImage(im, o.x - w / 2, y - h / 2, w, h);
+    });
+  }
+  function kesTop6(ctx, G) {
+    vbDraw6(ctx, G);
+    kesOv6(ctx, G);
+    kesIc6(ctx, G);
+  }
+  function kesOv6(ctx, G) {
+    const q = G.sos, L = G.L;
+    if (!q || !L || L.sos !== "ks3") return;
+    const Q = q.lt6, c = G.cam, X = Q ? Q.x : 34 * T, Y = Q ? Q.y : 17 * T, on = Q && !q.done, r = 2.9 * T;
+    if (on || q.done && Q) {
+      ctx.save();
+      const g = ctx.createRadialGradient(X, Y, r * 0.72, X, Y, r * 2.1);
+      g.addColorStop(0, "rgba(4,8,26,0)");
+      g.addColorStop(0.3, "rgba(4,8,26,0.34)");
+      g.addColorStop(1, "rgba(4,8,26,0.62)");
+      ctx.fillStyle = g;
+      ctx.fillRect(c.x - 1300, c.y - 900, 2600, 1800);
+      ctx.globalCompositeOperation = "lighter";
+      const w = ctx.createRadialGradient(X, Y, 0, X, Y, r * 1.06);
+      w.addColorStop(0, "rgba(255,244,200,0.34)");
+      w.addColorStop(0.8, "rgba(255,240,190,0.2)");
+      w.addColorStop(1, "rgba(255,240,190,0)");
+      ctx.fillStyle = w;
+      ctx.beginPath();
+      ctx.arc(X, Y, r * 1.06, 0, 6.283);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = Q.in ? "rgba(255,246,210,0.85)" : "rgba(255,130,80,0.9)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(X, Y, r, 0, 6.283);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "rgba(4,8,26,0.4)";
+      ctx.fillRect(c.x - 1300, c.y - 900, 2600, 1800);
+    }
+    const b = ART.hy_body, ro = ART.hy_rotor;
+    if (b && b.width) {
+      const H = q.hv6 = q.hv6 || { x: X, y: Y - 5 * T, a: 0 }, gx = X - 1.5 * T + Math.sin(G.time * 0.7) * 14, gy = Y - 4 * T + Math.cos(G.time * 0.9) * 10, w = 8.6 * T, h = w * b.height / b.width;
+      H.x += (gx - H.x) * 0.03;
+      H.y += (gy - H.y) * 0.03;
+      H.a += ((Q && Q.a != null ? clamp(angDiff(Q.a, 0), -0.5, 0.5) * 0.5 : 0) - H.a) * 0.02;
+      ctx.save();
+      if (on) {
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createLinearGradient(H.x + 0.3 * w, H.y, X, Y);
+        g.addColorStop(0, "rgba(255,244,200,0.34)");
+        g.addColorStop(1, "rgba(255,244,200,0.03)");
+        ctx.fillStyle = g;
+        const sx = H.x + 0.36 * w * Math.cos(H.a), sy = H.y + 0.36 * w * Math.sin(H.a), aa = Math.atan2(Y - sy, X - sx) + Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(X + Math.cos(aa) * r, Y + Math.sin(aa) * r);
+        ctx.lineTo(X - Math.cos(aa) * r, Y - Math.sin(aa) * r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+      ctx.globalAlpha = 0.94;
+      ctx.translate(H.x, H.y);
+      ctx.rotate(H.a);
+      ctx.drawImage(b, -w * 0.62, -h / 2, w, h);
+      if (ro && ro.width) {
+        const R = w * 0.8;
+        ctx.translate(w * 0.05, 0);
+        ctx.rotate(performance.now() / 34);
+        ctx.globalAlpha = 0.6;
+        ctx.drawImage(ro, -R / 2, -R * ro.height / ro.width / 2, R, R * ro.height / ro.width);
+        ctx.rotate(1.57);
+        ctx.globalAlpha = 0.3;
+        ctx.drawImage(ro, -R / 2, -R * ro.height / ro.width / 2, R, R * ro.height / ro.width);
+      }
+      ctx.restore();
+      if (Math.abs(G.time - (q.hs6 || 0)) > 0) {
+        q.hs6 = G.time;
+        heliSnd(1, 0.4, 0.55);
       }
     }
   }
@@ -168478,7 +169512,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9eb039a0", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "1b4ed799", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
