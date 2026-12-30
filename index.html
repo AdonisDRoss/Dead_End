@@ -13076,7 +13076,7 @@
   var ATTACH_IDS = Object.keys(ATTACH);
   var CLASS_COLOR = { pistol: "#e6e6f0", melee: "#ff5a5a", rifle: "#ffd23f", heavy: "#ff8c42" };
   ART_SLOTS.push(...ART_SLOTS_BASE, ...["sight", "scope", "suppressor", "mag", "grip"].map((a) => ({ key: "a_" + a, label: "Attachment: " + a, hint: "points RIGHT" })), ...WEAPON_IDS.map((id) => ({ key: "w_" + id, label: "Weapon: " + WEAPONS[id].name.toLowerCase(), hint: "points RIGHT, grip at left" })));
-  var wid = (p) => (p.tu9 || p.plk9 && p.plk9.st === "carry") && p.side ? p.side : p.keys9 && p.human && !p.inCar ? "keys" : fstOn9(p) ? p.knk9 ? "knuckles" : "fists" : p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
+  var wid = (p) => (p.tu9 || p.plk9 && p.plk9.st === "carry") && p.side ? p.side : p.keys9 && p.human && !p.inCar ? "keys" : p.sut6 && !p.inCar ? sutW6(p) : fstOn9(p) ? p.knk9 ? "knuckles" : "fists" : p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
   function weaponPool(lv2) {
     const pool = ["revolver", "mpistol", "knife", "machete", "butterfly", "assault", "assault", "shotgun", "sawedoff", "sniper", "bat", "axe", "crossbow"];
     if (lv2 >= 2) pool.push("lmg", "grenade", "flamer");
@@ -13092,6 +13092,7 @@
       return h[rnd(h.length)];
     }
     const pool = weaponPool(lv2);
+    pool.push(...shr6());
     return pool[rnd(pool.length)];
   };
   var DEFAULT_ART_EXTRA = [];
@@ -15935,6 +15936,10 @@
   }
   function restoreGame(d) {
     sbUnbus(d);
+    if (d && d.at && d.at < 17986392e5 && d.comp && !d.comp.hawk) {
+      d.comp.hawk = { have: 1, las: 1, clk: 1 };
+      d.news6 = 1;
+    }
     if (d.me) ME_NEXT = { les: {}, n: {}, ...d.me };
     const G = newGame(d.mode, d.ps[0] && d.ps[0].agent || "red");
     G.rid = d.rid || null;
@@ -15974,7 +15979,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, news6: d.news6 || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -28998,6 +29003,7 @@
   function fire(G, p, W, id) {
     if (p.trn9) p.pop9 = 0.45;
     if (id === "keys") return keysUse9(G, p);
+    if (W.fn6) return fnGo6(G, p, W, id);
     if (W.cls !== "melee" && !p.inCar) {
       for (let i = G.enemies.length - 1; i >= 0; i--) {
         const e = G.enemies[i];
@@ -29021,7 +29027,7 @@
     const A = p.att;
     p.cool = W.rate * (A.mag && W.cls !== "melee" ? 0.85 : 1) * (p.rapidT > 0 ? 0.5 : 1) * coolK(G, p, W);
     p.recoil = A.grip ? 0.5 : 1;
-    const dmgK = (p.dmgT > 0 ? 2 : 1) * fedHit(G, p) * hotShot(G, p, id) * (W.cls === "melee" ? swingK(G, p) : shotK(G, p)) * (G.boozeT > 0 ? 1.25 : 1);
+    const dmgK = (p.dmgT > 0 ? 2 : 1) * fedHit(G, p) * hotShot(G, p, id) * (W.cls === "melee" ? swingK(G, p) : shotK(G, p)) * (G.boozeT > 0 ? 1.25 : 1) * pw6(G, p);
     if (W.cls === "melee") {
       if (id === "whip") {
         p.swingT = 0.2;
@@ -29042,7 +29048,7 @@
         const d = Math.hypot(e.x - p.x, e.y - p.y);
         const off = Math.abs(Math.atan2(Math.sin(Math.atan2(e.y - p.y, e.x - p.x) - p.face), Math.cos(Math.atan2(e.y - p.y, e.x - p.x) - p.face)));
         if (d < W.reach * (meP(p) && perk(G, "swing") ? 1.25 : 1) + e.r && off < W.arc / 2 + 0.2) {
-          const quiet = !e.awake && (p.crouch || e.sleep) && !ENEMY[e.type].boss;
+          const quiet = !e.awake && (p.crouch || e.sleep || G.cloakOn === 2) && !ENEMY[e.type].boss;
           if (W.fist9) {
             punch9(G, p, e, i, W, dmgK, d);
             hit = true;
@@ -29068,7 +29074,12 @@
           }
           if (p.poisonT > 0) e.poison = 3;
           {
-            const sv = meP(p) && perk(G, "batter") && e.r < 20 ? 40 : 12;
+            const sv = meP(p) && perk(G, "batter") && e.r < 20 ? 40 : W.sh6 && !ENEMY[e.type].boss ? W.sh6 : 12;
+            if (W.stn6 && e.hp > 0) {
+              stun6(G, e, W.stn6);
+              if (id === "shockb") for (let q = 0; q < 2; q++) fx6(G, { k: "zap", x0: p.x + Math.cos(p.face) * 40, y0: p.y + Math.sin(p.face) * 40, x1: e.x + (Math.random() - 0.5) * 30, y1: e.y + (Math.random() - 0.5) * 30 });
+            }
+            if (W.sw6) humanGore6(G, e);
             shove(G.L, e, (e.x - p.x) / (d || 1) * sv, (e.y - p.y) / (d || 1) * sv);
           }
           burst(G, e.x, e.y, "#ff5a5a", 5, 120);
@@ -29078,6 +29089,7 @@
       }
       G.bullets = G.bullets.filter((b) => !(b.from === "e" && Math.hypot(b.x - p.x, b.y - p.y) < W.reach));
       if (hit && BLD9.has(id)) snd("blStab", { key: "blst", gap: 0.06, vol: 0.7 });
+      if (W.sw6) snd("drl6", { key: "saw6", gap: 0.5, vol: hit ? 0.7 : 0.4, rate: hit ? 0.85 : 1.35 });
       sfx(hit ? "hit" : "swish");
       return;
     }
@@ -30100,7 +30112,8 @@
     if (p.down || p.inv > 0 || p.shield > 0 || p.starT > 0) return;
     if (G.mcA && p.id === 0) d *= 0.6;
     if (suited(G, p)) d *= mcKind9(G) === "river" && !suitLent(G) ? 0.27 : 0.36;
-    else d *= armK9(G, p);
+    else d *= armK9(G, p) * hkA6(G, p);
+    if (suited(G, p)) d *= irA6(G);
     if (p.armor > 0) {
       const a = Math.min(p.armor, d * 0.75);
       p.armor -= a;
@@ -30816,6 +30829,7 @@
     const dK = ENEMY[e.type];
     if (dK.order) {
       if (!G.orderHostile) provokeOrder(G, e);
+      if (dK.hawk6) hkDrop6(G, e);
       if (dK.suit) {
         const n = 6 + rnd(6) + (dK.boss ? 40 : 0);
         G.scrap = (G.scrap || 0) + n;
@@ -34956,6 +34970,7 @@
       if (p.fsh && fshTick9(G, p, c, dt)) continue;
       if (p.swm && swTick9(G, p, c, dt)) continue;
       if (G.wear === "iron" && p.id === 0 && !p.tpr9 && !G.mcA && jjMe9(G, p, c, dt)) continue;
+      if (p.id === 0 && G.comp && G.comp.hawk && G.comp.hawk.on && hkOn6(G, p) && hkGr6(G, p, c, dt)) continue;
       if (G.mcA && p.id === 0 && mcTick9(G, p, c, dt)) continue;
       if (G.w9f && G.w9f.bm && bdStick9(G, p, c, dt)) continue;
       if (G.w9f && G.w9f.gm && gmStick9(G, p, c, dt / 0.12)) continue;
@@ -35186,7 +35201,7 @@
         c.bomb = false;
         if (G.ko9 > 0) c.use = false;
       }
-      const spd = 195 * (G.dogP ? 1.35 : 1) * (p.limp9 > G.time ? 0.6 : 1) * (p.run ? 1.55 : 1) * (p.speedT > 0 ? 1.4 : 1) * slow * plkSpd9(p) * (p.spdK || 1) * armS9(G, p) * (meP(p) && perk(G, "legs") ? 1.06 : 1) * (suited(G, p) && !palBig(G, "deserter") && !(mcKind9(G) === "farm" && !suitLent(G)) ? 0.84 : 1) * (suited(G, p) && G.suitDry ? 0.62 : 1) * (G.drowse > 0 && p.id === 0 ? 0.62 : 1) * (G.sos && G.pace8 ? G.pace8 : 1) * (p.crouch ? meP(p) && perk(G, "soft") ? 0.67 : 0.5 : 1) * [1, 0.94, 0.86][worn(G)] * (p.id === 0 ? loadK(G) : 1) * (G.sos && G.sos.carry === p.id ? p.run ? 0.5 : 0.72 : 1);
+      const spd = 195 * (G.dogP ? 1.35 : 1) * (p.limp9 > G.time ? 0.6 : 1) * (p.run ? 1.55 : 1) * (p.speedT > 0 ? 1.4 : 1) * slow * plkSpd9(p) * (p.spdK || 1) * armS9(G, p) * (meP(p) && perk(G, "legs") ? 1.06 : 1) * (suited(G, p) && !palBig(G, "deserter") && !(mcKind9(G) === "farm" && !suitLent(G)) ? 0.84 : 1) * sutS6(G, p) * (suited(G, p) && G.suitDry ? 0.62 : 1) * (G.drowse > 0 && p.id === 0 ? 0.62 : 1) * (G.sos && G.pace8 ? G.pace8 : 1) * (p.crouch ? meP(p) && perk(G, "soft") ? 0.67 : 0.5 : 1) * [1, 0.94, 0.86][worn(G)] * (p.id === 0 ? loadK(G) : 1) * (G.sos && G.sos.carry === p.id ? p.run ? 0.5 : 0.72 : 1);
       const ox = p.x, oy = p.y;
       if (p.slide) {
         c.mx = Math.cos(p.slide.a);
@@ -35975,7 +35990,7 @@
     if (HUD_G && HUD_G.L && !HUD_G.wev && comps(HUD_G).with.length && ordersFace(HUD_G)) b.push({ id: "orders", x: 28, y: touch ? 150 : 106, r: 20 });
     if (HUD_G && lampsOwned(HUD_G).length) b.push({ id: "light", x: w - 198, y: 78, r: 20 });
     if (HUD_G && HUD_G.L && HUD_G.area !== "base") {
-      const g0 = lampsOwned(HUD_G).length ? 1 : 0, at = [[w - 198, 78], [w - 150, 78], [w - 198, 128], [w - 150, 128]];
+      const g0 = lampsOwned(HUD_G).length ? 1 : 0, at = [[w - 198, 78], [w - 150, 78], [w - 198, 128], [w - 150, 128], [w - 198, 178], [w - 150, 178], [w - 246, 78], [w - 246, 128]];
       gearOwned(HUD_G).forEach((k, i) => b.push({ id: "g_" + k, x: at[i + g0][0], y: at[i + g0][1], r: 20 }));
     }
     if (touch && town && drive) {
@@ -36079,7 +36094,22 @@
         if (btn2(0)) inp[i].horn = true;
         if (btn2(10) && !S.top9p) hellTop9(G);
       }
-      if (i === 0) S.top9p = btn2(10);
+      if (i === 0) {
+        const l3 = btn2(10) && !drvN;
+        if (l3 && !S.l36) S.l36 = performance.now();
+        else if (!l3 && S.l36) {
+          if (S.l36 > 1) {
+            const on = hkOn6(G, G.players[0]);
+            if (on && G.comp.hawk.clk) hkCk6(G);
+            else hkGo6(G);
+          }
+          S.l36 = 0;
+        } else if (l3 && S.l36 > 1 && performance.now() - S.l36 > 650) {
+          S.l36 = 1;
+          hkGo6(G);
+        }
+        S.top9p = btn2(10);
+      }
       if (lx || ly) {
         inp[i].mx = lx;
         inp[i].my = ly;
@@ -37289,7 +37319,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   POOL.scrap.push("dinnerbell");
   POOL.gear.push("cloakcell");
   var GEAR = ["dinnerbell", "deadcoat", "ghostcloak"];
-  var gearOwned = (G) => GEAR.filter((k) => bagHas(G, k));
+  var gearOwned = (G) => [...hkHas6(G) && G.wear !== "iron" ? ["hawkbelt", ...G.comp.hawk.clk && G.comp.hawk.on ? ["hawkcloak"] : []] : [], ...GEAR.filter((k) => bagHas(G, k))];
   var foeSort = (e) => {
     const D = ENEMY[e.type];
     return /^sg_/.test(e.type) ? "dead" : D.raider || D.order || D.vehicle ? "man" : /^(mu_|zd_|wd_)/.test(e.type) ? "beast" : "dead";
@@ -37320,7 +37350,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function useGear(G, id) {
     const p = G.players[0];
+    if (id === "hawkbelt") return hkGo6(G);
+    if (id === "hawkcloak") return hkCk6(G);
     if (!bagHas(G, id) || p.down || !G.L) return null;
+    if (id === "nvg") {
+      G.nvg6 = G.nvg6 ? 0 : 1;
+      sfx("pick");
+      cloakSnd(G.nvg6);
+      return G.nvg6 ? "Everything's green. You knew it would be" : "Off. It's darker than you remember";
+    }
     if (id === "dinnerbell") {
       if (p.inCar) return "Not from in here";
       return throwBell(G, p);
@@ -37426,12 +37464,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const p = G.players[0];
     G.gaveT = Math.max(0, (G.gaveT || 0) - dt);
     if (G.coat && !bagHas(G, "deadcoat")) G.coat = 0;
-    if (G.cloakOn && !bagHas(G, "ghostcloak")) G.cloakOn = 0;
+    if (G.cloakOn && G.cloakOn !== 2 && !bagHas(G, "ghostcloak")) G.cloakOn = 0;
+    if (G.nvg6 && !bagHas(G, "nvg")) G.nvg6 = 0;
     if (G.cloakOn && (p.inCar || p.down)) {
       G.cloakOn = 0;
       cloakSnd(0);
     }
-    if (G.cloakOn) {
+    if (G.cloakOn === 1) {
       const w = G.cloakT;
       G.cloakT -= dt;
       if (w > 10 && G.cloakT <= 10) {
@@ -37632,7 +37671,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     ctx.restore();
   }
   function gearButton(ctx, G, b) {
-    const id = b.id.slice(2), im = ART["ic_" + id], on = id === "deadcoat" ? G.coat : id === "ghostcloak" ? G.cloakOn : 0;
+    const id = b.id.slice(2), im = ART["ic_" + id], on = id === "deadcoat" ? G.coat : id === "ghostcloak" ? G.cloakOn === 1 : 0;
+    if (id === "hawkbelt" || id === "hawkcloak") return hkBt6(ctx, G, b, id);
+    if (id === "nvg" && G.nvg6) {
+      ctx.strokeStyle = "#7dff8f";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, 6.283);
+      ctx.stroke();
+    }
     ctx.globalAlpha = id === "ghostcloak" && G.cloakLock ? 0.4 : on ? 1 : 0.85;
     if (im && im.width) {
       const k = Math.min(30 / im.width, 28 / im.height);
@@ -37679,6 +37726,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!I0) return null;
     let msg = null;
     if (sl.id === "steady") return G.web && G.web.seen.steady ? "Not for you. Take it to Maude, under Burlington" : "Better not. The label says ONE EVERY FIVE DAYS, and nothing else";
+    if (I0.it6) {
+      msg = it6(G, p, sl.id);
+      if (!msg) {
+        sfx("nope");
+        return p.down || p.inCar ? null : IT6NO[sl.id] || null;
+      }
+      sl.n--;
+      if (!sl.n) G.loot.splice(i, 1);
+      sfx("pick");
+      return msg;
+    }
     if (I0.smoke) return lightUp(G, p, sl.id);
     if (I0.gear) return useGear(G, sl.id);
     if (I0.lamp) {
@@ -38566,6 +38624,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     coyle: () => ({ t: `"It's quite interesting, from the inside," says Dr. Coyle. He's gray to the jaw. The suit's still very clean. "There's a tone. I'd noted it as a delusion. A hundred and four patients, and I wrote DELUSION every time." He holds on to the wall for a moment. "Do you hear it? No. You wouldn't."` })
   };
   function webTalk(G, id, k) {
+    if (id.startsWith("iw:")) return iwPg6(G, { plat: null, arm: "arm", paint: "paint", up: "up" }[id.slice(3)]);
+    if (id === "hb:bench") return hbPg6(G);
+    if (id.startsWith("rd:")) return rdPg6(G, id === "rd:make" ? "make" : null);
     if (id.startsWith("cv:")) return cqTalk9(G, id.slice(3));
     if (id === "gl:lever") return galTalk9(G);
     if (id === "gr:rack") return rackPg9(G);
@@ -39466,6 +39527,18 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function swapGun(G, p) {
     if (!p || p.down || p.inCar) return false;
+    if (p.sut6) {
+      if (!gunUp6(p)) {
+        addText(G, p.x, p.y - 36, "NO GUN ON YOU", "#c8c8d8");
+        return false;
+      }
+      p.sh6 = p.sh6 ? 0 : 1;
+      p.beam = null;
+      p.cool = Math.max(p.cool || 0, 0.18);
+      addText(G, p.x, p.y - 36, WEAPONS[wid(p)].name, "#ffd23f");
+      sfx("open");
+      return true;
+    }
     {
       const to = swapTo(p), on = fstOn9(p);
       if (to === "fists") {
@@ -39513,6 +39586,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   DEFAULT_ART.w_keys = "art/ic_keyring.png";
   var swapTo = (p) => {
     if (!p || p.inCar || p.down) return null;
+    if (p.sut6) return p.sh6 && gunUp6(p) ? p.sut6 : gunUp6(p);
     const gun = p.prim && p.ammo > 0, ka = HUD_G && p.human && almCan9(HUD_G);
     if (p.keys9) return gun ? p.prim : p.side;
     if (gun && !p.useSide) return p.side;
@@ -46923,6 +46997,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function suitTick(G, dt) {
     if (!dt || G.area === "world") return;
+    up6Tick(G, dt);
     suitOffTick(G, dt);
     rmTick9(G, dt);
     jjAll9(G, dt);
@@ -56380,6 +56455,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     cut *= sbUpBy(G, 1.5);
     cut += cjFx9(G, "pay", C, workList(G));
     drDay9(G, C, workList(G));
+    if (S.pur6) G.food = (G.food ?? 20) + 8 * S.pur6;
     sbFans(G, C);
     const thief = C.find((c) => c.tr.includes("sticky") && c.j && c.f);
     if (thief && cut > 6 && Math.random() < 0.12) {
@@ -58149,6 +58225,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }]);
       if (w.k === "sheriff" && ctS(G).cell[0]) opts.push(["\u2605 See who's in the cell", ctS(G).cell[0].nm + ". " + CRM9[ctS(G).cell[0].ch][0].toLowerCase(), (g) => {
         ctTalk9(g, "cell");
+        return agP(g);
+      }]);
+      if (w.k === "ironw") opts.push(["\u2605 Work on the Ironclad", "Arms, armor, speed, power, paint and looks", (g) => {
+        iwPg6(g);
+        return agP(g);
+      }], ["\u2605 The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
+        hbPg6(g);
+        return agP(g);
+      }]);
+      if (w.k === "lab") opts.push(["\u2605 Research", "What they're working on, and what they can make", (g) => {
+        rdPg6(g);
         return agP(g);
       }]);
       if (w.k === "garage") opts.push(["\u2605 Put a car on the rack", "Upgrades and paint", (g) => {
@@ -82509,8 +82596,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const t = clamp((v - a) / (b - a), 0, 1);
     return t * t * (3 - 2 * t);
   };
-  function mcIm9(k, n, C) {
-    const id = "mc_" + k + "_" + n, im = ART[id];
+  var mcIm9 = (k, n, C) => tnt6("mc_" + k + "_" + n, C);
+  function tnt6(id, C) {
+    const im = ART[id];
     if (!im || !im.width) return null;
     if (!C) return im;
     const key = id + C.join(",");
@@ -82539,6 +82627,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var mcArm9 = (w) => {
     const W = WEAPONS[w];
+    if (w && w.slice(0, 2) === "m_") return w.slice(2);
     return !w || !W || W.cls === "melee" ? null : /mini|lmg|mg$|saw/.test(w) ? "mg" : /flam/.test(w) ? "fl" : /rock|launch|rpg|gren/.test(w) ? "rk" : "gun";
   };
   var mcKit9 = (G, k0) => {
@@ -82591,7 +82680,19 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (!o.arm || !(ART["mg_" + o.arm] || {}).width) put("fr", A);
       put("bd", A);
       arm(A);
-      for (const h of [0.55, 0.61, 0.67, 0.73]) put("dm", up(h));
+      const lk = o.lk, pz = (n, cx, cy, w, h, im = tnt6("lk_" + n, C)) => {
+        if (!im || !im.width) return false;
+        const L = up(h), W = w * s, H = W * im.height / im.width;
+        ctx.drawImage(im, (cx - 200) * s - W / 2 + L[0], (cy - hy) * s - H / 2 + L[1], W, H);
+        return true;
+      };
+      if (lk && lk.b != null) for (const h of [0.5, 0.54, 0.58]) pz("b" + lk.b, 200, 46, [150, 168, 186, 196][lk.b], h);
+      if (lk && lk.s != null) for (const h of [0.5, 0.55]) {
+        pz("l" + lk.s, 78, 128, 118, h);
+        pz("r" + lk.s, 322, 128, 118, h);
+      }
+      if (lk && lk.h != null && (ART["lk_h" + lk.h] || {}).width) for (const h of [0.55, 0.61, 0.67, 0.73]) pz("h" + lk.h, 200, [106, 106, 104, 108][lk.h], [122, 158, 172, 116][lk.h], h);
+      else for (const h of [0.55, 0.61, 0.67, 0.73]) put("dm", up(h));
       ctx.restore();
     } else {
       const d = ss9(0.18, 0.62, u), l = ss9(0.5, 0.95, u), A = up(0.5);
@@ -82814,7 +82915,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         c.translate(-A.x, -A.y);
         mcSeat9(c, G, p, A.x, A.y, A.a, 0.7);
       };
-      if (!mc9(ctx, G, k, A.x, A.y, A.a, { tint: C, u: u2, arm: mcHold9(G, p), rider: q >= 1 ? sit : null })) return false;
+      if (!mc9(ctx, G, k, A.x, A.y, A.a, { lk: lkOf6(G), tint: C, u: u2, arm: mcHold9(G, p), rider: q >= 1 ? sit : null })) return false;
       if (q < 1) {
         const b = Math.atan2(A.y - A.fy, A.x - A.fx), dl = Math.atan2(Math.sin(A.a - b), Math.cos(A.a - b));
         mcSeat9(ctx, G, p, A.fx + (A.x - A.fx) * q, A.fy + (A.y - A.fy) * q, b + dl * q, 1 - 0.3 * q + 0.3 * Math.sin(q * Math.PI));
@@ -82823,7 +82924,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     if (G.wear !== "iron" || p.inCar || p.down) return false;
     const o = G.suitOff, u = o ? clamp(o.t / o.d, 0, 0.999) : 1;
-    return mc9(ctx, G, suitLent(G) ? "order" : k, p.x, p.y, p.face ?? p.ang, { tint: suitLent(G) ? null : C, u, walk: p.walk, amt: p.walkAmt, arm: mcHold9(G, p), kick: clamp(p.recoil || 0, 0, 1), flash: p.hurt > 0 ? 0.05 : 0, rider: o ? (c) => {
+    return mc9(ctx, G, suitLent(G) ? "order" : k, p.x, p.y, p.face ?? p.ang, { lk: suitLent(G) ? null : lkOf6(G), tint: suitLent(G) ? null : C, u, walk: p.walk, amt: p.walkAmt, arm: mcHold9(G, p), kick: clamp(p.recoil || 0, 0, 1), flash: p.hurt > 0 ? 0.05 : 0, rider: o ? (c) => {
       c.rotate(-((p.ang ?? 0) - Math.PI / 2));
       c.translate(-p.x, -p.y);
       mcSeat9(c, G, p, p.x, p.y, p.ang ?? 0, 0.7);
@@ -82853,7 +82954,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const im = ART.pd_p;
       if (im && im.width) ctx.drawImage(im, k.x - 84, k.y - 92, 168, 168 * im.height / im.width);
     }
-    mc9(ctx, G, n, k.x, k.y, k.f ?? 1.5708, k.go ? { tint: C, walk: k.walk, amt: k.amt } : { tint: C, u: 0, arm: null });
+    mc9(ctx, G, n, k.x, k.y, k.f ?? 1.5708, k.go ? { lk: lkOf6(G), tint: C, walk: k.walk, amt: k.amt } : { tint: C, u: 0, arm: null });
   }
   function mcFoe9(ctx, G, e, d) {
     const k = e.type === "o_marshal" ? "marshal" : e.type === "o_warden" || e.cm9 ? "warden" : "order";
@@ -116714,7 +116815,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return n >= 8 ? 2 : n >= 4 ? 1 : 0;
   };
   var starMiss = (G) => starSt(G) > 0 && !(G.dustT > 0) && dayNo(G) > sta(G).d;
-  var smell9 = (G) => !!G.coat || starSt(G) === 2;
+  var smell9 = (G) => !!G.coat || G.rep6 > 0 || starSt(G) === 2;
   var hv9 = (G, id) => (G.loot || []).filter((s) => s.id === id).reduce((a, s) => a + (s.n || 1), 0);
   var tk9 = (G, id, n) => {
     for (const s of G.loot || []) while (n > 0 && s.id === id && (s.n || 1) > 0) {
@@ -125561,6 +125662,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     garTick9(G);
     grTick9(G);
     grDraw9(ctx, G);
+    iwDraw6(ctx, G);
     if (G.hz9r) {
       camSet7(G);
       const h = G.hz9r;
@@ -130202,6 +130304,1729 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pc("cb_table", K.cb[0], K.cb[1], 2.4, 0.5, { z0: 0.42, sh: 1, m: 3 });
       pc("cb_set", K.cb[0] - 0.022, K.cb[1] + 0.016, 0.92, 0.72, { z0: 0.5, m: 5, dk: 0.4 });
     }
+  }
+  var HKD6 = { b: { hd: [27, 31.7, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 30.5, 0.5, 0.47], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 27, 0.45, 0.1], bd: [45, 31.4, 0.5, 0.42], bp: [28, 9.3, 0.5, 0.5] } };
+  for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
+  DEFAULT_ART.fx_hawk = "art/hk_a_hd.png";
+  DEFAULT_ART.hk_dn = "art/hk_dn.png";
+  DEFAULT_ART.w_claws = "art/hk_a_ar.png";
+  DEFAULT_ART.w_lclaw = "art/hk_a_arl.png";
+  for (const n of ["fx_iron", "fx_lab"]) DEFAULT_ART[n] = "art/" + n + ".png";
+  Object.assign(WEAPONS, { claws: { name: "CLAWS", cls: "melee", hands: 1, grip: 0.16, rate: 0.26, dmg: 5.5, reach: 74, arc: 2.2, scale: 0.6 }, lclaw: { name: "LASER BLADES", cls: "melee", hands: 1, grip: 0.16, rate: 0.24, dmg: 11, reach: 86, arc: 2.4, scale: 0.6, blade: 1 } });
+  Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "a", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", title: "HAWKEYE CAPTAIN", bar: true } });
+  RAIDER_LINES.f_gg_hawk = ["By order of the Governor!", "Hold still!", "I've got WINGS. Sort of!"];
+  RAIDER_LINES.f_gg_hawkc = ["You're a paperwork problem.", "The Governor sends his regards.", "Nobody outruns this."];
+  PFAC.guard.units.push("f_gg_hawk");
+  GGS.push("f_gg_hawk");
+  var HKU6 = 2.8;
+  var hwk6 = (G) => {
+    const K = comps(G);
+    return K.hawk = K.hawk || { have: 0 };
+  };
+  var hup6 = (G, k) => (((G.comp || {}).hawk || {}).up || {})[k] || 0;
+  var clk6 = (G) => 25 + 10 * hup6(G, "bt");
+  var hkHas6 = (G) => !!(G.comp && G.comp.hawk && G.comp.hawk.have);
+  var hkOn6 = (G, p) => !!(p && G.players && p === G.players[0] && hkHas6(G) && G.comp.hawk.on && G.wear !== "iron" && !G.mcA && !G.pro9 && !G.dogP);
+  var hkFull6 = (G, p) => hkOn6(G, p) && (!G.hkU6 || G.hkU6.u >= 0.92 && G.hkU6.dir > 0);
+  var hkKit6 = (G) => hwk6(G).look === "b" ? ["b", null] : ["a", (HKP6[hwk6(G).paint] || [])[1] || null];
+  var HKP6 = { silver: ["SILVER", null], army: ["ARMY GREEN", [92, 108, 66]], red: ["RED", [172, 48, 40]], black: ["BLACK", [62, 64, 72]], gold: ["GOLD", [196, 152, 60]], teal: ["TEAL", [48, 128, 126]] };
+  var gunUp6 = (p) => p.prim && p.ammo > 0 && WEAPONS[p.prim] ? p.prim : null;
+  var sutW6 = (p) => p.sh6 && gunUp6(p) || p.sut6;
+  function hkGo6(G) {
+    const p = G.players[0], H = hwk6(G);
+    if (!H.have || p.down || !G.L) return null;
+    if (G.wear === "iron" || G.mcA) {
+      addText(G, p.x, p.y - 56, "NOT IN HERE", "#ffb03a");
+      sfx("nope");
+      return "Not inside the Ironclad";
+    }
+    if (p.inCar) {
+      sfx("nope");
+      return "Not at the wheel";
+    }
+    if (p.jj9) return null;
+    const R = G.hkU6 = G.hkU6 || { u: H.on ? 1 : 0, dir: H.on ? 1 : -1 };
+    R.dir = -R.dir;
+    if (R.dir > 0) {
+      H.on = 1;
+      p.crouch = false;
+    } else if (G.cloakOn === 2) {
+      G.cloakOn = 0;
+      cloakSnd(0);
+    }
+    R.s = 0;
+    sfx("mclev");
+    cloakSnd(R.dir > 0 ? 1 : 0);
+    return R.dir > 0 ? "It starts at the buckle" : "Back in the buckle";
+  }
+  function hkCk6(G) {
+    const p = G.players[0], H = hwk6(G);
+    if (!H.clk || !hkFull6(G, p) || p.inCar) return null;
+    if (G.cloakOn === 2) {
+      G.cloakOn = 0;
+      cloakSnd(0);
+      return "It's off";
+    }
+    H.ct = H.ct ?? clk6(G);
+    if (H.ct < 4) {
+      addText(G, p.x, p.y - 52, "CHARGING " + Math.floor(H.ct / clk6(G) * 100) + "%", "#7fd8ff");
+      sfx("nope");
+      return "Still charging";
+    }
+    G.cloakOn = 2;
+    G.coat = 0;
+    cloakSnd(1);
+    for (const e of G.enemies) if (foeSort(e) === "man") {
+      e.spotT = 0;
+      e.wasOn = e.awake ? 1 : 0;
+    }
+    if (!H.said) {
+      H.said = 1;
+      G.banner = { text: "GONE", sub: "People can't see you, just the air going funny. Anybody you claw before they notice goes down in one", t: 4 };
+    }
+    return "It's on";
+  }
+  function hkTick6(G, dt) {
+    const p = G.players && G.players[0];
+    if (!p || !dt) return;
+    const H = G.comp && G.comp.hawk;
+    if (H && H.on && (G.wear === "iron" || G.mcA)) {
+      H.on = 0;
+      G.hkU6 = null;
+    }
+    const R = G.hkU6;
+    if (R && H) {
+      if (R.dir > 0 ? R.u < 1 : R.u > 0) {
+        const was = R.u;
+        R.u = clamp(R.u + dt / HKU6 * (R.dir > 0 ? 1 : -1.7), 0, 1);
+        if (Math.floor(was * 9) !== Math.floor(R.u * 9)) sfx(R.dir > 0 ? "pick" : "mchis");
+        const r = 6 + R.u * 34;
+        for (let i = 0; i < 2; i++) {
+          const a = Math.random() * 6.283;
+          G.parts.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, vx: -Math.cos(a) * 60, vy: -Math.sin(a) * 60, life: 0.35, max: 0.35, color: i ? "#aef0ff" : "#dfe6ee", size: 2 });
+        }
+        if (R.u >= 1) {
+          sfx("mclock");
+          G.shake = Math.max(G.shake || 0, 0.12);
+          if (!H.in1) {
+            H.in1 = 1;
+            G.banner = { text: "IT FITS", sub: "Claws up close. The sneak button's a grapple now, and it wants something solid to grab. SWAP still gets your gun", t: 5 };
+          }
+        }
+        if (R.u <= 0) {
+          H.on = 0;
+          sfx("mcopen");
+        }
+      }
+    }
+    const full = hkFull6(G, p), arm = suited(G, p) && !suitLent(G) && !G.mcA && up6s(G).arm;
+    p.sut6 = full ? H.las ? "lclaw" : "claws" : arm ? "m_" + arm : null;
+    if (!p.sut6) p.sh6 = 0;
+    if (full) {
+      p.fst9 = 0;
+      p.crouch = false;
+    }
+    if (H && H.clk) {
+      if (G.cloakOn === 2) {
+        H.ct = (H.ct ?? clk6(G)) - dt;
+        if (H.ct <= 0 || !full) {
+          H.ct = Math.max(0, H.ct);
+          G.cloakOn = 0;
+          cloakSnd(0);
+          if (H.ct <= 0) addText(G, p.x, p.y - 52, "THEY CAN SEE YOU", "#7fd8ff");
+        }
+      } else H.ct = Math.min(clk6(G), (H.ct ?? clk6(G)) + dt * clk6(G) / 40);
+    }
+    if (full && !p.inCar && !p.jj9) {
+      G.hkAt6 = (G.hkAt6 || 0) - dt;
+      if (G.hkAt6 <= 0) {
+        G.hkAt6 = 0.12;
+        G.hkA6 = hkAn6(G, p, p.face ?? 0);
+      }
+    } else if (!full) G.hkA6 = null;
+    if (G.news6 && G.area !== "world") {
+      G.news6 = 0;
+      G.news = [...G.news || [], { text: "SOMEBODY LEFT YOU A BELT", sub: "It's a Hawkeye. Press the helmet button, top right, under your bag. Blades and cloak are already in it", snd: "mclock" }];
+    }
+    hkAI6(G, dt);
+  }
+  function hkRay6(G, p, a) {
+    const L = G.L, RF = jjRf9(L), c = Math.cos(a), s = Math.sin(a);
+    let gap = !p.roof;
+    for (let d = 0.6, far = 9 + 2.5 * hup6(G, "gr"); d <= far; d += 0.2) {
+      const x = p.x + c * d * T, y = p.y + s * d * T;
+      if (x < T || y < T || x > (L.W - 1) * T || y > (L.H - 1) * T) return null;
+      const on = RF && roofAt(L, x, y) === 1;
+      if (p.roof && on && !gap) continue;
+      if (p.roof && !on) gap = true;
+      const C = G.car, car = C && !p.roof && !on && Math.hypot(C.x - x, C.y - y) < 42, hit = on || car || hitsWall(L, x, y, 5);
+      if (!hit) continue;
+      if (on) {
+        for (let e = d + 0.4; e <= d + 3.4; e += 0.3) {
+          const X = p.x + c * e * T, Y = p.y + s * e * T;
+          if (jjTop9(L, X, Y, 18)) return [X, Y, 1, x, y];
+        }
+        if (p.roof) return null;
+      }
+      if (d < 2) return null;
+      for (let b = d - 0.3; b >= 1.3; b -= 0.15) {
+        const X = p.x + c * b * T, Y = p.y + s * b * T;
+        if (!hitsWall(L, X, Y, (p.r || 14) + 5) && !(RF && roofAt(L, X, Y) === 1)) return [X, Y, 0, x, y];
+      }
+      return null;
+    }
+    return null;
+  }
+  var hkAn6 = (G, p, a) => {
+    for (const s of [0, 0.09, -0.09, 0.18, -0.18, 0.28, -0.28, 0.4, -0.4]) {
+      const r = hkRay6(G, p, a + s);
+      if (r) return r;
+    }
+    return null;
+  };
+  function hkGr6(G, p, c, dt) {
+    if (p.jj9) {
+      c.use = c.bomb = c.crouch = false;
+      jjTick9(G, p, dt, 1);
+      p.inv = Math.max(p.inv || 0, 0.12);
+      p.act = p.door = p.loot = p.talk = p.parked = null;
+      return true;
+    }
+    p.jc9 = Math.max(0, (p.jc9 || 0) - dt);
+    if (!hkFull6(G, p)) return false;
+    const dn = p.roof && c.use && !p.climb;
+    if (dn) c.use = false;
+    if (!c.crouch && !dn) return false;
+    c.crouch = false;
+    if (p.down || p.inCar || p.climb || p.vault) return false;
+    const say2 = (t) => {
+      addText(G, p.x, p.y - 56, t, "#ffb03a");
+      sfx("nope");
+    };
+    if (p.jc9 > 0 && !dn) return false;
+    const m = Math.hypot(c.mx || 0, c.my || 0), a = Math.hypot(c.ax || 0, c.ay || 0) > 0.25 ? Math.atan2(c.ay, c.ax) : m > 0.25 ? Math.atan2(c.my, c.mx) : p.face ?? 0;
+    let s = hkAn6(G, p, a) || (dn ? null : G.hkA6);
+    if (!s && dn) {
+      const q = jjDown9(G, p, a);
+      if (q) s = [q[0], q[1], 0, q[0], q[1]];
+    }
+    if (!s) {
+      say2("NOTHING TO HOOK ONTO");
+      return false;
+    }
+    p.ang = p.face = Math.atan2(s[1] - p.y, s[0] - p.x);
+    hkFly6(G, p, s);
+    return true;
+  }
+  function hkFly6(G, u, s) {
+    u.hkq6 = { x: s[3], y: s[4] };
+    jjGo9(G, u, s[0], s[1], s[2]);
+  }
+  function hkLand6(G, u) {
+    u.jc9 = 0.55;
+    if (!G.players.includes(u)) return;
+    sfx("mclock");
+    jjDust9(G, u.x, u.y, 0.1);
+    u.swingT = 0.18;
+    u.swingDir = -(u.swingDir || 1);
+    const W = WEAPONS[u.sut6 || "claws"] || WEAPONS.claws;
+    let hit = 0;
+    for (const e of [...G.enemies]) {
+      if (e.hp <= 0 || !!e.roof !== !!u.roof || calmOrder(G, e) || Math.hypot(e.x - u.x, e.y - u.y) > 1.9 * T + e.r) continue;
+      hit = 1;
+      e.byMe = "melee";
+      hurt6(G, e, W.dmg * 1.6, u);
+    }
+    if (hit) {
+      G.fx.push({ kind: "slash", x: u.x + Math.cos(u.face) * 30, y: u.y + Math.sin(u.face) * 30, t: 0, rot: u.face, size: 84, flip: u.swingDir });
+      sfx("hit");
+    }
+  }
+  function hk6(ctx, G, k, x, y, a, o = {}) {
+    const D = HKD6[k], id = (n) => "hk_" + k + "_" + n;
+    if (!D || !["hd", "bd", "ar", "lg"].every((n) => (ART[id(n)] || {}).width)) return false;
+    const las = o.las && (ART[id("arl")] || {}).width;
+    const z = (o.W || 62) / 62, rot = a - Math.PI / 2, cr = Math.cos(rot), sr = Math.sin(rot), cam = G && G.cam && !o.flat ? G.cam : { x, y }, up = (h) => {
+      const q = LEAN.Z / (LEAN.Z - h * T) - 1, dx = clamp((x - cam.x) * q, -20, 20), dy = clamp((y - cam.y) * q, -20, 20);
+      return [(dx * cr + dy * sr) / z, (-dx * sr + dy * cr) / z];
+    };
+    const put = (n, X, Y, r = 0, m = 0, kx = 1, ky = 1) => {
+      const im = tnt6(id(n), o.tint), [w, h, px, py] = D[n];
+      if (!im || !im.width) return;
+      ctx.save();
+      ctx.translate(X, Y);
+      if (m) ctx.scale(-1, 1);
+      if (r) ctx.rotate(r);
+      ctx.scale(kx, ky);
+      ctx.drawImage(im, -px * w, -py * h, w, h);
+      ctx.restore();
+    };
+    ctx.save();
+    ctx.translate(x, y);
+    if (!o.nosh) {
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath();
+      ctx.ellipse(5, 7, 23 * z, 17 * z, 0, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.rotate(rot);
+    ctx.scale(z, z);
+    const st = Math.sin(o.walk || 0) * (o.amt || 0), sl = o.sl || 0, dir = o.dir || 1, fly = o.fly;
+    for (const s of [-1, 1]) put("lg", s * 7.5, 1 + s * st * 7 - (fly ? 9 : 0), 0, s > 0, 1, fly ? 0.8 : 0.92 + s * st * 0.2);
+    const A = up(0.42), tw = sl ? (sl - 0.5) * 0.7 * dir : st * 0.05;
+    ctx.rotate(tw);
+    if (D.bp) put("bp", A[0], A[1] - 13);
+    for (const s of [-1, 1]) {
+      let r = -0.18 + s * st * 0.24;
+      if (o.gun) r = s < 0 ? -0.5 : -0.34;
+      if (fly) r = fly === 1 ? s > 0 ? -0.2 : 2.2 : 2.3;
+      if (sl && !o.gun) r = s === dir ? -0.75 + 2.3 * sl : 0.5 - 0.5 * sl;
+      if (o.arms != null) r = o.arms;
+      const X = s * ((k === "a" ? 20.5 : 18.5) - (r > 0 ? Math.min(5, r * 3.4) : 0));
+      put(las ? "arl" : "ar", X + A[0], A[1] - 2, r, s > 0, 1, r > 1 || r < -0.4 ? 1 : 0.9);
+    }
+    put("bd", A[0], A[1]);
+    if (o.gun) {
+      const im = ART["w_" + o.gun], W = WEAPONS[o.gun];
+      if (im && im.width) {
+        const l = Math.min(66, im.width * 0.34 * (W.scale || 1) * 1.05), h = l * im.height / im.width;
+        ctx.save();
+        ctx.translate(A[0] - 5, A[1] + 17 - (o.kick || 0) * 4);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(im, -l * 0.18, -h / 2, l, h);
+        ctx.restore();
+      }
+    }
+    for (const h of [0.52, 0.58, 0.64]) {
+      const H = up(h);
+      put("hd", H[0], H[1] - 1 + (fly ? 3 : 0), 0, 0, 0.98 + h * 0.06, 0.98 + h * 0.06);
+    }
+    if (o.flash > 0) {
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.5;
+      put("bd", A[0], A[1]);
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.restore();
+    return true;
+  }
+  var CV6 = {};
+  var cv6 = (n, w) => {
+    const c = CV6[n] || (CV6[n] = document.createElement("canvas"));
+    if (c.width !== w) c.width = c.height = w;
+    const x = c.getContext("2d");
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = "source-over";
+    x.globalAlpha = 1;
+    x.clearRect(0, 0, w, w);
+    return [c, x];
+  };
+  function hkNano6(ctx, G, p, u, draw) {
+    const R = 76, S = 2, N = R * 2 * S, [c, x] = cv6("nano", N), [m, q] = cv6("mask", N), [e, y] = cv6("edge", N), far = u * 96 - 4, cell = 4.4, a = p.face ?? 0, bx = R - Math.cos(a) * 1, by = R - Math.sin(a) * 1;
+    x.setTransform(S, 0, 0, S, (R - p.x) * S, (R - p.y) * S);
+    draw(x);
+    q.setTransform(S, 0, 0, S, 0, 0);
+    y.setTransform(S, 0, 0, S, 0, 0);
+    q.fillStyle = "#fff";
+    for (let j = 0, gy = 0; gy < R * 2; j++, gy += cell * 0.87) for (let i = 0, gx = (j & 1) * cell / 2; gx < R * 2; i++, gx += cell) {
+      const h = (i * 73856093 ^ j * 19349663) >>> 0, d = Math.hypot(gx - bx, gy - by) + h % 100 / 100 * 17;
+      if (d > far + 9) continue;
+      const g2 = far - d, s = g2 > 7 ? cell * 0.72 : cell * 0.72 * clamp((g2 + 9) / 16, 0.1, 1);
+      q.beginPath();
+      for (let k = 0; k < 6; k++) q.lineTo(gx + Math.cos(k * 1.047 + 0.52) * s, gy + Math.sin(k * 1.047 + 0.52) * s);
+      q.fill();
+      if (g2 < 9) {
+        y.fillStyle = (h & 3) === 0 ? "#ffffff" : "rgba(120,225,255," + clamp(1 - g2 / 9, 0.15, 1) + ")";
+        y.beginPath();
+        for (let k = 0; k < 6; k++) y.lineTo(gx + Math.cos(k * 1.047 + 0.52) * s * 0.8, gy + Math.sin(k * 1.047 + 0.52) * s * 0.8);
+        y.fill();
+      }
+    }
+    y.setTransform(1, 0, 0, 1, 0, 0);
+    y.globalCompositeOperation = "destination-in";
+    y.drawImage(c, 0, 0);
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = "destination-in";
+    x.drawImage(m, 0, 0);
+    ctx.drawImage(c, p.x - R, p.y - R, R * 2, R * 2);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(e, p.x - R, p.y - R, R * 2, R * 2);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(a - Math.PI / 2);
+    const g = ctx.createRadialGradient(0, 6, 0, 0, 6, 12);
+    g.addColorStop(0, "rgba(190,245,255," + 0.9 * (1 - u) + ")");
+    g.addColorStop(1, "rgba(80,190,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(-12, -6, 24, 24);
+    ctx.restore();
+  }
+  function pred6(ctx, G, p, draw) {
+    const R = 74, S = 2, N = R * 2 * S, [c, x] = cv6("pa", N), [b, q] = cv6("pb", N), [r, y] = cv6("pc", N), t = G.time, M = ctx.getTransform();
+    x.setTransform(S, 0, 0, S, (R - p.x) * S, (R - p.y) * S);
+    draw(x);
+    const k = Math.hypot(M.a, M.b), X = M.a * p.x + M.c * p.y + M.e, Y = M.b * p.x + M.d * p.y + M.f, w = R * 2 * k, n = 26;
+    try {
+      for (let i = 0; i < n; i++) {
+        const o = Math.sin(t * 2.6 + i * 0.62) * 3.4 * k + Math.sin(t * 5.1 + i * 1.7) * 1.6 * k;
+        q.drawImage(ctx.canvas, X - w * 0.43 + o, Y - w * 0.43 + w * 0.86 * i / n, w * 0.86, w * 0.86 / n + 1, 0, N * i / n, N, N / n + 1);
+      }
+    } catch (e) {
+      q.fillStyle = "rgba(150,190,210,0.3)";
+      q.fillRect(0, 0, N, N);
+    }
+    q.globalCompositeOperation = "destination-in";
+    q.drawImage(c, 0, 0);
+    for (const [dx, dy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) y.drawImage(c, dx, dy);
+    y.globalCompositeOperation = "destination-out";
+    y.drawImage(c, 0, 0);
+    y.globalCompositeOperation = "source-in";
+    const g = y.createLinearGradient(0, (t * 0.55 % 1.6 - 0.3) * N, N * 0.4, (t * 0.55 % 1.6 + 0.2) * N);
+    g.addColorStop(0, "rgba(170,225,235,0.28)");
+    g.addColorStop(0.5, "rgba(225,255,255,0.95)");
+    g.addColorStop(1, "rgba(170,225,235,0.28)");
+    y.fillStyle = g;
+    y.fillRect(0, 0, N, N);
+    ctx.save();
+    ctx.drawImage(b, p.x - R, p.y - R, R * 2, R * 2);
+    ctx.globalAlpha = 0.09;
+    ctx.drawImage(c, p.x - R, p.y - R, R * 2, R * 2);
+    ctx.globalAlpha = 0.6;
+    ctx.globalCompositeOperation = "lighter";
+    ctx.drawImage(r, p.x - R, p.y - R, R * 2, R * 2);
+    if (p.swingT > 0 || p.hurt > 0) {
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(c, p.x - R, p.y - R, R * 2, R * 2);
+    }
+    ctx.restore();
+  }
+  function hkMe6(ctx, G, p, label) {
+    const R = G.hkU6, u = R ? R.u : 1, H = hwk6(G), [k, C] = hkKit6(G), W = p.sut6 ? sutW6(p) : null, J = p.jj9, o = { tint: C, las: H.las, walk: p.walk, amt: p.walkAmt, gun: W && W !== p.sut6 ? W : 0, kick: clamp(p.recoil || 0, 0, 1), sl: p.swingT > 0 ? clamp(p.swingT / 0.18, 0.05, 1) : 0, dir: p.swingDir > 0 ? 1 : -1, fly: J && J.hk ? J.t < 0 ? 1 : 2 : 0, flash: p.hurt > 0 ? 0.1 : 0 }, dr = (c) => hk6(c, G, k, p.x, p.y, p.face ?? 0, o);
+    if (!(ART["hk_" + k + "_bd"] || {}).width || !dr) return false;
+    if (u >= 1 && G.cloakOn === 2) {
+      pred6(ctx, G, p, (c) => hk6(c, G, k, p.x, p.y, p.face ?? 0, { ...o, nosh: 1 }));
+      return true;
+    }
+    if (u >= 1) return dr(ctx);
+    drawPlayer0(ctx, G, p, label);
+    if (u > 0.01) hkNano6(ctx, G, p, u, (c) => hk6(c, G, k, p.x, p.y, p.face ?? 0, { ...o, nosh: 1 }));
+    return true;
+  }
+  function hkFoe6(ctx, G, e, d) {
+    if (e.hp <= 0 && d.hawk6 === "a" && ART.hk_dn && ART.hk_dn.width) {
+      const im = ART.hk_dn, w = 58, h = w * im.height / im.width;
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.rotate((e.face || 0) - Math.PI / 2);
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return true;
+    }
+    const o = { walk: e.walk, amt: e.walkAmt, las: d.hawk6 === "b", sl: e.sl6 > 0 ? clamp(e.sl6 / 0.22, 0.05, 1) : 0, dir: e.sd6 || 1, fly: e.pn6 ? 2 : 0, flash: e.flash > 0 ? 0.1 : 0 }, dr = (c, n) => hk6(c, G, d.hawk6, e.x, e.y, e.face || 0, n ? { ...o, nosh: 1 } : o);
+    if (!(ART["hk_" + d.hawk6 + "_bd"] || {}).width) return false;
+    if (e.pn6) {
+      ctx.strokeStyle = "#1a1a1e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y);
+      ctx.lineTo(e.pn6.ax, e.pn6.ay);
+      ctx.stroke();
+      ctx.strokeStyle = "#9aa2aa";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    if (e.ck6 > 0 && !(e.flash > 0)) pred6(ctx, G, { x: e.x, y: e.y }, (c) => dr(c, 1));
+    else if (!dr(ctx)) return false;
+    if (e.hp < e.max && !(e.ck6 > 0)) {
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(e.x - 22, e.y - 46, 44, 6);
+      ctx.fillStyle = d.hawk6 === "b" ? "#ffd23f" : "#ff7a5a";
+      ctx.fillRect(e.x - 21, e.y - 45, 42 * clamp(e.hp / e.max, 0, 1), 4);
+    }
+    return true;
+  }
+  function hkAI6(G, dt) {
+    const B = bfOn9(G);
+    for (const e of G.enemies) {
+      const d = ENEMY[e.type];
+      if (!d || !d.hawk6 || e.hp <= 0) continue;
+      if (!e.rk6) {
+        e.rk6 = 1;
+        if (e.type === "f_gg_hawk" && Math.random() < 0.24 && !G.enemies.some((q) => q.type === "f_gg_hawkc")) {
+          e.type = "f_gg_hawkc";
+          e.hp = e.max = Math.max(e.hp * 2, 72);
+          continue;
+        }
+      }
+      e.sl6 = Math.max(0, (e.sl6 || 0) - dt);
+      if (!e.awake || e.cuff9 || e.hold9) continue;
+      if (e.pn6) {
+        const P = e.pn6;
+        P.t += dt;
+        const q = clamp(P.t / 0.36, 0, 1), k = q * q * (3 - 2 * q);
+        e.x = P.x0 + (P.x1 - P.x0) * k;
+        e.y = P.y0 + (P.y1 - P.y0) * k;
+        e.walkAmt = 0;
+        e.face = P.a;
+        if (q >= 1) {
+          e.pn6 = null;
+          e.sl6 = 0.22;
+          e.sd6 = -(e.sd6 || 1);
+          sfx("swish");
+          const v2 = P.v;
+          if (v2 && Math.hypot(v2.x - e.x, v2.y - e.y) < 1.5 * T) {
+            if (G.players.includes(v2)) damagePlayer(G, v2, d.hawk6 === "b" ? 22 : 14);
+            else {
+              v2.hp -= B ? 30 : 16;
+              v2.hurt = 0.3;
+            }
+            burst(G, v2.x, v2.y, "#b02020", 8, 140);
+          }
+        }
+        continue;
+      }
+      if (e.groggy > 0) continue;
+      let v = null, vd = 1e9;
+      for (const q of [...G.players, ...G.survivors || []]) {
+        if (q.down || q.away || q.inCar || q.hp <= 0 || !!q.roof !== !!e.roof || G.players.includes(q) && hidFrom(G, e, q)) continue;
+        const D = Math.hypot(q.x - e.x, q.y - e.y);
+        if (D < vd) {
+          vd = D;
+          v = q;
+        }
+      }
+      if (!v) continue;
+      e.hc6 = (e.hc6 ?? 1 + Math.random() * 2) - dt;
+      if (vd < 1.5 * T && !(e.sl6 > 0) && !(e.sw6 > G.time)) {
+        e.sw6 = G.time + 0.55;
+        e.sl6 = 0.22;
+        e.sd6 = -(e.sd6 || 1);
+      }
+      if (d.hawk6 === "b") {
+        e.ck6 = Math.max(0, (e.ck6 || 0) - dt);
+        e.cc6 = (e.cc6 ?? 4) - dt;
+        if (e.cc6 <= 0 && vd > 3.5 * T) {
+          e.ck6 = 3.6;
+          e.cc6 = 11;
+          if (vd < 14 * T) cloakSnd(1);
+        }
+      }
+      if (e.hc6 <= 0 && vd > 2.4 * T && vd < 8.5 * T && hasLOS(G.L, e.x, e.y, v.x, v.y)) {
+        const a = Math.atan2(v.y - e.y, v.x - e.x), n = vd - 0.95 * T, [x, y] = putNear(G.L, e.x + Math.cos(a) * n, e.y + Math.sin(a) * n, e.r);
+        e.pn6 = { t: 0, x0: e.x, y0: e.y, x1: x, y1: y, a, v, ax: v.x + Math.cos(a) * 26, ay: v.y + Math.sin(a) * 26 };
+        e.hc6 = 3 + Math.random() * 2.4;
+        e.ck6 = 0;
+        sndAt(G, "whWoosh", e.x, e.y, { key: "hk6", gap: 0.2, vol: 0.6 });
+      }
+    }
+  }
+  function hkDrop6(G, e) {
+    const H = hwk6(G), cap = e.type === "f_gg_hawkc", n = cap ? 14 : 6;
+    G.scrap = (G.scrap || 0) + n;
+    addText(G, e.x, e.y - 50, "+" + n + " SCRAP", "#c8d0d8");
+    if (H.have || G.pit || !(cap || Math.random() < 0.12)) return;
+    H.have = 1;
+    sfx("open");
+    G.news = [...G.news || [], { text: "THE BELT STILL WORKS", sub: "It's a Hawkeye. Press the helmet button, top right, and hold still. Or don't, it doesn't mind", snd: "mclock" }];
+  }
+  var ARM6 = { saw: ["BUZZSAW", "Close, loud, and it doesn't stop at one", 60, 250], fist: ["WRECKING FIST", "One punch. They land somewhere else", 60, 250], scr: ["SCRAP CANNON", "Fires whatever you put in it. Mostly bolts", 80, 350], harp: ["HARPOON WINCH", "Hooks them, and reels them in", 80, 350], tes: ["TESLA COIL", "Jumps from one to the next to the next", 110, 600], mort: ["TRIPLE MORTAR", "Three at once, over the wall", 120, 700] };
+  var LKN6 = { h: ["HELMET", ["PLAIN DOME", "SPIKED DOME", "HORNED SKULL", "WELDER'S MASK"]], s: ["SHOULDERS", ["ROUND PLATES", "LAYERED PLATES", "SPIKED PLATES", "TANK TREADS"]], b: ["BACKPACK", ["ENGINE", "TWIN STACKS", "BOILER", "ROCKETS"]] };
+  for (const k in ARM6) {
+    DEFAULT_ART["mg_" + k] = "art/mg_" + k + ".png";
+    DEFAULT_ART["w_m_" + k] = "art/mg_" + k + ".png";
+  }
+  for (let i = 0; i < 4; i++) for (const n of ["h", "l", "r", "b"]) DEFAULT_ART["lk_" + n + i] = "art/lk_" + n + i + ".png";
+  Object.assign(WEAPONS, { m_saw: { name: "BUZZSAW", cls: "melee", hands: 1, grip: 0.2, rate: 0.14, dmg: 3.6, reach: 92, arc: 1.3, scale: 0.6, sw6: 1 }, m_fist: { name: "WRECKING FIST", cls: "melee", hands: 1, grip: 0.2, rate: 0.85, dmg: 16, reach: 98, arc: 1.5, scale: 0.6, sh6: 170, stn6: 0.8 }, m_scr: { name: "SCRAP CANNON", cls: "heavy", hands: 1, grip: 0.3, rate: 0.95, dmg: 2.4, pellets: 11, spread: 0.55, spd: 720, life: 0.42, scale: 0.6 }, m_harp: { name: "HARPOON WINCH", cls: "rifle", hands: 1, grip: 0.3, rate: 1.4, dmg: 11, spd: 760, spread: 0.02, life: 0.7, scale: 0.6, pierce: 1, fx9: "harp" }, m_tes: { name: "TESLA COIL", cls: "heavy", hands: 1, grip: 0.3, rate: 0.62, dmg: 5, spd: 900, scale: 0.6, silent: true, fn6: "zap" }, m_mort: { name: "TRIPLE MORTAR", cls: "heavy", hands: 1, grip: 0.3, rate: 2.3, dmg: 1, spd: 500, scale: 0.6, fn6: "mort" } });
+  var up6s = (G) => {
+    const S = suitSt(G);
+    return S.up6 = S.up6 || { arm: null, own: {}, ar: 0, sp: 0, pw: 0, h: null, s: null, b: null, lo: {} };
+  };
+  var lkOf6 = (G) => {
+    if (!(G.comp && G.comp.suit && G.comp.suit.up6)) return null;
+    const U = up6s(G);
+    return U.h == null && U.s == null && U.b == null ? null : U;
+  };
+  var irA6 = (G) => suitLent(G) ? 1 : 1 - 0.14 * up6s(G).ar;
+  var hkA6 = (G, p) => hkFull6(G, p) ? 0.62 - 0.09 * hup6(G, "ar") : 1;
+  var pw6 = (G, p) => suited(G, p) && !suitLent(G) && !G.mcA ? 1 + 0.2 * up6s(G).pw : 1;
+  var sutS6 = (G, p) => suited(G, p) ? suitLent(G) ? 1 : 1 + 0.11 * up6s(G).sp : hkFull6(G, p) ? (p.run ? 2 : 1.55) + 0.1 * hup6(G, "sp") : 1;
+  var irW6 = (G) => workList(G).find((w) => w.k === "ironw");
+  var irC6 = (G) => {
+    const w = irW6(G);
+    return w ? crewAt(G, w) : [];
+  };
+  var irOff6 = (G) => irC6(G).length ? 0.75 : 1;
+  var cst6 = (G, s, c) => [Math.round(s * irOff6(G)), Math.round(c * irOff6(G))];
+  var pay6 = (G, s, c) => {
+    if ((G.scrap || 0) < s || G.cash < c) return "That's " + s + " scrap and $" + c + ". You've got " + Math.floor(G.scrap || 0) + " and $" + Math.floor(G.cash) + ".";
+    G.scrap -= s;
+    G.cash -= c;
+    return null;
+  };
+  var wrk6 = (G) => {
+    G.iwS6 = G.time;
+    snd("drl6", { key: "dr6", gap: 0.4, vol: 0.8 });
+  };
+  Object.assign(SND_POOLS, { drl6: ["drill1"] });
+  function Cv6({ G, draw, h = 190 }) {
+    const r = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      let id, on = true;
+      const go = () => {
+        if (!on) return;
+        const c = r.current;
+        if (c) {
+          const W = c.clientWidth || 300, k = Math.min(2, window.devicePixelRatio || 1);
+          if (c.width !== Math.round(W * k)) {
+            c.width = Math.round(W * k);
+            c.height = Math.round(h * k);
+          }
+          const x = c.getContext("2d");
+          x.setTransform(k, 0, 0, k, 0, 0);
+          x.clearRect(0, 0, W, h);
+          try {
+            draw(x, W, h, performance.now() / 1e3);
+          } catch (e) {
+          }
+        }
+        id = requestAnimationFrame(go);
+      };
+      go();
+      return () => {
+        on = false;
+        cancelAnimationFrame(id);
+      };
+    }, [draw, h]);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: r, style: { width: "100%", height: h, borderRadius: 10, background: "radial-gradient(ellipse at 50% 45%, #4a4d50, #232528 75%)", border: "1px solid #5a5e62", margin: "4px 0 8px" } });
+  }
+  var irV6 = (G) => (x, W, h, t) => {
+    const [k, C] = mcKit9(G);
+    mc9(x, G, k, W / 2, h * 0.44, Math.PI / 2, { W: Math.min(W, h * 1.16), tint: C, flat: 1, arm: up6s(G).arm || "gun", walk: t * 2.4, amt: 0.35, lk: lkOf6(G) });
+  };
+  var hkV6 = (G) => (x, W, h, t) => {
+    const [k, C] = hkKit6(G), q = t * 0.32 % 2;
+    hk6(x, G, k, W / 2, h * 0.38, Math.PI / 2, { W: h * 0.92, tint: C, flat: 1, las: hwk6(G).las, walk: t * 4, amt: 0.5, sl: q > 1.6 ? (2 - q) / 0.4 : 0, dir: 1 });
+  };
+  function iwPg6(G, tab, msg) {
+    const go = (t) => (g) => {
+      iwPg6(g, t);
+      return agP(g);
+    }, say2 = (t, m) => (iwPg6(G, t, m), agP(G)), have = !!(G.fits && G.fits.iron), C = irC6(G), who = C.length ? C[0].nm : null, back = ["Back", "", go(null)], out = ["That'll do", "", goP], view = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cv6, { G, draw: irV6(G) });
+    if (!have) {
+      const [s, c] = cst6(G, 400, 1500), H = hwk6(G);
+      return mePage(G, { pic: "fx_iron", low: 1, title: "THE IRONCLAD WORKSHOP", text: msg || "The platform's empty. It looks like it's waiting for somebody. " + (who ? '"Get me the steel," says ' + who + `. "I've been wanting to do this since I was nine."` : "You could take one off the Order, or you could build one."), opts: [["Build an Ironclad", s + " scrap and $" + c, (g) => {
+        const m = pay6(g, s, c);
+        if (m) return m;
+        (g.fits = g.fits || {}).iron = 1;
+        const S = mcHave9(g);
+        S.have.own = 1;
+        S.kind = "own";
+        S.at = "home";
+        S.pk = null;
+        S.gas = 1;
+        wrk6(g);
+        sfx("mcstart");
+        return say2(null, "It stands up on the first try, and everybody takes a step back. " + (shod(g) ? "It's parked at home." : "You'll still need somebody to teach you to drive it. Reed knows."));
+      }], ...H.have ? [["The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
+        hbPg6(g);
+        return agP(g);
+      }]] : [], out] });
+    }
+    const U = up6s(G);
+    if (tab === "arm") return mePage(G, { big: 1, title: "THE GUN ARM", text: msg || "Bolt one on, and it's what the suit fights with. SWAP gets you back to your own gun.", node: view, opts: [["Whatever you're holding" + (U.arm ? "" : " \u2605"), "It fits around your own gun", (g) => {
+      up6s(g).arm = null;
+      wrk6(g);
+      return say2("arm", "Off it comes. Four bolts, and a noise.");
+    }], ...Object.keys(ARM6).map((k) => {
+      const [n, d, s0, c0] = ARM6[k], [s, c] = cst6(G, s0, c0), own = U.own[k];
+      return [n + (U.arm === k ? " \u2605" : ""), own ? (U.arm === k ? "It's on. " : "Yours. ") + d : s + " scrap, $" + c + ". " + d, (g) => {
+        const V = up6s(g);
+        if (!V.own[k]) {
+          const m = pay6(g, s, c);
+          if (m) return say2("arm", m);
+          V.own[k] = 1;
+        }
+        V.arm = k;
+        wrk6(g);
+        return say2("arm", { saw: "It spins up, and everybody checks their fingers.", fist: "It opens and closes. It shuts on a barrel by accident, and then on another one on purpose.", scr: "You try it on the back fence. You'll be needing a back fence.", harp: "It goes through the door, the door comes back.", tes: "Everybody's hair stands up. It stays up.", mort: '"Not INDOORS," somebody says, just in time.' }[k]);
+      }];
+    }), back] });
+    if (tab === "up") {
+      const row = (k, n, t) => {
+        const v = U[k], [s, c] = cst6(G, 60 + 50 * v, 200 + 200 * v);
+        return [n + " \xB7 " + ["STOCK", "I", "II", "III"][v], v >= 3 ? "That's as far as it goes" : t + " \xB7 " + s + " scrap, $" + c, (g) => {
+          if (up6s(g)[k] >= 3) return say2("up", "There's nothing left to bolt it to.");
+          const m = pay6(g, s, c);
+          if (m) return say2("up", m);
+          up6s(g)[k]++;
+          wrk6(g);
+          return say2("up", { ar: "Another layer. You knock on it, and it takes a while for the knock to get to the other side.", sp: "It used to walk. Now it's late for something.", pw: "They've moved the bigger spring in next to the big spring." }[k]);
+        }];
+      };
+      return mePage(G, { big: 1, title: "BLUEPRINTS", text: msg || "Three goes at each. After that you're just adding paint.", node: view, opts: [row("ar", "ARMOR", "Hits hurt less"), row("sp", "SPEED", "Walks faster"), row("pw", "POWER", "Everything it does, it does harder"), back] });
+    }
+    if (tab === "paint") return mePage(G, { big: 1, title: "THE PAINT CORNER", text: msg || "A coat's $40. Somebody's already got some on the ceiling.", node: view, opts: [...Object.keys(PAINT7).map((k) => [PAINT7[k][0] + (suitSt(G).paint === k ? " \u2605" : ""), "", (g) => {
+      if (g.cash < 40) return say2("paint", "It's forty dollars. For paint, now, at the end of the world.");
+      g.cash -= 40;
+      suitSt(g).paint = k;
+      sfx("mchis");
+      wrk6(g);
+      return say2("paint", "It's still wet. It'll be wet till Thursday.");
+    }]), back] });
+    if (tab === "look") return mePage(G, { big: 1, title: "HOW IT LOOKS", text: msg || "It won't stop a bullet. It might make somebody miss.", node: view, opts: [...Object.keys(LKN6).map((k) => [LKN6[k][0] + " \xB7 " + (U[k] == null ? "PLAIN" : LKN6[k][1][U[k]]), "Change it", go("look" + k)]), back] });
+    if (/^look./.test(tab || "")) {
+      const k = tab[4], [n, L] = LKN6[k], bk = ["Back", "", go("look")];
+      return mePage(G, { big: 1, title: n, text: msg || "", node: view, opts: [["WHAT IT CAME WITH" + (U[k] == null ? " \u2605" : ""), "", (g) => {
+        up6s(g)[k] = null;
+        wrk6(g);
+        return say2(tab);
+      }], ...L.map((t, i) => {
+        const own = (U.lo || {})[k + i], [s, c] = cst6(G, 20, 60 + i * 30);
+        return [t + (U[k] === i ? " \u2605" : ""), own ? "Yours" : s + " scrap, $" + c, (g) => {
+          const V = up6s(g);
+          V.lo = V.lo || {};
+          if (!V.lo[k + i]) {
+            const m = pay6(g, s, c);
+            if (m) return say2(tab, m);
+            V.lo[k + i] = 1;
+          }
+          V[k] = i;
+          wrk6(g);
+          return say2(tab);
+        }];
+      }), bk] });
+    }
+    return mePage(G, { big: 1, title: "THE IRONCLAD WORKSHOP", text: msg || (who ? who + "'s under it already. Everything's a quarter off with somebody on the job." : "Nobody works here yet. Put somebody on it, and everything's a quarter off."), node: view, opts: [["The gun arm", U.arm ? ARM6[U.arm][0] : "Whatever you're holding", go("arm")], ["Armor, speed and power", "ARMOR " + U.ar + "/3 \xB7 SPEED " + U.sp + "/3 \xB7 POWER " + U.pw + "/3", go("up")], ["Paint", PAINT7[suitSt(G).paint] ? PAINT7[suitSt(G).paint][0] : "", go("paint")], ["How it looks", "Helmet, shoulders, backpack", go("look")], ...hwk6(G).have ? [["The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
+      hbPg6(g);
+      return agP(g);
+    }]] : [], out] });
+  }
+  function hbPg6(G, tab, msg) {
+    const H = hwk6(G), S = rdS6(G), U = H.up = H.up || {}, go = (t) => (g) => {
+      hbPg6(g, t);
+      return agP(g);
+    }, say2 = (t, m) => (hbPg6(G, t, m), agP(G)), out = ["That'll do", "", goP], node = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cv6, { G, draw: hkV6(G) });
+    if (!H.have) return mePage(G, { pic: "hk_a_hd", low: 1, title: "THE HAWKEYE BENCH", text: "There's a helmet, one arm, and a gap where a belt should go. The Governor's Guard wear them. Beat a captain, the blue and gold ones, and you can have his. Or build an R&D lab, and have somebody work out how to make one.", opts: [out] });
+    if (tab === "paint") return mePage(G, { big: 1, title: "THE HAWKEYE", text: msg || "It paints on, so it doesn't mind what color.", node, opts: [...Object.keys(HKP6).map((k) => [HKP6[k][0] + (H.look !== "b" && (H.paint || "silver") === k ? " \u2605" : ""), "", (g) => {
+      const V = hwk6(g);
+      V.look = "a";
+      V.paint = k;
+      wrk6(g);
+      return say2("paint");
+    }]), ["CAPTAIN'S BLUE AND GOLD" + (H.look === "b" ? " \u2605" : ""), "The Governor's favorites get this one", (g) => {
+      hwk6(g).look = "b";
+      wrk6(g);
+      return say2("paint");
+    }], ["Back", "", go(null)]] });
+    const big2 = (k, rk, n, w, s0, c0, yes) => {
+      const [s, c] = cst6(G, s0, c0);
+      return H[k] ? [n + " \u2605", "It's on. " + w, () => say2(null, "It's on there already. You check anyway.")] : !S.done[rk] ? [n, "R&D has to work it out first. " + w, () => say2(null, "Nobody knows how yet. Put your R&D lab on it.")] : [n, s + " scrap, $" + c + ". " + w, (g) => {
+        const m = pay6(g, s, c);
+        if (m) return say2(null, m);
+        hwk6(g)[k] = 1;
+        wrk6(g);
+        return say2(null, yes);
+      }];
+    };
+    const row = (k, n, w, yes) => {
+      const v = U[k] || 0, [s, c] = cst6(G, 40 + 40 * v, 160 + 160 * v);
+      return [n + " \xB7 " + ["STOCK", "I", "II", "III"][v], v >= 3 ? "That's as far as it goes" : w + " \xB7 " + s + " scrap, $" + c, (g) => {
+        const V = hwk6(g).up;
+        if ((V[k] || 0) >= 3) return say2(null, "There's no room left in the buckle.");
+        const m = pay6(g, s, c);
+        if (m) return say2(null, m);
+        V[k] = (V[k] || 0) + 1;
+        wrk6(g);
+        return say2(null, yes);
+      }];
+    };
+    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "The cloak lasts longer", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
+  }
+  Object.assign(WEAPONS, { nailr: { name: "NAIL RIFLE", cls: "rifle", hands: 2, grip: 0.22, support: 0.58, rate: 0.12, dmg: 1.9, spd: 860, spread: 0.06, life: 0.8, ammo: 240, scale: 0.86, nl9: 1, fx9: "nail" }, rail: { name: "RAILGUN", cls: "heavy", hands: 2, grip: 0.24, support: 0.56, rate: 1.8, dmg: 20, spd: 2e3, ammo: 24, scale: 0.98, fn6: "rail" }, shockb: { name: "SHOCK BATON", cls: "melee", hands: 1, grip: 0.14, rate: 0.42, dmg: 4.5, reach: 66, arc: 2, scale: 0.66, stn6: 1.8 }, dxbow: { name: "DOUBLE CROSSBOW", cls: "rifle", hands: 2, grip: 0.2, support: 0.56, rate: 0.85, dmg: 6, pellets: 2, spread: 0.05, spd: 900, life: 1.1, ammo: 40, scale: 0.9, pierce: 3, silent: true }, sonic: { name: "SOUND CANNON", cls: "heavy", hands: 2, grip: 0.2, support: 0.5, rate: 1.15, dmg: 2.5, spd: 700, ammo: 60, scale: 0.9, fn6: "sonic" }, csword: { name: "CHAINSAW SWORD", cls: "melee", hands: 1, grip: 0.12, rate: 0.3, dmg: 8.5, reach: 86, arc: 2.3, scale: 0.86, sw6: 1 }, freeze: { name: "FREEZE SPRAYER", cls: "heavy", hands: 2, grip: 0.3, support: 0.66, rate: 0.07, dmg: 0.3, spd: 500, ammo: 420, scale: 0.86, silent: true, fn6: "frz" }, sticky: { name: "STICKY LAUNCHER", cls: "heavy", hands: 2, grip: 0.2, support: 0.6, rate: 0.75, dmg: 1, spd: 620, ammo: 28, scale: 0.86, fn6: "stk" } });
+  for (const k of ["nailr", "rail", "shockb", "dxbow", "sonic", "csword", "freeze", "sticky"]) DEFAULT_ART["w_" + k] = "art/w_" + k + ".png";
+  for (const [k, o] of [["nailr", "mpistol"], ["rail", "sniper"], ["dxbow", "crossbow"], ["sticky", "grenade"], ["m_scr", "shotgun"], ["m_harp", "crossbow"], ["freeze", "flamer"], ["sonic", "shotgun"]]) {
+    for (const M of [SHOT_FX, GUN_AMMO, AIM_GUN]) if (M[o] !== void 0 && M[k] === void 0) M[k] = M[o];
+    if (GUN_SND[o] && !/sonic|freeze|sticky/.test(k)) GUN_SND[k] = GUN_SND[o];
+  }
+  SHOT_FX.nailr = ["nw_nailp", 20, "flash_pistol", 10];
+  SHOT_FX.m_harp = ["nw_spear", 44, null, 0];
+  Object.assign(LOUD9, { nailr: 9, rail: 14, sonic: 16, freeze: 0, sticky: 4, m_scr: 15, m_harp: 8, m_tes: 9, m_mort: 12 });
+  var IT6 = { stim: ["STIM INJECTOR", "Fast, strong, and wide awake for 12 seconds", 26, 4], repel: ["ZOMBIE REPELLENT", "The dead walk right past you for a minute", 18, 4], nvg: ["NIGHT VISION GOGGLES", "The dark's green now, and there's less of it", 80, 1], plate: ["ARMOR PLATE", "Slides in the front. Soaks 60 points of trouble", 24, 4], drone: ["DRONE", "Follows you round and shoots things for 50 seconds", 46, 3], decoy: ["DECOY RADIO", "Throw it. They'd all rather go and listen to that", 20, 3], trauma: ["TRAUMA KIT", "Fixes everybody near you, and gets them back up", 40, 3], battpk: ["BATTERY PACK", "Tops up lights, cloaks and lasers", 16, 4], empg: ["EMP GRENADE", "Suits, turrets and lasers go to sleep", 34, 4], bounce: ["BOUNCING MINE", "It waits. Then it's at eye level", 22, 5], smokecn: ["SMOKE CANISTER", "Now nobody can see anything, which is fairer", 14, 5], purif: ["WATER PURIFIER", "Set it up at home. 8 more food's worth a day", 70, 2] };
+  for (const k in IT6) {
+    const [n, w, pr, st] = IT6[k];
+    ITEM[k] = { name: n, icon: "ic_" + k, what: w, price: pr, stack: st, ...k === "nvg" ? { gear: "nvg" } : { it6: 1 } };
+    DEFAULT_ART["ic_" + k] = "art/ic_" + k + ".png";
+  }
+  GEAR.push("nvg");
+  var RDL6 = {
+    // name, days' worth of thinking, what it says, [scrap, cash] to make one, what it needs first
+    hawk: ["HAWKEYE BELT", 16, "The Guard's suit, folded up in a buckle", null, null],
+    hlas: ["LASER BLADES", 14, "Plans for the Hawkeye bench. Twice as sharp, and you can read by them", null, "hawk"],
+    hclk: ["SHIMMER CLOAK", 14, "Plans for the Hawkeye bench. You're still there. You just look like the wall", null, "hawk"],
+    ...Object.fromEntries([["nailr", 8, 60, 120], ["shockb", 7, 35, 70], ["dxbow", 8, 45, 110], ["csword", 10, 70, 160], ["sticky", 12, 90, 240], ["freeze", 12, 80, 220], ["sonic", 13, 90, 260], ["rail", 16, 140, 420]].map(([k, d, s, c]) => [k, [WEAPONS[k].name, d, { nailr: "A whole box of nails, very quickly", shockb: "They sit down, and they have a think", dxbow: "Two at once. Nobody hears either", csword: "It's exactly what it sounds like", sticky: "It holds on. Then it doesn't", freeze: "They stop where they are", sonic: "Everybody over there falls down", rail: "In one end of a crowd, and out the other" }[k], [s, c], null]])),
+    ...Object.fromEntries([["smokecn", 4, 6, 8], ["battpk", 4, 8, 10], ["plate", 5, 12, 10], ["repel", 5, 6, 12], ["stim", 6, 6, 18], ["bounce", 6, 12, 14], ["decoy", 6, 10, 12], ["nvg", 8, 30, 90], ["trauma", 7, 8, 26], ["empg", 8, 16, 24], ["drone", 10, 30, 50], ["purif", 9, 40, 80]].map(([k, d, s, c]) => [k, [IT6[k][0], d, IT6[k][1], [s, c], null]]))
+  };
+  var rdS6 = (G) => {
+    const S = ST(G);
+    return S.rd6 = S.rd6 || { on: null, p: {}, done: {}, t: null, hd: -1 };
+  };
+  var rdW6 = (G) => workList(G).find((w) => w.k === "lab");
+  var rdC6 = (G) => {
+    const w = rdW6(G);
+    return w ? crewAt(G, w) : [];
+  };
+  var rdRt6 = (G) => {
+    const w = rdW6(G);
+    return w && rdC6(G).length ? clamp(workRate(G, w) * 5, 1.5, 9) : 0;
+  };
+  var rdIn6 = (G, k) => k === "hawk" ? hwk6(G).have || rdS6(G).done.hawk : rdS6(G).done[k] || k === "hlas" && hwk6(G).las || k === "hclk" && hwk6(G).clk;
+  function rdFin6(G, k) {
+    const S = rdS6(G), H = hwk6(G), C = rdC6(G), who = C.length ? C[0].nm : "Somebody";
+    S.done[k] = 1;
+    S.on = null;
+    if (k === "hawk") H.have = 1;
+    G.news = [...G.news || [], { text: "IT WORKS: " + RDL6[k][0], sub: k === "hawk" ? "It's a belt. Press the helmet button, top right, and it paints itself on" : k === "hlas" || k === "hclk" ? "Take the plans to the Hawkeye bench, in the workshop" : who + " wants you to come and see. Bring scrap, and pick what's next", snd: "cheer" }];
+  }
+  function rdAdd6(G, n) {
+    const S = rdS6(G);
+    if (!S.on || !RDL6[S.on]) return;
+    S.p[S.on] = (S.p[S.on] || 0) + n;
+    if (S.p[S.on] >= RDL6[S.on][1]) rdFin6(G, S.on);
+  }
+  function rdTick6(G) {
+    if (!G.hm || !G.hm.land || G.rdT6 && G.time - G.rdT6 < 2 && G.time >= G.rdT6) return;
+    G.rdT6 = G.time;
+    const S = rdS6(G), t = wNow(G);
+    if (S.t == null || t < S.t) {
+      S.t = t;
+      return;
+    }
+    const d = Math.min(7200, t - S.t);
+    if (d < 5) return;
+    S.t = t;
+    if (S.on) {
+      const r = rdRt6(G);
+      if (r) rdAdd6(G, r * d / 1440);
+    }
+  }
+  var shr6 = () => {
+    const S = HUD_G && HUD_G.hm && HUD_G.hm.land && HUD_G.hm.land.rd6;
+    return S && S.shr ? Object.keys(S.shr).filter((k) => WEAPONS[k]) : [];
+  };
+  function shrGo6(G, k) {
+    const S = rdS6(G), [s0, c0] = RDL6[k][3], m = pay6(G, s0 * 3, c0 * 3);
+    if (m) return m;
+    (S.shr = S.shr || {})[k] = 1;
+    const ml = WEAPONS[k].cls === "melee";
+    if (G.war9 && G.war9.pow) {
+      const A = armW9(G), id = (ml ? "s:" : "") + k;
+      A.own[id] = (A.own[id] || 0) + 12;
+    }
+    const F = Object.keys(FRIEND).filter((f) => rep1(G, f) >= 40);
+    for (const f of F) frepAdd(G, f, 5);
+    sfx("cheer");
+    return (F.length ? F.length + (F.length > 1 ? " of your friends get" : " friend of yours gets") + " a drawing, and a box to go with it. They like you better for it. " : "You haven't got many friends to send it to yet. You send it anyway. ") + "Your army's got a dozen. You'll start seeing them around.";
+  }
+  function giveW6(G, k) {
+    const p = G.players[0], W = WEAPONS[k], it = { w: k, ammo: W.ammo || null };
+    if (W.ammo && !p.prim) {
+      p.prim = k;
+      p.ammo = W.ammo;
+      p.useSide = false;
+    } else stash(G, p, it);
+  }
+  function rdPg6(G, tab, msg) {
+    const S = rdS6(G), C = rdC6(G), r = rdRt6(G), go = (t) => (g) => {
+      rdPg6(g, t);
+      return agP(g);
+    }, say2 = (t, m) => (rdPg6(G, t, m), agP(G)), back = ["Back", "", go(null)], out = ["Leave them to it", "", goP], pc = (k) => Math.floor((S.p[k] || 0) / RDL6[k][1] * 100), icon = (k) => () => ART[k === "hawk" ? "hk_a_hd" : k === "hlas" ? "hk_a_arl" : k === "hclk" ? "hk_a_bd" : IT6[k] ? "ic_" + k : "w_" + k];
+    if (tab === "share") {
+      const L = Object.keys(RDL6).filter((k) => WEAPONS[k] && RDL6[k][3] && rdIn6(G, k)), q = L.map((k) => Object.assign([RDL6[k][0] + ((S.shr || {})[k] ? " \xB7 SHARED \u2605" : ""), (S.shr || {})[k] ? "Your army and your friends have got them" : RDL6[k][3][0] * 3 + " scrap, $" + RDL6[k][3][1] * 3 + ". A dozen for your army, and drawings for your friends", (g) => say2("share", (rdS6(g).shr || {})[k] ? "They've got it already." : shrGo6(g, k))], { im: icon(k) }));
+      return mePage(G, { big: 1, title: "SHARE A WEAPON", text: msg || (L.length ? "Till you share one, yours is the only one there is." : "You haven't invented any weapons yet."), node: (g, redo) => q.length ? wNode6(g, q, redo) : null, opts: [back] });
+    }
+    if (tab === "pick" || tab === "make") {
+      const mk = tab === "make", L = Object.keys(RDL6).filter((k) => mk ? rdIn6(G, k) && RDL6[k][3] : !rdIn6(G, k) && (!RDL6[k][4] || rdIn6(G, RDL6[k][4]))), q = L.map((k) => {
+        const [n, d, w, co] = RDL6[k];
+        return Object.assign([n + (mk ? "" : S.on === k ? " \xB7 " + pc(k) + "% \u2605" : pc(k) ? " \xB7 " + pc(k) + "%" : ""), mk ? co[0] + " scrap, $" + co[1] + ". " + w : w + (r ? ". About " + Math.max(1, Math.ceil((d - (S.p[k] || 0)) / r)) + " days" : ""), (g) => {
+          if (!mk) {
+            rdS6(g).on = k;
+            sfx("pick");
+            return say2(null, "They've cleared a table. Something's already on fire, but it's a small one.");
+          }
+          if (IT6[k] && (g.loot || []).length >= bagCap(g) && !(g.loot || []).some((s) => s.id === k && s.n < ITEM[k].stack)) return say2("make", "Your bag's full.");
+          const m = pay6(g, co[0], co[1]);
+          if (m) return say2("make", m);
+          if (IT6[k]) bagAdd(g, k, 1);
+          else giveW6(g, k);
+          wrk6(g);
+          return say2("make", "One " + n.toLowerCase() + ". " + (IT6[k] ? "It's in your bag." : "Don't point it at the shelf."));
+        }], { im: icon(k) });
+      });
+      return mePage(G, { big: 1, title: mk ? "THE WORKBENCH" : "WHAT'S NEXT?", text: msg || (L.length ? mk ? "If they've worked it out, they can build it while you wait." : "One thing at a time. They've promised." : mk ? "Nothing's been invented yet. Give them something to think about." : "That's everything. They're building a smaller lab inside this one, just to see."), node: (g, redo) => q.length ? wNode6(g, q, redo) : null, opts: [back] });
+    }
+    const on = S.on && RDL6[S.on], day = dayNo(G);
+    return mePage(G, { pic: "fx_lab", low: 1, title: "R&D", text: msg || (C.length ? C.map((c) => c.nm).join(" and ") + (C.length > 1 ? " are" : " is") + " on the job. " : "There's nobody in here. Send somebody clever: mechanics and medics think fastest. ") + (on ? "On the table: " + on[0] + ", " + pc(S.on) + "% done" + (r ? ", about " + Math.max(1, Math.ceil((on[1] - (S.p[S.on] || 0)) / r)) + " days to go." : ".") : "There's nothing on the table."), opts: [["Pick what they work on", on ? on[0] + " \xB7 " + pc(S.on) + "%" : "Weapons, gadgets and the Hawkeye", go("pick")], ["Make something", "Anything they've worked out", go("make")], ["Share a weapon with your allies", "Your army and your friends carry it, and it turns up in the world", go("share")], ...on && S.hd !== day ? [["Lend a hand", "10 scrap. Once a day", (g) => {
+      if ((g.scrap || 0) < 10) return say2(null, "It's ten scrap, and you haven't got ten scrap.");
+      g.scrap -= 10;
+      rdS6(g).hd = day;
+      wrk6(g);
+      learn(g, "mech", 4);
+      rdAdd6(g, 3);
+      return say2(null, ["You hold the thing while they hit the thing.", "You find the missing screw. It was in your shoe.", "You ask a stupid question, and it turns out to be the right one."][rnd(3)]);
+    }]] : [], out] });
+  }
+  var wNode6 = (G, L, redo) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 7, maxHeight: "52vh", overflowY: "auto", margin: "8px 0" }, children: L.map((q, i) => {
+    const im = q.im && q.im();
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+      sfx("pick");
+      q[2](G);
+      redo();
+    }, style: { display: "flex", alignItems: "center", gap: 10, textAlign: "left", minHeight: 58, padding: "7px 10px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.16)", background: "rgba(255,255,255,0.05)", color: "#f0e8d8", font: "700 14px system-ui, sans-serif" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 66, flex: "none", textAlign: "center" }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxWidth: 64, maxHeight: 42 } }) : null }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+        q[0],
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 400, fontSize: 12.5, color: "#cfc6b4" }, children: q[1] })
+      ] })
+    ] }, i);
+  }) });
+  function hurt6(G, e, n, p) {
+    if (!e || !(e.hp > 0)) return;
+    const D = ENEMY[e.type];
+    if (D.suit) n *= 0.75;
+    e.hp -= n;
+    e.flash = 0.12;
+    e.awake = true;
+    e.spotT = 4;
+    if (p && meP(p)) learn(G, WEAPONS[wid(p)] && WEAPONS[wid(p)].cls === "melee" ? "melee" : "shoot", 0.4);
+    if (e.hp <= 0) {
+      const i = G.enemies.indexOf(e);
+      if (i >= 0) killEnemy(G, e, i);
+    }
+  }
+  var humanGore6 = (G, e) => {
+    const a = Math.random() * 6.283;
+    for (let i = 0; i < 3; i++) G.parts.push({ x: e.x, y: e.y, vx: Math.cos(a + i) * 180, vy: Math.sin(a + i) * 180, life: 0.35, max: 0.35, color: ENEMY[e.type].raider || ENEMY[e.type].order ? "#a01818" : "#6f8f2a", size: 3 });
+  };
+  function hkBt6(ctx, G, b, id) {
+    const H = hwk6(G), k = H.look === "b" ? "b" : "a", R = G.hkU6, on = id === "hawkbelt" ? H.on : G.cloakOn === 2, im = tnt6("hk_" + k + "_hd", hkKit6(G)[1]);
+    ctx.save();
+    if (im && im.width) {
+      const h = 30, w = h * im.width / im.height;
+      if (id === "hawkcloak") {
+        for (let i = 0; i < 6; i++) {
+          const o = Math.sin(G.time * 3 + i) * 2.4;
+          ctx.globalAlpha = on ? 0.35 : 0.75;
+          ctx.drawImage(im, 0, im.height * i / 6, im.width, im.height / 6, b.x - w / 2 + o, b.y - h / 2 + h * i / 6, w, h / 6 + 0.5);
+        }
+        ctx.globalAlpha = 0.45;
+        ctx.globalCompositeOperation = "source-atop";
+      } else ctx.drawImage(im, b.x - w / 2, b.y - h / 2, w, h);
+    }
+    ctx.restore();
+    const q = id === "hawkbelt" ? R ? R.u : H.on ? 1 : 0 : (H.ct ?? clk6(G)) / clk6(G);
+    if (id === "hawkcloak" ? q < 1 || on : q > 0) {
+      ctx.strokeStyle = on ? "#7fe0ff" : "#4f8fb0";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r + 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(q, 0, 1));
+      ctx.stroke();
+    }
+  }
+  var cone6 = (G, p, R, w, a = p.face) => G.enemies.filter((e) => e.hp > 0 && !!e.roof === !!p.roof && !calmOrder(G, e) && Math.hypot(e.x - p.x, e.y - p.y) < R + e.r && (Math.hypot(e.x - p.x, e.y - p.y) < 34 || Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) < w) && (p.roof || hasLOS(G.L, p.x, p.y, e.x, e.y, true))).sort((a2, b) => Math.hypot(a2.x - p.x, a2.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+  var FXL6 = { zap: 0.22, rail: 0.3, ring: 0.45, emp: 0.6 };
+  var fx6 = (G, o) => {
+    (G.fx6 = (G.fx6 || []).slice(-40)).push({ t: 0, L: G.L, d: FXL6[o.k] || 0.3, ...o });
+  };
+  var stun6 = (G, e, s) => {
+    const D = ENEMY[e.type];
+    if (D.boss || D.vehicle) return;
+    e.groggy = Math.max(e.groggy || 0, D.suit ? s * 0.4 : s);
+  };
+  var FN6 = {
+    zap(G, p, m, k) {
+      const L = cone6(G, p, 6.2 * T, 0.62);
+      let x = m.x, y = m.y;
+      const hit = [];
+      let e = L[0];
+      if (!e) {
+        const a = m.a + (Math.random() - 0.5) * 0.5;
+        fx6(G, { k: "zap", x0: x, y0: y, x1: x + Math.cos(a) * 110, y1: y + Math.sin(a) * 110 });
+      }
+      for (let i = 0; i < 5 && e; i++) {
+        fx6(G, { k: "zap", x0: x, y0: y, x1: e.x, y1: e.y });
+        hit.push(e);
+        x = e.x;
+        y = e.y;
+        stun6(G, e, 0.45);
+        burst(G, x, y, "#bfeaff", 5, 130);
+        hurt6(G, e, 5.5 * k * (i ? 0.75 : 1), p);
+        e = G.enemies.filter((q) => !hit.includes(q) && q.hp > 0 && !!q.roof === !!p.roof && !calmOrder(G, q) && Math.hypot(q.x - x, q.y - y) < 3.4 * T).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+      }
+      sfx("lshot");
+    },
+    mort(G, p, m, k) {
+      const e = cone6(G, p, 9.5 * T, 0.4)[0], D = e ? Math.hypot(e.x - p.x, e.y - p.y) : 5.5 * T, a = e ? Math.atan2(e.y - p.y, e.x - p.x) : p.face;
+      for (let i = 0; i < 3; i++) {
+        const b = a + (i - 1) * 0.13, d = Math.max(2.6 * T, D + (i === 1 ? 0 : (Math.random() - 0.5) * 60));
+        (G.mor6 = G.mor6 || []).push({ L: G.L, x0: m.x, y0: m.y, x1: p.x + Math.cos(b) * d, y1: p.y + Math.sin(b) * d, t: -i * 0.09, d: 0.55 + d / 1100, k });
+      }
+      sfx("launch");
+      G.shake = Math.max(G.shake || 0, 0.14);
+    },
+    rail(G, p, m, k) {
+      const R = p.roof ? 16 * T : castBeam(G.L, m.x, m.y, m.a, 18 * T).d, c = Math.cos(m.a), s = Math.sin(m.a);
+      fx6(G, { k: "rail", x0: m.x, y0: m.y, x1: m.x + c * R, y1: m.y + s * R });
+      for (const e of [...G.enemies]) {
+        if (!(e.hp > 0) || !!e.roof !== !!p.roof || calmOrder(G, e)) continue;
+        const u = (e.x - m.x) * c + (e.y - m.y) * s, v = Math.abs(-(e.x - m.x) * s + (e.y - m.y) * c);
+        if (u < -10 || u > R + e.r || v > e.r + 9) continue;
+        burst(G, e.x, e.y, "#9fd8ff", 10, 220);
+        hurt6(G, e, 20 * k, p);
+      }
+      sfx("heavy");
+      sfx("lshot");
+      G.shake = Math.max(G.shake || 0, 0.25);
+    },
+    sonic(G, p, m, k) {
+      fx6(G, { k: "ring", x: m.x, y: m.y, a: p.face });
+      for (const e of cone6(G, p, 6.4 * T, 0.58)) {
+        const d = Math.hypot(e.x - p.x, e.y - p.y) || 1, a = Math.atan2(e.y - p.y, e.x - p.x), big2 = ENEMY[e.type].boss || ENEMY[e.type].vehicle;
+        if (!big2) shove(G.L, e, Math.cos(a) * 170 * (1.1 - d / (7 * T)), Math.sin(a) * 170 * (1.1 - d / (7 * T)));
+        stun6(G, e, 1.3);
+        hurt6(G, e, 2.5 * k, p);
+      }
+      G.bullets = G.bullets.filter((b) => !(b.from === "e" && Math.hypot(b.x - p.x, b.y - p.y) < 6 * T && Math.abs(angDiff(Math.atan2(b.y - p.y, b.x - p.x), p.face)) < 0.6));
+      sfx("boom");
+      G.shake = Math.max(G.shake || 0, 0.16);
+    },
+    frz(G, p, m, k) {
+      for (let i = 0; i < 3; i++) {
+        const a = m.a + (Math.random() - 0.5) * 0.5, s = 260 + Math.random() * 180;
+        G.parts.push({ x: m.x, y: m.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.42, max: 0.42, color: i ? "rgba(200,240,255,0.75)" : "#ffffff", size: 4 + Math.random() * 5 });
+      }
+      for (const e of cone6(G, p, 4.3 * T, 0.4)) {
+        e.burn = 0;
+        e.fz6 = (e.fz6 || 0) + (ENEMY[e.type].boss ? 0.02 : ENEMY[e.type].suit ? 0.06 : 0.14);
+        hurt6(G, e, (e.fzT6 > G.time ? 0.75 : 0.3) * k, p);
+        if (e.fz6 >= 1 && e.hp > 0) {
+          e.fz6 = 0;
+          if (!(e.fzT6 > G.time)) addText(G, e.x, e.y - 34, "FROZEN", "#bfeaff");
+          e.fzT6 = G.time + 3.6;
+          stun6(G, e, 3.6);
+        }
+      }
+      if (!(G.fzS6 > G.time)) {
+        G.fzS6 = G.time + 0.3;
+        sfx("mchis");
+      }
+    },
+    stk(G, p, m) {
+      (G.stk6 = G.stk6 || []).push({ L: G.L, x: m.x, y: m.y, vx: Math.cos(m.a) * 620, vy: Math.sin(m.a) * 620, t: 0, on: 0, k: k6(G, p) });
+      sfx("launch");
+    }
+  };
+  var k6 = (G, p) => (p.dmgT > 0 ? 2 : 1) * shotK(G, p) * pw6(G, p) * (G.boozeT > 0 ? 1.25 : 1);
+  function fnGo6(G, p, W, id) {
+    const g = weaponGeom(W, id), m = muz6(G, p, W, g);
+    p.cool = W.rate * (p.rapidT > 0 ? 0.5 : 1);
+    p.recoil = 1;
+    gaveAway(G, p, !W.silent);
+    if (!W.silent) {
+      wakeNoise(G, p.x, p.y, 7 * T);
+      shotNoise9(G, p.x, p.y, id, false, meP(p));
+    }
+    FN6[W.fn6](G, p, m, k6(G, p));
+    if (p.prim === id && W.ammo) {
+      p.ammo--;
+      if (p.ammo <= 0 && !dry(G, p, id)) {
+        addText(G, p.x, p.y - 34, "OUT OF AMMO", "#ff8c8c");
+        p.prim = null;
+      }
+    }
+  }
+  function it6(G, p, id) {
+    if (p.down || !G.L) return null;
+    const at = (r) => {
+      const a = p.face ?? 0;
+      let d = 0;
+      while (d < r * T && !hitsWall(G.L, p.x + Math.cos(a) * (d + 12), p.y + Math.sin(a) * (d + 12), 9)) d += 12;
+      return [p.x + Math.cos(a) * d, p.y + Math.sin(a) * d];
+    }, car = p.inCar && !/stim|plate|battpk/.test(id);
+    if (car) return null;
+    if (id === "stim") {
+      p.speedT = Math.max(p.speedT || 0, 12);
+      p.dmgT = Math.max(p.dmgT || 0, 12);
+      p.stam = 100;
+      p.winded = false;
+      p.hp = Math.min(p.max, p.hp + 20);
+      return "Oh. OH. Everything's very clear";
+    }
+    if (id === "repel") {
+      G.rep6 = 60;
+      for (const e of G.enemies) if (foeSort(e) === "dead") e.spotT = 0;
+      addText(G, p.x, p.y - 44, "THEY HATE IT", "#b8e870");
+      return "You smell like a swimming pool. The dead don't swim";
+    }
+    if (id === "plate") {
+      if ((p.armor || 0) >= 120) return null;
+      p.armor = Math.min(120, (p.armor || 0) + 60);
+      return "It slides in the front. +60 armor";
+    }
+    if (id === "drone") {
+      if (G.drn6) return null;
+      G.drn6 = { t: 50, a: 0, cd: 0.6, x: p.x, y: p.y };
+      sfx("mcstart");
+      return "It goes straight up, thinks about it, and comes back";
+    }
+    if (id === "decoy") {
+      const [x, y] = at(7);
+      (G.bells = (G.bells || []).filter((b) => b.L === G.L)).push({ x0: p.x, y0: p.y, x, y, t: -0.55, n: 0, L: G.L, r6: 1, flow: bfs(G.L, [[Math.floor(x / T), Math.floor(y / T)]]) });
+      for (const e of G.enemies) if (foeSort(e) === "man" && !ENEMY[e.type].boss && Math.hypot(e.x - x, e.y - y) < 9 * T && Math.random() < 0.7) {
+        e.groggy = Math.max(e.groggy || 0, 1.6);
+        addText(G, e.x, e.y - 36, "?", "#ffd23f");
+      }
+      sfx("swish");
+      return "It's playing the weather from 2031";
+    }
+    if (id === "trauma") {
+      let n = 0;
+      for (const q of G.players) if (!q.away && Math.hypot(q.x - p.x, q.y - p.y) < 6 * T) {
+        if (q.down) {
+          q.down = false;
+          q.hp = 60;
+          q.inv = 2;
+        } else q.hp = q.max;
+        n++;
+      }
+      for (const v of G.survivors || []) if (Math.hypot(v.x - p.x, v.y - p.y) < 6 * T && v.max) {
+        v.hp = v.max;
+        v.down = false;
+        n++;
+      }
+      learn(G, "medic", 8);
+      return n > 1 ? "Everybody gets a bandage, and a lolly" : "Good as new. Better, in places";
+    }
+    if (id === "battpk") {
+      G.batt = G.batt || {};
+      for (const k of ["worklight", "flashlight"]) if (bagHas(G, k)) G.batt[k] = 1;
+      G.cloakT = CLOAK_MAX;
+      G.cloakLock = 0;
+      if (hkHas6(G)) hwk6(G).ct = clk6(G);
+      if (isCell(p.prim)) p.ammo = Math.max(p.ammo || 0, WEAPONS[p.prim].ammo || 0);
+      addText(G, p.x, p.y - 44, "ALL CHARGED", "#7fd8ff");
+      return "Every light you own comes on at once";
+    }
+    if (id === "empg") {
+      const [x, y] = at(6.5);
+      fx6(G, { k: "emp", x, y, R: 4.6 * T });
+      let n = 0;
+      for (const e of [...G.enemies]) {
+        if (!(e.hp > 0) || Math.hypot(e.x - x, e.y - y) > 4.6 * T || calmOrder(G, e)) continue;
+        const D = ENEMY[e.type];
+        if (!(D.suit || D.order || D.hawk6 || e.ir9 || D.vehicle || e.type === "o_walker")) continue;
+        n++;
+        e.ck6 = 0;
+        e.cc6 = 12;
+        e.groggy = Math.max(e.groggy || 0, 5);
+        hurt6(G, e, D.suit || e.ir9 || D.hawk6 ? 14 : 4, p);
+      }
+      sfx("lshot");
+      sfx("mcoff");
+      return n ? "Everything with a plug over there stops" : "It goes off. Nothing over there had a plug";
+    }
+    if (id === "bounce") {
+      (G.mns6 = G.mns6 || []).push({ L: G.L, x: p.x, y: p.y + 6, t: 0, j: 0 });
+      sfx("mclock");
+      return "It's down. Remember where";
+    }
+    if (id === "smokecn") {
+      const [x, y] = at(4.5);
+      wpSmk9(G, x, y);
+      wpSmk9(G, x + 40, y - 30);
+      for (const e of G.enemies) if (!ENEMY[e.type].boss && Math.hypot(e.x - x, e.y - y) < 5 * T) {
+        e.groggy = Math.max(e.groggy || 0, 1.4);
+        if (foeSort(e) === "man") {
+          e.awake = false;
+          e.spotT = 0;
+        }
+      }
+      sfx("mchis");
+      return "Everybody coughs. You coughed first, so you're ahead";
+    }
+    if (id === "purif") {
+      if (!(G.hm && G.hm.st) || G.area !== "settle" || !G.L.home && !G.L.homeIn) return null;
+      const S = ST(G);
+      if ((S.pur6 || 0) >= 3) return null;
+      S.pur6 = (S.pur6 || 0) + 1;
+      return "It gurgles, and then it doesn't. 8 more food's worth a day";
+    }
+    return null;
+  }
+  var IT6NO = { drone: "There's one up already", plate: "There's no room in there for another one", purif: "It goes in at home, and three's plenty" };
+  function up6Tick(G, dt) {
+    const L = G.L;
+    if (!dt || !L) return;
+    const p = G.players[0];
+    hkTick6(G, dt);
+    rdTick6(G);
+    if (G.rep6 > 0) {
+      G.rep6 -= dt;
+      if (G.rep6 <= 0) addText(G, p.x, p.y - 44, "IT'S WEARING OFF", "#b8e870");
+      else if (Math.random() < dt * 5) G.parts.push({ x: p.x + (Math.random() - 0.5) * 34, y: p.y + (Math.random() - 0.5) * 30, vx: 0, vy: -24, life: 0.7, max: 0.7, color: "rgba(180,232,112,0.5)", size: 5 });
+    }
+    const sut = p.sut6 && sutW6(p) === "m_saw";
+    if (sut && p.swingT > 0 && Math.random() < 0.6) {
+      const a = p.face;
+      for (let i = 0; i < 2; i++) G.parts.push({ x: p.x + Math.cos(a) * 58 - Math.sin(a) * 30, y: p.y + Math.sin(a) * 58 + Math.cos(a) * 30, vx: Math.cos(a + (Math.random() - 0.5) * 2) * 220, vy: Math.sin(a + (Math.random() - 0.5) * 2) * 220, life: 0.25, max: 0.25, color: i ? "#ffd27a" : "#fff2c0", size: 2.4 });
+    }
+    if (G.fx6) {
+      for (const f of G.fx6) f.t += dt;
+      G.fx6 = G.fx6.filter((f) => f.t < f.d && f.L === L);
+    }
+    if (G.mor6) {
+      for (const m of G.mor6) {
+        m.t += dt;
+        if (m.L === L && m.t >= m.d && !m.x) {
+          m.x = 1;
+          explode(G, m.x1, m.y1, 1.8 * T, 13 * m.k);
+        }
+      }
+      G.mor6 = G.mor6.filter((m) => !m.x && m.L === L);
+    }
+    if (G.stk6) {
+      for (const s of G.stk6) {
+        s.t += dt;
+        if (!s.on) {
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          const e = G.enemies.find((q) => q.hp > 0 && !calmOrder(G, q) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + 7);
+          if (e) {
+            s.on = 1;
+            s.e = e;
+            s.t = 0;
+            s.ox = (s.x - e.x) * 0.6;
+            s.oy = (s.y - e.y) * 0.6;
+            e.awake = true;
+          } else if (hitsWall(L, s.x + s.vx * dt, s.y + s.vy * dt, 5) || s.t > 0.75) {
+            s.on = 1;
+            s.t = 0;
+          }
+          if (s.on) sfx("mclock");
+        } else {
+          if (s.e && s.e.hp > 0) {
+            s.x = s.e.x + s.ox;
+            s.y = s.e.y + s.oy;
+          }
+          if (s.t > 1.25) {
+            s.dn = 1;
+            explode(G, s.x, s.y, 2 * T, 17 * s.k);
+          }
+        }
+      }
+      G.stk6 = G.stk6.filter((s) => !s.dn && s.L === L);
+    }
+    if (G.mns6) {
+      for (const m of G.mns6) {
+        m.t += dt;
+        if (m.j) {
+          m.j += dt;
+          if (m.j > 0.34) {
+            m.dn = 1;
+            explode(G, m.x, m.y, 2.4 * T, 22);
+          }
+        } else if (m.t > 1 && m.L === L && G.enemies.some((e) => e.hp > 0 && !e.roof && !calmOrder(G, e) && Math.hypot(e.x - m.x, e.y - m.y) < 1.15 * T)) {
+          m.j = 0.01;
+          sfx("alarm");
+        }
+      }
+      G.mns6 = G.mns6.filter((m) => !m.dn && m.L === L);
+    }
+    const D = G.drn6;
+    if (D) {
+      D.t -= dt;
+      if (D.t <= 0 || p.down) {
+        G.drn6 = null;
+        addText(G, D.x, D.y - 30, "FLAT BATTERY", "#c8c8d8");
+        burst(G, D.x, D.y, "#8a9098", 8, 90);
+      } else {
+        D.a += dt * 1.5;
+        const tx = p.x + Math.cos(D.a) * 62, ty = p.y + Math.sin(D.a) * 50;
+        if (Math.hypot(tx - D.x, ty - D.y) > 900) {
+          D.x = tx;
+          D.y = ty;
+        }
+        D.x += (tx - D.x) * Math.min(1, dt * 4);
+        D.y += (ty - D.y) * Math.min(1, dt * 4);
+        D.cd -= dt;
+        if (D.cd <= 0) {
+          D.cd = 0.18;
+          if (!(p.crouch && !G.enemies.some((e) => e.awake)) && G.cloakOn !== 2) {
+            let b = null, bd = 6.8 * T;
+            for (const e of G.enemies) {
+              if (!(e.hp > 0) || !e.awake || calmOrder(G, e) || !!e.roof !== !!p.roof) continue;
+              const d = Math.hypot(e.x - D.x, e.y - D.y);
+              if (d < bd && hasLOS(L, D.x, D.y, e.x, e.y, true)) {
+                bd = d;
+                b = e;
+              }
+            }
+            if (b) {
+              D.cd = 0.42;
+              D.f = Math.atan2(b.y - D.y, b.x - D.x);
+              fx6(G, { k: "rail", x0: D.x, y0: D.y - 34, x1: b.x, y1: b.y, d: 0.12, c: "255,190,90" });
+              burst(G, b.x, b.y, "#ffd27a", 3, 90);
+              hurt6(G, b, 1.9);
+              if (!shotSnd(G, "mpistol", D.x, D.y, { key: "dr", k: 0.4 })) sfx("shoot");
+            }
+          }
+        }
+      }
+    }
+  }
+  function up6Low(ctx, G) {
+    const L = G.L;
+    if (!L) return;
+    for (const m of G.mns6 || []) {
+      const im = ART.ic_bounce;
+      if (m.L !== L || !im || !im.width) continue;
+      const z = m.j ? Math.sin(Math.min(1, m.j / 0.34) * 1.57) : 0, w = 26 + z * 12;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(m.x + z * 8, m.y + 6 + z * 10, 13, 8, 0, 0, 6.283);
+      ctx.fill();
+      ctx.drawImage(im, m.x - w / 2, m.y - w / 2 - z * 26, w, w * im.height / im.width);
+      if (m.t < 1 || Math.sin(G.time * 7) > 0.6) {
+        ctx.fillStyle = "rgba(255,60,40,0.9)";
+        ctx.beginPath();
+        ctx.arc(m.x + 5, m.y - z * 26, 2.4, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    const p = G.players[0], A = G.hkA6;
+    if (A && !p.jj9 && !p.inCar && !(p.jc9 > 0)) {
+      const s = 9 + Math.sin(G.time * 5) * 1.5;
+      ctx.save();
+      ctx.translate(A[3], A[4]);
+      ctx.strokeStyle = "#0c0a08";
+      for (const [w, c] of [[5, "rgba(10,12,14,0.75)"], [2.4, "#8fe6ff"]]) {
+        ctx.lineWidth = w;
+        ctx.strokeStyle = c;
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, s, i * 1.571 + 0.35, i * 1.571 + 1.22);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "#8fe6ff";
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.4, 0, 6.283);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  function up6Top(ctx, G) {
+    const L = G.L;
+    if (!L) return;
+    const J = G.players[0].jj9, u = G.players[0];
+    if (J && J.hk) {
+      const q = J.t < 0 ? 1 + J.t / 0.12 : 1, z = u.jz9 || 0, x0 = u.x, y0 = u.y - z * 13, x1 = x0 + (J.hk.x - x0) * q, y1 = y0 + (J.hk.y - y0) * q;
+      for (const [w, c] of [[4, "#16181c"], [1.8, "#b8c2cc"]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      ctx.save();
+      ctx.translate(x1, y1);
+      ctx.rotate(a);
+      ctx.strokeStyle = "#16181c";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      for (const [w, c] of [[5, "#16181c"], [2.6, "#dfe6ee"]]) {
+        ctx.lineWidth = w;
+        ctx.strokeStyle = c;
+        for (const s of [-0.7, 0, 0.7]) {
+          ctx.beginPath();
+          ctx.moveTo(-8, 0);
+          ctx.lineTo(4, s * 11);
+          ctx.lineTo(8, s * 6);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    for (const e of G.enemies) if (e.fzT6 > G.time) {
+      const r = e.r + 9, h = strHash(e.type + Math.round(e.fzT6 * 10));
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      ctx.globalAlpha = Math.min(0.62, (e.fzT6 - G.time) * 1.2);
+      ctx.fillStyle = "#bfeaff";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 9; i++) {
+        const q = r * (0.86 + (h >> i & 3) * 0.1);
+        ctx.lineTo(Math.cos(i * 0.698) * q, Math.sin(i * 0.698) * q);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.5, -r * 0.3);
+      ctx.lineTo(-r * 0.1, -r * 0.6);
+      ctx.moveTo(-r * 0.55, 0);
+      ctx.lineTo(r * 0.1, -r * 0.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const s of G.stk6 || []) {
+      if (s.L !== L) continue;
+      const on = s.on && Math.sin(s.t * (14 + s.t * 26)) > 0;
+      ctx.fillStyle = "#14120e";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 7, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#6a7a48";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 5.2, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = on ? "#ff4030" : "#5a1a14";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, on ? 3.4 : 2.2, 0, 6.283);
+      ctx.fill();
+    }
+    for (const m of G.mor6 || []) {
+      if (m.L !== L || m.t < 0) continue;
+      const q = m.t / m.d, x = m.x0 + (m.x1 - m.x0) * q, y = m.y0 + (m.y1 - m.y0) * q, z = Math.sin(q * Math.PI);
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(x, y, 6, 4, 0, 0, 6.283);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,80,50," + 0.7 * q + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(m.x1, m.y1, 1.2 * T * (1.3 - 0.3 * q), 0, 6.283);
+      ctx.stroke();
+      const r = 5 + z * 5;
+      ctx.fillStyle = "#15130f";
+      ctx.beginPath();
+      ctx.arc(x, y - z * 80, r + 1.5, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#6d7278";
+      ctx.beginPath();
+      ctx.arc(x, y - z * 80, r, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#aab0b6";
+      ctx.beginPath();
+      ctx.arc(x - r * 0.3, y - z * 80 - r * 0.3, r * 0.4, 0, 6.283);
+      ctx.fill();
+    }
+    const D = G.drn6, im = ART.ic_drone;
+    if (D && im && im.width) {
+      const y = D.y - 40 + Math.sin(G.time * 3) * 3, w = 44;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.beginPath();
+      ctx.ellipse(D.x + 10, D.y + 8, 16, 9, 0, 0, 6.283);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(D.x, y);
+      ctx.rotate(Math.sin(G.time * 2) * 0.08);
+      ctx.drawImage(im, -w / 2, -w * im.height / im.width / 2, w, w * im.height / im.width);
+      ctx.restore();
+    }
+    if (G.fx6 && G.fx6.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      for (const f of G.fx6) {
+        if (f.L !== L) continue;
+        const q = 1 - f.t / f.d;
+        if (f.k === "zap") {
+          const n = 7, dx = f.x1 - f.x0, dy = f.y1 - f.y0, l = Math.hypot(dx, dy) || 1;
+          for (const [w, c] of [[7, "rgba(80,170,255," + 0.35 * q + ")"], [2.4, "rgba(225,245,255," + q + ")"]]) {
+            ctx.lineWidth = w;
+            ctx.strokeStyle = c;
+            ctx.beginPath();
+            ctx.moveTo(f.x0, f.y0);
+            for (let i = 1; i < n; i++) {
+              const o = (Math.random() - 0.5) * Math.min(30, l * 0.3);
+              ctx.lineTo(f.x0 + dx * i / n - dy / l * o, f.y0 + dy * i / n + dx / l * o);
+            }
+            ctx.lineTo(f.x1, f.y1);
+            ctx.stroke();
+          }
+        } else if (f.k === "rail") {
+          const c = f.c || "120,210,255";
+          for (const [w, a] of [[f.c ? 5 : 16, 0.25], [f.c ? 1.6 : 4, 1]]) {
+            ctx.lineWidth = w * (0.4 + 0.6 * q);
+            ctx.strokeStyle = "rgba(" + (a === 1 ? "245,252,255" : c) + "," + a * q + ")";
+            ctx.beginPath();
+            ctx.moveTo(f.x0, f.y0);
+            ctx.lineTo(f.x1, f.y1);
+            ctx.stroke();
+          }
+        } else if (f.k === "ring") {
+          for (let i = 0; i < 4; i++) {
+            const r = (f.t / f.d * 6.4 + i * 0.35) * T;
+            ctx.lineWidth = 6 - i;
+            ctx.strokeStyle = "rgba(210,225,255," + 0.45 * q + ")";
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, r, f.a - 0.55, f.a + 0.55);
+            ctx.stroke();
+          }
+        } else if (f.k === "emp") {
+          const r = f.R * (1 - q * q);
+          ctx.lineWidth = 9 * q + 1;
+          ctx.strokeStyle = "rgba(110,200,255," + q + ")";
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, r, 0, 6.283);
+          ctx.stroke();
+          ctx.fillStyle = "rgba(90,180,255," + 0.18 * q + ")";
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
+  function nvg6(ctx, G, w, h) {
+    if (!G.nvg6) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "color";
+    ctx.fillStyle = "rgba(70,220,90,0.85)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "rgba(0,30,0,0.12)";
+    for (let y = G.time * 20 % 4; y < h; y += 4) ctx.fillRect(0, y, w, 1.4);
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.4, w / 2, h / 2, Math.max(w, h) * 0.66);
+    g.addColorStop(0, "rgba(0,12,0,0)");
+    g.addColorStop(1, "rgba(0,12,0,0.75)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+  TNB.ironw = ["iw_roof", "IRONCLAD WORKSHOP", [7, 4], [7.2, 4.1], 46, 420, ["ARMORER", 2], "hand", 0, { safe: 2 }, "ironshop", "A platform, a crane, and a boiler nobody's allowed to touch. New arms, thicker plate, any color you like. It's a quarter off with an armorer on.", { rn: 1 }];
+  TNB.lab = ["rd_roof", "R&D LAB", [6, 4], [6.4, 5.07], 38, 340, ["RESEARCHER", 3], "sums", 0, { safe: 1 }, "rdlab", "Six tables, four computers, and one window that used to be bigger. Clever people work out new weapons and gadgets, and then they build them for you.", { rn: 2 }];
+  {
+    const ks = Object.keys(PUT), after = ks.slice(ks.indexOf("t_garage") + 1).map((k) => [k, PUT[k]]);
+    for (const [k] of after) delete PUT[k];
+    for (const id of ["ironw", "lab"]) {
+      const [im, nm, sz, dr, sc2, cash] = TNB[id];
+      DEFAULT_ART["tn_" + id] = "art/" + im + ".png";
+      PROPS["tn_" + id] = [sz[0], sz[1], 1, dr[0], dr[1]];
+      PUT["t_" + id] = ["tn_" + id, nm, sc2, cash, { town: 1 }, "TOWN"];
+      TN_ONE[id] = 1;
+    }
+    for (const [k, v] of after) PUT[k] = v;
+  }
+  BL9.tn_ironw = { b: [[0.01, 0.02, 0.985, 1, 1.5, "corr", 1]], d: [0.5, "corr"] };
+  ST9.tn_ironw = BL9.tn_ironw;
+  BL9.tn_lab = { b: [[0, 0, 1, 0.876, 1.35, "brick", 1]], m: [[0.6, 0.876, 0.83, 1, 0.9]], d: [0.715, "steel"] };
+  PROPS.tn_lab[5] = 0.5;
+  PROPS.tn_lab[6] = 0.438;
+  ST9.tn_lab = BL9.tn_lab;
+  TCH9.ironw = "mech tough";
+  TCH9.lab = "mech medic";
+  FRONT9.ironshop = "corr";
+  FRONT9.rdlab = "steel";
+  FLS9.ironw = "fx_iron";
+  FLS9.lab = "fx_lab";
+  NLC9.ironw = "255,150,70";
+  NLC9.lab = "150,255,170";
+  Object.assign(FLO9, { "iw:plat": "fx_iron", "iw:arm": "fx_wrench", "iw:paint": "fx_paint", "iw:up": "fx_iron", "hb:bench": "fx_hawk", "rd:pick": "fx_lab", "rd:make": "fx_wrench" });
+  IN_KIND.ironshop = { w: 20, h: 14, wall: ["block", "brick"], inner: ["block"], name: "THE IRONCLAD WORKSHOP", z: [0, 0], cols: ["white", "red"], safe: 1 };
+  IN_KIND.rdlab = { w: 18, h: 12, wall: ["block", 1], inner: ["block"], name: "THE LAB", z: [0, 0], cols: ["white", "green"], safe: 1 };
+  for (const n of ["iw_plat", "iw_rack", "iw_rail", "iw_trol", "iw_bench", "iw_paint", "iw_eng", "iw_blue", "rd_desk", "rd_chem", "rd_elec", "rd_board", "rd_comp", "rd_wire", "rd_test", "rd_shelf"]) DEFAULT_ART[n] = "art/" + n + ".png";
+  TOWNIN9.ironshop = (h) => {
+    const { ix0, iy0, ix1, iy1, M9, put, work9, K9, all, tint } = h, m = Math.round(M9), so = (x, y, w, d) => {
+      for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) put("otx_s", x + a, y + b);
+    };
+    tint(all, "gt_frcon");
+    so(m - 1, iy0 + 5, 2, 2);
+    so(ix0, iy0, 4, 1);
+    so(ix1 - 3, iy0, 4, 2);
+    so(ix0, iy0 + 4, 3, 2);
+    so(ix1 - 2, iy0 + 5, 3, 2);
+    so(ix0 + 1, iy1 - 1, 3, 2);
+    so(ix1 - 4, iy1 - 1, 3, 2);
+    K9.iw = { hb: [ix1 - 2.5, iy1 - 0.1], p: [m, iy0 + 6.1], r: [ix0 + 2, iy0 + 0.35], b: [ix1 - 1, iy0 + 0.85], t: [ix0 + 1.45, iy0 + 5], e: [ix1 - 0.45, iy0 + 6], u: [ix0 + 2.5, iy1 - 0.1], x0: ix0 - 0.2, x1: ix1 + 1.2 };
+    work9(m + 3.2, iy0 + 5.6, Math.PI);
+    work9(ix1 - 1.6, iy0 + 2.6, -Math.PI / 2);
+  };
+  TOWNIN9.rdlab = (h) => {
+    const { ix0, iy0, ix1, iy1, M9, put, work9, K9, all, tint } = h, m = Math.round(M9), so = (x, y, w, d) => {
+      for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) put("otx_s", x + a, y + b);
+    };
+    tint(all, "gt_frtile");
+    so(ix0, iy0, 3, 2);
+    so(m - 2, iy0, 4, 1);
+    so(ix1 - 2, iy0, 3, 1);
+    so(m - 5, iy0 + 5, 3, 1);
+    so(m + 2, iy0 + 5, 3, 1);
+    so(ix0, iy0 + 4, 1, 3);
+    so(ix1 - 2, iy1 - 2, 3, 2);
+    so(ix0, iy1 - 1, 3, 1);
+    K9.rd = { c: [ix0 + 1.45, iy0 + 0.95], b: [m, iy0 + 0.45], s: [ix1 - 0.45, iy0 + 0.45], h: [m - 3.5, iy0 + 5.6], d: [m + 3.5, iy0 + 5.6], w: [ix0 + 1.45, iy1 - 0.2], t: [ix1 - 0.5, iy1 - 0.8], e: [ix0 + 0.55, iy0 + 5] };
+    work9(m - 3.4, iy0 + 4.2, Math.PI / 2);
+    work9(m + 3.6, iy0 + 4.2, Math.PI / 2);
+    work9(ix0 + 1.5, iy0 + 2.9, -Math.PI / 2);
+  };
+  var pc6 = (ctx) => (n, a, b, w, z, o = {}) => {
+    const im = ART[n];
+    if (!im || !im.width) return;
+    const W = w * T, H = W * im.height / im.width, X = a * T - W * (o.ax ?? 0.5), Y = b * T - H * (o.ay ?? 0.5), dr = (g) => {
+      if (!o.rot) return ctx.drawImage(g, X, Y, W, H);
+      ctx.save();
+      ctx.translate(a * T, b * T);
+      ctx.rotate(o.rot);
+      ctx.drawImage(g, -W / 2, -H / 2, W, H);
+      ctx.restore();
+    };
+    if (o.sh) {
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      if (o.rot) ctx.fillRect(a * T - H / 2 + 8, b * T - W / 2 + 11, H, W);
+      else ctx.fillRect(X + 8, Y + 11, W, H);
+    }
+    if (o.z0 != null) {
+      const d = dark9(n, im, [0, 0, 1, 1], o.dk || 0.5), m = o.m || 6;
+      for (let q = 0; q < m; q++) lift7(ctx, o.z0 + (z - o.z0) * q / m, () => dr(d));
+    }
+    lift7(ctx, z, () => dr(im));
+  };
+  function iwTick6(G) {
+    const L = G.L;
+    if (!L || !L.k9 || L.iw6 || !/^(ironshop|rdlab)$/.test(L.inside || "")) return;
+    L.iw6 = 1;
+    const K = L.k9.iw, R = L.k9.rd, t = (id, x, y, label, r = 1) => ({ id, x: x * T, y: y * T, r, label });
+    L.talks = (L.talks || []).filter((q) => !/^(iw|rd|hb):/.test(q.id));
+    if (K) L.talks.push(t("iw:plat", K.p[0], K.p[1] + 2.7, "THE IRONCLAD", 1.1), t("iw:arm", K.r[0], K.r[1] + 1.9, "THE ARMS"), t("iw:paint", K.t[0] + 2.2, K.t[1], "PAINT"), t("iw:up", K.u[0], K.u[1] - 1.6, "BLUEPRINTS"), t("hb:bench", K.hb[0], K.hb[1] - 1.6, "THE HAWKEYE BENCH"));
+    if (R) L.talks.push(t("rd:pick", R.b[0], R.b[1] + 1.7, "WHAT THEY'RE WORKING ON", 1.1), t("rd:make", R.d[0], R.d[1] + 1.6, "MAKE SOMETHING"));
+  }
+  function iwDraw6(ctx, G) {
+    iwTick6(G);
+    const L = G.L;
+    if (!L || !L.k9) return;
+    const K = L.k9.iw, R = L.k9.rd, t = G.time, mv = L.iwT6 !== t;
+    L.iwT6 = t;
+    if (!K && !R) return;
+    camSet7(G);
+    const pc = pc6(ctx);
+    if (R) {
+      pc("rd_comp", R.c[0], R.c[1], 3, 0.5, { z0: 0.36, m: 3, sh: 1 });
+      pc("rd_board", R.b[0], R.b[1], 3.5, 0.75, { z0: 0.5, m: 3, sh: 1 });
+      pc("rd_shelf", R.s[0], R.s[1], 2.9, 0.7, { z0: 0, sh: 1 });
+      pc("rd_chem", R.h[0], R.h[1], 3.1, 0.5, { z0: 0.36, m: 3, sh: 1 });
+      pc("rd_desk", R.d[0], R.d[1], 3.1, 0.5, { z0: 0.36, m: 3, sh: 1 });
+      pc("rd_elec", R.w[0], R.w[1], 3, 0.5, { z0: 0.36, m: 3, sh: 1 });
+      pc("rd_test", R.t[0], R.t[1], 3.1, 0.7, { z0: 0, sh: 1, m: 8, dk: 0.4 });
+      pc("rd_wire", R.e[0], R.e[1], 3, 0.5, { z0: 0.36, m: 3, sh: 1, rot: Math.PI / 2 });
+      const on = !!(ST(G).rd6 && ST(G).rd6.on) && rdC6(G).length;
+      if (mv && Math.random() < 0.05) G.parts.push({ x: (R.h[0] - 0.9 + Math.random() * 1.6) * T, y: (R.h[1] - 0.5) * T, vx: (Math.random() - 0.5) * 8, vy: -22, life: 1.2, max: 1.2, color: ["rgba(120,230,120,0.6)", "rgba(230,120,120,0.55)", "rgba(150,200,255,0.6)"][rnd(3)], size: 4 });
+      if (mv && on && Math.sin(t * 1.7) > 0.93) for (let i = 0; i < 2; i++) G.parts.push({ x: (R.d[0] + 0.6) * T, y: R.d[1] * T, vx: (Math.random() - 0.5) * 150, vy: (Math.random() - 0.5) * 150, life: 0.3, max: 0.3, color: "#bfeaff", size: 2 });
+      {
+        const [x2, y2] = u9(G.cam.x, G.cam.y, R.t[0], R.t[1] - 0.12, 0.72), a = 0.16 + 0.12 * Math.sin(t * 3) + (Math.sin(t * 0.8) > 0.96 ? 0.6 : 0);
+        ctx.fillStyle = "rgba(255,150,60," + a + ")";
+        ctx.beginPath();
+        ctx.ellipse(x2, y2, 34, 17, 0, 0, 6.283);
+        ctx.fill();
+      }
+      return;
+    }
+    const [x, y] = K.p, hv = G.fits && G.fits.iron, wk = t - (G.iwS6 ?? -9) < 1.4;
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.beginPath();
+    ctx.ellipse(x * T + 8, y * T + 11, 2.35 * T, 2.3 * T, 0, 0, 6.283);
+    ctx.fill();
+    pc("iw_plat", x, y, 5.2, 0.16, { z0: 0, m: 3 });
+    pc("iw_rack", K.r[0], K.r[1], 3.7, 0.7, { z0: 0.35, m: 3, sh: 1 });
+    pc("iw_bench", K.b[0], K.b[1], 3.9, 0.52, { z0: 0.36, m: 3, sh: 1 });
+    pc("iw_paint", K.t[0], K.t[1], 3.1, 0.4, { z0: 0, sh: 1, m: 4 });
+    pc("iw_eng", K.e[0], K.e[1], 3.4, 0.62, { z0: 0, sh: 1, dk: 0.4 });
+    pc("iw_blue", K.u[0], K.u[1], 3, 0.5, { z0: 0.36, m: 3, sh: 1 });
+    hbDr6(ctx, G, K.hb[0], K.hb[1], pc);
+    {
+      const [ex, ey] = u9(G.cam.x, G.cam.y, K.e[0] + 0.72, K.e[1] + 0.12, 0.64), a = 0.3 + 0.12 * Math.sin(t * 9) + 0.08 * Math.sin(t * 23), g = ctx.createRadialGradient(ex, ey, 2, ex, ey, 46);
+      g.addColorStop(0, "rgba(255,140,50," + a + ")");
+      g.addColorStop(1, "rgba(255,110,30,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(ex - 46, ey - 46, 92, 92);
+      if (mv && Math.random() < 0.06) G.parts.push({ x: (K.e[0] + 1.05) * T, y: (K.e[1] - 0.9) * T, vx: 6, vy: -34, life: 1.4, max: 1.4, color: "rgba(170,165,158,0.35)", size: 9 });
+    }
+    if (hv && G.wear !== "iron") {
+      const [k, C] = mcKit9(G);
+      lift7(ctx, 0.16, () => mc9(ctx, G, k, x * T, y * T, Math.PI / 2, { W: 122, tint: C, arm: up6s(G).arm || "gun", lk: lkOf6(G) }));
+    }
+    if (wk && mv) for (let i = 0; i < 3; i++) G.parts.push({ x: (x + (Math.random() - 0.5) * 1.7) * T, y: (y + (Math.random() - 0.5) * 1.3) * T, vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240, life: 0.4, max: 0.4, color: i ? "#ffd27a" : "#fff6d8", size: 2.6 });
+  }
+  function hbDr6(ctx, G, x, y, pc) {
+    const H = hwk6(G), k = H.look === "b" ? "b" : "a", C = hkKit6(G)[1], it = (n, a, b, w, r, z) => {
+      const im = tnt6("hk_" + k + "_" + n, C);
+      if (!im || !im.width) return;
+      const W = w * T, h = W * im.height / im.width;
+      for (const [q, al] of [[0.5, 0.35], [z, 1]]) lift7(ctx, q, () => {
+        ctx.save();
+        ctx.translate((x + a) * T + (al < 1 ? 4 : 0), (y + b) * T + (al < 1 ? 5 : 0));
+        ctx.rotate(r);
+        if (al < 1) {
+          ctx.fillStyle = "rgba(0,0,0,0.35)";
+          ctx.beginPath();
+          ctx.ellipse(0, 0, W * 0.5, h * 0.48, 0, 0, 6.283);
+          ctx.fill();
+        } else ctx.drawImage(im, -W / 2, -h / 2, W, h);
+        ctx.restore();
+      });
+    };
+    pc("iw_blue", x, y, 3.2, 0.5, { z0: 0.36, m: 3, sh: 1, dk: 0.6 });
+    lift7(ctx, 0.51, () => {
+      ctx.fillStyle = "#23272c";
+      rr(ctx, (x - 1.45) * T, (y - 0.72) * T, 2.9 * T, 1.32 * T, 6);
+      ctx.fill();
+      ctx.strokeStyle = "#4c545c";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+    it("bd", -0.2, -0.05, 0.95, 0, 0.58);
+    it("hd", -1.02, 0, 0.6, -0.12, 0.72);
+    it(H.las ? "arl" : "ar", 0.72, -0.1, 0.42, 0.5, 0.58);
+    it("lg", 1.18, 0.1, 0.33, 0.12, 0.58);
+    if (H.have && !H.on) lift7(ctx, 0.56, () => {
+      const X = (x - 0.2) * T, Y = (y + 0.44) * T;
+      ctx.strokeStyle = "#0e1012";
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(X - 22, Y);
+      ctx.lineTo(X + 22, Y);
+      ctx.stroke();
+      ctx.strokeStyle = "#9aa4ae";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = "rgba(130,225,255," + (0.65 + 0.35 * Math.sin(G.time * 3)) + ")";
+      ctx.beginPath();
+      ctx.arc(X, Y, 4.5, 0, 6.283);
+      ctx.fill();
+    });
+  }
+  function iwTop6(ctx, G) {
+    const K = G.L && G.L.k9 && G.L.k9.iw;
+    if (!K) return;
+    camSet7(G);
+    const pc = pc6(ctx), w = K.x1 - K.x0, cx = (K.x0 + K.x1) / 2, y = K.p[1] - 1.1, wk = G.time - (G.iwS6 ?? -9) < 1.4, x = wk ? K.p[0] : K.p[0] + Math.sin(G.time * 0.16) * w * 0.27;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(K.x0 * T, (y + 0.9) * T, w * T, 0.7 * T);
+    ctx.restore();
+    const im = ART.iw_rail;
+    if (im && im.width) lift7(ctx, 1.55, () => {
+      const h = 0.95 * T, tw = h * im.width / im.height, n = Math.max(1, Math.round(w * T / tw));
+      for (let i = 0; i < n; i++) ctx.drawImage(im, K.x0 * T + i * w * T / n, y * T - h / 2, w * T / n + 0.5, h);
+    });
+    pc("iw_trol", x, y - 0.45, 0.95, 1.5, { ay: 0 });
   }
   function roofUp9(ctx, G, pr, ox, oy, dw, dh, cx, cy) {
     const n = pr.name, H = BL9[n].b[0][4], t = G.time, at = (u, v, z) => u9(cx, cy, (ox + u * dw) / T, (oy + v * dh) / T, z), pc = (a, u, v, w, z0, z1, m = 5, dk = 0.45, rot = 0) => {
@@ -150567,6 +152392,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     u.tz9 = 0;
     u.bp9 = null;
     const nr = Math.hypot(u.x - G.cam.x, u.y - G.cam.y) < 20 * T;
+    if (u.hkq6) {
+      u.jj9.hk = u.hkq6;
+      u.hkq6 = 0;
+      u.jj9.d = clamp(Math.hypot(x - u.x, y - u.y) / 1150, 0.2, 0.5);
+      u.jj9.t = -0.12;
+      snd("whWoosh", { key: "hk", gap: 0.1, vol: 0.7 });
+      return;
+    }
     if (nr) {
       sfx("mcroar");
       jjDust9(G, u.x, u.y, 0.6);
@@ -150584,7 +152417,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     const J = u.jj9;
     if (!J) return false;
     J.t += dt;
-    const q = clamp(J.t / JJD9, 0, 1), e = q * q * (3 - 2 * q);
+    const q = clamp(J.t / (J.d || JJD9), 0, 1), e = q * q * (3 - 2 * q);
     u.x = J.x0 + (J.x1 - J.x0) * e;
     u.y = J.y0 + (J.y1 - J.y0) * e;
     if (J.rf || J.r0) {
@@ -150592,7 +152425,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       u.roof = J.rf && J.r0 ? on || q < 1 : J.rf ? q > 0.35 && on : on;
       if (q >= 1) u.roof = !!J.rf;
     }
-    u.jz9 = Math.max(0.02, JJH9 * Math.sin(Math.PI * q) + J.h0 + (J.h1 - J.h0) * e - (u.roof ? roofH9(G.L, u.x, u.y) / T : 0));
+    u.jz9 = Math.max(0.02, (J.hk ? 0.6 : JJH9) * Math.sin(Math.PI * q) + J.h0 + (J.h1 - J.h0) * e - (u.roof ? roofH9(G.L, u.x, u.y) / T : 0));
     u.tz9 = 0;
     if (u.p9) {
       u.p9.x = u.x;
@@ -150608,6 +152441,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     u.jj9 = null;
     u.jz9 = 0;
     u.jc9 = JJC9;
+    if (J.hk) {
+      hkLand6(G, u);
+      return false;
+    }
     const nr = Math.hypot(u.x - G.cam.x, u.y - G.cam.y) / T;
     if (nr < 20) {
       G.shake = Math.max(G.shake || 0, clamp(0.4 - nr * 0.02, 0.05, 0.4));
@@ -150740,11 +152577,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   function jjDraw9(ctx, G, u, go) {
     const z = u.jz9 || 0;
     if (!u.jj9 || z < 0.01) return go();
-    const cx = G.cam.x, cy = G.cam.y, k = trK9(z), X = cx + (u.x - cx) * k, Y = cy + (u.y - cy) * k - z * 13, a = u.jj9.a, q = u.jj9.t / JJD9;
+    const cx = G.cam.x, cy = G.cam.y, k = trK9(z), X = cx + (u.x - cx) * k, Y = cy + (u.y - cy) * k - z * 13, a = u.jj9.a, q = u.jj9.t / JJD9, hk = u.jj9.hk ? 0.5 : 1;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0," + (0.4 - z * 0.06) + ")";
     ctx.beginPath();
-    ctx.ellipse(u.x + z * 9, u.y + z * 12, 46 - z * 5, 36 - z * 4, 0, 0, 6.283);
+    ctx.ellipse(u.x + z * 9, u.y + z * 12, (46 - z * 5) * hk, (36 - z * 4) * hk, 0, 0, 6.283);
     ctx.fill();
     ctx.translate(X, Y);
     ctx.scale(k, k);
@@ -150765,8 +152602,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
       ctx.restore();
     };
-    fl(-20);
-    fl(20);
+    if (hk === 1) {
+      fl(-20);
+      fl(20);
+    }
     ctx.translate(-u.x, -u.y);
     let r;
     try {
@@ -165925,7 +167764,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0483aefe", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "2022d570", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -172552,6 +174391,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   };
   function wpTy9(t, g) {
     const id = t + "~" + g;
+    if (ENEMY[t] && ENEMY[t].hawk6) return t;
     if (ENEMY[id]) return id;
     const b = ENEMY[t], q = WPS9[g], W = WEAPONS[g], ml = W && W.cls === "melee";
     let d;
@@ -172845,6 +174685,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
   }
   var wpId9 = (G, e, id) => id === "harpoon" && e.hp0 > G.time ? "harpoon0" : id;
+  Object.assign(ARMP9, { nailr: [0.01, 1.4, "Your lab made it. It's mostly nails", 1], dxbow: [0.01, 1.4, "Two at once, and nobody hears", 1], rail: [0.01, 1.62, "It goes through the first one, and the second one", 1], sonic: [0.01, 1.38, "Everybody over there sits down", 1], freeze: [0.01, 1.36, "It's cold, and then it's very cold", 1], sticky: [0.01, 1.5, "It holds on", 1] });
+  Object.assign(ARMS9, { shockb: [0.01, 0.1, "They have a think about it", 1], csword: [0.01, 0.14, "It's exactly what it sounds like", 1] });
   Object.assign(ARMP9, { smg: [0.01, 1.3, "It rattles. So does the person holding it", 1], nail: [0.01, 1.34, "Goes through sandbags, and it hangs pictures", 1], hush: [0.01, 1.42, "You'll have to ask if it went off", 1], hunt: [0.01, 1.4, "It's put a lot of deer on a lot of walls", 1], harpoon: [0.01, 1.38, "Reels them in. Mind the rope", 1], dart: [0.01, 1.28, "They wake up in your jail, a bit embarrassed", 1], hose: [0.01, 1.2, "It's a fire hose. Everybody falls over", 1] });
   Object.assign(ARMS9, { iron: [0.01, 0.06, "It also does tires", 1], chain: [0.01, 0.1, "Stand back. No, further", 1], pitchfork: [0.01, 0.07, "Four points, all of them good", 1], shovel: [0.01, 0.07, "Useful afterwards, too", 1], scythe: [0.01, 0.11, "You'll want a hood", 1] });
   var wpOwn9 = (G, k, s) => armW9(G).own[(s ? "s:" : "") + k] || 0;
@@ -175405,6 +177247,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (p.swm) return swDraw9(ctx, G, p);
     if (p.away || p.abed || G.sos && G.sos.cab) return;
     if ((G.mcA || G.wear === "iron") && (!p.climb || airy9(p.climb)) && !p.vault && jjDraw9(ctx, G, p, () => mcMe9(ctx, G, p))) return;
+    if (hkOn6(G, p) && !p.inCar && !p.down && jjDraw9(ctx, G, p, () => hkMe6(ctx, G, p, label))) return;
     if (G.dogP) {
       if (p === G.players[0]) dogDraw(ctx, G);
       return;
@@ -175663,6 +177506,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   }
   function drawEnemy1(ctx, G, e) {
     const d = ENEMY[e.type];
+    if (d.hawk6 && !e.whp9 && hkFoe6(ctx, G, e, d)) return;
     if (e.whp9 && !e.wd9) return whFoe9(ctx, G, e);
     if (e.type === "tb_guest") return;
     if (e.type === "hv_worm") return wormDraw9(ctx, G, e);
@@ -176438,6 +178282,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     bugDraw9(ctx, G);
     drawBump9(ctx, G);
     if (G.bells && G.bells.length) drawBells(ctx, G);
+    up6Low(ctx, G);
     if (L.town) for (const b of L.buildings) {
       if (b.ghost || leanDraw(L, b)) continue;
       if (b.can9) {
@@ -177128,7 +178973,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     lctx.clearRect(0, 0, light.width, light.height);
     const sun = sunAt(G), nk = (1 - sun) * flrK9(G);
     lctx.fillStyle = L.base ? `rgba(10,8,20,${0.04 + 0.55 * nk})` : L.town ? `rgba(10,8,20,${0.04 + 0.68 * nk})` : "rgba(2,8,4,0.9)";
+    if (G.nvg6) lctx.globalAlpha = 0.3;
     lctx.fillRect(0, 0, light.width, light.height);
+    lctx.globalAlpha = 1;
     lctx.globalCompositeOperation = "destination-out";
     const lights = [];
     for (const p of G.players) if (!p.away) {
@@ -177203,6 +179050,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       drawSleepScreen(ctx, G, w, h);
       return;
     }
+    nvg6(ctx, G, w, h);
     drawBeam(ctx, G, toScreen, s);
     drawHigh(ctx, G, w, h);
     drawDust(ctx, G, w, h, ox, oy);
@@ -177381,6 +179229,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.fill();
     }
     wpDraw9(ctx, G);
+    up6Top(ctx, G);
+    iwTop6(ctx, G);
     bkDraw9(ctx, G);
     ctx.textAlign = "center";
     ctx.font = "bold 12px system-ui, sans-serif";
@@ -177740,7 +179590,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         ctx.fillText("HORN", b.x, b.y);
       } else if (b.id.startsWith("crouch")) {
         ctx.font = "bold 10px system-ui, sans-serif";
-        ctx.fillText(((q) => suited(G, q) && !q.inCar ? q.jc9 > 0 ? "HOT" : "JETS" : q.run && canSlide(G, q) ? "SLIDE" : q.crouch ? "STAND" : "SNEAK")(G.players[b.id === "crouch1" ? 1 : 0]), b.x, b.y);
+        ctx.fillText(((q) => suited(G, q) && !q.inCar ? q.jc9 > 0 ? "HOT" : "JETS" : hkOn6(G, q) && !q.inCar ? G.hkA6 ? "HOOK" : "NO HOOK" : q.run && canSlide(G, q) ? "SLIDE" : q.crouch ? "STAND" : "SNEAK")(G.players[b.id === "crouch1" ? 1 : 0]), b.x, b.y);
       } else if (b.id === "car0" && G.sos && G.sos.a9 && G.sos.a9.on) {
         ctx.font = "900 15px system-ui, sans-serif";
         ctx.fillStyle = "#ff8aa4";
@@ -178337,7 +180187,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         if (e.code === "Comma" && !e.repeat && playing && G.current && G.current.mode === "local") swapGun(G.current, G.current.players[1]);
         if ((e.code === "KeyC" || e.code === "ControlLeft") && !e.repeat) (st.pendingCrouch = st.pendingCrouch || [])[0] = true;
         if (e.code === "Period" && !e.repeat && G.current && G.current.mode === "local") (st.pendingCrouch = st.pendingCrouch || [])[1] = true;
-        if (!e.repeat && uiRef.current === "play" && G.current && { KeyZ: 1, KeyX: 1, KeyV: 1 }[e.code]) useGear(G.current, { KeyZ: "dinnerbell", KeyX: "deadcoat", KeyV: "ghostcloak" }[e.code]);
+        if (!e.repeat && uiRef.current === "play" && G.current && { KeyZ: 1, KeyX: 1, KeyV: 1, KeyN: 1, KeyM: 1 }[e.code]) useGear(G.current, { KeyZ: "dinnerbell", KeyX: "deadcoat", KeyV: "ghostcloak", KeyN: "hawkbelt", KeyM: "hawkcloak" }[e.code]);
         if (e.code === "KeyF" && !e.repeat && uiRef.current === "play" && G.current) cycleLight(G.current);
         if (e.code === "KeyG" && !e.repeat && uiRef.current === "play" && G.current) {
           const W9 = G.current.w9f;
@@ -181286,7 +183136,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           (() => {
             const loot = g.loot || [], cap = bagCap(g), sl = loot[lootSel], I0 = sl && ITEM[sl.id], trade = canTrade(g), lv2 = g.bagLv || 0;
             const tile = { width: 52, height: 52, borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flex: "none" };
-            const usable = I0 && (I0.gear || I0.smoke || I0.lamp || I0.heal || I0.boost || I0.scratch || I0.bomb || (I0.am ? hasGun(p, sl.id) : I0.ammo && p.prim && WEAPONS[p.prim].ammo && !isCell(p.prim)) || I0.bagUp && lv2 < I0.bagUp);
+            const usable = I0 && (I0.it6 || I0.gear || I0.smoke || I0.lamp || I0.heal || I0.boost || I0.scratch || I0.bomb || (I0.am ? hasGun(p, sl.id) : I0.ammo && p.prim && WEAPONS[p.prim].ammo && !isCell(p.prim)) || I0.bagUp && lv2 < I0.bagUp);
             const what = I0 ? [I0.food && "food for the Firehouse", I0.meds && "medicine for the Firehouse", I0.scrap && I0.scrap + " scrap", I0.gas && Math.round(canGas(sl)) + " of 8 gas \xB7 slows you down, so put it in the trunk", I0.heal && "+" + I0.heal + " health now", I0.booze && "a stiff drink: hit harder, aim worse", sl.id === "steady" && !(G.current.web && G.current.web.seen.steady) ? "purple pills. The label says ONE EVERY FIVE DAYS, and nothing else" : I0.what, I0.bomb && "+1 bomb", I0.bagUp && "a bigger bag", I0.key && "opens a safe without a bomb", I0.scratch && "scratch it", I0.price && "trader pays $" + sellOf(g, I0)].filter(Boolean).join(" \xB7 ") : "";
             return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 8 }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#a0a0b8", margin: "0 0 4px" }, children: [
@@ -181346,7 +183196,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
                   const m = bagUse(g, p, lootSel);
                   setLootMsg(m || "");
                   if (!g.loot[lootSel]) setLootSel(-1);
-                }), children: I0.gear ? I0.gear === "bell" ? "Throw it" : I0.gear === "cell" ? "Charge the cloak" : I0.gear === "coat" ? g.coat ? "Take it off" : "Put it on" : g.cloakOn ? "Switch off" : "Switch on" : I0.smoke ? I0.smoke === "herb" ? "Roll and smoke" : I0.smoke === "star" ? "Eat it" : I0.smoke === "plate" ? g.plate9 ? "Take it off" : "Put it on" : /^(pie|meat)$/.test(I0.smoke || "") ? "Eat it" : "Smoke" : I0.lamp ? g.light === sl.id ? "Turn off" : "Turn on" : "Use" }),
+                }), children: I0.gear ? I0.gear === "bell" ? "Throw it" : I0.gear === "cell" ? "Charge the cloak" : I0.gear === "coat" ? g.coat ? "Take it off" : "Put it on" : I0.gear === "nvg" ? g.nvg6 ? "Switch off" : "Switch on" : g.cloakOn ? "Switch off" : "Switch on" : I0.smoke ? I0.smoke === "herb" ? "Roll and smoke" : I0.smoke === "star" ? "Eat it" : I0.smoke === "plate" ? g.plate9 ? "Take it off" : "Put it on" : /^(pie|meat)$/.test(I0.smoke || "") ? "Eat it" : "Smoke" : I0.lamp ? g.light === sl.id ? "Turn off" : "Turn on" : "Use" }),
                 I0.bed && g.area !== "base" && !(g.L && g.L.inside && g.outside && g.outside.area === "base") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...mini, borderColor: "#b8a8ff", color: "#b8a8ff" }, onClick: () => {
                   if (p.inCar || p.roof || p.down) return setLootMsg("Get on the ground first");
                   if (askSleep(g, g.players[0], {})) {
