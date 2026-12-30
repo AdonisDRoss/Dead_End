@@ -46648,7 +46648,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const fl = f && fooled(G, e);
       if (e.sleep || e.roof || Math.hypot(e.x - p.x, e.y - p.y) > 15 * T || e.awake && !(fl && ENEMY[e.type].order) || !fl && (!sn && !(L.opn9 && G.op9 && G.op9.st) || calmOrder(G, e))) continue;
       const s0 = e.sus || 0;
-      sightFan(ctx, L, e.x, e.y, e.face, fl ? maskRange(G, e) * T : R0, s0 > 0.6 ? "255,90,50" : s0 > 0.05 ? "255,170,50" : fl ? "120,200,255" : "255,220,110", 0.28 + 0.25 * s0);
+      sightFan(ctx, L, e.x, e.y, e.face, L.opn9 ? (p.crouch ? 4 : 5.5) * T : fl ? maskRange(G, e) * T : R0, s0 > 0.6 ? "255,90,50" : s0 > 0.05 ? "255,170,50" : fl ? "120,200,255" : "255,220,110", (L.opn9 ? 0.5 : 0.28) + 0.25 * s0);
       mark(e, s0);
     }
     if (L.owned && (sn || p.loot || G.stealT > G.time)) {
@@ -60524,8 +60524,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return e;
     };
     add("r_gunner", OPA9.guard[0], OPA9.guard[1], 0, { easy: 1 });
-    add("r_shotgun", 16.5, 10.6, 0, { way: [[16.5, 10.6], [27, 10.6], [27, 18.2], [16.5, 18.2]] });
-    add("r_gunner", 30.4, 9.2, -Math.PI / 2);
+    add("r_shotgun", 16.5, 10.6, 0, { way: [[16.5, 10.6], [22.4, 10.6], [22.4, 18.2], [16.5, 18.2]] });
+    add("r_gunner", 30.2, 10.4, Math.PI);
     const s = mkSurvivor(OPA9.hen[0] * T, OPA9.hen[1] * T, false);
     Object.assign(s, { state: "home", home: 1, still: 1, wander: 0, story: true, vip: true, kid: false, type: 10, tint: 10, spr: "surv_41", qPic: "portrait_surv_41", voice: "m", actor: 1, nameSet: "HENRY", line: "", talkT: 1e9, op9: 1, lnPin: [s.x, s.y], face: Math.PI, ang: Math.PI });
     G.survivors.push(s);
@@ -60683,12 +60683,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         o.w -= dt;
         if (o.w <= 0) {
           const [tx, ty] = o.way[o.n], dx = tx * T - e.x, dy = ty * T - e.y, d = Math.hypot(dx, dy);
-          if (d < 8) {
+          if (d < 8 || o.jam > 1) {
             o.n = (o.n + 1) % o.way.length;
             o.w = 1.6;
+            o.jam = 0;
           } else {
-            const s = Math.min(d, 46 * dt);
+            const s = Math.min(d, 46 * dt), x0 = e.x, y0 = e.y;
             moveCircle(L, e, dx / d * s, dy / d * s);
+            o.jam = Math.hypot(e.x - x0, e.y - y0) < s * 0.3 ? (o.jam || 0) + dt : 0;
             o.f = Math.atan2(dy, dx);
             mv = 1;
           }
@@ -60832,6 +60834,30 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function opHud9(ctx, G, w, h, toS) {
     if (!G.op9 || !G.L.opn9) return;
+    if (G.op9.st) for (const e of G.enemies) {
+      if (e.hp <= 0) continue;
+      const [x2, y2] = toS(e.x, e.y), z = toS(e.x + T, e.y)[0] - x2;
+      if (x2 < -60 || y2 < -60 || x2 > w + 60 || y2 > h + 60) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const g9 = ctx.createRadialGradient(x2, y2, 2, x2, y2, z * 1.15);
+      g9.addColorStop(0, "rgba(255,176,92,0.4)");
+      g9.addColorStop(1, "rgba(255,150,60,0)");
+      ctx.fillStyle = g9;
+      ctx.beginPath();
+      ctx.arc(x2, y2, z * 1.15, 0, 6.283);
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.fillStyle = e.awake ? "#ff5a3a" : "#ffb066";
+      const t9 = e.awake ? "HE'S SEEN YOU" : "GUARD";
+      ctx.strokeText(t9, x2, y2 - z * 0.72);
+      ctx.fillText(t9, x2, y2 - z * 0.72);
+      ctx.restore();
+    }
     const g = opGl9(G);
     if (!g || !g[1]) return;
     const [x, y] = toS(...opAt9(G, g[1]));
@@ -164987,7 +165013,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "e0d51a6c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "2993531e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
