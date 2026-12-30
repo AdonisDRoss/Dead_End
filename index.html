@@ -62984,7 +62984,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   for (const k of ["body", "door", "rotor", "gun", "girl", "ammo"]) DEFAULT_ART["hy_" + k] = "art/hy_" + k + ".png";
   for (const k of ["co_", "pq_co_", "coh_"]) DEFAULT_ART[k + "wade"] = "art/" + k + "wade.png";
-  for (const k of ["body", "door"]) DEFAULT_ART["nw_" + k] = "art/nw_" + k + ".webp";
+  for (const k of ["body", "door", "doorg"]) DEFAULT_ART["nw_" + k] = "art/nw_" + k + ".webp";
   DEFAULT_ART.fm6_huey = "art/hy_body.png";
   DEFAULT_ART.fm6_news = "art/nw_body.webp";
   DEFAULT_ART.fm6_hueyb = "art/fm6_hueyb.webp";
@@ -63463,7 +63463,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.drawImage(im, -HY.hub * len, -w / 2, len, w);
     for (const [sd, sg] of [["l", 1], ["r", -1]]) {
-      const d = ART[mil || sd === "l" ? "hy_door" : "nw_door"];
+      const d = ART[mil ? "hy_door" : sd === "l" && !(HUD_G && HUD_G.comp && HUD_G.comp.lrt6) ? "nw_doorg" : "nw_door"];
       if (!d || !d.width || dead) continue;
       const t = slide2 ? slide2[sd] : 0, q = t * t * (3 - 2 * t), A = HY.door, B = HY.back, dl = len * 0.1596, dh = dl * d.height / d.width;
       ctx.save();
@@ -134998,7 +134998,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       land: `There are six helicopters with weeds growing through them, and there's one without. She's right at the end. She's black, and there's a big white 4 on her, and she's shining. She's so clean that you can see the clouds in her. Wade's stopped. "That's not a mess," he says. He sounds nearly angry. He gets down on his stomach in the wet grass with the field glasses. "Somebody's done the seals," says Wade. "Somebody's WAXED her. Who the hell's been waxing her?"`,
       steps: [
         { k: "call7", at: "boy", ev: "toomey6", n: 1, text: "There's somebody in there with her. Go and see", say: "Easy. He's only got a rag. Don't frighten her. Him.", pre: withHim("wade", 15, 22) },
-        { k: "haul6", at: "part", to: "her", n: 4, tl: "LORETTA", label: "A PART", got: "HEAVY", art: "fl_rotpin", alt: "gg_crates", aw: 1.1, every: 14, wave: 3, text: "They've pulled bits off her. Carry them back", say: "They're in the crates. They've labeled them. They've labeled them SCRAP.", cast: { w: [WADP, "WADE"], t: [TOOP, "TOOMEY"] }, drop: [["t", "That's the mast pin! I hid that. I hid it in the wrong place."], ["w", "Who safety-wired this? This is BEAUTIFUL."], ["t", "I did. There's a page in her book. Somebody drew a picture of it. In pencil."], ["w", "...That was my dad. That's my dad's drawing."]] },
+        { k: "haul6", at: "part", to: "her", n: 4, tl: "LORETTA", label: "A PART", got: "HEAVY", art: "fl_rotpin", alt: "gg_crates", aw: 0.8, every: 14, wave: 3, text: "They've pulled bits off her. Carry them back", say: "They're in the crates. They've labeled them. They've labeled them SCRAP.", cast: { w: [WADP, "WADE"], t: [TOOP, "TOOMEY"] }, drop: [["t", "That's the mast pin! I hid that. I hid it in the wrong place."], ["w", "Who safety-wired this? This is BEAUTIFUL."], ["t", "I did. There's a page in her book. Somebody drew a picture of it. In pencil."], ["w", "...That was my dad. That's my dad's drawing."]] },
         { k: "clear", at: "mid", spawn: ["grunt", "runner", "grunt", "grunt", "brute", "runner", "grunt"], text: "They've come in through the fence. Keep them off her", say: "Not on the WAX!" }
       ],
       end: { text: `She's all there. She's got everything but her own door. Wade goes round her once, with his hand flat on her side. He doesn't say anything, and he stops at the pilot's seat. There's a cushion on it, and there's a photograph of somebody's mom, and there's a list taped up by the stick. GOOD MORNING, it says. THEN BATTERY. "You say good morning to her?" says Wade. Toomey's gone red. "It's in the book," he says. "It's the first thing. Somebody wrote it in." "I wrote it in," says Wade. There's a truck coming. It's got a searchlight on it. You've got about a minute, and there's a boy standing there with a rag.`, opts: [['"Come with us"', "He's nineteen, and he's good", { pick: "come", karma: 1, say: `"I can't leave her on her own," says Toomey. "It's only till Friday," says Wade. "I'll come tomorrow, then," says the boy. "I've got to do her other side."` }], ['"Look after her till Friday"', "Somebody's got to", { pick: "stay", karma: 1, say: `He stands up straight, and he salutes, with the rag. Wade gives it him back. He hasn't done one of those in a long time. You can tell, because he checks his fingers.` }]] }
@@ -135419,7 +135419,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       voice: "VIX",
       land: `It's a barn. It's four in the morning, and it's raining sideways. Kyle's got a black sweater on, and black gloves, and he's drawn a mustache on himself with a pen. He's shaking your hand. "Thank you for the opportunity," says Kyle. Vix shuts her eyes. There's a van round the back. There are eight boxes in the barn, and they're full of turnips. You know that, because you put them there on Tuesday. "Okay," says Vix. "So. We take ALL the boxes. One at a time. For no reason. And it's going to be horrible." "Are they alphabetical?" says Kyle.`,
       steps: [
-        { k: "haul6", at: "box", to: "van", n: 6, tl: "THE VAN", label: "TURNIPS", got: "TURNIPS", art: "fl_turnips", alt: "ip_crates", aw: 1.1, text: "Rob the barn. Do it badly", say: "This is it. This is the glamor, Kyle. Pick up a box.", pre: withHim("raider", 20, 20), cast: { v: [VIXP6, "VIX"], k: ["pq_kin_kyle", "KYLE"], p: ["portrait_surv_31", "BIG PAM"] }, drop: [["k", "I've put the heavy ones at the bottom. Is that okay?"], ["v", "Oh no! I've dropped one! This is AWFUL! Isn't this awful?"], ["k", "It's fine! I've got a dustpan!"], ["v", "And now PAM'S going to yell at us! PAM! YELL AT US!"], ["k", "She said I was doing great."], ["v", "...Is he labeling them? He's LABELING them."]] },
+        { k: "haul6", at: "box", to: "van", n: 6, tl: "THE VAN", label: "TURNIPS", got: "TURNIPS", art: "fl_turnips", alt: "ip_crates", aw: 0.95, text: "Rob the barn. Do it badly", say: "This is it. This is the glamor, Kyle. Pick up a box.", pre: withHim("raider", 20, 20), cast: { v: [VIXP6, "VIX"], k: ["pq_kin_kyle", "KYLE"], p: ["portrait_surv_31", "BIG PAM"] }, drop: [["k", "I've put the heavy ones at the bottom. Is that okay?"], ["v", "Oh no! I've dropped one! This is AWFUL! Isn't this awful?"], ["k", "It's fine! I've got a dustpan!"], ["v", "And now PAM'S going to yell at us! PAM! YELL AT US!"], ["k", "She said I was doing great."], ["v", "...Is he labeling them? He's LABELING them."]] },
         { k: "clear", at: "mid", spawn: ["r_gunner", "r_gunner", "r_bruiser", "r_shotgun", "r_gunner", "r_gunner"], text: "Those aren't your friends. Those are actual raiders", say: "Pam, is that you? That's really GOOD, Pam! ...Kyle, get in the van. GET IN THE VAN." }
       ],
       end: { text: `He didn't get in the van. He came up behind the biggest one with a box of turnips, and he said "Excuse me," and he hit him with it. Now he's sitting on the back step with his mustache all down his chin. He's got a piece of paper. TURNIPS, it says. 8 BOXES. 1 BROKEN. 1 USED. It's got a line for a signature. "That was the best night of my life," says Kyle. "When's the next one?" Vix looks at the sky for a while. The rain goes in her eyes. "This was meant to put him OFF," she says, out of the side of her mouth. "He's a NATURAL. What do I do?"`, opts: [['"I could use somebody who writes things down"', "Offer him a job. A real one", { pick: "job", karma: 1, say: `"Doing what?" says Kyle. You tell him you've got a storeroom. You tell him that nobody knows what's in it. You watch it hit him. "NOBODY?" says Kyle.` }], [`"Tell him what it's really like, Vix"`, "No turnips", { pick: "truth", karma: 1, say: `She doesn't want to. She kicks a turnip. Then she goes over there, and she shoves him along the step with her hip, and she sits down. "Okay," says Vix. "So, I was fifteen."` }]] }
@@ -135786,7 +135786,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       voice: "RENA",
       land: `It's brown, and it's fast, and it's a good deal closer than it was last time. There's ice going by in lumps as big as cars. There are about forty people on the bank, passing bags, and nobody's shouting. They've all done this before. Josephine's on her porch with a pan. "You'll have eaten," she says. You haven't. "Afterward, then," says Josephine. She looks at the water as if it's a salesman. "It's three inches to the step," says Rena. "Thomas has got the pumps. You've got the bags. Go."`,
       steps: [
-        { k: "haul6", at: "bag", to: "wall", n: 7, tl: "THE WALL", label: "SANDBAG", got: "HEAVY", art: "fl_sandbag", alt: "prop_sandbags", aw: 1.1, every: 15, wave: 3, text: "Carry the sandbags to the wall", say: "Flat side down! Lay them like bricks!", pre: withHim("mechanic", 32, 14), cast: { r: [RENP6, "RENA"], j: ["pq_kin_jo", "JOSEPHINE"], t: ["pq_kin_thomas", "THOMAS"] }, drop: [["r", "Good. Now stamp on it."], ["t", "Two inches! It's two inches!"], ["j", "In '93 we used the piano."], ["r", "Grandma, will you please go UP THE HILL."], ["j", "I've got something in the oven."], ["t", "It's at the STEP, Rena!"], ["j", "So it is. Wipe your feet."]] },
+        { k: "haul6", at: "bag", to: "wall", n: 7, tl: "THE WALL", label: "SANDBAG", got: "HEAVY", art: "fl_sandbag", alt: "prop_sandbags", aw: 0.7, every: 15, wave: 3, text: "Carry the sandbags to the wall", say: "Flat side down! Lay them like bricks!", pre: withHim("mechanic", 32, 14), cast: { r: [RENP6, "RENA"], j: ["pq_kin_jo", "JOSEPHINE"], t: ["pq_kin_thomas", "THOMAS"] }, drop: [["r", "Good. Now stamp on it."], ["t", "Two inches! It's two inches!"], ["j", "In '93 we used the piano."], ["r", "Grandma, will you please go UP THE HILL."], ["j", "I've got something in the oven."], ["t", "It's at the STEP, Rena!"], ["j", "So it is. Wipe your feet."]] },
         { k: "tend", at: "pump", sec: 48, decay: 14, what: "gens6", every: 13, wave: 4, label: "PUMP", text: "Keep all three pumps going", say: "It's the barge! If it shifts, it'll all go down at once! Keep them RUNNING!" },
         { k: "clear", at: "mid", spawn: ["bloater", "grunt", "runner", "grunt", "grunt", "bloater", "runner"], text: "The river's brought some people with it", say: "They've washed up on the wall! Don't let them on the porch! She'll try and FEED them!" }
       ],
@@ -136116,7 +136116,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   Object.assign(FLT6, { wd5: ["ledger"], wd7: ["cutters"], wd8: ["wrench"], rd5: ["coat"], rd6: ["phone", "phone"], rd7: [null, null, "catch"], rd8: ["bugle"], vx5: [null, "goldring"], vx8: ["cheese"], tt5: [null, "dish"], tt6: [null, "notebook"], tt8: [null, "flowers"], re6: [null, "pump"], re8: ["flare"], fi5: [null, "stamp"] });
   for (const n of ["ledger", "cutters", "wrench", "rotpin", "coat", "phone", "catch", "bugle", "goldring", "turnips", "cheese", "dish", "notebook", "flowers", "sandbag", "pump", "flare", "stamp", "bingo", "ring"]) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".webp";
-  var FLRD6 = /* @__PURE__ */ new Set([]);
+  var FLRD6 = /* @__PURE__ */ new Set(["ledger", "cutters", "wrench", "rotpin", "coat", "phone", "catch", "bugle", "goldring", "turnips", "cheese", "dish", "notebook", "flowers", "sandbag", "pump", "flare", "stamp", "bingo", "ring"]);
   for (const n of FLRD6) FLTH6.add(n);
   var FAM6 = {
     // the name on the mailbox, and who's under it
@@ -174520,7 +174520,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d98ded05", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "c3c1b1e3", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
