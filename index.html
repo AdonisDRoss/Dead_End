@@ -13838,6 +13838,8 @@
     city: ["IN THE CITY", "FINN  \xB7  JUN  \xB7  NAOMI"],
     war: ["ON THE FERRY", "WADE  \xB7  SGT. TATE  \xB7  GUS  \xB7  CAPT. LORNA"],
     fix: ["AT THE THEATER", "DR. ANAND  \xB7  ODESSA  \xB7  MR. ABEL"],
+    iron: ["THE IRONCLADS", "THE ORDER OF THE EAGLE"],
+    hawk: ["THE HAWKEYES", "THE GOVERNOR'S GUARD"],
     f_river: ["THE RIVER KINGS", "THE RIVER KING"],
     f_order: ["THE ORDER OF THE EAGLE", "THE HIGH MARSHAL"],
     f_raider: ["THE RAIDERS", "THE WARLORD"],
@@ -13966,6 +13968,8 @@
       "The buses are very clean. Don't get on the buses.",
       "Everybody in this valley did one small thing that night. Ask them. They'll tell you about somebody else's."
     ],
+    iron: ["You can hear an Ironclad a mile off. That's so you've got a mile to think about it.", "There's a man in every one of them. He's warm, and he can't see very much.", "An Ironclad has never lost a fight with a door.", "They march in step because if they don't, the road goes."],
+    hawk: ["Nobody's ever seen a Hawkeye arrive. They've only seen one already there.", "The Governor says there's no such thing as a Hawkeye. She said it quite fast.", "Lock your windows. Then lock the ones upstairs.", "They picked the quiet ones, and they picked them young."],
     f_militia: ["Engine 4 went out that night with seven people in it.", "The Militia answers the phone. That's all it ever was. It's just that nobody else did.", "Chief Brannigan drove into Burlington and came out with sixty-one people. She'll tell you it should've been more."],
     f_order: ["In December of 2030 the Order had the only hot food in Iowa. That's how you start an army.", "Ask a man in the Order what they're holding the line against. He'll point at the dead. Ask him again.", "The High Marshal says a number out loud every morning. His driver's heard it. His driver won't say what it is."],
     f_haulers: ["A dollar ten a mile. Big Earl's never raised the price, and he's never said why.", "The Haulers will carry anything. They look in the crates now. They didn't use to.", "There's an empty house in Middletown that Big Earl still pays the electric on."],
@@ -130408,12 +130412,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var HKD6 = { b: { hd: [26, 32.4, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 34.1, 0.5, 0.45], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 30.6, 0.45, 0.1], bd: [45, 35.5, 0.5, 0.4], bp: [28, 9.3, 0.5, 0.5] } };
   HKD6.c = { hd: [22.5, 34.2, 0.5, 0.45], ar: [19.5, 40, 0.6, 0.08], arl: [20.8, 40.4, 0.62, 0.08], lg: [14, 32, 0.45, 0.1], bd: [46, 38, 0.5, 0.42], bp: [62, 27, 0.5, 0.3] };
+  HKD6.d = { ...HKD6.c };
+  var hkL6 = (H) => H.look === "b" ? "b" : H.look === "s" ? "a" : "d";
   DEFAULT_ART.hk_cdn = "art/hk_cdn.png";
   for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
-  DEFAULT_ART.fx_hawk = "art/hk_a_hd.png";
+  DEFAULT_ART.fx_hawk = "art/hk_d_hd.png";
   DEFAULT_ART.hk_dn = "art/hk_dn.png";
-  DEFAULT_ART.w_claws = "art/hk_a_ar.png";
-  DEFAULT_ART.w_lclaw = "art/hk_a_arl.png";
+  DEFAULT_ART.w_claws = "art/hk_d_ar.png";
+  DEFAULT_ART.w_lclaw = "art/hk_d_arl.png";
   for (const n of ["fx_iron", "fx_lab"]) DEFAULT_ART[n] = "art/" + n + ".png";
   Object.assign(WEAPONS, { claws: { name: "CLAWS", cls: "melee", hands: 1, grip: 0.16, rate: 0.26, dmg: 5.5, reach: 74, arc: 2.2, scale: 0.6 }, lclaw: { name: "LASER BLADES", cls: "melee", hands: 1, grip: 0.16, rate: 0.24, dmg: 11, reach: 86, arc: 2.4, scale: 0.6, blade: 1 } });
   Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "c", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", hkl6: "c", title: "HAWKEYE CAPTAIN", bar: true } });
@@ -130431,8 +130437,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var hkHas6 = (G) => !!(G.comp && G.comp.hawk && G.comp.hawk.have);
   var hkOn6 = (G, p) => !!(p && G.players && p === G.players[0] && hkHas6(G) && G.comp.hawk.on && G.wear !== "iron" && !G.mcA && !G.pro9 && !G.dogP);
   var hkFull6 = (G, p) => hkOn6(G, p) && (!G.hkU6 || G.hkU6.u >= 0.92 && G.hkU6.dir > 0);
-  var hkKit6 = (G) => hwk6(G).look === "b" ? ["b", null] : ["a", (HKP6[hwk6(G).paint] || [])[1] || null];
-  var HKP6 = { silver: ["SILVER", null], army: ["ARMY GREEN", [92, 108, 66]], red: ["RED", [172, 48, 40]], black: ["BLACK", [62, 64, 72]], gold: ["GOLD", [196, 152, 60]], teal: ["TEAL", [48, 128, 126]] };
+  var hkKit6 = (G) => hwk6(G).look === "b" ? ["b", null] : [hkL6(hwk6(G)), (HKP6[hwk6(G).paint] || [])[1] || null];
+  var HKP6 = { silver: ["SILVER AND GOLD", null], army: ["ARMY GREEN", [92, 108, 66]], red: ["RED", [172, 48, 40]], black: ["BLACK", [62, 64, 72]], gold: ["GOLD", [196, 152, 60]], teal: ["TEAL", [48, 128, 126]] };
   var gunUp6 = (p) => p.prim && p.ammo > 0 && WEAPONS[p.prim] ? p.prim : null;
   var sutW6 = (p) => p.sh6 && gunUp6(p) || p.sut6;
   function hkGo6(G) {
@@ -131219,14 +131225,20 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       hbPg6(g, t);
       return agP(g);
     }, say2 = (t, m) => (hbPg6(G, t, m), agP(G)), out = ["That'll do", "", goP], node = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cv6, { G, draw: hkV6(G) });
-    if (!H.have) return mePage(G, { pic: "hk_a_hd", low: 1, title: "THE HAWKEYE BENCH", text: "There's a helmet, one arm, and a gap where a belt should go. The Governor's Guard wear them. Beat a captain, the ones with the burning claws, and you can have his. Or build an R&D lab, and have somebody work out how to make one.", opts: [out] });
-    if (tab === "paint") return mePage(G, { big: 1, title: "THE HAWKEYE", text: msg || "It paints on, so it doesn't mind what color.", node, opts: [...Object.keys(HKP6).map((k) => [HKP6[k][0] + (H.look !== "b" && (H.paint || "silver") === k ? " \u2605" : ""), "", (g) => {
+    if (!H.have) return mePage(G, { pic: "hk_d_hd", low: 1, title: "THE HAWKEYE BENCH", text: "There's a helmet, one arm, and a gap where a belt should go. The Governor's Guard wear them. Beat a captain, the ones with the burning claws, and you can have his. Or build an R&D lab, and have somebody work out how to make one.", opts: [out] });
+    if (tab === "paint") return mePage(G, { big: 1, title: "THE HAWKEYE", text: msg || "It paints on, so it doesn't mind what color.", node, opts: [...Object.keys(HKP6).map((k) => [HKP6[k][0] + (hkL6(H) === "d" && (H.paint || "silver") === k ? " \u2605" : ""), "", (g) => {
       const V = hwk6(g);
       V.look = "a";
       V.paint = k;
       wrk6(g);
       return say2("paint");
-    }]), ["BLUE AND GOLD" + (H.look === "b" ? " \u2605" : ""), "A different suit. This one's got a stripe", (g) => {
+    }]), ["PLAIN STEEL" + (H.look === "s" ? " \u2605" : ""), "The first one they made. It's got no wings", (g) => {
+      const V = hwk6(g);
+      V.look = "s";
+      V.paint = "silver";
+      wrk6(g);
+      return say2("paint");
+    }], ["BLUE AND GOLD" + (H.look === "b" ? " \u2605" : ""), "A different suit. This one's got a stripe", (g) => {
       hwk6(g).look = "b";
       wrk6(g);
       return say2("paint");
@@ -131253,7 +131265,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return say2(null, yes);
       }];
     };
-    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "Suit runs " + batM6(G) + " seconds now, " + (batM6(G) + 40) + " after. The cloak lasts longer too", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
+    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "Suit runs " + batM6(G) + " seconds now, " + (batM6(G) + 40) + " after. The cloak lasts longer too", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : H.look === "s" ? "Plain steel" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
   }
   Object.assign(WEAPONS, { nailr: { name: "NAIL RIFLE", cls: "rifle", hands: 2, grip: 0.22, support: 0.58, rate: 0.12, dmg: 1.9, spd: 860, spread: 0.06, life: 0.8, ammo: 240, scale: 0.86, nl9: 1, fx9: "nail" }, rail: { name: "RAILGUN", cls: "heavy", hands: 2, grip: 0.24, support: 0.56, rate: 1.8, dmg: 20, spd: 2e3, ammo: 24, scale: 0.98, fn6: "rail" }, shockb: { name: "SHOCK BATON", cls: "melee", hands: 1, grip: 0.14, rate: 0.42, dmg: 4.5, reach: 66, arc: 2, scale: 0.66, stn6: 1.8 }, dxbow: { name: "DOUBLE CROSSBOW", cls: "rifle", hands: 2, grip: 0.2, support: 0.56, rate: 0.85, dmg: 6, pellets: 2, spread: 0.05, spd: 900, life: 1.1, ammo: 40, scale: 0.9, pierce: 3, silent: true }, sonic: { name: "SOUND CANNON", cls: "heavy", hands: 2, grip: 0.2, support: 0.5, rate: 1.15, dmg: 2.5, spd: 700, ammo: 60, scale: 0.9, fn6: "sonic" }, csword: { name: "CHAINSAW SWORD", cls: "melee", hands: 1, grip: 0.12, rate: 0.3, dmg: 8.5, reach: 86, arc: 2.3, scale: 0.86, sw6: 1 }, freeze: { name: "FREEZE SPRAYER", cls: "heavy", hands: 2, grip: 0.3, support: 0.66, rate: 0.07, dmg: 0.3, spd: 500, ammo: 420, scale: 0.86, silent: true, fn6: "frz" }, sticky: { name: "STICKY LAUNCHER", cls: "heavy", hands: 2, grip: 0.2, support: 0.6, rate: 0.75, dmg: 1, spd: 620, ammo: 28, scale: 0.86, fn6: "stk" } });
   for (const k of ["nailr", "rail", "shockb", "dxbow", "sonic", "csword", "freeze", "sticky"]) DEFAULT_ART["w_" + k] = "art/w_" + k + ".png";
@@ -131405,7 +131417,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const S = rdS6(G), C = rdC6(G), r = rdRt6(G), go = (t) => (g) => {
       rdPg6(g, t);
       return agP(g);
-    }, say2 = (t, m) => (rdPg6(G, t, m), agP(G)), back = ["Back", "", go(null)], out = ["Leave them to it", "", goP], pc = (k) => Math.floor((S.p[k] || 0) / RDL6[k][1] * 100), icon = (k) => () => ART[k === "hawk" ? "hk_a_hd" : k === "hlas" ? "hk_a_arl" : k === "hclk" ? "hk_a_bd" : IT6[k] ? "ic_" + k : "w_" + k];
+    }, say2 = (t, m) => (rdPg6(G, t, m), agP(G)), back = ["Back", "", go(null)], out = ["Leave them to it", "", goP], pc = (k) => Math.floor((S.p[k] || 0) / RDL6[k][1] * 100), icon = (k) => () => ART[k === "hawk" ? "hk_d_hd" : k === "hlas" ? "hk_d_arl" : k === "hclk" ? "hk_d_bd" : IT6[k] ? "ic_" + k : "w_" + k];
     if (tab === "share") {
       const L = Object.keys(RDL6).filter((k) => WEAPONS[k] && RDL6[k][3] && rdIn6(G, k)), q = L.map((k) => Object.assign([RDL6[k][0] + ((S.shr || {})[k] ? " \xB7 SHARED \u2605" : ""), (S.shr || {})[k] ? "Your army and your friends have got them" : RDL6[k][3][0] * 3 + " scrap, $" + RDL6[k][3][1] * 3 + ". A dozen for your army, and drawings for your friends", (g) => say2("share", (rdS6(g).shr || {})[k] ? "They've got it already." : shrGo6(g, k))], { im: icon(k) }));
       return mePage(G, { big: 1, title: "SHARE A WEAPON", text: msg || (L.length ? "Till you share one, yours is the only one there is." : "You haven't invented any weapons yet."), node: (g, redo) => q.length ? wNode6(g, q, redo) : null, opts: [back] });
@@ -131477,7 +131489,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (let i = 0; i < 3; i++) G.parts.push({ x: e.x, y: e.y, vx: Math.cos(a + i) * 180, vy: Math.sin(a + i) * 180, life: 0.35, max: 0.35, color: ENEMY[e.type].raider || ENEMY[e.type].order ? "#a01818" : "#6f8f2a", size: 3 });
   };
   function hkBt6(ctx, G, b, id) {
-    const H = hwk6(G), k = H.look === "b" ? "b" : "a", R = G.hkU6, on = id === "hawkbelt" ? H.on : G.cloakOn === 2, im = tnt6("hk_" + k + "_hd", hkKit6(G)[1]);
+    const H = hwk6(G), k = hkL6(H), R = G.hkU6, on = id === "hawkbelt" ? H.on : G.cloakOn === 2, im = tnt6("hk_" + k + "_hd", hkKit6(G)[1]);
     ctx.save();
     if (im && im.width) {
       const h = 30, w = h * im.width / im.height;
@@ -132288,7 +132300,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (wk && mv) for (let i = 0; i < 3; i++) G.parts.push({ x: (x + (Math.random() - 0.5) * 1.7) * T, y: (y + (Math.random() - 0.5) * 1.3) * T, vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240, life: 0.4, max: 0.4, color: i ? "#ffd27a" : "#fff6d8", size: 2.6 });
   }
   function hbDr6(ctx, G, x, y, pc) {
-    const H = hwk6(G), k = H.look === "b" ? "b" : "a", C = hkKit6(G)[1], it = (n, a, b, w, r, z) => {
+    const H = hwk6(G), k = hkL6(H), C = hkKit6(G)[1], it = (n, a, b, w, r, z) => {
       const im = tnt6("hk_" + k + "_" + n, C);
       if (!im || !im.width) return;
       const W = w * T, h = W * im.height / im.width;
@@ -168466,7 +168478,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "84dcab0f", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "ccf008f9", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
