@@ -60746,7 +60746,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexWrap: "wrap", gap: 8, alignContent: "flex-start", maxWidth: 790 }, children: MTABS.map((t) => {
       const im = ART["mc_" + t.toLowerCase()];
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-label": "Open " + t.toLowerCase(), onClick: () => pick2(t), style: { position: "relative", width: MENU_THIN() ? "calc(33.3% - 6px)" : "calc(20% - 7px)", maxWidth: 190, height: MENU_LOW() ? "calc(50vh - 56px)" : 230, border: 0, padding: 0, borderRadius: 8, overflow: "hidden", background: "#15120f", color: "#ffd58a", textAlign: "center", boxShadow: "0 4px 14px rgba(0,0,0,0.6)" }, children: [
-        im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 40%" } }) : t === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", inset: "10px 18% -6px", transform: "rotate(-4deg)", borderRadius: 4, borderLeft: "5px solid #7a2c1c", background: "linear-gradient(transparent 38px, rgba(255,214,40,0.8) 38px 52px, transparent 52px), repeating-linear-gradient(#d9ccaa 0 13px, #a99b78 13px 14px)", boxShadow: "0 4px 12px #000" } }) : null,
+        im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 40%" } }) : t === "WHO'S WHO" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WhoCd6, {}) : t === "NOTES" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", inset: "10px 18% -6px", transform: "rotate(-4deg)", borderRadius: 4, borderLeft: "5px solid #7a2c1c", background: "linear-gradient(transparent 38px, rgba(255,214,40,0.8) 38px 52px, transparent 52px), repeating-linear-gradient(#d9ccaa 0 13px, #a99b78 13px 14px)", boxShadow: "0 4px 12px #000" } }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 4px 6px", background: "linear-gradient(rgba(10,8,6,0), rgba(10,8,6,0.94) 45%)" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", font: "400 15px 'Bungee', system-ui, sans-serif" }, children: t }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11, color: "#d8cfbf" }, children: t === "YOU" && open > 0 ? open + (open > 1 ? " perks to pick" : " perk to pick") : MCARD[t] })
@@ -60755,7 +60755,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ] }, t);
     }) });
   }
-  var MTABS = ["YOU", "BAG", "PEOPLE", "MISSIONS", "NOTES", "FACTIONS", "MAP", "BASE", "SETTINGS"];
+  var MTABS = ["YOU", "BAG", "PEOPLE", "MISSIONS", "NOTES", "WHO'S WHO", "FACTIONS", "MAP", "BASE", "SETTINGS"];
+  MCARD["WHO'S WHO"] = "Look anybody up";
+  DEFAULT_ART["mc_who's who"] = "art/mc_who.webp";
+  var WhoCd6 = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", inset: 0, background: "radial-gradient(circle at 50% 35%, #5a4326, #17110c)" }, children: [["pf_gg_4", "3%", 16, -7], ["portrait_marshal", "52%", 12, 6], ["pf_hl_4", "28%", 60, -2]].map(([p, x, y, a]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", left: x, top: y, transform: "rotate(" + a + "deg)", border: "3px solid #e6dcc4", boxShadow: "0 3px 8px rgba(0,0,0,.6)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: p, z: 54 }) }, p)) });
   function Known({ G }) {
     const k = clamp(G.karma || 0, -20, 20), w = Math.abs(k) / 20 * 50, why = k >= 3 ? "Whoever you've cost money might send somebody" : k <= -3 ? "The Patrol might come for you" : "";
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 100%", display: "flex", alignItems: "center", gap: 10, fontSize: 12.5, color: "#cfc6b6", whiteSpace: "nowrap", overflow: "hidden" }, children: [
@@ -60990,6 +60993,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }), [bg] = (0, import_react.useState)(menuBg), open = perksOpen(G), body = (0, import_react.useRef)(null), pick2 = (t) => {
       StartMenu.last = t;
       if (body.current) body.current.scrollTop = 0;
+      if (t === "WHO'S WHO") {
+        StartMenu.last = "HOME";
+        return alGo6();
+      }
       if (t === "FACTIONS") {
         StartMenu.last = "YOU";
         return go("factions");
@@ -61013,7 +61020,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         let n = i;
         do
           n = (n + e.detail + MTABS.length) % MTABS.length;
-        while (MTABS[n] === "FACTIONS" || MTABS[n] === "BAG");
+        while (MTABS[n] === "WHO'S WHO" || MTABS[n] === "FACTIONS" || MTABS[n] === "BAG");
         pick2(MTABS[n]);
       };
       window.addEventListener("mtab", f);
@@ -62312,6 +62319,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           tabB("all", "All"),
           Object.keys(BK6).map((k) => tabB(k, BK6[k] + (bkN6(G, k) ? " " + bkN6(G, k) : ""))),
           tabB("kept", "Marked" + (kept.length ? " " + kept.length : "")),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => alGo6(), style: { minHeight: 40, padding: "0 6px", border: 0, borderBottom: "3px solid transparent", background: "none", color: "#8a2c1a", font: "800 13px system-ui, sans-serif", flex: "none" }, children: "Who's who \u25B8" }),
           who.length > 1 && !BK6[f] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { "aria-label": "Who said it", value: f === "all" || f === "kept" ? "" : f, onChange: (e) => {
             setF(e.target.value || "all");
             setAt(null);
@@ -62354,7 +62362,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 16, display: "block" }, children: q.s ? cp6(q.w) : cap(q.w) }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12.5, color: "#66543a" }, children: q.s || "Day " + q.d + ", " + (q.h % 12 || 12) + (q.h < 12 ? " am" : " pm") + (q.l ? " \xB7 " + cap(q.l) : "") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: thin ? 0 : -14 }, children: q.s ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ribbon, { on: q.b, h: 64, tap: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: thin ? 0 : -14 }, children: q.s ? q.al ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => alGo6(q.al), style: { marginTop: thin ? 0 : 14, minHeight: 40, padding: "0 10px", border: "1px solid #8a6f48", borderRadius: 6, background: "rgba(120,90,50,0.16)", color: "#5a2114", font: "800 12.5px system-ui, sans-serif" }, children: "Family line \u25B8" }) : null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ribbon, { on: q.b, h: 64, tap: () => {
             q.b = q.b ? 0 : 1;
             setAt(q);
             redo();
@@ -62368,7 +62376,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
               setAt(q);
               sfx("pick");
               redo();
-            }, style: { cursor: "pointer", background: on ? "rgba(255,214,40,0.8)" : "none", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", padding: "3px 0", borderRadius: 3 }, children: s }, k);
+            }, style: { cursor: "pointer", background: on ? "rgba(255,214,40,0.8)" : "none", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", padding: "3px 0", borderRadius: 3 }, children: lk6(G, s) }, k);
           }),
           q.a && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { whiteSpace: "normal", color: "#4d3d28", fontSize: 14.5 }, children: [
             bit("pencil") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: bit("pencil"), style: { width: 22, verticalAlign: -5, marginRight: 6 } }) : null,
@@ -62891,6 +62899,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
             "."
           ] }),
           id === "wade" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Loretta, { w: 92 }) }),
+          !isD && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => alGo6("L:" + id), style: { marginTop: 8, minHeight: 40, width: "100%", borderRadius: 8, border: "1px solid #8a6a2c", background: "#2a2118", color: "#ffd58a", font: "700 13px system-ui, sans-serif", cursor: "pointer" }, children: [
+            "Look ",
+            KDW9.has(id) ? "her" : "him",
+            " up"
+          ] }),
           !isD && KY9[id] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => trGo9("L:" + id), style: { marginTop: 8, minHeight: 40, width: "100%", borderRadius: 8, border: "1px solid #8a6a2c", background: "#2a2118", color: "#ffd58a", font: "700 13px system-ui, sans-serif", cursor: "pointer" }, children: "Family" }),
           isD && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 6, color: "#a89c8a" }, children: "White, one gray patch, blue bandana. Sleeps on the seat tops." }),
           isD && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -123462,6 +123475,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var LOCK6 = { nm: "THE LOCKMASTER", im: "lock", fb: "deac", lb: 1108, food: 260, cash: 900, riv: 1, lg: 1, k: "lock", say: "He's longer than the dock. He's got a mustache like a judge. There's a chain round his neck, and there's a badge on it, and it says LOCK AND DAM 18. He isn't even fighting any more. He's just had a look at who it was." };
   var FSHA6 = /* @__PURE__ */ new Set(["drum", "garf", "flat", "bcat", "padd", "stur", "m2hd", "mwalk", "meye", "mglow", "mteeth", "mdead", "mpurp", "mhand", "lock"]);
   for (const k of FSHA6) for (const p of ["fi_", "ft_"]) DEFAULT_ART[p + k] = "art/" + p + k + ".webp";
+  for (const k of ["rd_cat", "rd_old"]) DEFAULT_ART[k] = "art/rd_gold.png";
   var fImg6 = (p, k, fb) => p + (FSHA6.has(k) || !fb ? k : fb);
   var lbs6 = (n) => (n >= 1e3 ? Math.floor(n / 1e3) + "," + String(Math.round(n % 1e3)).padStart(3, "0") : n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1)) + " LB";
   var fTx6 = () => {
@@ -123475,7 +123489,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var fAll6 = () => [...FISH9.map((q, i) => ({ k: FIM9[i], nm: q[0], c: 0 })), ...RFSH6.slice(3).map((q) => ({ k: q[0], nm: q[1], fb: q[9], c: 1 })), ...MUT6.map((q) => ({ k: q[0], nm: q[1], fb: q[9], c: 2 })), { k: "deac", nm: "THE DEACON", c: 3 }, { k: "lock", nm: "THE LOCKMASTER", fb: "deac", c: 3 }];
   var mutUp6 = (G, F) => (F.pr.riv ? 0.13 : F.pr.name === "tn_lake" ? 0.08 : 0.05) * (dayPart(G) === "night" ? 1.6 : 1) * (F.b === "grub" ? 2.5 : 1);
   var fMk6 = (G, q, F, m) => {
-    const u = Math.pow(Math.random(), (F.b === "bare" ? 2 : F.b === "grub" ? 0.8 : 1.5) * (perk(G, "fbig") ? 0.75 : 1) * (1 - 0.03 * fLv9(G))), lb = q[2] + (q[3] - q[2]) * u;
+    const u = Math.pow(Math.random(), (F.b === "bare" ? 2 : F.b === "grub" ? 0.8 : 1.5) * (perk(G, "fbig") ? 0.75 : 1) * (rodOf9(G) > 3 ? 0.6 : rodOf9(G) > 2 ? 0.75 : 1) * (1 - 0.03 * fLv9(G))), lb = q[2] + (q[3] - q[2]) * u;
     return { nm: q[1], im: q[0], k: q[0], fb: q[m ? 9 : 9], lb, food: Math.max(1, Math.round(q[5] * (0.6 + 0.8 * u))), cash: Math.max(1, Math.round(q[6] * (0.6 + 0.9 * u))), say: q[7], mut: m ? q[8] : 0, riv: F.pr.riv };
   };
   function fHk6(G, F) {
@@ -123576,6 +123590,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function fLock6(G, Z) {
     const S = ST(G);
     S.lock6 = 1;
+    S.rod9 = 4;
+    (G.news = G.news || []).push({ text: "THE OLD MAN'S POLE", sub: "It was in him the whole time. It's the best one on the river, and now it's yours", snd: "open" });
     G.shake = Math.max(G.shake || 0, 0.5);
     const out = (t, f) => (g) => {
       f(g);
@@ -123966,7 +123982,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     spin: ["SPINNER", "bt_spin", [1, 45], 0.8, [0.4, 1.4, 0.1, 0.2, 3.4, 3.4, 0.1], 0.3, "Bass and walleye. You keep it, unless the line snaps"],
     grub: ["SPACE GRUBS", "bt_grub", null, 0.32, [0.4, 0.6, 1, 2.4, 2, 2, 1], 5, "They bite right away, and they're all big. Late at night. They glow"]
   };
-  var ROD9 = [["rd_cane", "CANE POLE", 0, 1, "It's a stick, and it's a good stick"], ["rd_wood", "WOODEN POLE", 80, 0.7, "It's got a reel. The line holds better"], ["rd_gold", "GOLD REEL", 300, 0.46, "You could pull up a car with it"]];
+  var ROD9 = [["rd_cane", "CANE POLE", 0, 1, "It's a stick, and it's a good stick"], ["rd_wood", "WOODEN POLE", 80, 0.7, "It's got a reel. The line holds better"], ["rd_gold", "GOLD REEL", 300, 0.46, "You could pull up a car with it"], ["rd_cat", "BIG CAT ROD", 650, 0.34, "It's as thick as your thumb. The big ones find it more often"], ["rd_old", "THE OLD MAN'S POLE", 0, 0.24, "It was in the Lockmaster the whole time. It knows things"]];
   var rodOf9 = (G) => ST(G).rod9 || 0;
   var baitBox9 = (G) => {
     const S = ST(G);
@@ -124026,7 +124042,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         sfx("buy");
         redo();
       })),
-      ROD9.map((q, i) => i > rod ? row("r" + i, q[0], q[1], q[4], "$" + q[2], G.cash >= q[2], () => {
+      ROD9.map((q, i) => i > rod && q[2] ? row("r" + i, q[0], q[1], q[4], "$" + q[2], G.cash >= q[2], () => {
         G.cash -= q[2];
         S.rod9 = i;
         sfx("buy");
@@ -139743,14 +139759,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       for (const k in FAM6) {
         const [n, t, M] = FAM6[k], met = Object.keys(M).filter((q) => D.met[q]);
         if (!met.length) continue;
-        O.push(bkE6("f" + k, { w: n, t: t + "\n\n" + Object.keys(M).map((q) => D.met[q] ? cp6(PPL6[q].n) + ": " + M[q] + ". " + cp6(whTn6(G, q).n) + "." : "Somebody you haven't met: " + M[q] + ".").join("\n"), s: met.length + " of " + Object.keys(M).length, p: "portrait_surv_" + PPL6[met[0]].t }));
+        O.push(bkE6("f" + k, { al: "H:" + k, w: n, t: t + "\n\n" + Object.keys(M).map((q) => D.met[q] ? cp6(PPL6[q].n) + ": " + M[q] + ". " + cp6(whTn6(G, q).n) + "." : "Somebody you haven't met: " + M[q] + ".").join("\n"), s: met.length + " of " + Object.keys(M).length, p: "portrait_surv_" + PPL6[met[0]].t }));
       }
       const pend = (id) => Object.keys(LNK6).filter((k) => LNK6[k][1] === id && D.lk[k] === 1 || LNK6[k][0] === id && D.lk[k] === 2);
       for (const id of Object.keys(D.met).sort((a, b) => pend(b).length - pend(a).length || D.met[b] - D.met[a])) {
         const P = PPL6[id];
         if (!P) continue;
         const w = whTn6(G, id), Q = pend(id), out = Object.keys(LNK6).filter((k) => LNK6[k][0] === id && D.lk[k] === 1);
-        O.push(bkE6("p" + id, { w: P.n, p: "portrait_surv_" + P.t, s: (Q.length ? "\u2605 " : "") + cp6(w.n), t: P.was + ". " + (w.ex ? "Used to be a soldier. Stayed in " : "In ") + cp6(w.n) + "." + (P.f ? "\n\nOne of " + cp6(FAM6[P.f][0]).replace(/^The /, "the ") + "." : "") + Q.map((k) => "\n\n\u2605 You've got something to tell them" + (LNK6[k][1] === id ? ", from " + cp6(PPL6[LNK6[k][0]].n) : ", from " + cp6(PPL6[LNK6[k][1]].n)) + ".").join("") + out.map((k) => "\n\nYou said you'd find " + cp6(PPL6[LNK6[k][1]].n) + ", in " + cp6(whTn6(G, LNK6[k][1]).n) + ".").join("") + (() => {
+        O.push(bkE6("p" + id, { al: "P:" + id, w: P.n, p: "portrait_surv_" + P.t, s: (Q.length ? "\u2605 " : "") + cp6(w.n), t: P.was + ". " + (w.ex ? "Used to be a soldier. Stayed in " : "In ") + cp6(w.n) + "." + (P.f ? "\n\nOne of " + cp6(FAM6[P.f][0]).replace(/^The /, "the ") + "." : "") + Q.map((k) => "\n\n\u2605 You've got something to tell them" + (LNK6[k][1] === id ? ", from " + cp6(PPL6[LNK6[k][0]].n) : ", from " + cp6(PPL6[LNK6[k][1]].n)) + ".").join("") + out.map((k) => "\n\nYou said you'd find " + cp6(PPL6[LNK6[k][1]].n) + ", in " + cp6(whTn6(G, LNK6[k][1]).n) + ".").join("") + (() => {
           const F = Object.keys(LNK6).filter((k) => D.lk[k] === 3 && (LNK6[k][0] === id || LNK6[k][1] === id)).length;
           return F ? "\n\nYou've carried " + (F === 1 ? "one message" : F + " messages") + " for them." : "";
         })() }));
@@ -152053,9 +152069,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   var LYG9 = [["loyal", "careful"], ["greedy", "kind"], ["kind", "careful"], ["proud", "reckless"], ["proud", "careful"], ["greedy", "jealous"], ["loyal", "careful"], ["kind", "reckless"]];
   var lyAlt9 = { kind: "cruel", cruel: "kind", careful: "reckless", reckless: "careful" };
   function lyOf9(G, c, f, gi) {
-    if (c.L9) return c.L9;
+    if (c.L9) {
+      const Q = c.L9, K0 = Object.keys(LYT9);
+      if (!LYT9[Q.a]) Q.a = K0.find((q) => q !== Q.b);
+      if (!LYT9[Q.b]) Q.b = K0[(strHash(String(c.n)) >>> 4) % 8] === Q.a ? K0.find((q) => q !== Q.a && lyAlt9[Q.a] !== q) : K0[(strHash(String(c.n)) >>> 4) % 8];
+      return Q;
+    }
     const h = strHash(String(gi != null ? "gov" + gi : c.n) + (c.i || 0)), K = Object.keys(LYT9);
-    let a = K[h % 8], b = K[(h >> 4) % 8];
+    let a = K[(h >>> 0) % 8], b = K[(h >>> 4) % 8];
     if (gi != null) [a, b] = LYG9[gi];
     else if (f === "me" && kdOfC9(G, c)) [a, b] = kdTm9(G, kdOfC9(G, c));
     else {
@@ -152550,6 +152571,9 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       trGo9("me");
       TRE9.tab = "BIG FAMILIES";
       window.dispatchEvent(new Event("tre9"));
+      return { again: true };
+    }], ["\u2605 Who's who", "Look up any side, and anybody in it", () => {
+      alGo6();
       return { again: true };
     }]].concat(Object.keys(G.war9.co).filter((f) => f !== "me" && !wGone9(G, f)).map((f) => [wNm9(G, f) + (LDR9[f] ? " \xB7 " + LDR9[f][0] : ""), wCos9(G, f).filter((c) => !ldr9(c)).map((c) => c.n + (c.st === "held" ? " (HELD)" : "")).join(", ") || "nobody else, just now", (g) => wTo9(g, lySide9(g, f))])));
   }
@@ -172648,6 +172672,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: N.x && !TRE9.tab ? "#a8a29a" : "#cfc6b6", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: TRE9.tab ? "Tap anybody" : k === "me" ? (agN9(G, "me") != null ? "You're " + agN9(G, "me") + ". " : "") + "Tap anybody to see theirs. Gray means they're gone" : N.x ? N.x.t + ". " + (N.x.h || "") : N.gone || ((a) => a != null ? a + " years old. " : "")(agN9(G, k)) + N.sub })
         ] }),
         ["YOURS", "TOWN", "BIG FAMILIES"].map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => tb(t), "aria-pressed": at === t, style: { minHeight: 40, padding: "0 10px", borderRadius: 8, border: at === t ? "2px solid #ffd23f" : "1px solid #5a4e40", background: at === t ? "#3a3018" : "rgba(20,16,12,.9)", color: at === t ? "#ffd58a" : "#cfc6b6", font: "800 12px system-ui, sans-serif", flex: "none" }, children: t }, t)),
+        !TRE9.tab && k !== "me" && !k.includes("/") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => alGo6(k), style: { minHeight: 40, padding: "0 10px", borderRadius: 8, border: "1px solid #d8b060", background: "#2a2010", color: "#ffd58a", font: "800 12px system-ui, sans-serif", flex: "none" }, children: "LOOK UP" }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: out, "aria-label": "Close the family tree", style: bt, children: "\u2715" })
       ] }),
       TRE9.tab ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", marginTop: 6 }, children: trDir9(G, TRE9.tab).map(([t, c, L]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -172655,6 +172680,563 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         L.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: 8 }, children: L.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: n, z: 58, lab: n.x ? "Day " + String(n.x.t).replace(/\D/g, "") : n.gone ? "Left" : n.boss ? "In charge" : n.gv ? "Governor" : n.kid ? "Kid" : "", onClick: () => to(n.k) }, n.k)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#a89c88", padding: 6 }, children: "Nobody yet." })
       ] }, t)) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to, land }, k),
       !TRE9.tab && kyOf9(k) && KPH6[kyOf9(k)[0]] && kyMt9(G, kyOf9(k)[0]) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", right: "max(12px, env(safe-area-inset-right))", bottom: "max(10px, env(safe-area-inset-bottom))", width: land ? 118 : 104, pointerEvents: "none" }, children: phIm6(kyOf9(k)[0], "100%") }) : null
+    ] });
+  }
+  var ALM6 = { k: null, tab: "SIDES", back: [], q: "" };
+  var alEv6 = () => window.dispatchEvent(new Event("alm6"));
+  var alGo6 = (k) => {
+    sfx("open");
+    ALM6.back = [];
+    ALM6.q = "";
+    ALM6.k = k || "home";
+    ALM6.top = 0;
+    TRE9.k = null;
+    TRE9.sy = 0;
+    window.dispatchEvent(new Event("tre9"));
+    alEv6();
+  };
+  var PRL6 = { karin: ["sigrid", "*otto"], anders: ["sigrid", "*otto"], lars: ["sigrid", "*otto"], elsa: ["sigrid", "*otto"], wendell: ["odette"], cilla: ["wendell"], marcus: ["wendell"], isaiah: ["*bow"], "*bow": ["wendell"], danny: ["mrlam", "mai"], vinh: ["mrlam", "mai"], greet: ["*hoek"], henk: ["*hoek"], piet: ["*hoek"], alena: ["vaclav"], tomas: ["alena"], tina: ["ramon"], mateo: ["ramon"], ramon: ["*rey"], chuy: ["*rey"], ruthie: ["emmett"] };
+  var PSP6 = [["mrlam", "mai"], ["elam", "rachel"], ["sigrid", "*otto"]];
+  if (!FAM6.lam[2].vinh) FAM6.lam[2].vinh = "the little one";
+  var PX6 = { "*otto": ["Otto Dahlgren", 0, 41, "The first winter", "He went out to get the calf in. The calf came back."], "*bow": ["Isaiah's folks", 0, 5, "The Blowdown, 2030", "He doesn't ask. Everybody in Waterloo's waiting for him to."], "*hoek": ["Old Van Der Hoek", 0, 20, "Before any of this", "He kept the jar. He told every one of them that it was theirs."], "*rey": ["Abuela Reyes", 1, 31, "The first winter", "She was still telling them what they'd done wrong."] };
+  function pTn6(G, k) {
+    const id = k.slice(2), X = PX6[id];
+    if (X) return { k, n: X[0], g: X[1], kd: kdOf9({ tn: X[2] }), pic: () => "portrait_surv_" + X[2], x: { t: X[3], h: X[4] }, sub: "" };
+    const P = PPL6[id];
+    if (!P) return null;
+    const met = !!pp6(G).met[id], M = P.f && FAM6[P.f][2][id];
+    return { k, n: met ? cp6(P.n) : "Somebody", g: FEM9.has(P.t) ? 1 : 0, kd: kdOf9({ tn: P.t }), kid: P.kid ? 1 : 0, f: P.fac && met ? P.fac : null, pic: () => "portrait_surv_" + P.t, gone: met ? null : "You haven't met them" + (M ? ". " + cap9(M) : ""), un6: met ? 0 : 1, sub: met ? P.was : "" };
+  }
+  {
+    const n0 = trN9, p0 = trPa9, c0 = trCh9, s0 = trSp9;
+    trN9 = (G, k) => String(k).startsWith("P:") ? pTn6(G, k) : n0(G, k);
+    const P6 = (k) => String(k).startsWith("P:"), bare = (k) => k.slice(2);
+    trPa9 = (G, k) => P6(k) ? (PRL6[bare(k)] || []).map((q) => "P:" + q) : p0(G, k);
+    trCh9 = (G, k) => P6(k) ? Object.keys(PRL6).filter((q) => PRL6[q].includes(bare(k))).map((q) => "P:" + q) : c0(G, k);
+    trSp9 = (G, k) => P6(k) ? PSP6.filter((q) => q.includes(bare(k))).map((q) => ["P:" + (q[0] === bare(k) ? q[1] : q[0]), null]) : s0(G, k);
+  }
+  var FNM6 = { order: ["Order of the Eagle", "The Order", "the Order"], haulers: ["Highway 61 Haulers", "The Haulers", "the Haulers", "Haulers"], mercy: ["The Mercy", "the Mercy"], owls: ["Night Owls", "The Owls", "the Owls"], grange: ["The Grange", "the Grange"], river: ["River Kings", "the Kings"], patrol: ["Highway Patrol", "The Patrol", "the Patrol"], guard: ["Governor's Guard", "The Guard", "the Guard"], saints: ["Rust Saints", "The Saints", "the Saints"], diggers: ["Grave Diggers", "The Diggers", "the Diggers"], asheaters: ["Ash Eaters"], company: ["The Company", "the Company"], militia: ["The Militia", "the Militia"], outsiders: ["The Outsiders", "the Outsiders"], cobras: ["Cobra Cartel", "The Cobras", "the Cobras"], reaper: ["The Reapers", "the Reapers"], lantern: ["Lantern Hill"] };
+  var alSid6 = (G) => ["militia", ...FACS, "company", "saints", "diggers", "asheaters", "raider", "reaper", "outsiders", "cobras", "lantern", "table"].filter((f) => f === "table" ? G.ot9 && G.ot9.tb && G.ot9.tb.kn : f === "lantern" ? lrS(G).s : f === "cobras" || f === "outsiders" ? frepStatus(G, f) !== "UNKNOWN" || rep1(G, f) : true);
+  var alNm6 = (G, f) => (f === "order" ? "The Order" : f === "me" ? niceName(wNm9(G, "me")) : cp6(wNm9(G, f))).replace(/'S\b/g, "'s");
+  var alKn6 = (G) => {
+    const K = comps(G);
+    return [.../* @__PURE__ */ new Set([...K.with, ...Object.keys(K.home), ...Object.keys(K.gone)])].filter((q) => COMP[q]);
+  };
+  var LK6 = null;
+  function lkIx6(G) {
+    const D = pp6(G), key = Object.keys(D.met).length + "|" + alKn6(G).length + "|" + (G.war9 ? G.war9.ci : 0) + "|" + (G.rid || "");
+    if (LK6 && LK6.key === key && LK6.G === G) return LK6;
+    const M = /* @__PURE__ */ new Map(), add = (t, k) => {
+      if (t && t.length > 2 && !M.has(t)) M.set(t, k);
+    };
+    for (const f of alSid6(G)) for (const t of FNM6[f] || []) add(t, "F:" + f);
+    for (const n in TWC9) add(niceName(n), "W:" + n);
+    add("Burlington", "W:BURLINGTON");
+    for (const id in PPL6) if (D.met[id]) {
+      const n = cp6(PPL6[id].n);
+      add(n, "P:" + id);
+      const w = n.replace(/^(Lt|Cpl|Pvt|Mrs|Mr|Col|Dr|Rev|Miss|Uncle|Trooper|Deacon)\.? /, "").split(" ");
+      if (w.length > 1 && w[0].length > 3) add(w[0], "P:" + id);
+    }
+    for (const id of alKn6(G)) add(niceName(COMP[id].name), "L:" + id);
+    if (G.war9) {
+      wCos9(G, "me");
+      for (const f in G.war9.co) for (const c of G.war9.co[f]) add(niceName(c.n).replace(/^The /, "The "), "C:" + c.i);
+    }
+    for (const f in CFM9) {
+      add(niceName(CFM9[f].n), "H:z:" + f);
+      CFM9[f].ppl.forEach((n, i) => add(niceName(n), "Z:" + f + ":" + i));
+    }
+    const E = [...M.keys()].sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    return LK6 = { key, G, M, re: E.length ? new RegExp("\\b(" + E.join("|") + ")(?![A-Za-z])", "g") : null };
+  }
+  function lk6(G, text, not) {
+    if (typeof text !== "string" || !G || G.sim9) return text;
+    let X;
+    try {
+      X = lkIx6(G);
+    } catch (e) {
+      return text;
+    }
+    if (!X.re) return text;
+    const out = [], seen = /* @__PURE__ */ new Set();
+    let at = 0, m;
+    X.re.lastIndex = 0;
+    while (m = X.re.exec(text)) {
+      const k = X.M.get(m[1]);
+      if (!k || k === not || seen.has(k)) continue;
+      seen.add(k);
+      out.push(text.slice(at, m.index));
+      out.push(/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { role: "link", tabIndex: 0, onClick: (e) => {
+        e.stopPropagation();
+        alGo6(k);
+      }, style: { cursor: "pointer", textDecoration: "underline dotted", textUnderlineOffset: 3, textDecorationThickness: 1.5, fontWeight: 700 }, children: m[1] }, m.index));
+      at = m.index + m[1].length;
+    }
+    if (!out.length) return text;
+    out.push(text.slice(at));
+    return out;
+  }
+  var AH6 = ({ t, c }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: c || "#ffd58a", font: "800 12.5px system-ui, sans-serif", letterSpacing: 0.9, margin: "12px 0 5px", borderBottom: "1px solid rgba(216,176,96,.25)", paddingBottom: 3 }, children: t });
+  var AR6 = ({ a, children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 7, fontSize: 13.5, lineHeight: 1.35, padding: "3px 0" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#a4967e", flex: "none", width: 74 }, children: a }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, minWidth: 0 }, children })
+  ] });
+  var AL6 = ({ k, t, to, c }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => to(k), style: { border: 0, background: "none", padding: "4px 0", margin: "-4px 0", color: c || "#ffd23f", font: "700 13.5px/1.35 system-ui, sans-serif", textAlign: "left", textDecoration: "underline dotted", textUnderlineOffset: 3, cursor: "pointer" }, children: t });
+  var flImg6 = (f, h) => {
+    const im = f === "me" ? null : fflat(f) || ART[(PFAC[f] || {}).logo] || ART["pd_" + f];
+    return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { height: h, maxWidth: h * 1.5, objectFit: "contain", flex: "none" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: h, height: h * 0.7, background: f === "me" ? "#f2ece2" : wCol9(f), borderRadius: 4, flex: "none", display: "inline-block" } });
+  };
+  var AC6 = ({ G, f, s, to, dim }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => to("F:" + f), style: { display: "flex", alignItems: "center", gap: 8, minHeight: 44, padding: "3px 11px 3px 6px", borderRadius: 9, border: "1px solid " + wCol9(f), background: "rgba(20,16,12,.85)", color: "#f2ece2", textAlign: "left", font: "700 13px/1.2 system-ui, sans-serif", opacity: dim ? 0.55 : 1, cursor: "pointer" }, children: [
+    flImg6(f, 32),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+      alNm6(G, f),
+      s ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontWeight: 500, fontSize: 11.5, color: "#c4b8a2" }, children: s }) : null
+    ] })
+  ] });
+  var AT6 = ({ G, n, s, to }) => {
+    const o = G.war9 && G.war9.own[n];
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => to("W:" + n), style: { minHeight: 42, padding: "4px 11px", borderRadius: 9, border: "1px solid #5a4e40", borderLeft: "5px solid " + (o ? wCol9(o) : "#777"), background: "rgba(20,16,12,.85)", color: "#f2ece2", font: "700 13px/1.2 system-ui, sans-serif", textAlign: "left", cursor: "pointer" }, children: [
+      niceName(n),
+      s ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontWeight: 500, fontSize: 11.5, color: "#c4b8a2" }, children: s }) : null
+    ] });
+  };
+  var AW6 = ({ children, g }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: g || 7 }, children });
+  var alPp6 = (G, L, to, z) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { g: 8, children: L.filter(Boolean).map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TrTl9, { N: n, z: z || 56, lab: n.x ? "Died" : n.un6 ? "Not met" : n.boss ? "In charge" : n.gv ? "Governor" : n.kid ? "Kid" : "", onClick: () => to(n.k) }, n.k)) });
+  var alSt6 = (G, f) => f === "me" ? "YOURS" : f === "militia" ? "YOUR PEOPLE" : G.war9 && G.war9.me && G.war9.me.on && wAt9(G.war9, "me", f) ? "AT WAR WITH YOU" : cutOff(G, f) ? "DONE WITH YOU" : mapSt9(G, f) || (f === "order" ? orderStatus(G) : FRIEND[f] || f === "outsiders" || f === "cobras" ? frepStatus(G, f) : wGone9(G, f) || gangGone(G, f) ? "GONE" : "HOSTILE");
+  var alSc6 = (t) => /FRIEND|ALL|YOUR|NEIGHB|NICE/.test(t) && !/WAR|DONE/.test(t) ? "#7dffb0" : /WAR|HOSTILE|DONE/.test(t) ? "#ff8c8c" : t === "GONE" ? "#8a8a96" : "#ffd23f";
+  var alTw6 = (G, f) => G.war9 ? Object.keys(G.war9.own).filter((n) => G.war9.own[n] === f) : [];
+  var alBig6 = (n) => !!TWC9[n] || n === "BURLINGTON" || ["ELEVATOR NINE", "FERRY TOWN", "RED ROCK FISHERS", "TURBINE RIDGE", "BLUFF CAMP", "SCRAPHAVEN", "DES MOINES CRATER"].includes(n);
+  var alLog6 = (G, L) => G.war9 && G.war9.log ? G.war9.log.filter((q) => L.some((n) => (q.t + " " + (q.s || "")).toUpperCase().includes(n.toUpperCase()))).slice(0, 5) : [];
+  var ALg6 = ({ G, L }) => {
+    const Q = alLog6(G, L);
+    return Q.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "LATELY" }),
+      Q.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13.5, lineHeight: 1.35, padding: "3px 0" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#c4b8a2" }, children: [
+          "Day ",
+          q.d
+        ] }),
+        " \xB7 ",
+        cap9(q.t.toLowerCase()),
+        q.s ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#b8ac98" }, children: [
+          ". ",
+          q.s
+        ] }) : null
+      ] }, i))
+    ] }) : null;
+  };
+  var alPow6 = (n) => n >= 85 ? "Enormous" : n >= 60 ? "Strong" : n >= 40 ? "Holding on" : n >= 20 ? "Thin on the ground" : n > 0 ? "Nearly finished" : "Nobody left";
+  function alFac6(G, f, to) {
+    const W = G.war9, co = W && (W.co || {})[f] ? wCos9(G, f) : [], boss = co.find((c) => ldr9(c)), pow = W ? Math.round(W.pow[f] || 0) : 0, rank = W ? Object.keys(W.pow).filter((q) => !wGone9(G, q) && (W.pow[q] || 0) > pow).length + 1 : 0, T9 = alTw6(G, f), big2 = T9.filter(alBig6), vil = T9.filter((n) => VLP9[n]), rest = T9.length - big2.length - vil.length, wars = W ? W.w.filter((q) => q.a === f || q.b === f) : [], C = CREED[f], hate = Object.keys(CREED).filter((q) => q !== f && CREED[q][1].includes(f) && !(C && C[1].includes(q))), st = alSt6(G, f), gone = wGone9(G, f), V = W ? Object.keys(W.gov || {}).filter((n) => W.own[n] === f) : [], P = Object.keys(PPL6).filter((id) => PPL6[id].fac === f && pp6(G).met[id]), mx = W ? Math.max(...Object.values(W.pow)) : 1;
+    const dead = Object.values(trWs9(G).C).filter((r) => r.f === f).map((r) => trN9(G, "C:" + r.i));
+    return {
+      nm: alNm6(G, f),
+      sub: st,
+      sc: alSc6(st),
+      side: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { textAlign: "center", padding: "4px 0 6px" }, children: flImg6(f, 88) }),
+        boss ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Run by", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "C:" + boss.i, t: niceName(boss.n), to }) }) : (FRIEND[f] || {}).leader ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Run by", children: niceName(FRIEND[f].leader) }) : null,
+        WH9[f] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Home", children: niceName(WH9[f]) }) : null,
+        !gone && W && W.pow[f] != null ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AR6, { a: "Strength", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: alPow6(pow) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 7, borderRadius: 4, background: "#34302b", overflow: "hidden", margin: "4px 0 2px" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 7, width: Math.max(3, Math.min(100, pow / mx * 100)) + "%", background: wCol9(f) } }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#b8ac98", fontSize: 12.5 }, children: rank === 1 ? "The strongest there is" : "Number " + rank + " in the state" })
+        ] }) : null,
+        FACS.includes(f) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AR6, { a: "You", children: [
+          repTxt(rep1(G, f)),
+          G.join === f ? ". You ride with them" : ""
+        ] }) : null,
+        T9.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Holds", children: [big2.length ? big2.length + (big2.length === 1 ? " town" : " towns") : 0, vil.length ? vil.length + (vil.length === 1 ? " village" : " villages") : 0, rest ? rest + " other places" : 0].filter(Boolean).join(", ") }) : null
+      ] }),
+      main: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        C ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { font: "italic 15px/1.4 Georgia, serif", margin: "2px 0 8px", color: "#f0e4cc" }, children: [
+          '"',
+          C[0],
+          '."'
+        ] }) : null,
+        WWANT9[f] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14, lineHeight: 1.4, margin: "0 0 6px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#c4b8a2" }, children: "What they want: " }),
+          WWANT9[f][1],
+          "."
+        ] }) : null,
+        FACTS[f] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14, lineHeight: 1.4, margin: "0 0 4px" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#7dffb0" }, children: "Good: " }),
+            FACTS[f][0],
+            "."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14, lineHeight: 1.4, margin: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ff9a7a" }, children: "Bad: " }),
+            FACTS[f][1],
+            "."
+          ] })
+        ] }) : null,
+        wars.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "AT WAR WITH", c: "#ff8c8c" }),
+          wars.map((q) => {
+            const o = q.a === f ? q.b : q.a;
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 9, alignItems: "center", marginBottom: 6 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: o, s: "Since day " + (q.d + 1), to }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, fontSize: 13, lineHeight: 1.3, color: "#d8ccb8" }, children: q.y })
+            ] }, o + q.d);
+          })
+        ] }) : null,
+        C && C[1].length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "CAN'T STAND" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: C[1].map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: q, to, dim: wGone9(G, q) }, q)) })
+        ] }) : null,
+        hate.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "CAN'T STAND THEM" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: hate.map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: q, to, dim: wGone9(G, q) }, q)) })
+        ] }) : null,
+        C && C[2].length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "GETS ALONG WITH", c: "#7dffb0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: C[2].map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: q, to }, q)) })
+        ] }) : null,
+        co.length || V.length || P.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "THEIR PEOPLE" }),
+          alPp6(G, [...co].sort((a, b) => !!ldr9(b) - !!ldr9(a)).map((c) => trN9(G, "C:" + c.i)).concat(V.filter((n) => !W.gov[n].of).map((n) => trN9(G, "G:" + W.gov[n].i + ":" + n)), P.map((id) => trN9(G, "P:" + id)), dead), to)
+        ] }) : null,
+        big2.length || vil.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "THEIR TOWNS" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: [...big2, ...vil].map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AT6, { G, n, s: VLP9[n] ? "Village" : W.gov && W.gov[n] && !W.gov[n].of ? niceName(GVL9[W.gov[n].i][0]) + " runs it" : "", to }, n)) })
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ALg6, { G, L: [wNm9(G, f)] })
+      ] })
+    };
+  }
+  var alWh6 = (G, n) => {
+    const L = G.worldMap && G.worldMap.locs, l = L && wLoc9(G, n), b = L && L[0];
+    if (!l || !b || l === b) return "";
+    const dx = l.x - b.x, dy = l.y - b.y, d = Math.hypot(dx, dy);
+    if (d < 7) return "Just down the road from the Firehouse";
+    const w = ["east", "southeast", "south", "southwest", "west", "northwest", "north", "northeast"][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
+    return (d < 40 ? "A short way " : d < 95 ? "A fair way " : "A long way ") + w + " of Burlington";
+  };
+  function alTwn6(G, n, to) {
+    const W = G.war9, o = W && W.own[n], T9 = TWC9[n], g = T9 && W && o && o !== "me" ? (W.gov || {})[n] : W && (W.gov || {})[n], gk = g ? g.of ? "C:" + g.of.i : "G:" + g.i + ":" + n : null, GN = gk && trN9(G, gk), cf = typeof cfAt9 === "function" && G.war9 ? cfAt9(G, n) : null, vil = Object.keys(VLP9).filter((q) => VLP9[q] === n), D = pp6(G), here = Object.keys(PPL6).filter((id) => D.met[id] && whTn6(G, id).n === n), un = Object.keys(PPL6).filter((id) => !D.met[id] && whTn6(G, id).n === n).length, bt = W ? W.bt.filter((q) => q.n === n) : [], of = VLP9[n];
+    return {
+      nm: niceName(n),
+      sub: o ? o === "me" ? "Yours" : "Held by " + alNm6(G, o).replace(/^The /, "the ") : "Nobody's",
+      sc: o ? wCol9(o) : "#ccc",
+      side: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { textAlign: "center", padding: "4px 0 6px" }, children: o ? flImg6(o, 74) : null }),
+        o ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Flag", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "F:" + o, t: alNm6(G, o), to }) }) : null,
+        GN ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Governor", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: gk, t: GN.n, to }) }) : T9 && o ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Governor", children: "You'd have to go in and ask" }) : null,
+        T9 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "In charge at", children: niceName(T9[5]) }) : null,
+        cf && cf.f ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Under the table", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "H:z:" + cf.f, t: niceName(CFM9[cf.f].n), to }) }) : null,
+        of ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Belongs to", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "W:" + of, t: niceName(of), to }) }) : null,
+        alWh6(G, n) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Where", children: alWh6(G, n) }) : null
+      ] }),
+      main: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        bt.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "BEING FOUGHT OVER", c: "#ff8c8c" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: bt.map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "flex", gap: 7, alignItems: "center" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: q.a, s: "Attacking, " + Math.round(q.na), to }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: "v" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AC6, { G, f: q.b, s: "Holding, " + Math.round(q.nb), to })
+          ] }, q.id)) })
+        ] }) : null,
+        here.length || un ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "WHO'S THERE" }),
+          here.length ? alPp6(G, here.map((id) => trN9(G, "P:" + id)), to) : null,
+          un ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 13.5, margin: "6px 0 0", color: "#c4b8a2" }, children: [
+            un === 1 ? "There's somebody there" : "There are " + un + " people there",
+            here.length ? " you haven't met yet." : " worth stopping for. You haven't met them yet."
+          ] }) : null
+        ] }) : null,
+        vil.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "VILLAGES" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: vil.map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AT6, { G, n: q, to }, q)) })
+        ] }) : null,
+        cf && cf.f ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "WHO YOU'D REALLY ASK" }),
+          alPp6(G, CFM9[cf.f].ppl.map((_, i) => trN9(G, "Z:" + cf.f + ":" + i)), to)
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ALg6, { G, L: [n] }),
+        !bt.length && !here.length && !un && !vil.length && !(cf && cf.f) && !alLog6(G, [n]).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14, color: "#c4b8a2" }, children: "It's quiet. That's all anybody's got to say about it." }) : null
+      ] })
+    };
+  }
+  function alHs6(G, k, to) {
+    if (k.startsWith("H:z:")) {
+      const f2 = k.slice(4), C = CFM9[f2], T9 = G.war9 ? cfOf9(G, f2) : [], r = G.war9 ? cfS9(G).R[f2] || 0 : 0;
+      return { nm: niceName(C.n), sub: C.w, sc: C.col, side: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", justifyContent: "center", padding: "4px 0 8px" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { border: "3px solid " + C.col, borderRadius: 11, overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: "pq_cf_" + f2[0] + "0", z: 104 }) }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Run by", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "Z:" + f2 + ":0", t: niceName(C.boss), to }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "You", children: r >= 22 ? "They like you" : r > 5 ? "They'd wave" : r > -6 ? "They haven't made up their minds" : r > -22 ? "They don't like you" : "They'd like a word with you" })
+      ] }), main: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0" }, children: C.t }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "THE FAMILY" }),
+        alPp6(G, C.ppl.map((_, i) => trN9(G, "Z:" + f2 + ":" + i)), to, 62),
+        T9.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "THEIR TOWNS, WHATEVER THE FLAG SAYS" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: T9.map((n2) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AT6, { G, n: n2, to }, n2)) })
+        ] }) : null
+      ] }) };
+    }
+    const f = k.slice(2), [n, t, M] = FAM6[f], ids = Object.keys(M), met = ids.filter((q) => pp6(G).met[q]), land = window.innerWidth > window.innerHeight;
+    return { nm: cp6(n), sub: met.length + " of " + ids.length + " met", sc: "#ffd58a", side: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: ids.map((q) => {
+      const N = trN9(G, "P:" + q);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: N.un6 ? "Not met" : "", children: N.un6 ? cap9(M[q]) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "P:" + q, t: N.n, to }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", color: "#c4b8a2", fontSize: 12.5 }, children: cap9(M[q]) })
+      ] }) }, q);
+    }) }), main: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 8px" }, children: lk6(G, t, k) }),
+      met.length && f !== "bridge" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k: "P:" + (met.find((q) => trCh9(G, "P:" + q).length) || met[0]), to, land }) : alPp6(G, ids.map((q) => trN9(G, "P:" + q)), to)
+    ] }) };
+  }
+  function alPer6(G, k, to) {
+    const N = trN9(G, k);
+    if (!N) return null;
+    const land = window.innerWidth > window.innerHeight, age = N.x || k.startsWith("P:") ? null : agN9(G, k), rel = trPa9(G, k).length + trCh9(G, k).length + trSp9(G, k).length + trSib9(G, k).length, id = k.slice(2), c = k.startsWith("C:") && !k.includes("/") ? trOf9(G, +id) : null, P = k.startsWith("P:") ? PPL6[id] : null, L = k.startsWith("L:") ? COMP[id] : null, seen = /* @__PURE__ */ new Set(), said = N.un6 ? [] : (G.notes || []).slice().reverse().filter((q) => niceName(q.w).replace(/[^a-z]/gi, "") === N.n.replace(/[^a-z]/gi, "")).filter((q) => !seen.has(q.t) && seen.add(q.t)).slice(0, 4);
+    let ly = null, by = null;
+    if (c && N.f && !ldr9(c)) {
+      try {
+        ly = lyOf9(G, c, N.f);
+      } catch (e) {
+        ly = null;
+      }
+    }
+    if (P && !N.un6) by = bookL6(G, "who").find((q) => q.w === P.n);
+    const w = P && !N.un6 ? whTn6(G, id) : null, K = comps(G), fam = P && P.f ? "H:" + P.f : k.startsWith("Z:") ? "H:z:" + N.cf : null, ks = L && typeof kyMe9 === "function" ? null : null;
+    void ks;
+    return {
+      nm: N.un6 ? "Somebody you haven't met" : N.n,
+      sub: N.x ? N.x.t : N.gone && !N.un6 ? N.gone : N.sub,
+      sc: N.x ? "#a8a29a" : "#cfc6b6",
+      side: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", justifyContent: "center", padding: "4px 0 8px" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "relative", border: "3px solid " + trCo9(N), borderRadius: 11, overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fc9, { pic: N.pic, z: land ? 118 : 132, off: N.x || N.un6 ? 2 : N.gone ? 1 : 0 }, k) }) }),
+        age != null ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Age", children: age }) : null,
+        N.f ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Side", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "F:" + N.f, t: alNm6(G, N.f), to }) }) : null,
+        fam ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Family", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: fam, t: k.startsWith("Z:") ? niceName(CFM9[N.cf].n) : cp6(FAM6[P.f][0]), to }) }) : null,
+        N.gv ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Governs", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "W:" + N.gv, t: niceName(N.gv), to }) }) : null,
+        w ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Lives in", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AL6, { k: "W:" + w.n, t: niceName(w.n), to }) }) : null,
+        c ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Just now", children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: c.st === "held" ? "#ff9a7a" : "#f2ece2" }, children: c.st === "held" ? "In a cell" + (c.at ? " at " + niceName(c.at) : "") : c.st === "out" ? "Out with an army" : c.st === "hurt" ? "In bed" : "At home" }) }) : null,
+        c && c.lv ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Level", children: c.lv }) : null,
+        L ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AR6, { a: "Just now", children: K.gone[id] ? "Gone" : K.with.includes(id) ? "With you" : K.home[id] ? "At " + placeNm(placeOf(G, id)) : "Out there somewhere" }) : null,
+        L ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AR6, { a: "You two", children: [
+          cap9(MOOD(K.mood[id] || 0)),
+          ", ",
+          disp(G, id),
+          " of 100"
+        ] }) : null
+      ] }),
+      main: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        N.x && N.x.h ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { font: "italic 15px/1.45 Georgia, serif", margin: "2px 0 8px" }, children: N.x.h }) : null,
+        N.un6 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 8px" }, children: [
+          P && P.f ? cap9(FAM6[P.f][2][id]) + ". " : "",
+          "Nobody's told you their name. They're in one of the walled towns. Stop and talk to people."
+        ] }) : null,
+        L ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 6px" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+              L.was,
+              "."
+            ] }),
+            " ",
+            L.perk,
+            "."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { font: "italic 14.5px/1.45 Georgia, serif", margin: "0 0 6px", color: "#e8d8b8" }, children: [
+            '"',
+            L.lines[strHash(id + dayNo(G)) % L.lines.length],
+            '"'
+          ] })
+        ] }) : null,
+        by ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 8px", whiteSpace: "pre-line" }, children: lk6(G, by.t, k) }) : null,
+        ly ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 6px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { children: [
+            cap9(LYT9[ly.a][0]),
+            " and ",
+            LYT9[ly.b][0],
+            "."
+          ] }),
+          " ",
+          LYT9[ly.a][1],
+          ". ",
+          LYT9[ly.b][1],
+          "."
+        ] }) : null,
+        N.boss && N.f && WWANT9[N.f] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "2px 0 6px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#c4b8a2" }, children: "Wants: " }),
+          WWANT9[N.f][1],
+          "."
+        ] }) : null,
+        rel ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "FAMILY LINE" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FamTr9, { G, k, to: (q) => to(q), land })
+        ] }) : N.un6 || P && P.f === "bridge" ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 13.5, color: "#a89c8a" }, children: "Nobody's told you about their family." }),
+        said.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "WHAT THEY'VE TOLD YOU" }),
+          said.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 14, lineHeight: 1.45, padding: "5px 0", borderBottom: "1px solid rgba(216,176,96,.14)" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#c4b8a2", fontSize: 12.5 }, children: [
+              "Day ",
+              q.d
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: lk6(G, q.t, k) })
+          ] }, i))
+        ] }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ALg6, { G, L: [N.n] })
+      ] })
+    };
+  }
+  var ATB6 = ["SIDES", "PEOPLE", "FAMILIES", "TOWNS"];
+  function alPpl6(G) {
+    const D = pp6(G), S = [["YOU, AND WHOEVER'S WITH YOU", "#ffd23f", ["me", ...alKn6(G).map((q) => "L:" + q)].map((q) => trN9(G, q)).filter(Boolean)]], met = Object.keys(PPL6).filter((q) => D.met[q]).map((q) => trN9(G, "P:" + q));
+    if (met.length) S.push(["PEOPLE YOU'VE MET", "#ffd58a", met]);
+    if (G.war9) S.push(...trDir9(G, "BIG FAMILIES"));
+    try {
+      S.push(...trDir9(G, "TOWN"));
+    } catch (e) {
+    }
+    return S.filter((q) => q[2].length);
+  }
+  function alHome6(G, tab, q, to) {
+    const Q = q.trim().toLowerCase(), hit = (t) => String(t).toLowerCase().includes(Q), W = G.war9, sides = (F2) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(168px, 1fr))", gap: 8 }, children: F2.map((f) => {
+      const st = alSt6(G, f), b = LDR9[f];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => to("F:" + f), style: { display: "flex", gap: 9, alignItems: "center", minHeight: 66, padding: "6px 9px", borderRadius: 10, border: "1px solid " + wCol9(f), background: "rgba(20,16,12,.85)", color: "#f2ece2", textAlign: "left", font: "13px/1.25 system-ui, sans-serif", opacity: st === "GONE" ? 0.55 : 1, cursor: "pointer" }, children: [
+        flImg6(f, 42),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 14 }, children: alNm6(G, f) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 11, color: alSc6(st) }, children: st }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#b8ac98" }, children: b ? niceName(b[0]) : "" })
+        ] })
+      ] }, f);
+    }) }), fams = (a, b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "ORDINARY FAMILIES" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: a.map((f) => {
+        const ids = Object.keys(FAM6[f][2]), n = ids.filter((i) => pp6(G).met[i]).length;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => to("H:" + f), style: { minHeight: 50, padding: "6px 12px", borderRadius: 9, border: "1px solid #7d705c", background: "rgba(20,16,12,.85)", color: n ? "#f2ece2" : "#a89c8a", textAlign: "left", font: "700 14px/1.25 system-ui, sans-serif", cursor: "pointer" }, children: [
+          n ? cp6(FAM6[f][0]) : "A family you haven't met",
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "block", fontWeight: 500, fontSize: 12, color: "#b8ac98" }, children: [
+            n,
+            " of ",
+            ids.length,
+            " met"
+          ] })
+        ] }, f);
+      }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "THE OTHER KIND" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: b.map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => to("H:z:" + f), style: { minHeight: 50, padding: "6px 12px", borderRadius: 9, border: "1px solid " + CFM9[f].col, background: "rgba(20,16,12,.85)", color: "#f2ece2", textAlign: "left", font: "700 14px/1.25 system-ui, sans-serif", cursor: "pointer" }, children: [
+        niceName(CFM9[f].n),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontWeight: 500, fontSize: 12, color: "#b8ac98" }, children: CFM9[f].w })
+      ] }, f)) })
+    ] }), all = W ? Object.keys(W.own) : Object.keys(TWC9), towns = (L) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AW6, { children: L.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AT6, { G, n, s: W && W.own[n] ? W.own[n] === "me" ? "Yours" : alNm6(G, W.own[n]) : "", to }, n)) }), F = alSid6(G), PS = () => alPpl6(G).map(([t, c, L]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t, c }),
+      alPp6(G, L, to)
+    ] }, t));
+    if (Q) {
+      const f = F.filter((x) => hit(alNm6(G, x))), sn = /* @__PURE__ */ new Set(), p = alPpl6(G).flatMap((z2) => z2[2]).filter((n) => !n.un6 && hit(n.n) && !sn.has(n.k) && sn.add(n.k)), t = [.../* @__PURE__ */ new Set([...all, "BURLINGTON"])].filter((n) => (alBig6(n) || VLP9[n]) && hit(n)), h = Object.keys(FAM6).filter((x) => hit(FAM6[x][0]) && Object.keys(FAM6[x][2]).some((i) => pp6(G).met[i])), z = Object.keys(CFM9).filter((x) => hit(CFM9[x].n));
+      return f.length + p.length + t.length + h.length + z.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        f.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "SIDES" }),
+          sides(f)
+        ] }) : null,
+        p.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "PEOPLE" }),
+          alPp6(G, p.slice(0, 40), to)
+        ] }) : null,
+        h.length || z.length ? fams(h, z) : null,
+        t.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "TOWNS" }),
+          towns(t)
+        ] }) : null
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15 }, children: "There's nobody in here by that name. You might not have met them." });
+    }
+    if (tab === "PEOPLE") return PS();
+    if (tab === "FAMILIES") return fams(Object.keys(FAM6), Object.keys(CFM9));
+    if (tab === "TOWNS") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "TOWNS" }),
+      towns([.../* @__PURE__ */ new Set(["BURLINGTON", ...all.filter(alBig6)])]),
+      Object.keys(VLP9).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AH6, { t: "VILLAGES" }),
+        towns(all.filter((n) => VLP9[n]))
+      ] }) : null
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 13.5, margin: "4px 0 8px", color: "#c4b8a2" }, children: "Tap a flag to see who runs it. Tap anybody, and then their mother." }),
+      sides(F)
+    ] });
+  }
+  function AlmRoot6({ G }) {
+    const [, re] = (0, import_react.useState)(0), up = () => re((n) => n + 1), box = (0, import_react.useRef)(null);
+    (0, import_react.useEffect)(() => {
+      window.addEventListener("alm6", up);
+      return () => window.removeEventListener("alm6", up);
+    }, []);
+    (0, import_react.useEffect)(() => {
+      if (box.current) box.current.scrollTop = 0;
+    }, [ALM6.k, ALM6.tab]);
+    if (!G || !ALM6.k) return null;
+    const land = window.innerWidth > window.innerHeight && window.innerWidth > 620, k = ALM6.k;
+    try {
+      if (G.worldMap && G.wstate && !G.war9) wInit9(G);
+      if (G.war9) wCos9(G, "me");
+      if (ALM6.sy !== k) {
+        ALM6.sy = k;
+        trSy9(G);
+        if (G.war9 && G.war9.co && !G.sim9) knIn9(G);
+      }
+    } catch (e) {
+      oops(e);
+    }
+    const to = (q) => {
+      sfx("pick");
+      if (q === ALM6.k) return;
+      ALM6.back.push(ALM6.k);
+      if (ALM6.back.length > 60) ALM6.back.shift();
+      ALM6.k = q;
+      up();
+    }, bk = () => {
+      sfx("pick");
+      if (ALM6.q && k === "home") ALM6.q = "";
+      else if (ALM6.back.length) ALM6.k = ALM6.back.pop();
+      else ALM6.k = k === "home" ? null : "home";
+      up();
+    }, out = () => {
+      sfx("pick");
+      ALM6.k = null;
+      ALM6.back = [];
+      ALM6.q = "";
+      up();
+    };
+    let Z = null;
+    if (k !== "home") {
+      try {
+        Z = k.startsWith("F:") ? alFac6(G, k.slice(2), to) : k.startsWith("W:") ? alTwn6(G, k.slice(2), to) : k.startsWith("H:") ? alHs6(G, k, to) : alPer6(G, trCan9(G, k), to);
+      } catch (e) {
+        oops(e);
+      }
+    }
+    const bt = { width: 46, height: 42, border: 0, borderRadius: 8, background: "rgba(0,0,0,.5)", color: "#ffd58a", font: "700 18px system-ui, sans-serif", flex: "none", cursor: "pointer" };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "data-top9": "", style: { position: "absolute", inset: 0, zIndex: 46, background: "radial-gradient(circle at 50% 30%, #2c2319, #100c08)", color: "#e8dcc8", fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column", padding: "max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flex: "none", flexWrap: land ? "nowrap" : "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: bk, "aria-label": "Back one", style: bt, children: "\u25C2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: land ? 120 : k === "home" ? 200 : 110, lineHeight: 1.2 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f", fontSize: 17 }, children: Z ? Z.nm : "Who's who" }),
+          Z ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: Z.sc, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: Z.sub }) : null
+        ] }),
+        k === "home" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          ATB6.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+            sfx("pick");
+            ALM6.tab = t;
+            ALM6.q = "";
+            up();
+          }, "aria-pressed": ALM6.tab === t && !ALM6.q, style: { minHeight: 40, padding: "0 10px", borderRadius: 8, border: ALM6.tab === t && !ALM6.q ? "2px solid #ffd23f" : "1px solid #5a4e40", background: ALM6.tab === t && !ALM6.q ? "#3a3018" : "rgba(20,16,12,.9)", color: ALM6.tab === t && !ALM6.q ? "#ffd58a" : "#cfc6b6", font: "800 12px system-ui, sans-serif", flex: land ? "none" : 1, order: land ? 0 : 2 }, children: t }, t)),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", { "aria-label": "Look somebody up", placeholder: "Look up a name", value: ALM6.q, onChange: (e) => {
+            ALM6.q = e.target.value;
+            up();
+          }, onKeyDown: (e) => e.stopPropagation(), style: { width: land ? 130 : "100%", height: 40, boxSizing: "border-box", padding: "0 10px", borderRadius: 8, border: "1px solid #5a4e40", background: "#17120d", color: "#f2ece2", fontSize: 16, flex: land ? "none" : "1 1 100%", order: land ? 0 : 3 } })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => to("home"), style: { minHeight: 40, padding: "0 12px", borderRadius: 8, border: "1px solid #5a4e40", background: "rgba(20,16,12,.9)", color: "#cfc6b6", font: "800 12px system-ui, sans-serif", flex: "none" }, children: "FRONT PAGE" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: out, "aria-label": "Close the book", style: bt, children: "\u2715" })
+      ] }),
+      Z ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: box, style: { flex: 1, minHeight: 0, overflowY: land ? "hidden" : "auto", marginTop: 6, display: land ? "flex" : "block", gap: 14 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { width: land ? 216 : "auto", flex: "none", overflowY: land ? "auto" : "visible", background: "rgba(0,0,0,.28)", borderRadius: 10, padding: "4px 10px 8px", boxSizing: "border-box" }, children: Z.side }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, minWidth: 0, overflowY: land ? "auto" : "visible", paddingBottom: 14, WebkitOverflowScrolling: "touch" }, children: Z.main })
+      ] }) : k === "home" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: box, style: { flex: 1, minHeight: 0, overflowY: "auto", marginTop: 6, paddingBottom: 14 }, children: alHome6(G, ALM6.tab, ALM6.q, to) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15, padding: 12 }, children: "Nobody's written that page yet." })
     ] });
   }
   var suOld9 = (G) => G.rm && G.rm.old || [];
@@ -176869,7 +177451,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0b1ac70d", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "214b1541", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -191882,13 +192464,16 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         const st = (f) => mapSt9(g, f) ? mapSt9(g, f) : f === "order" ? orderStatus(g) : f === "neighbors" && !web(g).met ? "UNKNOWN" : FRIEND[f] || f === "neighbors" || f === "outsiders" || f === "cobras" ? frepStatus(g, f) : gangGone(g, f) ? "GONE" : "HOSTILE", col = (t) => /FRIEND|ALL/.test(t) ? "#7dffb0" : /WAR|HOSTILE/.test(t) ? "#ff8c8c" : t === "GONE" ? "#77778a" : "#ffd23f";
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, background: "#100d0a", zIndex: 30, display: "flex", flexDirection: "column", color: "#eee", fontFamily: "system-ui, sans-serif" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left))", borderBottom: "1px solid #3a3024" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 8 }, children: [["facs", "Factions"], ["people", "People"]].map(([k, l]) => {
-              const on = (g.tab || "facs") === k;
-              return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
-                g.tab = k;
-                setEncTick((t) => t + 1);
-              }, style: { minHeight: 44, padding: "0 16px", borderRadius: 10, border: "1px solid " + (on ? "#e2b854" : "#4a4030"), background: on ? "#3a2c10" : "#17120d", color: on ? "#ffd98a" : "#b8a98c", font: "bold 16px system-ui, sans-serif" }, children: l }, k);
-            }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8 }, children: [
+              [["facs", "Factions"], ["people", "People"]].map(([k, l]) => {
+                const on = (g.tab || "facs") === k;
+                return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+                  g.tab = k;
+                  setEncTick((t) => t + 1);
+                }, style: { minHeight: 44, padding: "0 16px", borderRadius: 10, border: "1px solid " + (on ? "#e2b854" : "#4a4030"), background: on ? "#3a2c10" : "#17120d", color: on ? "#ffd98a" : "#b8a98c", font: "bold 16px system-ui, sans-serif" }, children: l }, k);
+              }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => alGo6(), style: { minHeight: 44, padding: "0 16px", borderRadius: 10, border: "1px solid #4a4030", background: "#17120d", color: "#ffd98a", font: "bold 16px system-ui, sans-serif" }, children: "Who's who" })
+            ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: close, style: { minHeight: 44, minWidth: 88, borderRadius: 10, border: "1px solid #e2b854", background: "#2a2010", color: "#fff", font: "bold 15px system-ui, sans-serif" }, children: "Close" })
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { overflowY: "auto", WebkitOverflowScrolling: "touch", flex: 1, padding: "10px max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left))", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 10, alignContent: "start" }, children: [
@@ -191929,7 +192514,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
                   FACTS[f][1],
                   "."
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StandLine, { G: g, f })
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StandLine, { G: g, f }),
+                f !== "ushers" && f !== "neighbors" && f !== "table" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => alGo6("F:" + f), style: { ...chip(false), minHeight: 40, width: "100%", marginTop: 8 }, children: "Who are they?" }) : null
               ] }, f);
             })
           ] })
@@ -191978,7 +192564,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               setEncTick((t) => t + 1);
             } }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : 15, lineHeight: E.low ? 1.25 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: v.res != null ? v.res : E.text }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : 15, lineHeight: E.low ? 1.25 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: lk6(g, v.res != null ? v.res : E.text) }),
           v.res == null && E.node && E.node(g, () => {
             if (g.goUi9) {
               const u9g = g.goUi9;
@@ -192827,6 +193413,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         setUi("title");
       } }),
       (ui === "wevent" || ui === "pause") && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TreRoot9, { G: G.current }),
+      (ui === "wevent" || ui === "pause" || ui === "factions") && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlmRoot6, { G: G.current }),
       ui === "help9" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HnLab9, { G: G.current, S: S.current, close: () => {
         S.current.sticks = { L: null, R: null };
         setUi(MENU_BACK.v);
