@@ -11,6 +11,8 @@ ESBUILD="$(command -v esbuild || echo /opt/npm-tools/node_modules/.bin/esbuild)"
 NODE_PATH="${NODE_PATH:-/opt/npm-tools/node_modules}"
 BUNDLE=/tmp/dead_ends_bundle.js
 
+python3 build/credits.py # the credits in the game come from CREDITS.md
+
 NODE_PATH="$NODE_PATH" "$ESBUILD" build/entry.jsx \
   --bundle --format=iife --jsx=automatic --loader:.jsx=jsx \
   --define:process.env.NODE_ENV='"production"' \

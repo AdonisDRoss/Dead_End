@@ -14460,6 +14460,7 @@
     return B.on;
   }
   function songFor(G, ui) {
+    if (ui === "credits") return "lastcall";
     if (G && G.o9 && G.L && !/^(title|slots)$/.test(ui || "")) return songFor0(G, ui);
     const id = songFor0(G, ui);
     if (!G || !G.L || /^(title|intro|maker|hero|mentor|slots|art|rescue)$/.test(ui || "")) return id;
@@ -62057,7 +62058,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     it.s && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontWeight: 500, fontSize: 12.5, color: "#dccbb0", marginTop: 2 }, children: it.s })
   ] });
   function TitleScreen({ tall, resume, items, more, note, foot }) {
-    const cv = (0, import_react.useRef)(null), [open, setOpen] = (0, import_react.useState)(false), R0 = (0, import_react.useRef)(resume);
+    const cv = (0, import_react.useRef)(null), [open, setOpen] = (0, import_react.useState)(() => {
+      const o = !!TT.more;
+      TT.more = 0;
+      return o;
+    }), R0 = (0, import_react.useRef)(resume);
     R0.current = resume;
     const box = () => {
       const w = window.innerWidth, h = window.innerHeight, k = tall ? h * 0.44 / TT.H : Math.max(w / TT.W, h / TT.H);
@@ -62113,6 +62118,136 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ] })
     ] });
   }
+  var CRED6 = (
+    /*CRED6*/
+    { "music": [["Radio", "tommasomotteran", "Broken Retro Commercial Radio Loop, Post-Apocalyptic Speaker 02", "CC BY 4.0"], ["Driving", "itinerantmonk108", "", ""], ["Neon", "onderwish", "", ""], ["Dust, Camp, Deep", "SolarPhasing", "", ""], ["Dread", "hybrid_v", "", ""], ["Dream", "fmceretta", "", ""], ["Heist", "reg1n0ld", "", ""], ["Music box", "muyo5438", "", ""], ["Banjo", "claywh", "", ""], ["The Grease Pit", "T_roy_920", "50's rock n roll beat 808 drum sound", "CC0"], ["The Grease Pit", "yatoimtop", "50s or 60s inspired loop", "CC0"], ["Outsiders and hijacks", "migfus20", "Rock Background Music", "CC BY 4.0"], ["The Cobra Cartel, bar and bikes", "zagi2", "metal loop 2 and metal loop 7", "CC BY-NC 4.0"], ["Fights with raiders, being chased", "fnakez", "Heavy rock loop 120 BPM", "CC0"], ["The Table, at night and in the axe house", "Victor_Natas", "Revulsion", "CC BY 4.0, cut to loop"], ["The Table, when they're after you, and the Guest", "Victor_Natas", "Dangerous fields", "CC BY 4.0, cut to loop"], ["The Table, being caught", "Victor_Natas", "Scary violins", "CC BY 4.0, trimmed"], ["Raids and bosses", "hazarmavethrec, Hazarmaveth Records", "155 BPM Dark Metal Combat Loop", "CC BY 4.0, cut to loop"]], "sounds": [["Car horn", "jpbillingsleyjr", "Car horn, three honks", "CC BY 4.0"], ["House doors, trunk lids, the big gate", "SkyernAklea", "CREAKING DOOR 05", "CC BY 4.0"], ["Money", "sparkle1", "Coins", "CC BY 4.0"], ["Dogs whining", "Piink_Aces", "Dog whining sound", "CC BY 3.0"], ["Town dogs, Dex", "crazymonke9", "dog tripple bark", "CC BY 4.0"], ["Sick dogs, coyotes, hounds", "AleXZavesa", "Dog Bark 9", "CC BY 4.0"], ["Steps on gravel, dirt and snow", "curious_world_on_youtube", "Footsteps on Gravel", "CC BY 4.0"], ["Car alarm", "bella_rose", "car alarm", "CC BY-NC 4.0"], ["Bosses dying", "Robinhood76", "05152 twisted spell explosion", "CC BY-NC 4.0"], ["Worms, being stepped on", "Benboncan", "Retreating Earthworms", "CC BY 4.0"], ["The Hive King's roar", "seanmorrissey96", "zombie_roar4", "CC BY-NC 4.0"], ["Snarls", "soykevin", "zombie-attack", "CC0"], ["Brutes roaring", "ArriGD", "Zombie Roar 5", "CC0"], ["The dead, moaning", "PaulMorek", "SZ_Zombies_05", "CC0"], ["Worms crawling", "danielp27", "Gusanos caminando", "CC0"], ["Clapping", "jentlemen", "Medium Crowd Clapping 6", "CC0"], ["Cats", "aunrea", "Cat Hissing", "CC0"], ["Thuds", "RowanT.Films", "Mat Hitting Floor/Thud Sound Effect", "CC0"], ["Howls", "abhisheky948", "Animal Dog Hound Howl 01", "CC0"], ["Steps on roads and grass, digging", "kyles", "footsteps sneakers gravel dirt walk gritty bright", "CC0"], ["Floorboards creaking", "SoundDesignForYou", "Creaking Wooden Floor 9", "CC0"], ["Small car and bike horn", "zerolagtime", "car_horn-2x", "CC0"], ["Musical horn", "csnmedia", "La cucaracha car Horn", "CC0"], ["Steps on wood", "cazadordoblekatana", "02-WoodFloorSound", "CC0"], ["Pianos, all 37 notes", "Tesabob2001", "Piano Chromatic Scale", "CC0"], ["Car key", "Filmscore", "Jeep Wrangler Key Fob Door Lock Horn", "CC0"], ["Splatterball organ", "AshFox", "WALLA_Ballpark Organ Cheering Charge", "CC BY 3.0"], ["Splatterball bat, clean hit", "SocializedArtist45", "Baseball Hitting Bat", "CC BY 3.0"], ["Song at the ballpark", "stomachache", "Take me Out to the Ball Game", "CC0"], ["Ballpark booing", "jayfrosting", "Boo 8 with cursing", "CC0"], ["Splatterball catches", "Josherman4", "baseball in mit", "CC0"], ["Ballpark cheering", "Krizin", "Crowd Cheer 5", "CC0"], ["Ballpark crowd", "mglennsound", "AF Crowd Cheer Loop", "CC0"], ["Splatterball bat, metal hit", "trader_one", "Hit by metal baseball bat", "CC0"], ["Horses galloping", "MBlol", "horse galloping loop", "CC BY 3.0"], ["The whip", "CGEffex", "Whip Crack 01", "CC BY 4.0"], ["Horses snorting", "soundslikewillem", "snorting horse", "CC BY-NC 4.0"], ["Horses neighing", "soundslikewillem", "neighing horse", "CC BY-NC 4.0"], ["Cocking a six-shooter", "krisbarker", "Pistol Cock_mixdown", "CC BY-NC 3.0"], ["Cows", "spurioustransients", "Cow moo #8", "CC0"], ["Swinging the lasso", "Robo9418", "Rope Swinging", "CC0"], ["Fishing cast", "heyheytheree", "Fishing cast (Cozy Game SFX Free)", "CC BY 4.0"], ["Fishing reel", "Omiranda14", "FieldRecording_FishingReelMechanism_3", "CC BY 4.0"], ["Fishing line running out", "LuannWepener", "Fishing Controll", "CC BY-NC 4.0"], ["Big splash", "Logicogonist", "splash 1c", "CC0"], ["Small splashes", "JfishSoM", "Splash Recording 2", "CC0"], ["Buggy wheels", "BoilingSand", "horse and buggy vail january 2005 24 bit", "CC BY 3.0"], ["Drawing a blade", "mooseranger", "Union Sword Draw 3", "CC0"], ["A thrown knife landing", "Mikes-MultiMedia", "cartoon arrow hit", "CC0"], ["Stabs", "SoundsForHim", "Knife/sword stab #2", "CC0"], ["Putting a blade away", "XfiXy8", "Sword re-sheathed", "CC0"], ["The gallows", "jameswrowles", "hanging1", "CC0"], ["Evidence chime", "Packsmithy", "Hint, synth (Puzzle Game Sounds)", "CC BY 4.0"], ["Swimming", "Rayo75", "fish_swim2", "CC0"], ["Ironclad footsteps", "Artninja", "TF_prime_inspired_bulkhead_or_breakdown_footstep_sounds_02252025", "CC BY 4.0"], ["Ironclad engine: starting, idling, shutting off", "Mihacappy", "3008-start-idle-rev-shutoff", "CC0"], ["Ironclad doors", "marlonnnnnn", "Car Rear Hatch Opening and Closing", "CC0"], ["Ironclad locks and levers", "jesabat", "Chair Hydraulic down", "CC BY 3.0"], ["Ironclad running out of gas", "mchladil", "sputter", "CC BY 3.0"], ["Ironclad hydraulics", "170084", "Hydraulic decompress", "CC BY-NC 4.0"], ["Ironclad walking, the drop pod coming in", "kyles", "Truck, big diesel engine, work up a hill", ""], ["War machines firing", "qubodup", "Cannon Shot", "CC0"], ["Shells landing", "signaturesoundsorg", "Experimental explosion 8", "CC0"], ["Calling for a medic", "CosmicEmbers (Dane S Casperson)", "medic medic voice", "CC BY 3.0"], ["Calling for a medic", "TyrantTim", "Soldier-Yelling for a Medic", "CC0"], ["Wet landings", "eneasz", "wet slop plop", "CC0"], ["Shouts of pain", "milnersouza", "Extreme Pain Shout", "CC0"], ["Somebody going down", "KevinDuffy1234", "Deep_Impact_Man_OS", "CC0"], ["Grenades going off", "xFromarge1", "Grenade_Fire_Eplosion_04", "CC0"], ["Grenades bouncing", "Valhalla Project", "Rocket bouncing", "CC BY 4.0 or CC BY-SA 4.0"], ["Grenade pins", "loganzsound", "Grenade with Pin Handling", "CC0"], ["The drill", "wchrapcynski", "Drill1", "CC BY-NC 4.0"], ["Ferals in the Star hive", "NachtmahrTV", "Zombie Monster growl and scream", "CC0"], ['"Fire in the hole!"', "Made with ElevenLabs by Donny", "", ""]] }
+  );
+  var CRPIC6 = ["colors", "road", "city", "hawk", "home", "iron", "war", "fix"];
+  var CrRow6 = ({ a, b, c }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { margin: "0 0 20px" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ffb066", fontSize: 13, fontWeight: 700, lineHeight: 1.3 }, children: a }),
+    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#f6e8d0", fontSize: 18, fontWeight: 800, lineHeight: 1.25, overflowWrap: "anywhere" }, children: b }),
+    c && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#a99c88", fontSize: 13, lineHeight: 1.35, overflowWrap: "anywhere" }, children: c })
+  ] });
+  var crSub6 = (q) => [q[2] && '"' + q[2] + '"', q[3]].filter(Boolean).join(" \xB7 ");
+  var CrHead6 = ({ t }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", { style: { font: "400 24px/1.1 'Bungee', Impact, system-ui, sans-serif", color: "#f6e2be", margin: "70px 0 24px", textShadow: "0 2px 0 #5a1c0c" }, children: t });
+  function Credits6({ tall, back }) {
+    const win = (0, import_react.useRef)(null), roll = (0, import_react.useRef)(null), S = (0, import_react.useRef)({ y: 0, v: 0, rest: 0, drag: null }), [k, setK] = (0, import_react.useState)(0);
+    (0, import_react.useEffect)(() => {
+      let raf = 0, last = 0, calm = false, pic = 0;
+      const q = S.current;
+      try {
+        calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      } catch (e) {
+      }
+      const far = () => Math.max(1, (roll.current ? roll.current.offsetHeight : 1) - (win.current ? win.current.clientHeight : 0));
+      const go = (ms) => {
+        raf = requestAnimationFrame(go);
+        const dt = Math.min(0.1, (ms - (last || ms)) / 1e3), F = far();
+        last = ms;
+        if (!win.current || !roll.current) return;
+        let ax = 0;
+        try {
+          for (const p of navigator.getGamepads ? navigator.getGamepads() : []) if (p && p.axes) {
+            const a = p.axes[1] || 0, d = p.buttons[13] && p.buttons[13].pressed ? 1 : p.buttons[12] && p.buttons[12].pressed ? -1 : 0;
+            if (d) ax = d;
+            else if (Math.abs(a) > 0.25) ax = a;
+          }
+        } catch (e) {
+        }
+        if (q.key) ax = q.key;
+        if (ax) {
+          q.y += ax * 520 * dt;
+          q.v = 0;
+          q.rest = ms + 700;
+        } else if (!q.drag) {
+          q.y += q.v * dt;
+          q.v *= Math.exp(-3 * dt);
+          if (Math.abs(q.v) < 12) q.v = 0;
+          if (!calm && !q.v && ms > q.rest) q.y += clamp(F / 160, 30, 62) * dt;
+        }
+        q.y = clamp(q.y, 0, F);
+        roll.current.style.transform = "translate3d(0," + -q.y.toFixed(2) + "px,0)";
+        const n = Math.min(CRPIC6.length - 1, Math.floor(q.y / F * CRPIC6.length));
+        if (n !== pic) {
+          pic = n;
+          setK(n);
+        }
+      };
+      raf = requestAnimationFrame(go);
+      const kd = (e) => {
+        const d = { ArrowDown: 1, s: 1, ArrowUp: -1, w: -1 }[e.key];
+        if (d) {
+          q.key = e.type === "keydown" ? d : 0;
+          e.preventDefault();
+        } else if (e.key === "Escape" && e.type === "keydown") back();
+      };
+      window.addEventListener("keydown", kd);
+      window.addEventListener("keyup", kd);
+      return () => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener("keydown", kd);
+        window.removeEventListener("keyup", kd);
+      };
+    }, []);
+    const dn = (e) => {
+      if (e.target.closest && e.target.closest("a")) return;
+      const q = S.current;
+      q.drag = { y: e.clientY, t: performance.now() };
+      q.v = 0;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch (x) {
+      }
+    }, mv = (e) => {
+      const q = S.current, d = q.drag;
+      if (!d) return;
+      const t = performance.now(), dy = d.y - e.clientY;
+      q.y += dy;
+      q.v = q.v * 0.5 + dy / Math.max(8, t - d.t) * 500;
+      d.y = e.clientY;
+      d.t = t;
+    }, up = () => {
+      const q = S.current;
+      if (!q.drag) return;
+      if (performance.now() - q.drag.t > 90) q.v = 0;
+      q.v = clamp(q.v, -3e3, 3e3);
+      q.drag = null;
+      q.rest = performance.now() + 900;
+    };
+    const link = { color: "#ffd58a", display: "inline-block", padding: "12px 6px" }, small = { color: "#a99c88", fontSize: 14, lineHeight: 1.5, margin: "0 0 14px" };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onPointerDown: dn, onPointerMove: mv, onPointerUp: up, onPointerCancel: up, onWheel: (e) => {
+      const q = S.current;
+      q.y += e.deltaY;
+      q.v = 0;
+      q.rest = performance.now() + 900;
+    }, style: { position: "absolute", inset: 0, zIndex: 40, background: "#0b0806", overflow: "hidden", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", fontFamily: "system-ui, sans-serif", cursor: "grab" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "aria-hidden": "true", style: { position: "absolute", overflow: "hidden", ...tall ? { left: 0, right: 0, top: "calc(58px + env(safe-area-inset-top))", aspectRatio: "16 / 9", maxHeight: "40vh" } : { left: "max(14px, env(safe-area-inset-left))", top: "50%", width: "52%", aspectRatio: "16 / 9", maxHeight: "82vh", transform: "translateY(-50%)", borderRadius: 6 } }, children: CRPIC6.map((n, i) => Math.abs(i - k) < 2 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: "art/load_" + n + ".jpg", alt: "", draggable: false, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", opacity: i === k ? 1 : 0, transition: "opacity 1.6s ease" } }, n) : null) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: win, style: { position: "absolute", overflow: "hidden", ...tall ? { left: 18, right: 18, top: "calc(58px + env(safe-area-inset-top) + min(56.25vw, 40vh))", bottom: 0 } : { left: "calc(52% + max(14px, env(safe-area-inset-left)) + 26px)", right: "max(18px, env(safe-area-inset-right))", top: 0, bottom: 0 }, WebkitMaskImage: "linear-gradient(transparent, #000 12%, #000 90%, transparent)", maskImage: "linear-gradient(transparent, #000 12%, #000 90%, transparent)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { ref: roll, style: { willChange: "transform", textAlign: "center", paddingTop: tall ? "9vh" : "30vh", paddingBottom: tall ? "20vh" : "36vh" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "900 clamp(34px, " + (tall ? "11vw" : "5vw") + ", 60px)/0.95 'Bungee', Impact, 'Arial Black', system-ui, sans-serif", margin: 0, color: "#f6e2be", textShadow: "0 3px 0 #5a1c0c, 0 0 26px rgba(255,110,40,0.45)" }, children: "DEAD ENDS" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { color: "#ffb066", fontWeight: 700, fontSize: 14, margin: "6px 0 46px" }, children: "Iowa, 2035" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrRow6, { a: "A game by", b: "Donny", c: "AdonisDRoss" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrHead6, { t: "Songs by Donny" }),
+        MINE9.map(([id, nm, al]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginBottom: 26 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: "art/cv_" + id + ".jpg", alt: "", draggable: false, style: { width: 112, height: 112, objectFit: "cover", borderRadius: 4, display: "block", margin: "0 auto 8px" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#f6e8d0", fontSize: 18, fontWeight: 800, lineHeight: 1.25 }, children: tidy6(nm) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#a99c88", fontSize: 13 }, children: al })
+        ] }, id)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrHead6, { t: "Title song" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrRow6, { a: '"' + MUSIC_TRACK.title + '"', b: MUSIC_TRACK.artist, c: "CC BY, trimmed \xB7 " + MUSIC_TRACK.source }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrHead6, { t: "Music" }),
+        CRED6.music.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrRow6, { a: q[0], b: q[1], c: crSub6(q) }, i)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrHead6, { t: "Sounds" }),
+        CRED6.sounds.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrRow6, { a: q[0], b: q[1], c: crSub6(q) }, i)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CrHead6, { t: "Thank you" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: small, children: "The music and sounds come from people on freesound.org who share what they make. They've been cut down and cleaned up for the game." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: small, children: "CC BY means you can use it if you name who made it. The licenses are at creativecommons.org." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", { href: "https://github.com/AdonisDRoss/Dead_End/blob/main/CREDITS.md", target: "_blank", rel: "noreferrer", style: link, children: "Links to every one" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 26px/1.15 'Bungee', Impact, system-ui, sans-serif", color: "#f6e2be", marginTop: 60, textShadow: "0 2px 0 #5a1c0c" }, children: "Thanks for playing" })
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: back, onPointerDown: (e) => e.stopPropagation(), style: { position: "absolute", left: "max(14px, env(safe-area-inset-left))", top: "max(8px, env(safe-area-inset-top))", minHeight: 46, padding: "7px 18px", borderRadius: 6, border: 0, borderLeft: "4px solid #ff8c42", background: "rgba(18,12,8,0.88)", color: "#f6e8d0", font: "800 16px system-ui, sans-serif", cursor: "pointer" }, children: "\u25C2 Back" })
+    ] });
+  }
+  var tidy6 = (s) => s.toLowerCase().replace(/(^|\s)(?!on\b|the\b(?=.))([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/^./, (q) => q.toUpperCase());
   var NOTE_CAP = 160;
   var sentences = (t) => String(t || "").match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || [];
   var noteKept = (n) => !!(n.b || n.hl && n.hl.length);
@@ -171452,7 +171587,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0fbcc17e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a2427fe6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -185889,6 +186024,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setIntroK(-1);
             setTvPhase(0);
             setUi("intro");
+          } }, { t: "Credits", s: "Everybody whose work is in here", fn: () => {
+            unlockAudio();
+            startMusic();
+            setUi("credits");
           } }, { t: "Art slots", fn: () => setUi("art") }].filter(Boolean),
           foot: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 44, cursor: "pointer" }, children: [
@@ -185926,15 +186065,6 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             best > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { color: "#8a8aa8", fontSize: 13 }, children: [
               "Best score: ",
               best.toLocaleString()
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { color: "#6e6e88", fontSize: 11, margin: "4px 0 0" }, children: [
-              'Music: "',
-              MUSIC_TRACK.title,
-              '" by ',
-              MUSIC_TRACK.artist,
-              " (Creative Commons Attribution, trimmed and turned up), ",
-              MUSIC_TRACK.source,
-              '. Also from Freesound: tommasomotteran ("Broken Retro Commercial Radio Loop", CC BY 4.0), itinerantmonk108, onderwish, SolarPhasing, hybrid_v, fmceretta, reg1n0ld, muyo5438, claywh, fnakez, hazarmavethrec / Hazarmaveth Records (CC BY), T_roy_920, yatoimtop, migfus20 ("Rock Background Music", CC BY 4.0), zagi2 ("metal loop 2" and "metal loop 7", CC BY-NC 4.0), NachtmahrTV. "Last Call on the Interstate", "The Final Mechanical Mile" and "Midnight Perimeter" by Donny (AdonisDRoss). Sounds from Freesound: jpbillingsleyjr, skyernaklea, sparkle1, Piink_Aces, crazymonke9, curious_world_on_youtube, AleXZavesa, Benboncan, AshFox, SocializedArtist45, MBlol, CGEffex, heyheytheree, Omiranda14, BoilingSand, Packsmithy, Artninja, jesabat, mchladil, CosmicEmbers and Valhalla Project (CC BY), bella_rose, Robinhood76, seanmorrissey96, soundslikewillem, krisbarker, LuannWepener, 170084 and wchrapcynski (CC BY-NC), soykevin, jentlemen, aunrea, RowanT.Films, abhisheky948, SoundDesignForYou, zerolagtime, csnmedia, cazadordoblekatana, Filmscore, Tesabob2001, ArriGD, PaulMorek, danielp27 (CC0), and kyles. The full list, with links, is in CREDITS.md. All trimmed and cleaned up'
             ] })
           ] })
         }
@@ -186025,6 +186155,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         ] });
       })(),
       false,
+      ui === "credits" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Credits6, { tall, back: () => {
+        TT.more = 1;
+        setUi("title");
+      } }),
       ui === "art" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: overlay, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...card, width: "min(640px, 100%)" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", { style: { font: "400 28px 'Bungee', system-ui, sans-serif", margin: "0 0 4px" }, children: "Art slots" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px", color: "#b0b0c8", fontSize: 14 }, children: "Load a PNG into any slot to replace the placeholder. Characters and enemies should face up, centered, on a transparent background. Images are stored on this device." }),
