@@ -62131,7 +62131,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, "aria-label": on ? "Take the bookmark off" : "Bookmark this", "aria-pressed": !!on, style: { width: 44, height: Math.max(44, H), flex: "none", border: 0, background: "none", padding: 0, cursor: "pointer", display: "flex", justifyContent: "center", alignItems: h ? "flex-start" : "center" }, children: im ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: im, style: { width: w, height: on ? H : H * 0.8, objectFit: "cover", objectPosition: "bottom", opacity: on ? 1 : 0.75, filter: "drop-shadow(1px 2px 1px rgba(0,0,0,0.4))" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: w, height: H, background: on ? "#c8321e" : "#9a948a" } }) });
   }
   function MenuNotes({ G, redo }) {
-    const [f, setF] = (0, import_react.useState)("all"), [at, setAt] = (0, import_react.useState)(null), [flip, setFlip] = (0, import_react.useState)(false), thin = MENU_THIN(), all = (G.notes || []).slice().reverse(), kept = all.filter(noteKept), who = [...new Set(all.map((q2) => q2.w))], list = f === "all" ? all : f === "kept" ? kept : all.filter((q2) => q2.w === f), q = list.includes(at) ? at : list[0], ink = "#2a2118", cap = (s) => s[0] + s.slice(1).toLowerCase(), face = (n, z) => n.p && ART[n.p] && ART[n.p].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[n.p]), style: { width: z, height: z, objectFit: "cover", borderRadius: 3, flex: "none", border: "1px solid #6b5636" } }) : null;
+    const [f, setF] = (0, import_react.useState)("all"), [at, setAt] = (0, import_react.useState)(null), [flip, setFlip] = (0, import_react.useState)(false), thin = MENU_THIN(), all = (G.notes || []).slice().reverse(), kept = all.filter(noteKept), who = [...new Set(all.map((q2) => q2.w))], list = BK6[f] ? bookL6(G, f) : f === "all" ? all : f === "kept" ? kept : all.filter((q2) => q2.w === f), q = list.includes(at) ? at : list[0], ink = "#2a2118", cap = (s) => s[0] + s.slice(1).toLowerCase(), face = (n, z) => n.p && ART[n.p] && ART[n.p].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[n.p]), style: { width: z, height: z, objectFit: "cover", borderRadius: 3, flex: "none", border: "1px solid #6b5636" } }) : null;
     const tabB = (k, t) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
       setF(k);
       setAt(null);
@@ -62140,10 +62140,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const page = { position: "absolute", top: thin ? "5%" : "6.5%", bottom: "6%", display: "flex", flexDirection: "column", color: ink, minWidth: 0 }, L = !thin || !flip, R = !thin || flip;
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "relative", flex: 1, minHeight: 0, width: "min(100%, 800px)", background: "url(art/nt_book.webp) " + (thin ? (flip ? "right" : "left") + " center / 200% 100%" : "center / 100% 100%") + " no-repeat", filter: "drop-shadow(0 8px 18px rgba(0,0,0,0.7))" }, children: [
       L && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...page, left: thin ? "15%" : "7%", right: thin ? "7%" : "52.5%" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, alignItems: "center", flex: "none" }, children: [
-          tabB("all", "Everything"),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 2, alignItems: "center", flex: "none", overflowX: "auto", scrollbarWidth: "none" }, children: [
+          tabB("all", "All"),
+          Object.keys(BK6).map((k) => tabB(k, BK6[k] + (bkN6(G, k) ? " " + bkN6(G, k) : ""))),
           tabB("kept", "Marked" + (kept.length ? " " + kept.length : "")),
-          who.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { "aria-label": "Who said it", value: f === "all" || f === "kept" ? "" : f, onChange: (e) => {
+          who.length > 1 && !BK6[f] && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", { "aria-label": "Who said it", value: f === "all" || f === "kept" ? "" : f, onChange: (e) => {
             setF(e.target.value || "all");
             setAt(null);
           }, style: { marginLeft: "auto", minWidth: 0, maxWidth: 130, height: 36, fontSize: 16, color: ink, background: "rgba(120,90,50,0.14)", border: "1px solid #a68f68", borderRadius: 4 }, children: [
@@ -62152,7 +62153,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           ] })
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }, children: [
-          !list.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { margin: "14px auto 0", width: 210, minHeight: 190, padding: "38px 22px 0", boxSizing: "border-box", background: bit("scrap") ? "url(" + bit("scrap") + ") center top / 210px 205px no-repeat" : "none", fontSize: 14, lineHeight: "18px" }, children: f === "kept" ? "Nothing marked yet. Tap a line to highlight it, or tap the ribbon to keep the page." : "Empty. Nobody's told you anything worth writing down." }),
+          !list.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { margin: "14px auto 0", width: 210, minHeight: 190, padding: "38px 22px 0", boxSizing: "border-box", background: bit("scrap") ? "url(" + bit("scrap") + ") center top / 210px 205px no-repeat" : "none", fontSize: 14, lineHeight: "18px" }, children: f === "kept" ? "Nothing marked yet. Tap a line to highlight it, or tap the ribbon to keep the page." : f === "who" ? "Nobody yet. There are people with names in every walled town. Stop and talk to them." : f === "past" ? "People will tell you what happened, if you ask them." : f === "mon" ? "There's a girl in Cedar Rapids who's writing a book about them." : f === "rum" ? "Ask people if they've heard anything. Then go and ask somebody else." : "Empty. Nobody's told you anything worth writing down." }),
           list.map((n, i) => {
             const on = n === q && !thin;
             return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
@@ -62163,12 +62164,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
               face(n, 34),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { display: "block", fontSize: 12.5 }, children: [
-                  cap(n.w),
+                  n.s ? cp6(n.w) : cap(n.w),
                   " ",
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontWeight: 500, color: "#66543a" }, children: [
-                    "day ",
-                    n.d
-                  ] })
+                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 500, color: "#66543a" }, children: n.s || "day " + n.d })
                 ] }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { background: (n.hl || []).length ? "rgba(255,214,40,0.8)" : "none" }, children: (n.hl || []).length ? sentences(n.t)[n.hl[0]] : n.t }) })
               ] }),
@@ -62185,16 +62183,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
             q.p && bit("clip") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: bit("clip"), style: { position: "absolute", left: -7, top: -9, width: 24, transform: "rotate(-38deg)" } }) : null
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0, paddingTop: 4 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 16, display: "block" }, children: cap(q.w) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12.5, color: "#66543a" }, children: [
-              "Day ",
-              q.d,
-              ", ",
-              (q.h % 12 || 12) + (q.h < 12 ? " am" : " pm"),
-              q.l ? " \xB7 " + cap(q.l) : ""
-            ] })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 16, display: "block" }, children: q.s ? cp6(q.w) : cap(q.w) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12.5, color: "#66543a" }, children: q.s || "Day " + q.d + ", " + (q.h % 12 || 12) + (q.h < 12 ? " am" : " pm") + (q.l ? " \xB7 " + cap(q.l) : "") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: thin ? 0 : -14 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ribbon, { on: q.b, h: 64, tap: () => {
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: thin ? 0 : -14 }, children: q.s ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ribbon, { on: q.b, h: 64, tap: () => {
             q.b = q.b ? 0 : 1;
             setAt(q);
             redo();
@@ -62220,7 +62212,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
               q.r
             ] }) : null
           ] }),
-          !all.some((n) => (n.hl || []).length) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { whiteSpace: "normal", color: "#66543a", fontSize: 13 }, children: [
+          !q.s && !all.some((n) => (n.hl || []).length) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { whiteSpace: "normal", color: "#66543a", fontSize: 13 }, children: [
             bit("pen") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: bit("pen"), style: { width: 44, verticalAlign: -4, marginRight: 8 } }) : null,
             "Tap a line to highlight it."
           ] })
@@ -99185,6 +99177,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     addText(G, x, y - 24, label + ": " + msg, col);
     sfx("pick");
+    ltr6(G, x, y);
     const ic = icon || (!msg.startsWith("EMPTY") && !msg.startsWith("BAG") && what === "cash" ? "ic_cash" : null);
     if (ic) G.fx.push({ kind: "icon", img: ic, x, y: y - 6, t: 0, rot: 0 });
   }
@@ -133630,6 +133623,1320 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }
   }
+  var FAM6 = {
+    // the name on the mailbox, and who's under it
+    dahl: ["THE DAHLGRENS", "A farm outside Fort Dodge. One mother, four children, four different uniforms. She does the washing on Mondays, and she's asked everybody not to come by on Mondays.", { sigrid: "the mother", karin: "the eldest, with the Guard", anders: "the serious one, with the Order", lars: "the nice one, with the Militia", elsa: "the youngest, with the raiders" }],
+    bowen: ["THE BOWENS", "Waterloo, four generations, all of them tractor works. When the snow came down and nobody could see, it was a Bowen who tied down the whistle.", { odette: "the grandmother", wendell: "her son, who kept the whistle", cilla: "his daughter, a medic", marcus: "his son. The Order took him", isaiah: "the little one" }],
+    lam: ["THE LAMS", "Des Moines, until the Wednesday. All four of them got out, by four different roads. All four of them think they're the only one.", { mrlam: "the father, a teacher", mai: "the mother, a tailor", danny: "the older boy" }],
+    hoek: ["THE VAN DER HOEKS", "Bakers, from Pella. They had one jar of sourdough that was started in 1911, and it had a name. They've got three jars now. They aren't speaking.", { greet: "the eldest", henk: "the middle one", piet: "the baby. He's fifty-one" }],
+    souk: ["THE SOUKUPS", "Stonecutters, Cedar Rapids. They used to do four headstones a month, and a birdbath.", { vaclav: "the grandfather, who's carving all of them", alena: "his daughter, who went with the Diggers", tomas: "her boy" }],
+    reyes: ["THE REYES FAMILY", "Ottumwa, the meatpacking plant, second shift. The Company bought the plant, and then it bought the town, and then it sent them all a bill.", { tina: "the daughter, who's organizing", mateo: "the son, down the mine", ramon: "the father, who got out", chuy: "the uncle. Don't lend him your car" }],
+    switz: ["THE SWITZERS", "Railroad people, a hundred and ten years of them. There hasn't been a train since the twenty-sixth of November, 2030. Nobody's told them they can stop.", { emmett: "the stationmaster", ruthie: "his daughter, on signals", nora: "nobody's daughter. She was on the train" }],
+    yoder: ["THE YODERS", "Kalona. No electricity, no telephone, no gasoline. It was eight days before anybody mentioned it.", { elam: "the father", rachel: "the mother" }],
+    bridge: ["THE SKUNK RIVER NINE", "They aren't a family. They held one bridge for three days, and then they all went and joined different armies. There are four of them left. There may have been ten.", { dillard: "the sergeant. He's a Saint now", peaches: "the one with the hair", holloway: "the medic", ken: "the driver", jamie: "the one nobody counted" }]
+  };
+  var PPL6 = {
+    // f: whose they are. t: which face. at: town and door. fac: goes where the flag goes. hi, then what you can ask, then what they say after
+    /* ---------- the Dahlgrens ---------- */
+    sigrid: {
+      n: "SIGRID DAHLGREN",
+      f: "dahl",
+      t: 31,
+      at: "FORT DODGE:home",
+      was: "Mother of four. One in each army, near enough",
+      hi: `She's got a washing line right across the street, and there are four uniforms on it, and they're four different colors. She's pinned them a long way apart. "They fight," says Sigrid. "Even empty."`,
+      tk: [
+        ['"Whose are these?"', `"Karin's. Anders's. Lars's. That one's Elsa's, and it's got a skull on it, and I've asked her about the skull." She feels a sleeve. "They leave them on the step at night. I wash them and I leave them out. I've never caught one of them at it. I've heard them, though. They still jump the third stair."`],
+        [`"Doesn't anybody mind?"`, `"An officer came," says Sigrid. "He said, did I know I was laundering for the enemy? I said, which one?" She takes the peg out of her mouth. "He had a button off. I did his button."`],
+        [`"Where's their father?"`, `"Otto went to get the calf in. It was the first winter. You couldn't see your hand." She folds something very small. "The calf came back."`, { ev: "whistle" }]
+      ],
+      back: `"You're thin," says Sigrid. She says it to everybody. She said it to a tank.`
+    },
+    karin: {
+      n: "LT. KARIN DAHLGREN",
+      f: "dahl",
+      t: 47,
+      fac: "guard",
+      at: "CEDAR RAPIDS:barracks",
+      was: "Governor's Guard. Reads the manual for fun",
+      hi: `Her boots are so clean you can see yourself, looking tired. "State your business," says the lieutenant. Then she sees the clothes peg on your collar. You don't know how it got there. "Oh," she says. "You've been to my mother's."`,
+      tk: [
+        ['"She worries about you"', `"She worries about Lars," says Karin. "She worries that I'm not worried." She straightens a pen that was already straight. "I run a clean platoon. I've lost two people in four years. I know what they liked for breakfast."`],
+        ['"What if you meet one of them out there?"', `"We've got a rule," says Karin. She looks round first. "If you see a Dahlgren, you shoot high. I'm a very good shot. I've written myself up for it three times."`],
+        ['"Why the Guard?"', `"Somebody had to be the State of Iowa," she says. "I looked around, and it was me and a filing cabinet."`, { ev: "vote" }]
+      ],
+      ex: `She's got a coat on over the uniform. The town's changed hands, and she hasn't gone with it. "I'm on leave," says Karin. "I've decided."`,
+      back: `"Is it Monday?" says Karin. It isn't. "Good. Then I've never seen you before."`
+    },
+    anders: {
+      n: "CPL. ANDERS DAHLGREN",
+      f: "dahl",
+      t: 24,
+      fac: "order",
+      at: "QUAD CITIES:barracks",
+      was: "Order of the Eagle. Believes about two thirds of it",
+      hi: `He's standing very straight next to a wall. The wall isn't as straight as he is. "Move along," says the corporal. "Or don't. It's nice to have somebody to look at."`,
+      tk: [
+        ['"Do you believe in all this?"', `He thinks about it. He's the only one here who would. "They had soup," says Anders. "It was December, and it was minus twenty, and they had soup. I'm still working out how much I owe for it."`],
+        [`"Your sister's in the Guard"`, `"I don't have a sister," says Anders, quite loudly. Then he says, not loudly, "Is she eating?"`],
+        [`"What's the worst of it?"`, `"There's a list," he says. "I read the names out at the gate. I'm good at it. I've got a clear voice." He looks at the wall. "I read one last month, and it was my swimming teacher. I read it wrong. I read it so wrong that nobody came."`]
+      ],
+      ex: `He's in his undershirt, and he's holding the hat. "They left," says Anders. "I was in the bathroom." He doesn't look as sorry as he thinks he does.`,
+      back: `"Move along," says Anders. He winks. He isn't good at it. It's both eyes.`
+    },
+    lars: {
+      n: "LARS DAHLGREN",
+      f: "dahl",
+      t: 26,
+      fac: "militia",
+      at: "WAPELLO:home",
+      was: "Valley Militia. Everybody likes him. He finds it tiring",
+      hi: `He's up a ladder, helping somebody he doesn't know with a gutter. "Hold this," says Lars. You hold it for a while. It turns out it doesn't need holding. "I just like the company," he says.`,
+      tk: [
+        ['"Why the Militia?"', `"They were passing," says Lars. "They had a fire engine. There was a lady on the back of it with a blanket round her, and she'd got hold of a cat." He comes down a step. "I thought, whatever that is, I'll do that."`],
+        ['"Do you ever see the others?"', `"I saw Anders at the river. He was on their side of it, and I was on ours. I waved." He laughs. "He waved back, and then he remembered, and he turned it into a salute, and then he turned THAT into scratching his head."`],
+        ['"And Elsa?"', `He stops laughing. "She stole our fuel," says Lars. "She left a note. It said SORRY, and then it said NOT REALLY, and then there was a pie." He looks for something to do with his hands. "It was Mom's pie. She'd been HOME."`]
+      ],
+      ex: `"We lost this place," says Lars. "I said I'd stay on and do the gutters."`,
+      back: `"Hey!" says Lars. He's forgotten your name. He's so pleased to see you that it doesn't matter.`
+    },
+    elsa: {
+      n: "ELSA DAHLGREN",
+      f: "dahl",
+      t: 25,
+      fac: "raider",
+      at: "SIOUX CITY:tavern",
+      was: "Raider. She's the smallest one, and nobody mentions it",
+      hi: `She's got her feet on somebody. He seems to be asleep. "If you're here to rob me," says Elsa, "there's a line."`,
+      tk: [
+        ['"What are you doing with raiders?"', `"I was fifteen," says Elsa. "Karin had her rules, and Anders had his soup, and Lars had his CAT. Nobody asked me. So I went out of the window, and I walked till somebody was having fun." She takes a drink. "It wasn't fun. They were just loud."`],
+        ['"Your mother does your washing"', `Her feet come down off the man. "She sewed the skull back on," says Elsa. "It'd come loose. She used blue thread, so it's got little blue eyelashes." She's quiet. "I've broken a guy's nose over those eyelashes."`],
+        ['"Would you go home?"', `"On a Sunday?" says Elsa. "I'd have to sit next to Anders. He chews." She's been thinking about it, though. You can tell, because she knows it's a Sunday.`]
+      ],
+      ex: `"They all ran off," says Elsa. "I was winning at cards." She's got a very big pile of somebody else's money.`,
+      back: `"Oh, it's you," says Elsa. She pushes the good chair out with her foot. There's somebody in it. "He's leaving," she says.`
+    },
+    /* ---------- the Bowens ---------- */
+    odette: {
+      n: "MRS. ODETTE BOWEN",
+      f: "bowen",
+      t: 35,
+      at: "CEDAR RAPIDS:flats",
+      was: "Eighty-one. Has outlived two husbands and a tractor company",
+      hi: `She's got a hat on like it's Sunday, and a chair out on the sidewalk, and people keep stopping to be told things. "Stand in the light," says Mrs. Bowen. You do. "Hm," she says. "You'll do. Who raised you?"`,
+      tk: [
+        ["Tell her", `You tell her about your mom and dad. You didn't mean to. She doesn't say she's sorry. She says, "What did she cook?" and you tell her that too, all of it, and it takes some time. "There," says Mrs. Bowen. "Now I know her."`],
+        [`"You're from Waterloo?"`, `"My husband's father came up from Mississippi in 1912 on a train," she says. "They told him there was work, and they didn't tell him it was because of a strike. He built engines for forty years. He built that whistle's first bracket. So don't tell me my boy was in the wrong place."`, { ev: "whistle" }],
+        ['"Is it safe here?"', `"Child," says Mrs. Bowen, "I've seen a flood, a farm crisis, and a man named Randall. I've seen the dead walking. I'd take them over Randall."`]
+      ],
+      back: `"There you are," says Mrs. Bowen, as if you were late. She's got a peppermint in her glove for you. It's warm.`
+    },
+    wendell: {
+      n: "WENDELL BOWEN",
+      f: "bowen",
+      t: 13,
+      at: "WATERLOO:stores",
+      was: "Tractor works, third shift. He tied down the whistle",
+      hi: `You say hello. You say it again. He lifts one side of the ear muffs. "You don't have to shout," says Wendell. He's shouting.`,
+      tk: [
+        [`"You're the one with the whistle"`, `"There were people out in it," says Wendell. "January. It was white in every direction. I thought, they can't see us, but I'll bet they can hear us. So I tied it down with my belt and I kept the boiler going." He holds up three fingers. "Three days. We burned the office furniture. We burned the CHAIRMAN'S furniture. We burned that last, so we could enjoy it."`, { ev: "whistle" }],
+        ['"How many came?"', `"Six hundred and forty," says Wendell. "They came in out of the snow in a line, holding on to each other's coats. The one at the front was a girl with a dog on a rope. The dog was doing it." He puts his hand on his ear. "It's still going, you know. In here. I don't mind it. It's a good note."`],
+        [`"And you can't hear?"`, `"I can hear my mother," says Wendell. "Everybody can hear my mother. She's in Cedar Rapids."`]
+      ],
+      back: `He sees your mouth move. "Tuesday!" says Wendell. It wasn't that, but it's close enough.`
+    },
+    cilla: {
+      n: "CILLA BOWEN",
+      f: "bowen",
+      t: 5,
+      fac: "mercy",
+      at: "AMES:clinic",
+      was: "Medic. Has a list of people she's saved, and a longer one",
+      hi: `She's washing her hands. She does it for so long that you start to wash yours. "Are you bleeding?" says Cilla. No, you tell her. "Then you're my favorite person today."`,
+      tk: [
+        ['"How long have you been a medic?"', `"Since the third day of the whistle," says Cilla. "They came in with their feet black. My dad was running the boiler, and there was nobody else, and I'd done a first aid badge." She dries each finger. "I'd done the badge in TWO weekends. I kept thinking about that."`, { ev: "whistle" }],
+        ['"Do you treat everybody?"', `"Everybody," she says. "I had one from the Order in one bed, and the one who'd shot him in the next one. They played checkers. They both cheated." She nearly smiles. "I took the bullets out of the drawer and put the checkers in."`],
+        [`"Your brother's with the Order"`, `She turns the tap off. "They came through with trucks," says Cilla. "They said it was for the potatoes. They took every boy who could carry a sack." She turns it back on. "He was seventeen. He was so proud he could carry TWO."`]
+      ],
+      ex: `"The clinic's still the clinic," says Cilla. "They only changed the flag. I've used the old one for bandages."`,
+      back: `"Still not bleeding?" says Cilla. She checks anyway.`
+    },
+    marcus: {
+      n: "PVT. MARCUS BOWEN",
+      f: "bowen",
+      t: 17,
+      fac: "order",
+      at: "MOUNT PLEASANT:school",
+      was: "Conscript. Counting the days, on the inside of his hat",
+      hi: `The uniform was made for somebody else, and he's still in it, in a way. There's a name on the pocket, and it's been crossed out. "It says BOWEN underneath," says the private. "I did it in pencil."`,
+      tk: [
+        ['"How long have you got?"', `"They said a year," says Marcus. "That was three years ago. I asked the sergeant. He said it was a different kind of year." He takes his hat off and shows you. It's all little pencil marks, right round, and he's started on the brim.`],
+        [`"Why don't you run?"`, `"They've got my address," says Marcus. He says it very simply. "They read it out to you, first day. They don't say anything else. They just read you your mom's address, and they look at you, and they say, NEXT."`],
+        ['"What do you do all day?"', `"Peel," says Marcus. "I'm on potatoes." You both look at it for a second. "Yeah," he says. "I know."`, { ev: "potato" }]
+      ],
+      ex: `He's in somebody's cardigan. "They pulled out so fast they forgot to count us," says Marcus. He can't stop grinning. "I'm not lost. I'm MISCOUNTED."`,
+      back: `"I'm not supposed to talk," says Marcus. He's already moved over so that you can lean on the wall.`
+    },
+    isaiah: {
+      n: "ISAIAH BOWEN",
+      f: "bowen",
+      t: 58,
+      kid: 1,
+      at: "WATERLOO:clinic",
+      was: "Nine. Scout, Troop 19, provisional",
+      hi: `He's got a notebook and a whistle and a stick. "Halt," says Isaiah. "What's the password?" You don't know it. "Nobody does," he says. "I forgot it. I have to let everybody in."`,
+      tk: [
+        [`"What's the whistle for?"`, `"It's not to blow," says Isaiah. "Grandpa says if everybody's got one and nobody blows it, that's called peace." He looks at it. "I blew it once. Eleven people came. One of them had a CAKE."`],
+        ['"Have you got any badges?"', `"Knots," says Isaiah. "And First Aid. And I've got half of Swimming. We don't have any water, so I did the arms." There's a boy in Marshalltown who gives them out. He writes to him. "He's the whole troop," says Isaiah. "And me."`],
+        ['"Do you remember before?"', `"I was four," says Isaiah. "I remember a waffle."`]
+      ],
+      back: `"Password?" says Isaiah. "Waffle," you tell him. He thinks about it for a long time. "That's a GOOD one," he says.`
+    },
+    /* ---------- the Lams ---------- */
+    mrlam: {
+      n: "MR. LAM",
+      f: "lam",
+      t: 45,
+      at: "AMES:school",
+      was: "Taught geography in Des Moines. Still takes attendance",
+      hi: `There's nobody in the yard but him. He's reading names out of a green book, and after each one he waits, for exactly as long as you'd wait. "Absent," says Mr. Lam, and he makes a small mark. "Good afternoon. Are you enrolled?"`,
+      tk: [
+        ['"Whose names are those?"', `"Fifth period," says Mr. Lam. "There are thirty-one. I had a dentist's appointment here in Ames, on the Wednesday. I'd left them a map to color in." He closes the book on his finger, so as not to lose the place. "It was rivers."`],
+        ['"Why do you keep doing it?"', `"Two of them have answered," says Mr. Lam. He says it as if anybody would. "One in 2032. One last spring. He walked up to that gate and I'd got as far as the R's, and he said, HERE." He takes his glasses off. "So you see, I can't very well stop."`],
+        ['"Did you have family there?"', `"My wife had a shop on Ingersoll," he says. "My boys were at school." It's very tidy, the way he says it. He's put it somewhere, and he's labeled it. "I don't read those ones out," says Mr. Lam.`]
+      ],
+      back: `"You're late," says Mr. Lam. He marks you present anyway. You're surprised how much you like it.`
+    },
+    mai: {
+      n: "MAI LAM",
+      f: "lam",
+      t: 37,
+      at: "IOWA CITY:inn",
+      was: "Tailor. Has remade most of the coats in Iowa City",
+      hi: `She's got pins in her mouth, and she talks round them. "Your left arm's longer," says Mai. Nobody's ever told you that. "It isn't your fault. It's how you carry."`,
+      tk: [
+        ['"How did you end up here?"', `"I was delivering a wedding dress," says Mai. "In Coralville. She was a size six, and she'd told me a four." She takes the pins out. "I was cross about it, all the way there. I was still cross when the sky went. I've thought about that dress every day for five years. It had forty buttons."`],
+        ['"What happened to it?"', `"She got married in it," says Mai. "That Saturday, in a basement. She said, what else are we going to do?" She bites the thread. "She was a six. I let it out."`],
+        ['"And your family?"', `"Three," says Mai. She sews names in things. It's on the inside, where you wouldn't look. She turns your collar over and does yours while you're standing there. "So somebody'd know," she says. "I never did theirs. I always thought, I'll do it on Sunday."`]
+      ],
+      back: `She turns your collar over to check. It's still there. "Good," says Mai. "You'd be amazed what people lose."`
+    },
+    danny: {
+      n: "DANNY LAM",
+      f: "lam",
+      t: 9,
+      at: "QUAD CITIES:guns",
+      was: "Night manager of a gas station that isn't there",
+      hi: `He's still got the name tag. "Welcome to the Kwik Stop," says Danny. He looks around at the street, and the wall, and the tank. "Sorry. It just comes out."`,
+      tk: [
+        ['"What Kwik Stop?"', `"I had a job," says Danny. "I'd told my dad I was at school. I was in Davenport selling cigarettes to a man in a bathrobe." He rubs the tag with his thumb. "That's the only lie I ever told him that worked out, and I'd give anything to get yelled at for it."`],
+        ['"What did you do?"', `"I stayed open," says Danny. "I didn't know what else you did. People came in, and I rang them up. By the Friday I'd stopped taking money. By the Sunday there wasn't anything left, so I wrote IOUs FROM the store TO the people." He's got the book. "I'm good for it."`],
+        ['"Was it only you?"', `"I've got a brother," says Danny. "Vinh. He'd have been at school. He never cut class in his life." He laughs, and it goes wrong halfway. "Somebody should've taught him."`]
+      ],
+      back: `"Thank you, come again," says Danny. You did, you tell him. "Hey," he says. "Yeah. You did."`
+    },
+    /* ---------- the Van der Hoeks ---------- */
+    greet: {
+      n: "GREET VAN DER HOEK",
+      f: "hoek",
+      t: 10,
+      at: "MARSHALLTOWN:market",
+      was: "Baker. Has custody of a third of a jar",
+      hi: `There's a jar on the table with a cloth on it, and she's moved it to the other side of herself before you've even looked. "Bread's a dollar," says Greet. "Wim isn't for sale."`,
+      tk: [
+        [`"Who's Wim?"`, `"He's a sourdough," says Greet. "Our great-grandfather started him in Pella in 1911. He's been through two wars and a health inspector." She lifts the cloth. It's a jar of gray paste. It goes blup. "He likes you," says Greet.`],
+        [`"I heard there's more than one"`, `Her mouth goes flat. "There's ONE," says Greet. "There's one, and there are two that were STOLEN. Henk took some in a thermos. Piet took some in his HAT." She puts the cloth back. "I hope they're feeding him. I hope he's sour."`],
+        ["Buy a loaf \xB7 $1", `It's the best thing you've eaten in a year. You tell her so. "I know," says Greet. She isn't being rude. She's just got the information already.`, { heal: 15, cash: -1 }]
+      ],
+      back: `"Wim's off his food," says Greet. "It's the weather. Or it's Henk." It's usually Henk.`
+    },
+    henk: {
+      n: "HENK VAN DER HOEK",
+      f: "hoek",
+      t: 36,
+      at: "KEOKUK:market",
+      was: "Baker. Talks to a thermos",
+      hi: `"Shh," says the man. He's got a thermos inside his coat, against his chest. "He's rising."`,
+      tk: [
+        [`"What've you got in there?"`, `"Willem," says Henk. "Greet calls him Wim. You don't call something that's a hundred and twenty-four years old WIM." He unscrews the lid a quarter of a turn, listens, and screws it back. "She used rye. She fed him RYE. I couldn't stand by."`],
+        ['"So you stole him"', `"I rescued a third of him," says Henk. "I left a note. I left her the big jar. I'm not an animal." He tells you what the note said. It's got the word RYE in it four times.`],
+        ['"Were you here for the flood?"', `"I floated," says Henk. "I went out of the bakery window on the dough table. There were dead people going past, face up, looking surprised. I had him over my head like this the whole time." He shows you. "Two days. My arms have never come all the way down."`, { ev: "water" }]
+      ],
+      back: `"He remembers you," says Henk. The thermos doesn't say anything. It's an accepting sort of silence.`
+    },
+    piet: {
+      n: "PIET VAN DER HOEK",
+      f: "hoek",
+      t: 6,
+      at: "OTTUMWA:stores",
+      was: "Cook at the Company canteen. Baby of the family, at fifty-one",
+      hi: `He's sitting on an upturned pot, and he's crying, a bit, in the way you do when you're used to it. "It's onions," says Piet. There aren't any onions.`,
+      tk: [
+        [`"What's wrong?"`, `"I killed him," says Piet. He whispers it. "Willem. Wim. I had him in my hat. The Company gave me the canteen, and I put him on the shelf over the stove, and I went to a MEETING." He wipes his face with the wrong end of the apron. "Every loaf since then's been out of a packet. If Greet finds out, I'll have to live in the river."`],
+        [`"What's the Company like?"`, `"They count the slices," says Piet. "There's a man with a clicker. I've started cutting them on a slant. It's still one slice. It's just a LONG one." It's the bravest thing he's ever done, and he knows it.`, { ev: "walkout" }],
+        [`"Couldn't you ask them for some more?"`, `"ASK them?" says Piet. You'd think you'd said fly.`]
+      ],
+      back: `He checks behind you. "You didn't bring Greet," says Piet. He isn't sure if he's relieved.`
+    },
+    /* ---------- the Soukups ---------- */
+    vaclav: {
+      n: "VACLAV SOUKUP",
+      f: "souk",
+      t: 8,
+      at: "CEDAR RAPIDS:school",
+      was: "Stonecutter. Is doing everybody",
+      hi: `Tap, tap, tap. He's an old man in a bow tie with a chisel, and there's a wall in front of him, and it's names. It goes round the corner. "Don't lean," says Vaclav. "You'll get the M's on you."`,
+      tk: [
+        ['"Who are they?"', `"Everybody," says Vaclav. "I've got eleven thousand, two hundred and six. I do nine a day. Ten if it's Lees." He blows the dust out of an R. "I've worked it out. I'll be finished when I'm two hundred and forty. So I'm not stopping for lunch."`, { ev: "thaw" }],
+        ['"Where do you get the names?"', `"People bring them. They queue up. Some of them only have a first name. One lady had a coat with a laundry number in it." He taps it. It's there, between FOSTER and FOX. It just says 4471. "He had a good coat," says Vaclav.`],
+        ['"Could you do two for me?"', `He doesn't ask which two. He moves the ladder. He does them side by side, low down, where you can reach. It takes him forty minutes, and nobody says anything, and he won't take money. "There's a space next to them," says Vaclav. "I left it. It's not for a long time."`, { ka: 1 }]
+      ],
+      back: `Tap, tap. "I'm on the P's," says Vaclav. He looks at you over his glasses. "You're not a P, are you?"`
+    },
+    alena: {
+      n: "ALENA SOUKUP",
+      f: "souk",
+      t: 19,
+      fac: "diggers",
+      at: "COUNCIL BLUFFS:church",
+      was: "Grave Digger. Writes down what she finds first",
+      hi: `She's got dirt to the elbows, and a shovel, and a roll of paper under her arm that she doesn't want you to look at. "It's wallpaper," says Alena. It's nearly as long as she is.`,
+      tk: [
+        [`"That isn't wallpaper"`, `She looks up and down the street. She unrolls the end. It's a rubbing, in black crayon, off a gravestone. There's another one under it, and another. "They dig them up for the rings," says Alena. "I can't stop them. So I go first, with the crayon." She rolls it up tight. "At least somebody's got the NAME."`, { ev: "thaw" }],
+        ['"Why are you with these people?"', `"I know about graves," says Alena. "It was that or the canteen." She kicks some mud off. "I buried people for a living. My father cut the stone and I dug the hole. We did your third-grade teacher, probably. We did it properly. We used string."`],
+        ['"Does anybody know you do this?"', `"The Undertaker does," says Alena. "He caught me at it. He didn't say a word. He held the lamp."`]
+      ],
+      ex: `The Diggers have packed up and gone, and she's filling the holes back in, by herself. "Somebody should," says Alena.`,
+      back: `"Forty-one this week," says Alena. She pats the roll. "There was a man named Goodnight. That was his actual name."`
+    },
+    tomas: {
+      n: "TOMAS SOUKUP",
+      f: "souk",
+      t: 2,
+      at: "CEDAR RAPIDS:market6",
+      was: "Fourteen. Holds the ladder",
+      hi: `He's got a chisel behind each ear, and stone dust in his eyebrows. "Grandpa does the names," says Tomas. "I do the numbers. I'm really good at 2030."`,
+      tk: [
+        [`"Don't you mind it?"`, `"I used to," says Tomas. "Then I did a man called Barnaby Butters, and I laughed, and Grandpa laughed, and we had to sit down." He shrugs. "He probably laughed about it as well. It's not all sad. It's just all of them."`],
+        [`"Where's your mom?"`, `"With the Diggers," says Tomas, very fast. "She isn't a robber. Grandpa thinks she's a robber." He scuffs the dust. "Somebody keeps leaving us paper. It's rolls of it. It's names, hundreds of them, rubbed off old stones. Grandpa says it's an angel. He does those ones first." He looks at you. "Angels don't smell of cough drops," says Tomas. "My mom does."`],
+        ['"Are you going to be a stonecutter?"', `"I'm going to be a stonecutter who does BIRDBATHS," says Tomas.`]
+      ],
+      back: `"I did a birdbath," says Tomas. It's four inches across. "It's for a small bird," he says.`
+    },
+    /* ---------- the Reyes family ---------- */
+    tina: {
+      n: "TINA REYES",
+      f: "reyes",
+      t: 7,
+      at: "OTTUMWA:inn",
+      was: "Second shift. Organizing. You didn't hear that from her",
+      hi: `She hands you a mop. "Look busy," says Tina, without moving her mouth. A man with a clicker goes past. "Okay," she says. "You can stop. You're bad at that."`,
+      tk: [
+        [`"What's going on here?"`, `"I owe the Company for my boots," says Tina. "I owe them for the locker I keep the boots in. Last month they charged me for LIGHT." She wrings the mop out like it's somebody. "I've been working here four years. I started with nothing, and I've worked my way down."`],
+        ['"What was the walkout?"', `"Eleven minutes," says Tina. Her whole face changes. "September, last year. Three hundred people put their knives down. Nobody'd said to. It got so quiet that you could hear the CLOCK." She's back there. "Then they turned off the heat to the nursery, and we picked them up again. But I know what it sounds like now. So do they."`, { ev: "walkout" }],
+        ['"Can I help?"', `"You've got a face they don't know, and two legs," says Tina. She's looking at you the way you'd look at a truck with the keys in it. "I'll think of something."`]
+      ],
+      back: `"Mop," says Tina. You've already picked it up. "See?" she says. "You're learning."`
+    },
+    mateo: {
+      n: "MATEO REYES",
+      f: "reyes",
+      t: 11,
+      at: "OTTUMWA:shop",
+      was: "Mines coal for the Company. It's his day off. It's his first",
+      hi: `He's sitting in the sun with his eyes shut and his face turned up to it, like a plant. "Don't stand there," says Mateo. "You're in my light. I've only got till six."`,
+      tk: [
+        [`"What's it like down there?"`, `"It's dark, and then you turn your lamp on, and it's brown," says Mateo. "There's nineteen men on level six who've drawn their pay every week, and nobody's ever seen them. I bring their lunch down. I leave it by the door." He opens one eye. "I go back for the plates. They're always clean."`, { mo: "level6" }],
+        ['"Why do you do it?"', `"I took my dad's debt," says Mateo. "So he could get out. You can do that. There's a form." He shuts the eye again. "He thinks they let him go because of his back."`],
+        ['"Does your sister know?"', `"Tina thinks I signed up for the MONEY," says Mateo. "She hasn't talked to me since March. It's better. If she knew, she'd do something."`]
+      ],
+      back: `"Is it still up there?" says Mateo. His eyes are shut. You look at the sun for him. Yes, you tell him. "Good," he says.`
+    },
+    ramon: {
+      n: "RAM\xD3N REYES",
+      f: "reyes",
+      t: 38,
+      at: "SIOUX CITY:market",
+      was: "Cook. Walked out of Ottumwa with a bad back and a good knife",
+      hi: `"You like it hot?" says Ram\xF3n. You say yes. He looks at you with real pity, and he puts half of it back. "You like it medium," he says.`,
+      tk: [
+        ["Have a bowl \xB7 $3", `It takes about four seconds, and then your ears ring. You can feel your feet. You can feel somebody ELSE'S feet. "Medium," says Ram\xF3n, kindly.`, { heal: 25, cash: -3 }],
+        ['"You were at the plant?"', `"Twenty-two years on the line," says Ram\xF3n. "I could take a hog apart so fast it didn't notice. Then the Company came in, and one day a man said, your account's settled, you can go." He stirs. "Settled. I owed them nine hundred dollars. I thought it was a mistake. I didn't wait to see."`],
+        ['"Did you leave anybody behind?"', `He goes on stirring. "Two," says Ram\xF3n. "I send food. I don't know if it gets there. I put it in tins, and I write DOG FOOD on them, so nobody'll steal it."`]
+      ],
+      back: `"Medium," says Ram\xF3n, before you've opened your mouth. He's put a bit more in, though. He's bringing you along.`
+    },
+    chuy: {
+      n: "UNCLE CHUY",
+      f: "reyes",
+      t: 48,
+      fac: "raider",
+      at: "SIOUX CITY:shop",
+      was: "Keeps the raiders' trucks going. Keeps some of them",
+      hi: `There's a pair of boots sticking out from under a truck. "Is it still on fire?" says the truck. No, you tell it. "Then it's fixed," says Chuy, and he slides out.`,
+      tk: [
+        ['"You work for raiders?"', `"I work for CARS," says Chuy. "The raiders are just what they come with." He wipes his hands on something that turns out to be a flag. "I had a shop. I had a waiting room, with a fish. They came in, they said, fix this, or we'll burn it down. I fixed it. It ran so good they came back and said thank you. Nobody'd ever said thank you."`],
+        ['"Do you still see your family?"', `"My brother's across the street," says Chuy. "He's RIGHT there. He makes the soup. He won't look at me." He watches the soup for a bit. "I go every day. I pay. I wear a hat."`],
+        [`"What's the fastest thing you ever built?"`, `He goes soft all over. "There was a hearse," says Chuy.`]
+      ],
+      ex: `"They left without me," says Chuy. "They left without me in cars I fixed. You know how far they'll get?" He holds up nine fingers. "Miles," he says.`,
+      back: `"Whatever that noise is," says Chuy, about your car, "I love it. Don't change it. It's going to kill you."`
+    },
+    /* ---------- the Switzers, and Nora ---------- */
+    emmett: {
+      n: "EMMETT SWITZER",
+      f: "switz",
+      t: 41,
+      at: "COUNCIL BLUFFS:inn",
+      was: "Stationmaster. The 8:05's running late",
+      hi: `He's in the cap, and he's got the watch out. "She's behind," says Emmett. There's grass growing up between the rails, and there's a tree. "Five years, one month. I'll be having a word."`,
+      tk: [
+        [`"What's behind?"`, `"Number 6," says Emmett. "Eastbound. Left here at 8:05 in the evening, Tuesday, the twenty-sixth of November, 2030. Two hundred and twelve on board. I waved her out." He shows you the book. OUT, it says, in blue ink. There's a column next to it for ARRIVED. "She never got to Creston," says Emmett. "There aren't any turnoffs. It's a straight line. I walked it."`, { ev: "no6", ru: "train" }],
+        ['"And there was nothing there?"', `"I found a hat," says Emmett. "I found some snow with nobody's feet in it."`],
+        ['"Why do you stay?"', `"If she comes in and there's nobody on the platform," says Emmett, "how'll they know it's their stop?"`]
+      ],
+      back: `He looks up so fast that he drops the watch. It's only you. "Any minute," says Emmett.`
+    },
+    ruthie: {
+      n: "RUTHIE SWITZER",
+      f: "switz",
+      t: 16,
+      at: "MARSHALLTOWN:barracks",
+      was: "Signals. Climbs things",
+      hi: `She comes down a pole like it's a flight of stairs. "Green," says Ruthie. She points up. There's a signal lamp up there, lit, over a railroad with a house on it. "I do every one from here to Tama. They're all green. I like him to have a clear run."`,
+      tk: [
+        ['"Is it for the train?"', `"It's for my DAD," says Ruthie. "He sits there with that watch. I can't bring him the train. But if it ever does come, it's not going to be held up by ME."`, { ev: "no6" }],
+        ['"What do you think happened to it?"', `She doesn't answer right away. She clips something on and unclips it. "The wire went dead first," says Ruthie. "I was on the key that night. Creston was asking where she was. Then Creston said, WHAT IS THAT NOISE. And then he held the key down, and he didn't let go. It was one long note." She looks at the lamp. "It went on for nine seconds."`, { mo: "note" }],
+        ['"Do you ever get scared up there?"', `"Up's fine," says Ruthie. "Nothing's ever followed me up."`]
+      ],
+      back: `"All green," says Ruthie. She says it like other people say good morning.`
+    },
+    nora: {
+      n: "NORA BELL",
+      f: "switz",
+      t: 54,
+      kid: 1,
+      at: "AMES:flats",
+      was: "Fifteen. Got off Number 6 to buy a comic",
+      hi: `She's reading a comic book, and it's nearly see-through. She doesn't look up. "I've read it four hundred times," says Nora. "The dog did it."`,
+      tk: [
+        ['"Must be a good one"', `"It isn't," says Nora. "It's TERRIBLE. I got off the train for it." She turns a page very carefully. "We stopped to let a freight go by, and there was a shop with a light on, and I had fifty cents. My mom said, be quick. I was quick." She turns it back. "I was really quick."`, { ev: "no6", ru: "train" }],
+        ['"What did you see?"', `"It went round the bend," says Nora. "You could see the lights in all the windows. There was a lady putting lipstick on. And it went dark from the front to the back, one car at a time, like somebody walking through a house and turning everything off." She closes the comic. "It wasn't loud. Nobody believes that part."`, { mo: "note" }],
+        ['"Have you told anybody?"', `"I told a man with a map," says Nora. "He got really white. He asked me which way it was going. I said, IT wasn't going. The TRAIN was going."`]
+      ],
+      back: `"Still the dog," says Nora. She moves over on the step.`
+    },
+    /* ---------- the Yoders ---------- */
+    elam: {
+      n: "ELAM YODER",
+      f: "yoder",
+      t: 14,
+      at: "IOWA CITY:market",
+      was: "Kalona. Brought eggs. Didn't notice the end of the world",
+      hi: `He's got a horse, and a wagon, and forty dozen eggs. He nods at you. It's a whole conversation, that nod. "Good day," says Elam. It wasn't, till then.`,
+      tk: [
+        ['"How did you people get through it?"', `"Through what?" says Elam. He waits just long enough. His beard moves. "On the eighth day," he says, "Rachel's cousin said, there haven't been any airplanes. I said, no. And we both looked up for a while. And then we did the milking."`],
+        [`"You don't carry a gun?"`, `"No," says Elam. "The dead came through in the spring, forty or so. We opened both gates. They walked in the one side and out the other." He rubs the horse's nose. "They stepped round the beans. I've thought about that. Somebody'd taught them, once, to step round beans."`, { mo: "walker" }],
+        ['"What about the living?"', `"Ah," says Elam. "They don't step round the beans."`, { ev: "barn" }]
+      ],
+      back: `He nods. You nod. You've got better at it, and he sees that, and he nods at that, too.`
+    },
+    rachel: {
+      n: "RACHEL YODER",
+      f: "yoder",
+      t: 43,
+      at: "IOWA CITY:clinic",
+      was: "Kalona. Knows forty ways to use a bedsheet",
+      hi: `She's got a basket, and out of it she's taken bread, and a clean sheet, and a hammer. She looks at your boots. "Sit," says Rachel. Nobody's looked at your boots like that in five years.`,
+      tk: [
+        ["Sit", `She does something with a needle and some waxed thread, and she doesn't say a word about it. The left one's stopped letting the water in. "There," says Rachel. "Now you may go and be foolish in dry feet."`, { heal: 10 }],
+        ['"Tell me about the barn"', `"Raiders burned it," says Rachel. "So we said, we'll put it up on Saturday. We thought there'd be twelve of us. We made food for twelve." She counts a stitch. "Strangers came. They'd seen the smoke, and they'd come to see if we were alive, and there was a frame on the ground, so they picked up a corner. By dark there were ninety. I cut the pie so thin that you could read through it."`, { ev: "barn" }],
+        ['"Did they catch the raiders?"', `"Two of them were holding a beam," says Rachel.`]
+      ],
+      back: `She checks the boots before she checks you. "They'll do another month," says Rachel. "What about the rest of thee?" It's a joke. She only says it to people who look like they need one.`
+    },
+    /* ---------- the Skunk River Nine ---------- */
+    dillard: {
+      n: "ROY DILLARD",
+      f: "bridge",
+      t: 33,
+      fac: "saints",
+      at: "DES MOINES CRATER:church",
+      was: "Was a sergeant. Is a Rust Saint. Same boots",
+      hi: `He's polishing a motorcycle with a toothbrush. "Sergeant?" somebody says, across the street, to somebody else. His back goes straight, and he looks annoyed with it. "That's just wear and tear," says Dillard.`,
+      tk: [
+        ['"You were in the Army?"', `"I was at the Skunk River bridge," says Dillard. He leaves it there for you to pick up, and then he can't wait. "December of '30. There were nine of us and one machine gun. Fourteen hundred people on the wrong side of the river, and the dead right behind them. We held it three days." He does a spoke. "NINE of us. I counted them on and I counted them off."`, { ev: "bridge" }],
+        ['"How did it end?"', `"Bridge went up," says Dillard. "Third night. We were out of everything. They were on the deck. And it just went. Best bang I ever heard." He frowns at the toothbrush. "Peaches must've got the charges to work. She said she hadn't. I put her in for a medal. She threw it at me."`],
+        ['"Why the Saints?"', `"An engine makes a noise, you can find out why," says Dillard. "I'd had enough of the other thing."`]
+      ],
+      ex: `"The boys rode out," says Dillard. "I'd got the wheel off. You can't rush a wheel."`,
+      back: `"Nine," says Dillard. You hadn't asked. He's just checking.`
+    },
+    peaches: {
+      n: "PEACHES",
+      f: "bridge",
+      t: 27,
+      fac: "raider",
+      at: "SIOUX CITY:stable",
+      was: "Was a combat engineer. Is a raider. Still good with wires",
+      hi: `She's got a green mohawk and a grenade, and she's using the grenade to hold a door open. "Mind the doorstop," says Peaches.`,
+      tk: [
+        ['"You were at the Skunk River bridge?"', `She stops chewing. "Who's been talking?" says Peaches. "Dillard. It was Dillard. Did he do the counting?" She looks at her hands. "I wired that bridge. I wired it beautifully. And I pushed the thing, and NOTHING. The wire was cut. I went out along the rail to find the break, and somebody'd gotten there first. There was a little light under there. Like a flashlight. And then I was in the river."`, { ev: "bridge" }],
+        ['"Then who did it?"', `"That's what I SAID," says Peaches. "I said, it wasn't me. They gave me a medal. I said, there was a KID under there. They gave me a blanket."`],
+        [`"Why'd you join the raiders?"`, `"Nobody here ever says well done," says Peaches.`]
+      ],
+      ex: `"I got bored of them," says Peaches. The town's got a new flag up. She's got the old one on, as a skirt.`,
+      back: `"Doorstop," says Peaches. You step over it. "You're getting good at that."`
+    },
+    holloway: {
+      n: "JUNE HOLLOWAY",
+      f: "bridge",
+      t: 20,
+      fac: "mercy",
+      at: "AMES:market",
+      was: "Was the medic. Still is. Some things you don't take off",
+      hi: `She's asleep standing up, with her eyes open. You wave. "Two milligrams," says Holloway, and then she's back. "Sorry. Hi. Who's hurt?"`,
+      tk: [
+        ['"What do you remember about the bridge?"', `"Feet," says Holloway. "I was on the ramp. I had fourteen hundred pairs of feet go past me at about this height." She holds her hand out flat. "A nun. A mailman. Somebody carrying a tuba. And there was one pair of sneakers that kept coming BACK. Going the wrong way. Red ones, with a drawing on the toe. All three days. I thought, who's the kid that keeps going back?"`, { ev: "bridge" }],
+        ['"Did you ever find out?"', `"I had nine names for the report," says Holloway. "I wrote nine. I was so tired. I've looked for a pair of red sneakers in every ward I've ever worked in." She rubs her eyes. "They'll be too small for him by now."`],
+        ['"You should sleep"', `"I do it in pieces," says Holloway.`]
+      ],
+      ex: `"New flag, same bedpans," says Holloway.`,
+      back: `"Hi," says Holloway. "Who's hurt?" Nobody, you tell her. She doesn't know what to do with her hands.`
+    },
+    ken: {
+      n: "KEN ODA",
+      f: "bridge",
+      t: 18,
+      fac: "haulers",
+      at: "WAPELLO:stable",
+      was: "Was the driver. Is a Hauler. He's never once been on time",
+      hi: `He's asleep in a wheelbarrow. "I'm not late," says Ken. He opens his eyes. "What day is it? Okay. I'm late."`,
+      tk: [
+        ['"You were at the bridge?"', `"I had the truck," says Ken. "Forty-one trips. I'd take thirty people up the hill and come back down for thirty more. There was this kid. He'd got a skateboard. He'd run out to the end of the line and bring me the slow ones, the old folks. He pulled a lady on that BOARD, with a rope." He shakes his head. "He never got on. I'd say, get in. He'd say, one more."`, { ev: "bridge" }],
+        ['"What was his name?"', `Ken opens his mouth. It stays open for a while. "I never asked him," he says. "Forty-one trips."`],
+        ['"What happened to him?"', `"I figured he was still under it," says Ken. "When it went. I went back in the morning and I looked. I found a wheel." He's got it. It's on his key ring. It's about the size of a plum, and it's red.`]
+      ],
+      ex: `"I was supposed to leave with them," says Ken. "I overslept."`,
+      back: `"Don't tell Earl you saw me," says Ken. The wheelbarrow squeaks. It's got one of the good wheels on it.`
+    },
+    jamie: {
+      n: "JAMIE COLE",
+      f: "bridge",
+      t: 49,
+      at: "DUBUQUE:church",
+      was: "Nineteen. Doesn't like bridges",
+      hi: `He's got a skateboard with three wheels, and he's sitting on it, on the church steps, facing away from the river. "It doesn't roll," says Jamie. "I just like to have it with me."`,
+      tk: [
+        ['"What happened to the wheel?"', `"I lost it," says Jamie. That's all he says. He's looking at the wall. He's picked the one place in Dubuque where you can't see the water.`],
+        ['"Everybody here loves the river"', `"They voted on their bridge," says Jamie. "They stood in that church, and they put their hands up. Two hundred and eleven to two hundred and ten. I thought, at least they ASKED somebody." He rubs his knees. "I couldn't vote. I'd gone outside to be sick."`, { ev: "vote" }],
+        ['"Are you okay?"', `"I sleep in the bell tower," says Jamie. "It's loud. It's good."`]
+      ],
+      back: `"Hey," says Jamie. He moves the board over with his foot, so there's room on the step.`
+    },
+    /* ---------- everybody who isn't related to anybody ---------- */
+    eunice: {
+      n: "EUNICE DOBBS",
+      t: 22,
+      at: "WAPELLO:jail",
+      was: "Postmistress. Nothing's been canceled",
+      hi: `There's a table with nine sacks behind it. "Name?" says Eunice. You tell her. She goes through a whole box, quite slowly, with her thumb. "Not today," she says. "Try Thursday." It's what your mother's mailman used to say.`,
+      tk: [
+        [`"There's still mail?"`, `"There's always mail," says Eunice. "There isn't always anybody to read it." She pats a sack. "That one's the week of the Blowdown. Birthday cards. A seed catalog. Eleven people entered a contest to win a boat." She straightens the string on it. "I've got the winner in here somewhere. I haven't had the heart."`],
+        ['"How does it get delivered?"', `"I give it to somebody who's going," says Eunice. "They're never going to the right place. They give it to somebody who is. It took one of them two years and nine people to go forty miles." She smiles for the first time. "It got there. It was a phone bill."`],
+        [`"They say there's a dead mailman"`, `"That's Norman," says Eunice. She doesn't look up. "Route 4. He was sick on the Thursday, and he went in anyway. He still does it. He goes up every driveway on Route 4 and stands at the box, and then he goes on to the next one. He's never hurt anybody. I leave him a few." She's sorting faster. "He puts them in the RIGHT boxes," says Eunice.`, { mo: "norman", ru: "mailman" }]
+      ],
+      back: `She's already checking the box. "Not today," says Eunice. Then she stops. "Hm," she says, and she looks again.`
+    },
+    pete: {
+      n: "PETE TORVALD",
+      t: 1,
+      at: "WAPELLO:street",
+      was: "Farmer. Saw the hogs",
+      hi: `"You're not from the insurance?" says Pete. No, you tell him. "They said Tuesday," he says. He doesn't say which.`,
+      tk: [
+        ['"What happened to the farm?"', `"Hogs," says Pete. "August of '33. I had nine hundred head, and I woke up, and it was QUIET. They'd took the gate off. They hadn't broke it. It was leaning on the post." He holds up a flat hand and walks it along the air. "They went right down Main Street, two by two. They stopped at the stop sign."`, { ev: "hogs", mo: "hogs" }],
+        ['"Where were they going?"', `"East," says Pete. "Same as everything." He thinks about it. "There was one of the dead at the front. I'd swear to that. They were following him. He had a bucket."`],
+        ['"Were you here for the Potato Truce?"', `"They were MY potatoes," says Pete.`, { ev: "potato" }]
+      ],
+      back: `"Is it Tuesday?" says Pete. You're not sure any more, either.`
+    },
+    junie: {
+      n: "JUNIE",
+      t: 55,
+      kid: 1,
+      at: "WAPELLO:home",
+      was: "Six. Runs a lemonade stand. There are no lemons",
+      hi: `LEMONAID, it says. FIVE DOLLERS. There's a jug, and a bear, and a very small person. "It's water," says Junie. "But it's YELLOW water." You decide not to ask.`,
+      tk: [
+        ["Have a glass \xB7 $5", `It tastes of a crayon. She watches you all the way to the bottom. "You're the first one who finished it," says Junie. She writes it down. She's got a book. It says FINISHED at the top, and it's got you in it.`, { cash: -5, ka: 0.5 }],
+        [`"Who's the bear?"`, `"That's Mr. Buttons, he's security," says Junie. "He bit a raider." You look at the bear. One of its arms has been sewn back on, by somebody who was crying, in about six colors. "He did, though," says Junie.`],
+        ['"Where are your folks?"', `"I've got forty," says Junie. "They take turns. Tuesday's Eunice."`]
+      ],
+      back: `"You want another one?" says Junie. You really don't. She's already pouring.`
+    },
+    otis: {
+      n: "OTIS FERRIS",
+      t: 15,
+      at: "MOUNT PLEASANT:stable",
+      was: "Keeps the steam engines lit. Won't say why",
+      hi: `He's got a hard hat on, and he's black to the elbows, and behind him nine big old steam engines are all quietly breathing. "Somebody's got to," says Otis. You hadn't asked.`,
+      tk: [
+        ['"Why keep them lit?"', `"They're warm," says Otis. He looks at you to see if that'll do. It won't. "You ever notice the dead don't come into this yard?" he says. "It isn't the heat. It's the TUNE. You get nine of these going at once and they fall in together. Chuff, chuff, chuff." He pats one. "They'll stop at the fence with their heads on one side. Like they're trying to remember the words."`, { mo: "walker" }],
+        ['"What if one goes out?"', `"One went out in '32," says Otis. "It was eleven minutes." He goes and puts some more coal on. He puts quite a lot on.`],
+        ['"Do you get any help?"', `"I've got Walt," says Otis. "He's ten. He's in charge of the whistle. I told him it was broken, and he's been very good about it."`]
+      ],
+      back: `Chuff, chuff. "Eight," says Otis. He's gone pale. He counts again. "Nine," he says. "It's nine. Don't stand THERE."`
+    },
+    bea: {
+      n: "BEA FERRIS",
+      t: 0,
+      at: "MOUNT PLEASANT:market",
+      was: "Waitress. The diner went. She didn't",
+      hi: `She's got a pad out. "What'll it be?" says Bea. There isn't a diner. There's a wall, and a stool, and her. "I've got water, and I've got a biscuit. The biscuit's a conversation piece."`,
+      tk: [
+        [`"I'll have the water"`, `She writes it down. She tears it off, and she puts it on a nail. She goes round behind nothing, and comes back with a glass. "There you go, hon," says Bea. Something lets go in the back of your neck. You leave a tip. You've got no idea why.`, { heal: 10, cash: -2 }],
+        ['"What do you hear?"', `"Everything," says Bea. "People'll tell a waitress anything. There's a major in the Order who cries at the word MEATLOAF. There's a man who comes in and orders for two, every Friday, and I bring it, and I put hers in a box."`, { ru: "general" }],
+        ['"Is Otis your husband?"', `"He's my husband's brother," says Bea. She gets busy with a cloth. "I bring him his lunch. He says the engines need him. I say, do they." She folds the cloth up small. "He's got nine engines and he's afraid of a SANDWICH."`]
+      ],
+      back: `"The usual?" says Bea. You've got a usual. It's a good day.`
+    },
+    walt: {
+      n: "WALT",
+      t: 51,
+      kid: 1,
+      at: "MOUNT PLEASANT:school",
+      was: "Ten. In charge of a broken whistle",
+      hi: `He's got a baseball cap on and a mitt, and he's throwing a ball at a wall, and catching it, and telling the wall it's doing great. "He's my shortstop," says Walt.`,
+      tk: [
+        [`"What's this about a whistle?"`, `"It isn't broken," says Walt. He checks over his shoulder. "I fixed it. I haven't told Otis. He's so happy it's broken." He throws the ball. "I'm saving it. For if it's REALLY bad. I've got a stool there, and everything."`],
+        ['"Do you play on a team?"', `"There's me," says Walt. "And there's a guy called Neil in Marshalltown, but he only wants to do knots." He looks at you. "You've got a good arm. You could be outfield." You're moved, honestly.`],
+        ["Throw him one", `You throw it. He gets it, right over his shoulder, running backward, and falls in a horse trough. "OUT," says Walt, from in there.`]
+      ],
+      back: `"Outfield!" yells Walt. It's you. You're outfield.`
+    },
+    lenny: {
+      n: "LENNY CROWE",
+      t: 4,
+      at: "FORT MADISON:jail",
+      was: "Inmate 20-4471. He's done his time. He's just not finished",
+      hi: `He's sweeping the front step of the jail. The door behind him's wide open. "Visiting's Sunday," says Lenny. "But you could come in. I could be out."`,
+      tk: [
+        ['"Why are you still here?"', `"I had four months left," says Lenny. "Everybody ran. Nine hundred guys. I got to the gate, and I thought, I'll only have to come back." He leans on the broom. "I did the four months. I marked it off. Then I didn't have anywhere to go, so I gave myself another one, for loitering."`, { ev: "count" }],
+        ['"What were you in for?"', `"I stole a boat," says Lenny. "I didn't have any water. I just wanted to sit in it."`],
+        [`"Who's in charge here?"`, `"We had an election for that," says Lenny. "The first year. They all wanted to be warden, so nobody'd be a guard. I got forty votes, and I wasn't running." He shuts the door, and opens it again. "I do count at nine, and at four. It's one. I get it right most days."`]
+      ],
+      back: `"One!" says Lenny. He looks at you. "Two," he says. He's ever so pleased.`
+    },
+    amos: {
+      n: "REV. AMOS TILL",
+      t: 3,
+      at: "FORT MADISON:tavern",
+      was: "Prison chaplain. His congregation's all over the state, robbing people",
+      hi: `He's standing outside the tavern in his collar, holding everybody's hats. "They won't come to me," says the Reverend. "So I come to them, and I hold the hats. You'd be surprised what a man'll tell you when he's asking for his hat."`,
+      tk: [
+        ['"You were the chaplain?"', `"Eighteen years," says Amos. "Then one night the doors all opened at once. I went and stood in the hall. I thought, I'm going to be killed. And nine hundred men went by me, and do you know, about sixty of them said, good night, Reverend." He turns a hat round. "One of them fixed my collar."`, { ev: "count" }],
+        ['"Do you think they can be saved?"', `"I think they can be fed," says Amos, "and we'll see about the rest after lunch."`],
+        ['"What do you say about the dead?"', `"People ask me if there's anybody still in there," says Amos. He's quiet for a time. "I buried a man in '31 who wasn't quite finished. I read him the whole service. He'd been snapping the entire way. And I got to EARTH TO EARTH, and he stopped, and he folded his hands." He looks at the hat. "So I read it to all of them now. It takes longer. It's worth it."`, { mo: "walker" }]
+      ],
+      back: `He's got four hats on his arm and one on his head. "Business is good," says Amos.`
+    },
+    gil: {
+      n: "GIL PRATCHER",
+      t: 21,
+      at: "KEOKUK:stores",
+      was: "Doctor. Was the lockmaster's best friend",
+      hi: `"I'm not that kind of doctor," says the man. He's got a stethoscope on, and it's covered in blood, and there's a line. "I'm a doctor of FRENCH." He sees the next one. "Say ah," he tells him, hopelessly.`,
+      tk: [
+        ['"What happened here?"', `"The water," says Gil. "May of '32. Somebody had to shut the big gate at ten o'clock, and somebody didn't. It was four feet in the street by midnight, and it had people in it." He looks at the river. "Everybody'll tell you it was Bertram. He was the lockmaster. He was my friend. He'd never missed a gate in thirty years."`, { ev: "water", ru: "lock" }],
+        [`"Where's Bertram now?"`, `"He went under the gate to see why it had stuck," says Gil. "He got it shut. He was on the other side of it." He takes the stethoscope off and puts it on again. "They won't put his name up. I asked. They said, which list?"`],
+        ['"Why had it stuck?"', `Gil takes a while. "He'd a flashlight. He was shouting up to me. He said, IT ISN'T A LOG. He said, IT'S LOOKING AT ME. And then he said, very politely, he said, EXCUSE ME." He's gone gray. "He was always polite," says Gil.`, { mo: "gate" }]
+      ],
+      back: `"I set a leg this morning," says Gil. "I did it in French. He seemed to like it."`
+    },
+    neil: {
+      n: "NEIL, AGE TWELVE",
+      t: 53,
+      kid: 1,
+      at: "MARSHALLTOWN:school",
+      was: "Scoutmaster, Troop 19. Also the troop",
+      hi: `He's got the whole uniform on, ironed. He salutes. You find you've saluted. "At ease," says Neil. "Do you have a neckerchief?" You don't. He writes that down.`,
+      tk: [
+        [`"Where's everybody else?"`, `"There were fourteen of us," says Neil. "We were camping. Mr. Dunn said, stay put, I'll be back by dark. So we stayed put. That's the rule." He lines up his pencils. "We stayed put for nineteen days. Then I looked it up, and there's another rule. It says a scoutmaster can be appointed in the field." He shows you the page. He's underlined it. "So I appointed me."`],
+        ['"What happened to them?"', `"I got eleven home," says Neil. "Or to somebody's home." It's the only time he looks twelve. "I was SEVEN," he says.`, { ka: 0.5 }],
+        ['"How do I get a badge?"', `"What can you do?" says Neil. You think about it. You tell him you can hot-wire a car. He looks through the book for ages. "I'm going to put it under Citizenship," says Neil.`]
+      ],
+      back: `He salutes. You were ready this time. "Better," says Neil.`
+    },
+    vernon: {
+      n: "VERNON",
+      t: 32,
+      at: "MARSHALLTOWN:clinic",
+      was: "From the Settlement at Tama. He's only here for the salt",
+      hi: `"I'm not lost," says Vernon. "Everybody always asks me if I'm lost. I live eighteen miles away. My family's lived there since before there was an Iowa to be lost in."`,
+      tk: [
+        [`"How's the Settlement doing?"`, `"Fine," says Vernon. "We shut the gate. People act like it was a big secret." He's weighing salt in his hand. "We bought that land ourselves, in 1857, with our own money, because we could see how things were going. We've been getting ready for you people to have a bad week for a hundred and seventy years."`],
+        ['"Have the Order bothered you?"', `"They sent a man with a map," says Vernon. "He'd colored us in. My aunt gave him some coffee and asked him who'd drawn it. He was there three hours. He went away without the map." He nearly smiles. "It's on the wall in the gym. The kids fixed it."`],
+        ['"Do you know Rena?"', `"My cousin Rena?" says Vernon. "She fixed my truck when she was nine. She charged me. If you see her, tell her it's making the noise again." He does the noise. It's a terrible noise. "She'll know," says Vernon.`]
+      ],
+      back: `"Still not lost," says Vernon. He looks you over. "You, though," he says.`
+    },
+    warren: {
+      n: "WARREN PEAKE",
+      t: 34,
+      at: "FORT DODGE:radio",
+      was: "Editor, printer and paperboy, the Fort Dodge Messenger",
+      hi: `There's ink on his shirt, and his chin, and a cat. "Are you news?" says Warren. You say you don't think so. He looks disappointed. "Something ate a bridge in Humboldt," he says. "I can't get anyone to confirm it."`,
+      tk: [
+        [`"There's still a newspaper?"`, `"Two hundred copies," says Warren. "I write it, I print it, I throw it at people's houses. I had a letter of complaint last month. I ran it on the front page. I was so happy I cried on the type."`],
+        ['"What was the biggest story?"', `"The day with none," says Warren. "March the ninth, 2033. There's a man in Council Bluffs who counts the dead going past. He's had a hundred and something a day, every day, for years. And that day he had none. Nobody saw a single one, anywhere. They'd all just stopped, wherever they were, and faced west." He's lowered his voice. "I set the headline. I couldn't print it. I didn't know how to spell what was wrong with it."`, { ev: "none", mo: "note" }],
+        ['"Do you print rumors?"', `"I print CORRECTIONS," says Warren. "It's the longest page."`, { ru: "general" }]
+      ],
+      back: `"Have you done anything yet?" says Warren. He's got the pencil licked and everything.`
+    },
+    octavia: {
+      n: "OCTAVIA PRATT",
+      t: 59,
+      kid: 1,
+      at: "CEDAR RAPIDS:clinic",
+      was: "Eleven. Author of THE BOOK OF MONSTERS, volumes one to four",
+      hi: `She's got glasses, and a purple hood, and a backpack that weighs more than she does. "Have you seen one that's all legs?" says Octavia. She's got her pencil out. "Take your time. How MANY legs?"`,
+      tk: [
+        ['"What are you writing?"', `"It's a field guide," says Octavia. She opens it. They're really good. There's a scale, and everything's got a little arrow on it. BITES, says one. SMELLS OF SOUP, says another. "Everybody runs away from them," she says. "So nobody's ever finished a sentence about one."`, { mo: "runner", mo2: "bloater" }],
+        [`"Which one's the worst?"`, `She turns to a page that's just gray, all over, pencil right to the edges. "This one," says Octavia. "I haven't seen it. I drew what everybody DIDN'T say."`, { mo: "note" }],
+        [`"Aren't you scared?"`, `"Yes," says Octavia. She pushes her glasses up. "I'm more scared of not knowing how many legs."`]
+      ],
+      back: `"Did you see any?" says Octavia. She means it. She's sharpened four pencils.`
+    },
+    gretchen: {
+      n: "GRETCHEN VOSS",
+      t: 39,
+      at: "QUAD CITIES:church",
+      was: "Winds the clocks. The baby's called Friday",
+      hi: `"Shh," says the woman. There's a baby asleep on her front, and there are eleven clocks behind her, and every one of them's ticking. "If I stop one, she wakes up," says Gretchen. "I don't know which one it is. So."`,
+      tk: [
+        ['"Why does the Order care about clocks?"', `"The High Marshal likes them all to say the same thing," says Gretchen. "I go round at six. It's four hours. I like it. There's nobody shooting at a clock." She rocks a bit. "He came past once. He looked at her, and he looked at the clocks. He said, HOW OLD? I said, eleven weeks. And he took out a little book and he changed a number in it. He made it one bigger."`],
+        ['"Why Friday?"', `"I didn't think I'd get past Thursday," says Gretchen.`],
+        ['"Is her father with the Order?"', `"He was a passenger," says Gretchen. "He was coming home. He'd got a seat by the window. He telephoned from Omaha to tell me." You look at the clocks. She's got one of them stopped, right at the back, with a cloth on it. You can see the bottom of the hands. It's five past eight.`, { ev: "no6" }]
+      ],
+      back: `"She's asleep," says Gretchen. The baby's looking right at you. "She isn't," says Gretchen. "Is she?"`
+    },
+    blye: {
+      n: "TROOPER EVERETT BLYE",
+      t: 46,
+      fac: "patrol",
+      at: "MARSHALLTOWN:street",
+      was: "Highway Patrol. Has written nineteen thousand tickets",
+      hi: `"Do you know how fast you were walking?" says the trooper. You don't. "Me neither," says Blye. "The radar's broken. I just like to ask."`,
+      tk: [
+        ['"Do people pay the tickets?"', `"Four of them did," says Blye. "Out of nineteen thousand. There was one lady walked eleven miles. It was for a brake light, from 2029. She said she wanted to have it OFF her." He's still got the check. It's in his hat. "I'm not going to cash it," says Blye.`],
+        ['"Why bother?"', `"Because on Monday it's a brake light," says Blye, "and on Tuesday nobody's got any brakes, and on Wednesday it's Wednesday." You hadn't thought about it like that. He tears one off. "This is for your boots," he says. "It's a warning."`],
+        [`"What's the strangest thing you've pulled over?"`, `"A house," says Blye. "It was on a truck. That was fine, he had a permit. But there was a man in the window having his breakfast."`]
+      ],
+      ex: `"I'm out of my jurisdiction," says Blye. The Patrol doesn't hold this town any more. He's still got the pad out. "I'm just visiting. With a pad."`,
+      back: `"I've got you down for a warning," says Blye. "Two, and you get a sticker."`
+    },
+    tiny: {
+      n: "TINY LUNDQUIST",
+      t: 12,
+      fac: "river",
+      at: "KEOKUK:tavern",
+      was: "Deckhand, River Kings. Six foot nine. Can't swim",
+      hi: `He blocks out quite a lot of the sky. "Hi," says Tiny. It's a very small voice. It's like finding a teacup in a barn.`,
+      tk: [
+        [`"You're a River King?"`, `"I lift things," says Tiny. "They pointed at a boat, and I picked it up, and they said, you're hired. I thought they meant IN the boat." He looks at the water, and then away from it. "I've been on the river four years. I've never told anybody I can't swim. Everybody's got a nickname for how good at it I must be."`],
+        ['"What do they call you?"', `"The Otter," says Tiny. He looks like he might cry.`],
+        ['"Were you here when it flooded?"', `"I stood in it," says Tiny. "It came up to here." It's his chest. It'd be over your head. "So I just stood there, and I held people. I had nine on me. I had a lady on my hat. I sang, so they wouldn't look down." He looks at his boots. "They came back with a boat in the morning, and somebody said, trust the Otter."`, { ev: "water" }]
+      ],
+      ex: `"They all sailed off," says Tiny. "I told them I'd catch them up. I said I'd SWIM." He sits down very heavily. "What am I going to do?" he says.`,
+      back: `"Hi," says Tiny. He's saved you a seat. It's about a third of a seat.`
+    },
+    silas: {
+      n: "COL. SILAS BELL",
+      t: 42,
+      at: "SIOUX CITY:street",
+      was: "Auctioneer. The Colonel's honorary",
+      hi: `"I've got a handsome stranger here," says the Colonel, at once, to nobody. "Two arms, two legs, own boots, who'll give me ten? Ten, now fifteen, now fifteen, SOLD, to the lady with the goat." He tips his hat. "You looked like you could use the lift."`,
+      tk: [
+        ['"You sold a man once, I heard"', `"June of last year," says Silas. "He'd fallen asleep on a pallet. I had a rhythm going. I was at forty dollars before he opened his eyes." He leans in. "And do you know what he did? He looked at that crowd, and he looked at himself, and he BID. He went up against two raiders and a hotel. He got it for ninety-five. I've never seen anybody walk out of a building like that."`, { ev: "auction" }],
+        ['"What do you sell?"', `"Whatever's stopped moving," says Silas. "Tractors. Teeth. I sold a church once, and then I sold it back." He looks at the stockyard. "I won't sell what's in there, though. Don't ask me. Ask the vet."`, { mo: "cattle" }],
+        ['"Say it really fast"', `He takes a breath. You don't catch any of it, but a man across the street buys a horse.`]
+      ],
+      back: `"Going once," says Silas, warmly. He pats your arm. "Not you. You're not for sale. I checked."`
+    },
+    fenwick: {
+      n: "DOT FENWICK",
+      t: 40,
+      at: "SIOUX CITY:stable",
+      was: "Veterinarian, sort of. She'd done one semester",
+      hi: `She's got braids and a green cap and one arm in a very long glove. "Don't come any closer," says Dot. Then she says, "Or do, actually, could you hold this?" It's a rope. It goes off round the corner. It's pulling.`,
+      tk: [
+        [`"What's on the other end of this?"`, `"She used to be a Hereford," says Dot. She takes the rope back. "They called us out in January of '31 because the cattle in the yards weren't dying. That was the whole problem. It was twenty below, there was no feed, and there were four thousand head, and they were all standing up, and every one of them was looking at the same bit of wall."`, { mo: "cattle" }],
+        ['"The west wall?"', `"The EAST wall," says Dot. "They've pushed it eleven feet." The rope jerks. "Big Red bites. The rest of them don't. They don't eat, either. They just lean."`],
+        ['"Why do you stay?"', `"Somebody's got to milk them," says Dot. She sees your face. "I don't DRINK it," says Dot. "It's gray. I put it in jars and I write the date on. I just think that somebody's going to want to know, one day, and they'll say, did anybody keep any?"`]
+      ],
+      back: `"Twelve feet," says Dot. She doesn't mean the rope.`
+    },
+    polly: {
+      n: "POLLY NKEMELU",
+      t: 28,
+      at: "WATERLOO:guns",
+      was: "Basketball, then tractors, then tanks. Always the wrong shoes",
+      hi: `He's dribbling a ball round a tank. It's a slow sort of afternoon. "It's PAUL," he says. "Paulie. Somebody wrote it down wrong when I got here, and now I've got a badge." It says POLLY. He's stopped fighting it.`,
+      tk: [
+        ['"You work on the tanks?"', `"Every one of them's something else underneath," says Paulie. "The plow's a plow. The drill's a drill. There's one that was a CHURCH. You open up the engine, and there's a hymn book in there, to stop a rattle." He spins the ball. "You want to know how to beat one? Get behind it. They built the front to impress people."`],
+        [`"Which one's the best?"`, `"The news van's quick," says Paulie. "It's got nothing on it, though. It's basically a fast window. The drill's the opposite. You could hide behind it for a week. You could MOVE there." He shoots at a bucket and misses. "The Order's is the only one that was always a tank. That's why it's so boring."`],
+        ['"Were you any good?"', `"I had a letter from Iowa State," says Paulie. "Full ride. It came on the Saturday." He bounces it once. "I've still got it. I'm technically late."`]
+      ],
+      back: `He throws you the ball without looking. You catch it. "Okay," says Polly. "OKAY."`
+    },
+    devonte: {
+      n: "DEACON WICKS",
+      t: 44,
+      at: "DES MOINES CRATER:market",
+      was: "Keeps bees, at the edge of the crater. They like it there",
+      hi: `There's a man in a veil, and a cloud. The cloud's bees. "They won't hurt you," says the Deacon. "They know who's who. That's more than I can say for the Baptists."`,
+      tk: [
+        ['"Bees? Here?"', `"They came back before the birds did," says Wicks. "They fly right down into it, and they come up again, and the honey glows." He holds a jar up. It does. You can see his hand through it. "I've had a spoonful every morning for four years. I've buried every doctor who told me not to."`],
+        [`"What do you mean, they know who's who?"`, `"They'll land on anybody living," says Wicks. "They won't land on the dead. But I'll tell you something. There was a man came through last fall. Nice coat, good teeth, pleasant. Shook my hand. And every bee I've got went back in the box." He closes the lid softly. "He stood there smiling. He asked me which way was Burlington."`, { mo: "coat", ru: "coat" }],
+        ["Try the honey \xB7 $5", `It tastes like a summer you'd forgotten about. Your teeth hum. You can hear a radio, somewhere, and there isn't one. It wears off after a minute, mostly.`, { heal: 30, cash: -5 }]
+      ],
+      back: `A bee lands on you, and has a look, and stays. "There you are, then," says the Deacon.`
+    },
+    crow: {
+      n: "MISS CROW",
+      t: 29,
+      at: "DES MOINES CRATER:tavern",
+      was: "Reads the tea leaves. It isn't tea",
+      hi: `She's all in black, and her eyes are, too, and there's a crow on her shoulder that looks a lot friendlier than she does. "He says you're sad about a car," says Miss Crow. You look at the bird. The bird looks at its feet.`,
+      tk: [
+        ['"How did he know that?"', `"Everybody's sad about a car," says Miss Crow. She gives him a crumb. "But sometimes he's good. He told me about the wedding. He said, THERE'LL BE ONE, AND IT'LL BE TOO CLOSE. And I thought, too close to WHAT? And then I saw where they'd put the chairs."`, { ev: "wedding" }],
+        ['"Do you do readings?"', `She takes your hand. She looks at it for a long time, and then she folds it up and gives it back. "No charge," says Miss Crow. You'd really rather she'd charged you.`],
+        [`"What's the bird called?"`, `"Kevin," says Miss Crow.`]
+      ],
+      back: `"Kevin's been asking about you," says Miss Crow. She doesn't say what.`
+    },
+    countman: {
+      n: "THE COUNTING MAN",
+      t: 30,
+      at: "COUNCIL BLUFFS:market",
+      was: "He counts them. Nobody asked him to",
+      hi: `He's in a mask and a cape made out of a tarp, sitting on a kitchen chair, with a clicker in each hand. Click. "Forty-four," says the Counting Man. You can't see his face. He's got a nice voice.`,
+      tk: [
+        ['"What are you counting?"', `"The dead," he says. "They come out of Nebraska, over the bridge, and they go by. This hand's the dead. This hand's the ones with their shoes on the wrong feet." Click. "There's no reason for the second one. You've got to have something for yourself."`, { mo: "walker" }],
+        ['"How many?"', `"A hundred and nine thousand, six hundred and twelve," he says. "It's about ninety a day. It was forty, in '31. I don't care for that." He looks at the bridge. "It isn't that there's more of them. It's that they're walking FASTER."`, { mo: "note" }],
+        ['"Was there ever a day with none?"', `Both the hands stop. "Who told you that?" says the Counting Man. "March the ninth, '33. I thought the clicker'd broke. I went out on the bridge, and they were all standing there, hundreds of them, as far as you could see. They had their backs to me." He starts up again. Click. "I'd like somebody to tell me it was a holiday," he says.`, { ev: "none" }]
+      ],
+      back: `Click. "That's you," says the Counting Man. "I've got a third one for people who come back. It's on three."`
+    },
+    rao: {
+      n: "DR. RAO",
+      t: 23,
+      at: "AMES:clinic",
+      was: "Entomologist. He'd like it noted that this isn't his field",
+      hi: `He's got a clipboard, and a white coat with a scorch mark on it. "I study beetles," says Dr. Rao. "I want to be clear about that. Everybody else in the building was at a conference."`,
+      tk: [
+        [`"What's the ash?"`, `"It isn't a germ," says Rao. "I thought it was. It doesn't grow, it doesn't change, it doesn't care." He turns the clipboard round. It's a graph, and it's nearly flat. "It's more like an INSTRUCTION. It gets in, and it finds whatever you did most, and it leaves that switched on, and it turns off the rest." He takes his glasses off. "I had a bus driver. He used to open and close his hand. It was the door."`, { mo: "walker" }],
+        ['"Then why do they bite?"', `"I think that they're trying to tell somebody," says Rao. "I think the mouth's the only bit that's left."`, { mo: "runner" }],
+        ['"Why do they walk east?"', `He looks at the door. "Beetles do a thing," says Rao. "If you put a hot lamp at one end of the box, they all go to the other end. They don't know about the lamp. They haven't got an opinion on it. They just go." He clicks his pen. "People keep asking me what's in the east," says Rao.`, { mo: "note" }]
+      ],
+      back: `"I've published," says Dr. Rao. It's on the wall, in pencil. He's reviewed it himself. He wasn't kind.`
+    }
+  };
+  Object.assign(PPL6.fenwick, { t: 40 });
+  Object.assign(PPL6.polly, { n: 'PAULIE "POLLY" NKEMELU' });
+  Object.assign(PPL6.tomas, { at: "CEDAR RAPIDS:inn" });
+  PPL6.fritz = {
+    n: "FRITZ HARTMANN",
+    t: 41,
+    at: "DUBUQUE:street",
+    was: "Church organist. He counted the votes",
+    hi: `He's playing something on the church railing with his fingers. It's quite fast. "They burned the organ," says Fritz. "In the second winter. I pulled the stops for them. I said, start with the flutes."`,
+    tk: [
+      ['"You counted the vote?"', `"I counted it three times," says Fritz. "Two hundred and eleven. Two hundred and ten. I'd hoped it'd be more. Whichever way. I'd hoped that it'd be ANYTHING but one." His fingers have stopped. "Everybody in this town thinks that it was them," he says. "And everybody's right."`, { ev: "vote" }],
+      ['"I heard there was a cow"', `He looks at you for a long time. "I am a deacon of this church," says Fritz. "I'm going to tell you that there wasn't a cow." He plays a chord on the railing. It sounds like a minor one.`, { ru: "cow" }],
+      ['"How did you vote?"', `"I play the organ," says Fritz.`]
+    ],
+    back: `He plays you eight bars as you come up the steps. "That's yours," says Fritz. "I did you one. It's in G."`
+  };
+  PPL6.sally = {
+    n: "SALLY ROURKE",
+    t: 0,
+    at: "DUBUQUE:tavern",
+    was: "She was on the bridge. She swam",
+    hi: `There's a big jar on her windowsill, and it's full of river water, and there's a card on it that says NICE TRY. "I like to look at it," says Sally, "from OUT here."`,
+    tk: [
+      [`"What's with the jar?"`, `"I was number thirty-one," says Sally. "There were sixty of us in front of four thousand of them, and we came round the bend, and you could see the bridge, and I thought, we've made it. And it went down like a curtain." She flicks the jar. "I'd got my good boots on. I've never been so cross."`, { ev: "vote" }],
+      ['"And you still live HERE?"', `"I walked in through the front gate, in one boot," says Sally. "Every single person in this town came up to me that week and told me they'd voted WAIT. All four hundred and twenty-one of them." She smiles. She's got a lot of teeth. "I haven't paid for a drink in three years," says Sally.`],
+      ['"Do you know a kid called Jamie?"', `"The one with the board," says Sally. "He can't look at the water. I can't look at anything else." She gives you a cookie, wrapped up in a napkin. "Put that on the step by him," she says. "Don't say it's from me. He thinks it's the church."`]
+    ],
+    back: `"You're not from the voting public," says Sally. "Good. Sit down. I'll let YOU pay."`
+  };
+  PPL6.vinh = {
+    n: "VINH LAM",
+    f: "lam",
+    t: 18,
+    at: "FORT DODGE:inn",
+    was: "Runs messages for the radio. Never cut a class in his life",
+    hi: `He's got a satchel and a bicycle with no seat. "I'm on my break," says Vinh. He looks at a watch that isn't there. "I've been on it since eleven."`,
+    tk: [
+      [`"Where'd you come from?"`, `"Des Moines," says Vinh. "I cut school. ONE time. It was a Wednesday. My brother always said I should. So I got on a bus to see a band in Fort Dodge, and I thought, this is great, I'm a bad kid now." He laughs with no air in it. "The band never showed."`],
+      ['"Have you looked for them?"', `"I read their names out," says Vinh. "On the radio, at four in the morning, when there's nobody listening but the Owls. I've done it one thousand, eight hundred times. I just say the names, and I say, call the station." He spins a pedal. "People call. It's never them. One guy just wanted to know if I was eating."`],
+      [`"Why's there no seat?"`, `"I don't sit down much," says Vinh.`]
+    ],
+    back: `"Any mail?" says Vinh. He's the one with the satchel.`
+  };
+  Object.assign(PPL6.ken, { n: "KENNY OAKES", t: 36 });
+  FAM6.lam[2].vinh = "the younger boy";
+  PPL6.emmett.hi = PPL6.emmett.hi.replace("Five years, one month. ", "Five years. ");
+  PPL6.vernon.tk[0][1] = PPL6.vernon.tk[0][1].replace("a hundred and seventy years", "nearly a hundred and eighty years");
+  var LNK6 = {
+    s1: ["sigrid", "karin", '"Do you want me to tell them anything?"', `"Tell Karin Sunday," says Sigrid. "Tell all of them Sunday. Two o'clock. I lay five places every week. It'd be nice to dirty one."`, `"Your mother says Sunday. Two o'clock"`, `The lieutenant takes out her diary. It's full, right up to the edges. She looks at Sunday. She crosses out STATE OF IOWA. "I'll be out of uniform," says Karin. "She's not to make a fuss."`, `"Karin's coming"`, `"Karin!" says Sigrid. She sits down on the wash basket. "I'll have to iron the TABLECLOTH." She gives you a jar of something that's been waiting for a reason to be opened.`, { cash: 20, rep: ["guard", 3] }],
+    s2: ["sigrid", "anders", '"What about Anders?"', `"He'll say he can't," says Sigrid. "Tell him there's soup. Tell him he doesn't owe me anything for it. You have to say that part."`, `"There's soup on Sunday. You don't owe her for it"`, `He goes on standing up straight. It's just that his chin's going. "What kind?" says Anders. Pea, you tell him. He turns round and has a good look at the wall. "I've got a pass," he says, to the wall. "I've had it for three years. I didn't know what it was for."`, '"Anders has got a pass"', `"He was always the one who'd say thank you for a glass of water," says Sigrid. "You'd want to shake him." She puts another bone in the pot.`, { cash: 20, rep: ["order", 3] }],
+    s3: ["sigrid", "lars", '"And Lars?"', `"You won't have to ask Lars," says Sigrid. "Just tell him not to bring anybody. He'll bring somebody."`, `"Sunday, your mother's. Don't bring anybody"`, `"SUNDAY!" says Lars. He hugs you, and the ladder, and a man who was walking past. "Can this guy come?" The man says he's never met him before in his life. "He's hungry, though," says Lars.`, `"Lars is coming. He's bringing a man"`, `"What man?" says Sigrid. You don't know. Lars doesn't know, either. She sighs, and she gets down another plate. "It's always a man," she says.`, { cash: 20, rep: ["militia", 3] }],
+    s4: ["sigrid", "elsa", '"And Elsa?"', `She takes a long time over a peg. "Tell her that I never locked that window," says Sigrid. "I've got a draft in that room that'd kill a horse. Five years. You tell her that."`, '"Your mother never locked the window"', `The whole table's watching. Elsa puts her cards down, face up. She had a good hand. "Everybody out," she says. It takes them a second. "OUT." When they've gone, she wipes her nose on the skull. "It's got to be freezing in there," says Elsa.`, '"I told her about the window"', `Sigrid doesn't say anything. She goes inside, and you hear a window open. You hear it get stuck, and you hear her hit it.`, { cash: 20 }],
+    l1: ["mrlam", "danny", '"Is there anybody I could look for?"', `He opens the green book at the very back. There's a page with three names on it, in the same handwriting, but smaller. "If you were ever passing a gas station," says Mr. Lam. "I found a pay stub in his room. I'd meant to have a word with him about it, on the Wednesday. DAVENPORT, it said." He closes the book. "He told me he was at school. I was so angry. I'd like very much to be angry."`, '"Your dad knows about the Kwik Stop"', `Danny doesn't get it. Then he does. You can see it going in. "He KNOWS?" says Danny. "Is he mad?" Furious, you tell him. He's got both his hands on top of his head. "He's MAD at me," says Danny. He's never been so happy in his life. "Oh, man. I'm going to be grounded till I'm FORTY."`, `"He's in the Quad Cities. He's still open"`, `Mr. Lam opens the book. He uncaps the pen. He has to do it twice. LAM, DANIEL, he reads. His voice is exactly the same as for all of the others. He looks at you, and he waits. "Here," you say. He makes the mark. Then he puts his forehead down on the page.`, { cash: 30, ka: 2, rep: ["mercy", 2] }],
+    l2: ["danny", "mai", '"Who else are you missing?"', `"My mom sewed," says Danny. "She'd do this thing. Forty stitches, and then she'd go back over the last three, like she was shutting a door." He turns up his cuff. It's on there. "If you ever see a coat with that on it, find out where they got it. Would you?" He gives you the cuff. He just cuts it off.`, "Give her the cuff", `She looks at the stitches, not at you. She runs her thumb over the last three. "This is a school shirt," says Mai. "I did this in the car." The pins are all over the floor. "It's got a mustard stain. Who's been WASHING this child?" says Mai, and then she's holding on to you, very hard, and she's so small.`, `"She says who's been washing you"`, `"Nobody!" says Danny. "Nobody has!" He rings up a sale. There isn't anything there. He gives you the whole drawer.`, { cash: 45, ka: 2 }],
+    l3: ["mai", "mrlam", `"Your husband's in Ames. He takes attendance"`, `She doesn't cry. She's done that. She goes and gets her good scissors, and she cuts a square of blue out of the middle of somebody's best coat. She sews for a while. "Give him that," says Mai. "Tell him he's left his lunch."`, '"You left your lunch"', `It's a name tag. LAM, it says, in blue. It's got a little loop on it, for a coat hook. He's looking at the last three stitches. "She always said I'd forget my head," says Mr. Lam. He pins it on his own chest, over the pocket. "Class," he says, to an empty yard, "is dismissed." It's the first time he's said it in five years.`, `"He's coming to get you"`, `"He'll take the wrong road," says Mai. She's got her coat on already. "I'll meet him halfway. He'll be at the wrong halfway." She's done your other collar while you weren't looking. It's got a loop.`, { cash: 40, ka: 2, item: ["firstaid", 1] }],
+    l4: ["danny", "vinh", `"There's a boy on the radio at four in the morning"`, `Danny goes very still. "Say that again," says Danny. You tell him about the names. "He cut SCHOOL?" says Danny. "Vinh did? VINH?" He takes off the tag that says DANNY, NIGHT MANAGER. He holds it out. "He always wanted one," he says. "Tell him he's hired."`, "Give him the name tag", `He reads it. He reads the back. He gets off the bike, and he puts it down, and then he sits on the ground, like something's been unplugged. "He told me to do it," says Vinh. "He said, just ONCE, Vinh, it won't kill you." He's laughing so hard that he can't breathe. He puts the tag on. It's upside down.`, `"He's wearing it. It's upside down"`, `"Yeah," says Danny. "Yeah, he would." On Thursday, at four in the morning, somebody turns a radio on in the Quad Cities. A boy reads out three names. Then he says, "And Dad, it's Ames, it's NORTH, it's the big road," and there's a lot of shouting in the background.`, { cash: 40, ka: 3 }],
+    h1: ["greet", "henk", '"I could talk to Henk"', `"You can give him this," says Greet. It's a recipe card. It's covered in writing, front and back, with arrows. "That's everything he's doing wrong," she says. She's put it in a clean envelope. She's put a dollar in with it. "He never eats," says Greet.`, "Give him the envelope", `Henk reads the whole thing with his lips moving. "Too warm," he says. "I am NOT keeping him too warm." He finds the dollar. He looks at it for a long time. "She does this," says Henk. "She did this when I got married." He unzips his coat about an inch. "Maybe an inch," he says to the thermos.`, `"He's keeping the dollar"`, `"Good," says Greet. "Did he say anything about the rye?" You tell her no. "Coward," says Greet, happily, and she gives you a loaf.`, { cash: 10, item: ["hotmeal", 1] }],
+    h2: ["henk", "piet", `"Piet's in Ottumwa"`, `"PIET'S got him?" says Henk. "The baby? He put him in a HAT." He walks round in a circle. He stops. He unscrews the thermos all the way, for the first time since you've known him, and he spoons some out into a jelly jar, very slowly, like it's hurting him. "It's just that he'd be lonely," says Henk. "In Ottumwa. By himself."`, '"Henk sent you something"', `He knows what it is before you've got the lid off. It goes blup. Piet makes a noise that you've only ever heard a dog make. "He KNEW?" says Piet. No, you say. He just thought Willem would be lonely. Piet holds the jar up against his ear, and rocks it. "They count the slices," he's telling it. "But I do them on a slant."`, '"Piet cried"', `"He cries at BUTTER," says Henk. But he looks out of the window for a while. "How'd he look?" says Henk. "Willem, I mean. Not Piet." Then he says, "How did Piet look?"`, { cash: 20, item: ["hotmeal", 1] }],
+    h3: ["piet", "greet", '"Do you want to tell Greet?"', `He goes white, and then he nods. He writes it on the back of a canteen ticket. It takes him four goes. DEAR GREET, I KILLED HIM, HE IS ALIVE AGAIN, IT WAS HENK, I AM SORRY ABOUT THE HAT. "Read it to her from a distance," says Piet.`, "Read it to her, from a distance", `You get as far as HAT. Greet's got her apron over her face. You think it's anger. Then you hear it. She's wheezing. "HE IS ALIVE AGAIN," says Greet. She has to hold on to the table. "Oh, the poor stupid boy. Did he think I didn't know? You can taste a packet from HERE." She gets the big jar down, and she puts it in the window, where anybody could see it. "Three," says Greet. "Well. That's more than most families have got."`, '"She laughed"', `"At ME?" says Piet. He's delighted. There's a loaf on the side. It's lopsided, and it's gray, and it's the first real one he's made in three years. He gives you the end. He cut it on a slant.`, { cash: 20, item: ["hotmeal", 2] }],
+    w1: ["odette", "wendell", `"I'm going to Waterloo"`, `"Then you'll take my son a message," says Mrs. Bowen. She thinks about how to put it. She's a woman who could've run a country. "You tell him," she says, "that he can take those things off his ears now. It's been four years. I want to hear him sing."`, '"Your mother wants to hear you sing"', `He makes you say it three times. The last time you write it down. Wendell reads it. He takes the ear muffs off, very slowly, like there might still be something under there. He listens. He looks scared, and then he doesn't. "I can hear a BIRD," says Wendell. He's still shouting. He opens his mouth, and it's a hymn, and it's the biggest voice you've ever heard, and all along the street people come out and stand in their doors.`, '"He sang"', `"I know he did, child," says Mrs. Bowen. "I'm eighty-one, I'm not deaf." It's fifty miles. She's got her hand flat on her chest. "Second verse was flat," she says.`, { cash: 25, ka: 1, rep: ["guard", 2] }],
+    w2: ["wendell", "marcus", '"Have you heard from Marcus?"', `He doesn't shout this time. "They won't let him have letters," says Wendell. He takes the belt off. It's an old wide one, and it's got a scorch down the middle, from a steam valve. "That held a whistle down three days," he says. "Tell him, his trousers'll be falling down. He never eats."`, "Give him the belt", `He knows it by the burn. He puts it on. It goes round him one and a half times. "This is the BELT," says Marcus. He's standing differently. "Three days, he held that thing down. He never told anybody he was scared. He told ME." He looks at the marks on his hat. He gets out his pencil, and he rubs them all off, right round. "I'm not counting any more," says Marcus. "I'm just WAITING. It's different."`, '"It fits. More or less"', `"One and a half times?" says Wendell. He turns away and gives the boiler a hit it doesn't need. "They'll want to watch him," he says. "Bowens don't quit. We just get quiet."`, { cash: 25, ka: 1 }],
+    w3: ["cilla", "odette", `"Your grandmother's in Cedar Rapids"`, `"I know," says Cilla. "I can't go. She'll look at me." She's got a badge in her pocket. It's cloth, and it's got a red cross on it, and the edge has worn down to threads. "I got this for tying a bandage on a doll," she says. "Would you give it to her? I don't want to have it on me any more. I look at it, and I count."`, "Give her the badge", `Mrs. Bowen holds it at arm's length, and then she gets her other glasses. "How many did she tell you?" she says. You tell her: she said two lists. One of them's longer. "Well," says Mrs. Bowen. She's got a needle out, already threaded, in her hat. "You go back and tell her I sewed the edge. You tell her that long list isn't hers. That's God's list, and I'll be raising it with Him. The short one's hers."`, 'Give it back. "She sewed the edge"', `She turns it over. On the back, in tiny red stitches, it says 319. "What's that?" says Cilla. Then she sits down on a bed that's got somebody in it. "That's them," she says. "That's the short list. She CALLED people. She called EVERYBODY."`, { cash: 20, ka: 2, item: ["firstaid", 2] }],
+    k1: ["vaclav", "alena", '"Where do those rolls of paper come from?"', `He stops tapping. "An angel," says Vaclav. He puts the chisel down. "I'm old, I'm not simple. I know her hand. She leans on the left." He gets something from his top pocket. It's a black crayon. It's brand new, and it's still got the paper on. "She'll be running out," he says.`, "Give her the crayon", `Alena looks at it, and then she looks at you, and she's about eight years old. "He knows?" she says. "Since when?" You tell her what he said about the left. She leans on the wall. She's leaning on the left. "He used to stand behind me," says Alena. "He'd say, press EVENLY, you're not killing it." She puts the crayon behind her ear, very carefully, where the chisel used to go.`, `"She's got it behind her ear"`, `"Hm," says Vaclav. He goes on tapping. You're nearly at the corner when he says, not loudly, "She'll be wanting a coat. It's cold work." Tap. Tap. "The door's never been locked," says Vaclav. "Somebody might mention it."`, { cash: 20, ka: 1 }],
+    k2: ["alena", "tomas", `"Tomas knows it's you"`, `She sits down on the edge of the hole. "Cough drops," says Alena. She shakes her head. "I raised a DETECTIVE." She tips the bag out in her hand. There's one left, and she looks at it, and she folds it back up in the paper. "Tell him, one name a week," she says. "I'll put one on there that isn't off a stone. He's got to find it."`, "Give him the cough drop", `He doesn't eat it. He smells it, and he puts it in the box with the good chisel. "One name a week that isn't real?" says Tomas. He's already got the last roll spread out on the floor. He's on his stomach. "FREDERICA BATHMAT," he reads. He rolls right over on his back. "Mom. MOM."`, '"He found Frederica Bathmat"', `"In one GO?" says Alena. She's so proud that she drops the shovel in. "Right," she says. "Harder ones."`, { cash: 20, ka: 1 }],
+    r1: ["tina", "ramon", '"I could get word to your dad"', `"Tell him the dog food's getting here," says Tina. She's not mopping. "Tell him we had it at the walkout. Three hundred people, one spoon each. It was so hot that nobody could say anything for eleven minutes. THAT'S why it was quiet." She wipes her eyes with her wrist. "Don't tell him that's why. Tell him it was dignity."`, `"The dog food's getting there"`, `He puts the spoon down. He turns right round, and he looks at the pot, and he starts taking things off shelves. "Three HUNDRED?" says Ram\xF3n. "One spoon? That's not lunch, that's an INSULT, why didn't anybody TELL me?" He's got out a pot you could have a bath in. "Eleven minutes," he's saying. "I can do better than eleven minutes."`, `"He's making more. A lot more"`, `"How much more?" says Tina. You show her, with your arms. She looks at the clock on the wall. She looks at the man with the clicker. "Oh," says Tina, slowly. "Oh, that'd be an HOUR."`, { cash: 20, item: ["hotmeal", 2] }],
+    r2: ["ramon", "chuy", `"There's a man who comes in every day, in a hat"`, `"I know who it is," says Ram\xF3n. "It's my brother. He's got a hat on, he's not INVISIBLE." He stirs so hard that it goes over the side. "He borrowed my truck in 2029. He took the engine out to see how it worked." He fills a bowl, and he goes to put the lid on it. He stops. He puts in the hot stuff. All of it. "Tell him it's not medium," says Ram\xF3n.`, `"It's not medium"`, `Chuy takes one mouthful. A tear goes down his face, and then another, and they're washing little clean lines in the oil. "He's never given me the real one," says Chuy. He can hardly talk. "Not in five years. You only get the real one if you're family." He drinks it out of the bowl. He goes back under the truck so that nobody can see him. "I've still got his engine," says the truck.`, `"He's still got the engine"`, `"I KNOW he's still got it," says Ram\xF3n. There's a noise out in the street. It's a truck, and it's running so sweetly that it's nearly singing. Ram\xF3n doesn't look up. "Lunch is at one," he yells, at the door. "Take off the HAT."`, { cash: 30, ka: 1, item: ["scrap", 15] }],
+    r3: ["mateo", "tina", '"Your sister ought to know"', `He's quiet for a long time, with his face in the sun. "It's in my locker," says Mateo. "The form. If anything ever happened to me, somebody'd find it, and she'd be sorry she'd been mad. I used to like thinking about that." He sits up. "That's a rotten thing to like. You'd better give it to her."`, "Give her the form", `She reads it. She reads the bottom of it, where it says REYES, M., ASSUMES DEBT OF REYES, R. It's dated the week their father left. "He told me it was for a MOTORBIKE," says Tina. She walks off with the mop, and she comes back. "I called him a scab," she says. "In front of people." She folds it up small, and puts it in her shoe. "Okay," says Tina. "Now I'm really going to do something."`, '"She put it in her shoe"', `"Uh-oh," says Mateo. He's smiling, though, with his eyes shut. That night somebody leaves a lunch pail outside level six. It's got two sandwiches in it, and a note. It says MOTORBIKE?? and then it says I LOVE YOU, YOU IDIOT.`, { cash: 20, ka: 2 }],
+    b1: ["dillard", "peaches", `"Peaches says it wasn't her"`, `"She always says that," says Dillard. But he's stopped polishing. "She threw a MEDAL at me. You don't throw a medal at somebody if you did it. You put it in a drawer." He digs it out of his saddlebag. It's got a dent in it. "Ask her again," says Dillard. "Ask her what the kid looked like."`, '"He wants to know what the kid looked like"', `She takes the medal, and she weighs it in her hand, and you get ready to duck. "He believes me?" says Peaches. She sits on the grenade. You wish she wouldn't. "He was skinny. He had a flashlight in his teeth. He was putting the two ends of my wire back together with his FINGERS. He looked right at me. He was, what, fourteen? And I said, kid, get OFF of there. And he said, are they all across?"`, '"He said, are they all across?"', `Dillard sits down on the curb. He's a big man, and he does it a bit at a time. "Nine on," he says. "Nine off." He holds up his hands and he looks at them. He puts up all of his fingers. "I missed one," says the sergeant. "I counted, and I MISSED one."`, { cash: 20, rep: ["saints", 2] }],
+    b2: ["holloway", "ken", '"There was a kid with a skateboard"', `"RED sneakers," says Holloway. She's got hold of your sleeve. "With a drawing on them. It was a bird. No. It was a hand, doing a bird." She's got a pen, and she draws it on the back of your wrist. "Kenny'll know. Kenny had him in the truck. Please," says Holloway. "I wrote nine."`, "Show him your wrist", `"That's him!" says Kenny. He's wide awake. You've never seen it before. "That's the SHOE!" He gets the key ring out. He unhooks the little red wheel. He holds on to it for a second. "I've had this for five years," says Kenny. "I kept thinking, somebody's going to want that back." He puts it in your hand. "Church kid," he says. "He asked me if there was a church on the other side. He said he wanted to sleep someplace with a bell."`, '"He had a skateboard. He wanted somewhere with a bell"', `Holloway writes it down. She gets out the old report, and it's brown, and it's been folded so often that it's soft. She crosses out NINE. She doesn't write TEN. She leaves it blank, with a line under it. "For his name," says Holloway. "When you find him."`, { cash: 20, rep: ["mercy", 2], item: ["firstaid", 1] }],
+    b3: ["ken", "jamie", `"I'll find him"`, `"If he's alive," says Kenny, "he thinks something bad. A kid that size who went and did a thing like that. He won't be thinking he's a hero." He pulls the wheelbarrow round him like a blanket. "You tell him, forty-one trips. You tell him I counted heads. Tell him fourteen hundred and six."`, "Give him the wheel", `He doesn't take it. He just looks at it, lying there in your hand. "There were people still on it," says Jamie. It's hardly a voice at all. "When I did it. On the far side. I could hear them. I've heard them every night." So you tell him. Forty-one trips. Fourteen hundred and six, and nobody after that, because the ones he'd heard on the far side were the dead. They were all across. He'd asked, and nobody'd answered him. They were all across. Jamie puts the board down on the step, and he puts his face in his arms on top of it, and it's a long time before he stops. You turn the wheel on with your fingers. It rolls.`, `"His name's Jamie Cole"`, `Kenny says it a couple of times, to see how it sounds. Then he gets up. He folds his blanket. "Where are you going?" you ask him. "Dubuque," says Kenny. He looks at the sun. "If I leave now, I'll be early."
+
+There's a report in a drawer in Ames with ten names in it. There's a man in the crater who counts to ten, out loud, some mornings, just to hear it.`, { cash: 60, ka: 4 }],
+    t1: ["emmett", "ruthie", '"Your daughter keeps the signals green"', `"All of them?" says Emmett. He takes the cap off. "That's sixty-one lamps. That's oil and a wick, every night. She's afraid of the DARK. She used to have to have the hall light on." He's turning the cap round and round by the brim. "Tell her," he says. He has to start again. "You tell her a stationmaster's never seen a cleaner line."`, `"He's never seen a cleaner line"`, `She doesn't say anything. She goes up that pole like something's after her. She stays there quite a while. When she comes down again, her face is wet, and she's cross about it. "Wind," says Ruthie. "Tell him there's one lamp I leave on that isn't on the railroad. It's in his kitchen window. I do it from the hill, with a mirror. He thinks it's the MOON."`, `"The moon in your kitchen's Ruthie"`, `He gets out the book. He's got a page for everything. LIGHT, KITCHEN, 10:40 PM, it says, in blue ink. CLEAR. He's written it down every night, for five years. "I did wonder," says Emmett, "why it was never cloudy."`, { cash: 25, ka: 1 }],
+    t2: ["nora", "emmett", `"There's a man still waiting for your train"`, `She shuts the comic. "What, on the PLATFORM?" says Nora. She doesn't know where to look. "I've got a ticket," she says. She's been using it as a bookmark. It's got a hole punched in it, in the shape of a star. "It says to Chicago. I never used the rest." She holds it out. "He should have it. It's his."`, "Give him the ticket", `He turns it to the light. He gets out his own punch. He puts it up against the hole. It fits. "Seat 14," says Emmett. "Car four. A mother and a little girl. The little girl asked me how fast it went. I said, faster than you can run, so stay on it." His hand's shaking. "She got OFF?" says Emmett. "She got off?" He opens the book at the page with Number 6 on it. In the column where it says ARRIVED, he writes: 1.`, '"He wrote you down as arrived"', `Nora thinks about that. "I didn't, though," she says. "I'm in Ames." She gets the comic out again. She doesn't open it. "Does he need any help?" says Nora. "With the platform? I'm good at waiting."`, { cash: 25, ka: 2 }],
+    o1: ["octavia", "rao", `"There's a doctor in Ames who'd like your book"`, `"A REAL one?" says Octavia. She's suddenly eleven. She rubs out something, and blows on it, and changes a B to a very neat B. "He can borrow volume two," she says. "It's got the legs in it. Tell him I'm sorry about page nine. I was sick on it."`, "Give him volume two", `He starts reading standing up. After a bit he feels for a chair. "She's got them sorted by what they DO," says Dr. Rao. "I sorted them by how they died. That's no use to anybody." He turns to page nine and turns it back. "She's put here, ASK IT WHAT ITS JOB WAS." He looks up, and he looks like somebody's opened a window. "I've got four hundred pages," he says. "I never thought of ASKING."`, `"He says you're better than he is"`, `"Well, yes," says Octavia. She goes bright red. He's written in the margins, in pencil, very small. On the last page he's put: SEE ALSO DR. PRATT, CEDAR RAPIDS. She reads it, and she reads it again. "He's put DOCTOR," says Octavia.`, { cash: 25, ka: 1, rep: ["guard", 2] }],
+    o2: ["rao", "fenwick", `"There's a vet in Sioux City with some jars"`, `"JARS?" says Rao. He's got hold of your coat. "She kept SAMPLES? With DATES on them?" He gives you a box of little glass tubes, and then he takes it back and wraps them all up in his own scarf. "Tell her it isn't disgusting," he says. "Tell her that she's the only person in Iowa who did any science."`, `"He says you're the only one who did any science"`, `Dot stands there with the rope. "Me?" says Dot. "I had ONE SEMESTER. I got a C." She looks at a whole wall of gray jars, five years of them. Every label's straight. She sniffs. "I knew it wasn't just weird," says Dot. "I KNEW it was a bit scientific."`, "Give him the jars", `He holds the first one up to the light, and then he holds up the last one. The first one's gray. The last one's nearly white. "It's WEARING OFF," says Dr. Rao. He says it very quietly, as if it might hear him. "It isn't fast. It's thirty years, maybe. Forty." He sits down on the floor of the clinic. "But it's a slope," he says. "Oh, thank God. It's got a SLOPE."`, { cash: 50, ka: 3, rep: ["mercy", 4] }],
+    e1: ["eunice", "lenny", `"I'm going to Fort Madison"`, `She's got it in her hand before you've finished. "Crowe, L., care of the prison," says Eunice. "Postmarked November the twenty-fifth. I've had it on top of the box for five years." The handwriting's a child's.`, `"You've got mail"`, `He won't touch it at first. "It'll be a mistake," says Lenny. You hold it out till he does. It's a drawing. It's a boat, on wheels, with a man in it, and a smaller person next to him. DAD'S OUT IN MARCH, it says. I SAVED YOU A LIFE JACKET. He sits down on the step he's been sweeping. "She'd be nineteen," says Lenny. "I've been in here because I didn't have anywhere to GO."`, `"He's gone. He left the broom"`, `"Good," says Eunice. She draws a line through him in the book. DELIVERED. She does it with a ruler. She's got another one out already. She's holding it to the light. "There's one here with a return address on it," says Eunice, "from a place called BOAT."`, { cash: 25, ka: 2 }],
+    c1: ["countman", "warren", `"There's a man who printed the paper that day"`, `"He SAW it?" says the Counting Man. The clickers go down on his knees. He's got a little book in his cape. It's got every day in it, for five years, in pencil. One line's been gone over so many times that it's come through the other side. MARCH 9. 0. "Give him that page," he says. "I'd like it to be in the paper. I'd like it to have happened to somebody else as well."`, "Give him the page", `Warren holds it against the page he never printed. Same day, same hour. He's got gooseflesh right up his arms. "I thought I was the only one who'd lost his nerve," he says. He starts picking out type. He's done about four words when he stops. "What do I CALL it?" says Warren.`, `"It's on the front page"`, `He takes his mask off to read it. He's younger than you'd thought. He's got a very ordinary face. THEY ALL STOPPED, it says. THEY ALL LOOKED BACK. AND THEN THEY WENT ON. IF YOU SAW IT TOO, WRITE IN. "Did anybody?" he says. You give him the bag. There are three hundred and eleven letters in it. Click, goes the Counting Man. Click. Click.`, { cash: 30, ka: 1, rep: ["owls", 3] }],
+    g1: ["gil", "tiny", `"Somebody ought to put Bertram's name up"`, `"They'd listen to one of their own," says Gil. "There's that enormous boy. They'd follow him into a lake." He writes it on the back of a prescription. BERTRAM OSTLUND, LOCKMASTER. HE SHUT IT. "It's only three words," says Gil. "I'd do it in French, but they'd think it was a restaurant."`, '"Would you put a name on the gate?"', `He reads it, moving his finger. "He's the one who shut it?" says Tiny. "I was standing in that. I thought it'd NEVER stop, and then it stopped." He goes and gets the ladder, and then he sees where the gate is. It's in the river. He goes a funny color. "I'd have to go IN," says the Otter. You tell him you'll hold his hat. He's gone for an hour. He comes back soaked to the neck, with his eyes shut, walking along the bottom.`, `"It's up. Tiny did it. He walked"`, `You can see it from the wall. The letters are two feet high, and the S is backward. Gil looks at it till the light's gone. "Il a ferm\xE9 la porte," he says. It turns out it doesn't sound like a restaurant at all.`, { cash: 25, ka: 1, rep: ["river", 3] }],
+    v1: ["neil", "isaiah", `"There's a boy in Waterloo who only did the arms"`, `"Provisional Scout Bowen," says Neil. He opens the big book. He knows the page. "He sends a report every month. It's mostly waffles." He gets out a badge. It's SWIMMING, and he's cut it in half, exactly, with nail scissors, and hemmed it. "It's only fair," says Neil. "He did half."`, "Present arms, and give him half a badge", `You salute. He salutes. It's a very serious moment. "It's HALF," says Isaiah. He's thrilled. "It's EXACTLY half." He makes you pin it on. Then he blows the whistle, and eleven people come running, and he tells each one of them, and somebody goes to get a cake.`, '"The badge was presented, sir"', `"Was there a crowd?" says Neil. Eleven, you tell him. There was a cake. He writes that all down. He's nearly at the bottom of the page when his pencil stops. "Did he look happy?" says Neil. He asks it like it's one of the rules.`, { cash: 15, ka: 1 }]
+  };
+  var FIN6 = {
+    // when they're all done
+    sunday: [["s1", "s2", "s3", "s4"], "sigrid", "FOUR O'CLOCK, SUNDAY", `Nobody's in uniform. It makes them look like people you'd pass in the street. Karin's straightening the forks. Lars has brought two men and a goat. Anders has said thank you eleven times. There's an empty place, and they're all being careful not to look at it.
+
+Then the third stair creaks, and somebody jumps it.
+
+"You're chewing," says Elsa, to Anders, from the door.
+
+Sigrid's got her back to all of them. She's doing something to a pot. She does it for a long time. On Monday there'll be four of them on the line again, a long way apart. But she uses one peg between each two, now. She says it's to save on pegs.`, { cash: 80, ka: 4, item: ["hotmeal", 3] }],
+    lams: [["l1", "l2", "l3", "l4"], "mrlam", "FIFTH PERIOD", `There's somebody in the yard. There are four somebodies. They're standing very close to each other, and they're all talking at once, and a small woman's going round and round the outside of them, checking their collars.
+
+"You're GROUNDED," Mr. Lam's saying. "You're both grounded. You lied to me about a JOB. And YOU cut SCHOOL." He's got one of them by each ear. He's crying so hard that he can't see which is which.
+
+"Dad," says Danny. "Dad. Read it out."
+
+So he opens the green book. He's got it upside down. It doesn't matter. "LAM," reads Mr. Lam.
+
+"HERE," they say.`, { cash: 80, ka: 5, item: ["firstaid", 2] }],
+    ten: [["b1", "b2", "b3"], "dillard", "NINE ON, TEN OFF", `They've picked a halfway place, by a river, with no bridge. It's mostly mud. Dillard's early. Peaches comes on somebody else's horse. Holloway's asleep standing up. The truck comes over the hill, and it's ON TIME, and nobody says anything about it, because they can see there are two people in the front.
+
+He gets out. He's nineteen. He's got a skateboard under his arm. None of them know what to do.
+
+"Squad," says Dillard. It just comes out. And they all line up in the mud, like they're twenty-two, with their stomachs in. He walks down the line and he touches every one of them on the shoulder. He gets to the end, and he puts his hand on the boy's.
+
+"Ten," says the sergeant.`, { cash: 100, ka: 5 }]
+  };
+  var EVT6 = {
+    // what happened, and when. In order
+    no6: ["NOVEMBER 26, 2030", "NUMBER 6", `The eastbound left Council Bluffs at 8:05 on the Tuesday evening, with two hundred and twelve people on it. It didn't get to Creston. There's no wreck, and there's no track missing, and it's a straight line the whole way. The signal wire went dead at 8:51. Before that there was one long note on it, and it lasted for nine seconds.`],
+    bridge: ["DECEMBER 4 TO 7, 2030", "THE SKUNK RIVER BRIDGE", `Nine soldiers with one machine gun held a bridge for three days, and 1,406 people got across. On the third night, when there wasn't anything left to hold it with, somebody blew it up. It's in the record as Corporal "Peaches" Malone. She's always said it wasn't her.`],
+    whistle: ["JANUARY 11 TO 14, 2031", "THE WATERLOO WHISTLE", `It snowed for three days, and you couldn't see your own hand. A man at the tractor works tied the whistle down with his belt, and burned the furniture to keep the steam up. Six hundred and forty people walked toward it, holding on to each other's coats. People in Waterloo still stop talking when they hear a kettle.`],
+    thaw: ["MARCH 2031", "THE THAW", `The snow went, and there they all were. Every town in Iowa dug one big hole, because there wasn't time for little ones. An old man in Cedar Rapids said that wasn't good enough. He started with his neighbors, and he's got as far as the P's.`],
+    barn: ["MAY 2031", "THE BARN AT KALONA", `Raiders burned a barn on the Wednesday. On the Saturday there were twelve people putting up a new one, and by dark there were ninety, and nobody knew who most of them were. Two of them turned out to be the raiders. They'd come back for a hat. They stayed for the pie.`],
+    count: ["JUNE 2031", "THE COUNT AT FORT MADISON", `On the night of the Blowdown somebody opened every door in the state pen. Nine hundred men walked out. The next summer the ones who'd stayed held an election for warden. There were a hundred and twelve candidates. It went to a man who'd stolen a boat, and he hadn't been running.`],
+    potato: ["DECEMBER 25, 2031", "THE POTATO TRUCE", `The Order was on one side of a field near Wapello, and the Militia was on the other. Somebody in the middle had left a wagon of potatoes. Nobody would shoot across it, in case they hit one. About noon somebody lit a fire. By two o'clock they were all sitting round it, and by four they'd run out of salt, and they had to go home and be enemies again. Six of them got married later, two of them to each other.`],
+    water: ["MAY 19, 2032", "THE KEOKUK WATER", `The big gate should've shut at ten. It stuck. There was four feet of river in the street by midnight, and it had the dead in it, face up. The lockmaster went under to see what was holding it. It shut at 12:40. He was on the other side. They say a giant stood in the square all night with nine people hanging off him, singing.`],
+    vote: ["OCTOBER 2, 2032", "THE DUBUQUE VOTE", `There were four thousand of the dead coming up the Wisconsin side, and about sixty of the living in front of them. Dubuque had to decide about its bridge. They put it to a vote, in a church. Two hundred and eleven said drop it. Two hundred and ten said wait. They dropped it. Fifty-eight of the sixty could swim. Everybody in town can tell you how everybody else voted, and nobody's ever told you how they did.`],
+    none: ["MARCH 9, 2033", "THE DAY WITH NONE", `For one day, nobody anywhere in Iowa saw one of the dead take a step. They'd stopped, wherever they were. In kitchens. On the highway. All of them had turned round, and they were facing west, with their heads a bit on one side. It was about eleven hours. Then they all turned back, and went on walking east, a little faster than before.`],
+    hogs: ["AUGUST 14, 2033", "THE HOG WALK", `Nine hundred hogs walked down the main street of Wapello at six in the morning, in pairs. They didn't touch anything. They stopped at the stop sign. There was one of the dead at the front, an old man in overalls, and he was carrying a bucket, and there wasn't anything in it.`],
+    auction: ["JUNE 7, 2034", "THE MAN WHO BOUGHT HIMSELF", `At the Sioux City stockyards an auctioneer sold a sleeping man by mistake. The man woke up at forty dollars, had a look round, and put in a bid. He won it at ninety-five. He's still got the receipt. He keeps it in his wallet, where you'd have a driver's license.`],
+    walkout: ["SEPTEMBER 12, 2034", "ELEVEN MINUTES", `Three hundred people at the Ottumwa plant put down their knives at the same time. It lasted for eleven minutes, till the Company turned off the heat in the nursery. Nobody got paid for it, and somebody got charged. But the clocks in Ottumwa have been running eleven minutes slow ever since, and nobody can find out who's doing it.`],
+    wedding: ["MAY 2035", "THE WEDDING AT THE EDGE", `They'd met at the crater, so they wanted to do it at the crater. They put the chairs too close. In the middle of the vows the whole bride's side slid about eight feet, very slowly, all sitting down, with their hats on. Nobody was hurt. The groom's mother says it was the best part. They got a bee in the cake, and the cake glowed.`]
+  };
+  var MON6 = {
+    // out of THE BOOK OF MONSTERS, by Octavia Pratt, age eleven, with notes by a man who knows about beetles
+    walker: ["WALKERS", `THESE ARE THE ORDINARY ONES. They were people. They still do their jobs. If you see one opening and closing its hand, it was probably a bus driver. They go round things they used to go round. They'll stop for a good tune, and some of them fold their hands if you read to them. They always walk EAST unless they've seen you. ASK IT WHAT ITS JOB WAS.
+
+(Note, in pencil: She's right. It's whatever they did most. I've been looking at the wrong end of this for five years. Rao)`],
+    runner: ["RUNNERS", `THEY WERE LATE FOR SOMETHING. That's my theory. They've all got one shoe untied. They can't turn corners very well, so go round one. If there's two, get them to run at each other.
+
+(Note: One of ours was a mailman. We put a box on the end of the corridor, and he ran to it, and he stopped. Rao)`],
+    bloater: ["BLOATERS", `THEY'RE FULL. Don't pop them near you. Do pop them near somebody else. They smell like soup that's been in a shed. Yellow fog comes out, and it's bad for you, and it gets on your homework.
+
+(Note: The gas settles low. Get up on something. Rao)`],
+    screamer: ["SCREAMERS", `SHE ISN'T ANGRY, SHE'S CALLING SOMEBODY. All of them come when she does it, so stop her FIRST. My friend Isaiah has got a whistle that does the same thing, but with people, and sometimes there's cake.
+
+(Note: It's always the same two notes. I had a colleague transcribe it. It's somebody's name. Rao)`],
+    brute: ["BRUTES", `VERY BIG AND NOT VERY FAST. I think that they got bigger because they were carrying something and nobody ever told them to put it down. They can't change their mind once they've started running. So move at the last second. I've practiced with a goat.
+
+(Note: Do NOT practice with a goat. Rao)`],
+    crawler: ["CRAWLERS", `LOOK DOWN. Everybody forgets to look down. They're under cars. They're under the bed, too, and my mom said that there's nothing under the bed, and there was.
+
+(Note: I've got nothing to add to this. I check, too. Rao)`],
+    riot: ["THE ONES IN HELMETS", `THEY STILL THINK THEY'RE POLICE. You can shoot at the front all day. GET BEHIND. They move their shield a little bit when they're about to step, so watch the bottom edge.
+
+(Note: One of them let a child past. I saw it. He put his arm out and he stopped the others. Rao)`],
+    hogs: ["HOGS", `BIGGER THAN A CAR AND THEY KNOW IT. The ones at the old feedlot went wrong. The ones from Wapello didn't. They just LEFT. My rule is, if a hog's looking at you, it's thinking. If it's looking east, let it by.
+
+(Note: I asked Pete Torvald if there was anything else strange about it. He said the gate had been oiled. Rao)`],
+    cattle: ["THE SIOUX CITY HERD", `THEY AREN'T DEAD AND THEY AREN'T NOT. There are four thousand of them in the yards. There's a big one called BIG RED who's just mean. The others don't bite. They lean on the wall, all together, always the east one. It's moved twelve feet. When it goes, there won't be anything between them and us but Waterloo.
+
+(Note: Miss Fenwick's jars are the most important thing in this state. Would somebody please get her a door that locks. Rao)`],
+    hounds: ["HOUNDS", `THEY WERE GOOD DOGS. You've got to remember that, or you'll hate it. They come in threes. The one in front isn't the boss. The boss is the one that's behind you.
+
+(Note: One still sat when I said SIT. I've never told anybody that. Rao)`],
+    norman: ["NORMAN", `HE'S A MAILMAN AND HE'S NICE. Route 4, Wapello. Don't shoot him. He does all forty-one houses, and it takes him four days, and then he starts again. If you put a letter in his bag, he'll put it in the right box. Miss Dobbs says that he's never lost one. I sent one to myself, and it CAME.
+
+(Note: This is the only one I've ever been jealous of. Rao)`],
+    gate: ["THE THING IN THE GATE", `I DON'T HAVE A PICTURE. It was in the river at Keokuk, in 2032, and it was big enough to stop a gate. It wasn't a log. It had an eye. The man who saw it said EXCUSE ME to it. I think if you see it, that's probably what you should do, too.
+
+(Note: Catfish can live for sixty years, and they never stop growing. I'm going to keep on saying that it was a catfish. Rao)`],
+    level6: ["WHOEVER'S ON LEVEL SIX", `NINETEEN MEN. They're at the bottom of No. 9 mine. They get paid every week. Somebody eats the lunch. When you put your ear on the door, you can hear digging, but it isn't getting any further away. It's coming UP.
+
+(Note: I asked the Company for the roster. They sent it. All nineteen of them signed for their pay last Friday. It's nineteen different names, and it's the same handwriting. Rao)`],
+    coat: ["THE MAN IN THE NICE COAT", `HE ISN'T IN THE RIGHT SECTION BUT I DON'T KNOW WHERE HE GOES. He's polite. He's got good teeth. He asks the way to places. Bees won't land on him, and dogs go under things, and babies stop crying, but not in a good way. Four people have told me about him, in four different towns, on the SAME DAY.
+
+(Note: Take this page out. He was here. He asked after you by name. Rao)`],
+    note: ["THE NOTE", `THIS PAGE IS JUST GRAY. It's low, and it goes on for nine seconds, and after it there's less of something. A train. A town. Everybody who's heard it says that it isn't loud. The dead walk away from it. They've been walking away from it since before there were very many of them. I don't think that it's chasing anybody. I think it's just coming.
+
+(Note: I've got nothing. I've got nothing at all. It isn't a beetle. Rao)`]
+  };
+  var RUM6 = {
+    // the same story, in different mouths. Hear enough of them, and you can work it out
+    train: ["The train that never got in", [["COUNCIL BLUFFS", `"It went into the river," he says. "There isn't a river there," somebody says. "Well," he says, "that's how DEEP it went."`], ["AMES", `"The government's got it," she tells you. "It's under a hill. They're all still on it. They get a hot meal."`], ["DUBUQUE", `"My cousin heard it. On a clear night, with no wind. It goes by, about nine o'clock, and there's nothing there. And the grass lies down."`], ["MARSHALLTOWN", `"I heard that it's still RUNNING," he says. "I heard it just hasn't got to the next station yet."`]], `Nobody knows. But you've met a girl who got off it, and she says that the lights went out from front to back. So whatever it was, it was ahead of them, and they drove into it.`],
+    mailman: ["The dead man who delivers the mail", [["WAPELLO", `"He's not dead. He's just very dedicated."`], ["KEOKUK", `"He BIT a guy. I heard he bit a guy." Who? "A guy who'd parked in front of a box."`], ["IOWA CITY", `"He's got a letter for everybody," she whispers, "and when he gives you yours, that's IT." She's got her mailbox boarded up.`]], `His name's Norman. It's Route 4. He's never bitten anybody. One time he brought somebody a phone bill, and that's the worst thing he's done.`],
+    lock: ["Who drowned Keokuk", [["KEOKUK", `"Ostlund was drunk," says the man next to you. "He was drunk, and he forgot." Nobody else at the bar says anything. They all look at their drinks.`], ["FORT MADISON", `"The River Kings did it. They wanted the street. They've got a boat for a street."`], ["OTTUMWA", `"It was the Order. It's always the Order. My toast burned this morning, and that was the Order."`]], `It stuck. There was something in it. Bertram Ostlund went under and got it shut, and he was on the wrong side when he did it. He was sober. He was always sober.`],
+    coat: ["The man in the nice coat", [["DES MOINES CRATER", `"He's from the insurance," says somebody. You laugh. They don't.`], ["CEDAR RAPIDS", `"He bought me a coffee," she says. "He was lovely. He asked me what I was afraid of. And I told him. I told him for an HOUR." She puts her hands under her arms. "I'm not afraid of it any more," she says. "I'm not anything, about it."`], ["SIOUX CITY", `"He came to the auction," he says. "He didn't bid. He just stood there and read the names on the lots. And every one he read, it went for a dollar."`], ["QUAD CITIES", `"The Marshal's scared of him," says the soldier. He looks like he wishes he hadn't. "The Marshal's not scared of anything. He made us check the CARPET for footprints."`]], `He was in four towns on one day. He's asking people the way to Burlington. He's very polite about it. That's all anybody's got.`],
+    general: ["The major who cries at meatloaf", [["MOUNT PLEASANT", `"He had a wife who made it," says a corporal. "He put her on a bus. It was one of the CLEAN ones." Nobody says anything else about the buses.`], ["FORT DODGE", `"It was in the Messenger. It was in the corrections. It said, IT WAS NOT MEATLOAF, IT WAS A CASSEROLE."`], ["WATERLOO", `"I heard he's going to do something," she says. "I heard that he's got a map in his hat, and it isn't one of theirs."`]], `He's a real man, and he's got a wife who got on a bus in 2031, and he signed the paper. Bea says he orders for two on Fridays. She puts the second one in a box, and he takes it with him, and he's got a whole freezer of them.`],
+    clocks: ["Why it's always eleven minutes slow in Ottumwa", [["OTTUMWA", `"Is it?" says the barkeep, very loudly. "Is it slow? I hadn't noticed. Had you noticed?" The whole room hasn't noticed.`], ["DES MOINES CRATER", `"It's the crater. It bends time. I lost a Tuesday."`], ["CEDAR RAPIDS", `"It's a PROTEST, dear," says a lady, with a very good hat on.`]], `Three hundred people put their knives down for eleven minutes, and the Company took it out of their pay. So every night somebody climbs up, and takes it back.`],
+    cow: ["The cow that votes", [["WATERLOO", `"She was on the roll. Her name was BESSIE HOLSTEIN. Who's going to question that?"`], ["CEDAR RAPIDS", `"It was a clerical error," says a man in a tie. "She's a registered independent."`], ["DUBUQUE", `He looks both ways. "Two hundred and eleven to two hundred and ten," he says. "You work it out."`]], `There was a cow in the church in Dubuque in October of '32, because it was raining. Somebody asked for a show of hands. She put a foot up. Nobody's ever going to admit it, and nobody's ever going to stop thinking about it.`],
+    buses: ["The clean buses", [["AMES", `"They're really nice," she says. "They've got curtains. My sister got on one. She waved." She's still got her hand up a bit.`], ["IOWA CITY", `"They only stop where there's no line. If there's a line, they go on by. Who only wants people when there aren't many?"`], ["COUNCIL BLUFFS", `"I looked in one once," he says, "at night, when it was parked. There's no driver's seat."`]], `Nobody who's got on one has written home. They come from the west, they go to the east, and they're always spotless, and it's a gravel road.`]
+  };
+  var LTR6 = [
+    // things in coat pockets
+    ["A SHOPPING LIST", "Milk. Eggs. The good bread. Candles (birthday). Candles (other). Then, under that, in a hurry: WATER. ALL OF IT."],
+    ["A NOTE ON A FRIDGE", "Karen, I took the dog and the blue car. I waited till the Friday. I left the porch light on, and there's a lasagna. It says 350 but do 325. I love you. It's the middle shelf."],
+    ["A LETTER HOME", "Dear Mom, They've made me a corporal, because the other one was sick on the flag. The food's fine. We've got soup. I think about your window. I'm not allowed to say which one of us this is, in case they read it. You know which. Is he still bringing people home?", "dahl"],
+    ["A POSTCARD, NEVER SENT", "Greetings from the World's Largest Strawberry! On the back: We're going to try for Peg's by Thursday. If the bridge is shut, we'll go round. The kids think it's a trip. Don't tell them if you see them first."],
+    ["THE BACK OF A RECEIPT", "IOU one flashlight, 2 D cell, one pr. work gloves. I'll come back and pay. D. LAM, NIGHT MANAGER, KWIK STOP. It's to a customer. It's FROM the store.", "lam"],
+    ["A PAGE OUT OF A DIARY", "The whistle started about four. Paul says it's the wind. It isn't, it's got a floor to it. Ruth's put the rope on the dog. She says he'll know. She's nine. I don't know why I think that she's right, but I've got my coat on.", "bowen"],
+    ["A BILL FROM THE COMPANY", "BOOTS, $40. LOCKER, $4. LIGHT, $2.50. AIR, LEVEL SIX, $6. LATE FEE. At the bottom somebody's added, in crayon: ONE (1) KICK IN THE PANTS, NO CHARGE.", "reyes"],
+    ["A SPELLING TEST", "7 out of 10. BREATHE. CEMETERY. NEIGHBOR. The teacher's put, Much better! See me about 'quarantine.' There's a drawing of a horse. The horse has a gas mask on, and it's a really good one."],
+    ["A MAN'S HAT", "There's a card in the band. IN CASE OF FIRE: my daughter first, then the accordion, then me."],
+    ["A LETTER TO THE EDITOR", "Sir, Your paper of the 4th states that I'm dead. I'd like to know where you got this. I've asked my wife and she isn't sure. Yours, etc."],
+    ["A WEDDING INVITATION", "The bride asks that you sit WELL BACK. It's been underlined three times. On the reverse, someone's penciled: they didn't.", "wedding"],
+    ["AN ORDER OF THE EAGLE FORM", "REASON FOR LEAVE: Soup. DURATION: One (1) Sunday. APPROVED BY: and there isn't a name, there's just a very neat little drawing of a clothes peg.", "dahl"],
+    ["A CHILD'S MAP", "Our house. The bad house. The dog (NICE). The dog (NOT NICE). There's a road that goes right to the edge of the paper, and somebody's written, very small, dad."],
+    ["A MATCHBOOK", "THE FIFTH CITY, DAVENPORT. Inside it says: he asked me the way to Burlington. I told him wrong. I hope that's all right. I hope he didn't mind.", "coat"],
+    ["A PRESCRIPTION PAD", "Every page is the same. One each day. Go outside. Go outside. Go outside. The last one says: come back in."],
+    ["A SERMON", "It's only got the first line. Brothers and sisters, I had a whole thing written. Then it stops, and there's a list of who's got spare blankets."],
+    ["A RAILROAD TICKET", "NO. 6, EASTBOUND. SEAT 15. The hole's in the shape of a star. It's never been folded. It was right at the back of a drawer, with a receipt for a hotel. Changed my mind, somebody's written. Thank God for the food poisoning.", "switz"],
+    ["A RAIDER'S TO-DO LIST", "1. Fuel. 2. Burn the barn at Kalona. 3. GO BACK FOR HAT. 4. Buy lumber??? 5. Apologize (barn). 6. Ask about the pie."],
+    ["A CRAYON RUBBING", "It's off an old stone. HERE LIES HARMON GOODNIGHT. HE SAID HE WOULD BE A MINUTE. There's a crayon thumbprint on the corner. It's smudged on the left.", "souk"],
+    ["A CARD WITH A BADGE PINNED ON", "To whoever finds this. You have been outside and you are still going. That's TWO requirements. Signed, Neil (Scoutmaster) (age 11)."],
+    ["A RECIPE", "FEED HIM AT SIX. FEED HIM AT SIX. NOT RYE. If you're reading this then I've been eaten, and it's up to you, and he likes to be sung to.", "hoek"],
+    ["A CARBON COPY", "To: All drivers. From: Dispatch. Do not stop for a man in a good coat. Do not give him the time. If he's already in the truck, keep driving, and be polite. Underneath, somebody's typed: Earl, this isn't funny. Underneath that: I didn't send it.", "coat"],
+    ["A PIECE OF WALLPAPER", "There are pencil marks up it. SAM 4. SAM 5. SAM 6. SAM 7. The next one's a lot higher, and it's fresh. SAM 12. I CAME BACK. THE HOUSE GOT SMALL."],
+    ["A NIGHT WATCHMAN'S LOG", "11 PM quiet. 12 quiet. 1 quiet. 2 quiet. 3 AM, they've all stopped walking. 4 AM, they're all facing the same way. 5 AM, I looked, too. I'm not going to write down that I looked. 6 quiet.", "none"],
+    ["A LUNCH BAG", "It says MATEO on it, and then under that, in a different hand, IT'S BOLOGNA, DON'T MAKE A SPEECH.", "reyes"],
+    ["A LIBRARY SLIP", "THE BOOK OF MONSTERS, VOL. 3. DUE BACK: when you're not scared. There are nine names on it. The last one's a sergeant.", "octavia"],
+    ["A TELEGRAM", "ARRIVING TUESDAY STOP TRAIN VERY COMFORTABLE STOP MAN NEXT TO ME HUMMING STOP TELL HIM TO STOP STOP", "no6"],
+    ["A SCRAP OF UNIFORM", "Somebody's cut the name off, and sewn it back on the inside. There's forty stitches. Then it goes back over the last three.", "lam"]
+  ];
+  var WSAY6 = {
+    settle: ["There's a lady in Fort Dodge does the washing for four armies.", "They heard the Waterloo Whistle all the way out here. My dad cried. He said it was the cold.", "Don't get on a bus. Even if it's nice. ESPECIALLY if it's nice.", "I was at the Potato Truce. I had two.", "My aunt voted in Dubuque. She won't tell us which way. She won't cross a bridge, either.", "They say the mailman on Route 4 still comes. My sister got a catalog.", "Two raiders put my roof on. They said they were practicing.", "There's a kid in Cedar Rapids who's written it all down. The monsters. She's got a system.", "Somebody blew the Skunk River bridge at exactly the right second. I was on the last truck. I never found out who to thank."],
+    troop: ["If you see a Dahlgren, shoot high. That's not an order. It's just manners.", "Guy in second squad was at the Potato Truce. He carries one. It's got a FACE now.", "I got a badge from a twelve-year-old. It's the only medal I've got.", "My brother's on the other side. We've agreed about Christmas.", "They say there's a sergeant with the Saints who counts to ten every morning.", "The walkers were all facing west one night. The whole field. I didn't put it in the report.", "Somebody asked me the way to Burlington. Nice coat. I couldn't tell you what he looked like."],
+    radio: ["This is the four o'clock names. Lam, Lam and Lam. If that's you, call the station. If it's not, eat something.", "The Fort Dodge Messenger wishes to correct last week's correction.", "To the man in Council Bluffs: we make it a hundred and four today. Does that match?", "From Keokuk, the gate's shut, and there's a name on it. The S is backward. They're leaving it.", "Would whoever has the Company's clock please, for the love of God, never give it back.", "Clear line, Council Bluffs to Tama. All green. It's always all green.", "This one goes out to Wendell in Waterloo. It's a loud one, Wendell.", "If the grass lies down and there isn't any wind, folks, go and stand in a doorway."],
+    hotel: ["There's a man on two who orders for a wife. We bring both.", "I had a ticket for Number 6. I got sick on a shrimp. I send that shrimp a card every year.", "Room nine's got pencil marks up the wall. We don't paint it."],
+    walk: ["My grandma heard the Whistle. She walked eleven miles to it. In slippers.", "Is it true about the hogs?", "I heard there's nineteen guys on level six.", "A lady in Mount Pleasant gave me a glass of water, and I felt GREAT.", "Don't look west. I'm just saying. Don't.", "I had a potato once that stopped a war.", "Who's humming? Is somebody humming?", "Two hundred and eleven to two hundred and ten. It was the COW."],
+    fold: ["We came by way of Kalona. We held up one end of a barn.", "I got a letter last week. From 2030. It was from me.", "My name's on a wall in Cedar Rapids. I went and told him. He said, well, it's done now.", "I used to sit next to a boy who'd never cut a class in his life."],
+    me: ["I learned my knots off a kid in Marshalltown.", "If I go down, there's a guy in Cedar Rapids. Tell him how to spell it."],
+    order: ["Corporal Dahlgren read my name out wrong. I still don't know why. I got to go home for a week.", "All the clocks match. I went and checked. There's one with a cloth on it.", "They read me my mom's address. That's all they said."],
+    militia: ["Lars brought a guy. We don't know who he is. He's really good at gutters.", "I was on the hose for the Kalona barn. There wasn't a fire. I just held a hose."],
+    river: ["Is the Otter coming? I'm not going in till the Otter's here.", "There's something under Lock 19. You say excuse me, and you go round."],
+    grange: ["Pete had nine hundred head, and he misses every one of them. He'd named them.", "Something in the bread's a hundred and twenty-four years old. It's good, though."],
+    haulers: ["Kenny's late. Kenny's ALWAYS late.", "Dispatch says don't pick up a man in a good coat."],
+    mercy: ["Cilla says it's the short list that counts.", "Dr. Rao says it's got a slope. I don't know what that means. He was crying, though."],
+    owls: ["There's a kid who comes on at four in the morning. He only does three names.", "We had a caller who just held the key down. Nine seconds. We hung up on eight."],
+    patrol: ["Blye gave a tank a ticket once. It PAID.", "She walked eleven miles over a brake light. That's who I'm doing this for."],
+    guard: ["The lieutenant's out on Sunday. She had a TART in a box.", "We've got a girl in Cedar Rapids who knows more than the manual."],
+    company: ["What time is it? Eleven minutes ago.", "Who's got level six's lunch? I'm not taking it down there."],
+    saints: ["The sergeant counts us. We let him.", "He'll fix your bike, and he'll tell you about a bridge."],
+    raider: ["We burned a barn once. It was a whole thing. I'm a pretty good carpenter now.", "Elsa's got a skull with eyelashes. Don't say anything about it."],
+    diggers: ["One of ours goes round first with a crayon. Don't ask her. Hold the lamp.", "I dug up a man called Goodnight, and I put him back."]
+  };
+  var CTY6 = {
+    // what you'll hear in each one that you won't hear anywhere else
+    WAPELLO: ["We still stop at the stop sign. The hogs did.", "Get your mail? Me neither. Thursday."],
+    "MOUNT PLEASANT": ["Hear that? That's nine. It's got to be nine.", "Bea made me a sandwich out of nothing. I had it yesterday."],
+    "FORT MADISON": ["I was in for eleven years. Now I've got the corner room. Same room.", "The Reverend's got your hat."],
+    KEOKUK: ["We keep a boat in the kitchen. Everybody does.", "If you hear somebody singing, low, that's the Otter. It means you're all right."],
+    OTTUMWA: ["What time have you got? No, don't tell me.", "They charged me for the bench. I was only leaning."],
+    MARSHALLTOWN: ["A twelve-year-old inspected my fire. I passed.", "It's always green here. All the way down the line."],
+    "FORT DODGE": ["I'm in the corrections again.", "Don't go down that street on a Monday. It's laundry."],
+    AMES: ["You've got to say HERE. It means a lot to him.", "The doctor's a beetle man. He took my tonsils out, though. He was very sorry."],
+    DUBUQUE: ["I'm not saying how I voted.", "You can't see the bridge from here. That's why I like it here."],
+    "COUNCIL BLUFFS": ["He's got you down as a two. That's good. That means you came back.", "The train? It's late."],
+    WATERLOO: ["If there's a kettle on, give us a minute.", "Speak up. He can hear you, he just likes it."],
+    "SIOUX CITY": ["Don't scratch your nose. You'll own a tractor.", "The wall moved again. I had a garden there."],
+    "CEDAR RAPIDS": ["Mind the wall. That's my uncle.", "She told me to stand up straight. I'm sixty."],
+    "QUAD CITIES": ["The clocks all go off at once. You get used to it. You don't, but you get used to it.", "Boy at the gas station gave me four dollars. There isn't a gas station."],
+    "DES MOINES CRATER": ["The honey's fine. My teeth light up, but it's fine.", "We've moved the chairs back."],
+    "IOWA CITY": ["Check your collar. She'll have done your collar.", "There's a man with eggs who didn't know. He KNOWS now. He still brings eggs."]
+  };
+  var REQ6 = { l3: ["mrlam"], l4: ["vinh"], h1: ["henk"], h2: ["piet"], h3: [":h2"], w3: ["odette"], k2: ["tomas"], r1: ["ramon"], r2: ["chuy"], r3: ["tina"], b1: ["peaches"], b2: ["ken"], b3: [":b2"], t1: ["ruthie"], t2: ["emmett"], o1: ["rao"], o2: ["fenwick"], c1: ["warren"], v1: ["isaiah"] };
+  var pp6 = (G) => {
+    const W = G.war9 = G.war9 || {};
+    return W.pp6 = W.pp6 || { met: {}, as: {}, lk: {}, ev: {}, mo: {}, ru: {}, lt: {}, fin: {} };
+  };
+  var cp6 = (s) => cqNm9(String(s)).replace(/\bLt\./, "Lt.").replace(/\bUs\b/, "US").replace(/ (To|Of|The|In|A|At|With|That|Who|For|And|On)\b/g, (m) => m.toLowerCase());
+  function whTn6(G, id) {
+    const P = PPL6[id], [n, k] = P.at.split(":");
+    if (!P.fac) return { n, k };
+    const own = (q) => twOwn9(G, q) === P.fac;
+    if (own(n)) return { n, k };
+    const T9 = Object.keys(TWC9).filter(own).sort();
+    return T9.length ? { n: T9[strHash(id) % T9.length], k: "barracks" } : { n, k, ex: 1 };
+  }
+  function pplIn6(G, L, C) {
+    if (G.sim9) return;
+    const ids = Object.keys(PPL6).filter((id) => whTn6(G, id).n === C.n), at = [], day = cqDay9(G);
+    void day;
+    ids.forEach((id, i) => {
+      const P = PPL6[id], w = whTn6(G, id), Q = C.cqp.filter((q2) => q2.k !== "stall"), q = Q.find((z) => z.k === w.k && !at.some((a) => Math.hypot(a[0] - z.x, a[1] - z.y) < 3 * T)) || Q.filter((z) => !at.some((a) => Math.hypot(a[0] - z.x, a[1] - z.y) < 3 * T))[(strHash(id) + i) % Math.max(1, Q.length - at.length)] || Q[0];
+      if (!q) return;
+      let x = q.x, y = q.y;
+      for (let k = 0; k < 14; k++) {
+        const a = k * 2.4 + i, r = (1.2 + k * 0.16) * T, [u, v] = putNear(L, q.x + Math.cos(a) * r, q.y + Math.abs(Math.sin(a)) * r, 14);
+        if (at.some((b) => Math.hypot(b[0] - u, b[1] - v) < 1.9 * T) || L.talks.some((t) => Math.hypot(t.x - u, t.y - v) < 1.7 * T) || hitsWall(L, u, v + 0.8 * T, 12)) continue;
+        x = u;
+        y = v;
+        break;
+      }
+      at.push([x, y]);
+      const s = cqMan9(x, y, { t: P.t, kid: !!P.kid, still: 1, face: Math.PI / 2, ang: Math.PI / 2, nameSet: P.n, talkT: 1e9, who6: id });
+      s.line = void 0;
+      if (P.fac && !w.ex) fcSet9(G, s, P.fac, 1, 2);
+      G.survivors.push(s);
+      L.talks.push({ id: "cv:w:" + id, x, y: y + 0.75 * T, r: 1.15, label: P.n });
+    });
+  }
+  var nb6 = (G, o) => {
+    const D = pp6(G), A = [];
+    for (const [k, M] of [["ev", EVT6], ["mo", MON6]]) for (const id of [o[k], k === "mo" ? o.mo2 : 0]) if (id && M[id] && !D[k][id]) {
+      D[k][id] = dayNo(G) + 1;
+      A.push(k === "ev" ? M[id][1] : M[id][0]);
+    }
+    if (o.ru && RUM6[o.ru]) {
+      D.ru[o.ru] = D.ru[o.ru] || [];
+    }
+    return A.length ? "\n\n(In your notebook: " + A.map(cp6).join(", ") + ")" : "";
+  };
+  var pay6b = (G, p) => {
+    let t = [];
+    if (p.cash > 0) {
+      G.cash += p.cash;
+      cashSound();
+      t.push("+$" + p.cash);
+    }
+    if (p.ka) karmaAdd(G, p.ka);
+    if (p.rep) {
+      cqUp9(G, p.rep[0], p.rep[1]);
+      t.push("+" + p.rep[1] + " with " + wNm9(G, p.rep[0]));
+    }
+    if (p.item) {
+      if (p.item[0] === "scrap") {
+        G.scrap = (G.scrap || 0) + p.item[1];
+        t.push("+" + p.item[1] + " scrap");
+      } else if (ITEM[p.item[0]]) {
+        const no = bagAdd(G, p.item[0], p.item[1]);
+        if (no) (G.stash = G.stash || []).push({ id: p.item[0], n: no });
+        t.push(p.item[1] + " \xD7 " + ITEM[p.item[0]].name.toLowerCase() + (no ? ", at home. Your bag's full" : ""));
+      }
+    }
+    return t.length ? "\n\n(" + t.join(", ") + ")" : "";
+  };
+  var lkOk6 = (G, k) => {
+    const D = pp6(G);
+    return (REQ6[k] || []).every((r) => r[0] === ":" ? (D.lk[r.slice(1)] || 0) >= 2 : D.met[r]);
+  };
+  function finOk6(G) {
+    const D = pp6(G);
+    for (const k in FIN6) {
+      const F = FIN6[k];
+      if (D.fin[k] || !F[0].every((l) => D.lk[l] === 3)) continue;
+      D.fin[k] = 1;
+      G.news = [...G.news || [], { text: F[2], sub: cp6(PPL6[F[1]].n) + " would like to see you, in " + cp6(whTn6(G, F[1]).n), snd: "open" }];
+    }
+  }
+  function whoPg6(G, id, txt) {
+    const C = cqC9(G), P = PPL6[id];
+    if (!C || !P) return;
+    const D = pp6(G), w = whTn6(G, id), new6 = !D.met[id], d = dayNo(G), me = (g, t) => whoPg6(g, id, t), opts = [], as = D.as[id] = D.as[id] || [];
+    if (new6) D.met[id] = d + 1;
+    const say2 = (g, t) => cqAg9(g, t, me);
+    for (const k in FIN6) if (FIN6[k][1] === id && D.fin[k] === 1) {
+      const F = FIN6[k];
+      opts.push(["\u2605 " + cp6(F[2]), "Everybody's here", (g) => {
+        D.fin[k] = 2;
+        sfx("cheer");
+        return say2(g, F[3] + pay6b(g, F[4]));
+      }]);
+    }
+    for (const k in LNK6) {
+      const [a, b, q, ask, tell, ans, ret, end, pay] = LNK6[k], st = D.lk[k] || 0;
+      if (b === id && st === 1) opts.push(["\u2605 " + tell, "From " + cp6(PPL6[a].n), (g) => {
+        D.lk[k] = 2;
+        const bw = whTn6(g, a);
+        sfx("pick");
+        return say2(g, ans + "\n\n(Go back and tell " + cp6(PPL6[a].n) + ", in " + cp6(bw.n) + ")");
+      }]);
+      if (a === id && st === 2) opts.push(["\u2605 " + ret, "", (g) => {
+        D.lk[k] = 3;
+        const t = pay6b(g, pay);
+        finOk6(g);
+        sfx("pick");
+        return say2(g, end + t);
+      }]);
+    }
+    P.tk.forEach(([q, a, o], i) => {
+      const o6 = o || {}, sh = o6.heal || o6.cash;
+      if (as.includes(i) && !sh) return;
+      opts.push([q, sh && as.includes(i) ? "Again" : "", (g) => {
+        if (o6.cash < 0 && g.cash < -o6.cash) return say2(g, "You go through all of your pockets, and they watch you do it, and they're very nice about it.");
+        if (o6.cash) g.cash += o6.cash;
+        if (o6.heal) cqHeal9(g, o6.heal);
+        if (!as.includes(i)) {
+          as.push(i);
+          if (o6.ka) karmaAdd(g, o6.ka);
+        }
+        return say2(g, a + nb6(g, o6));
+      }]);
+    });
+    let lk = 0;
+    for (const k in LNK6) {
+      const L6 = LNK6[k];
+      if (L6[0] !== id || D.lk[k] || lk || as.length < 1 || !lkOk6(G, k)) continue;
+      lk = 1;
+      opts.push(["\u2605 " + L6[2], "", (g) => {
+        D.lk[k] = 1;
+        sfx("pick");
+        return say2(g, L6[3] + "\n\n(" + cp6(PPL6[L6[1]].n) + " is in " + cp6(whTn6(g, L6[1]).n) + ")");
+      }]);
+    }
+    if (id === "octavia" && as.length >= P.tk.length && D.oc !== d) {
+      const nx = ["screamer", "crawler", "brute", "hounds", "riot", "runner", "bloater", "walker", "norman", "cattle", "hogs"].find((m) => !D.mo[m]);
+      if (nx) opts.push(['"Can I see another page?"', "One a day. She's strict about it", (g) => {
+        D.oc = d;
+        return say2(g, "She holds it up so that you can see, and she turns it away again if you breathe on it.\n\n" + MON6[nx][1].split("\n\n")[0] + nb6(g, { mo: nx }));
+      }]);
+    }
+    {
+      const R = Object.keys(RUM6).filter((r) => RUM6[r][1].some((v) => v[0] === C.n) && !(D.ru[r] || []).includes(C.n));
+      if (R.length && as.length) opts.push(['"Have you heard anything?"', "", (g) => {
+        const r = R[0], v = RUM6[r][1].find((q) => q[0] === C.n);
+        const H = D.ru[r] = D.ru[r] || [];
+        H.push(C.n);
+        return say2(g, "There's always somebody listening in, and they've always got something to add.\n\n" + v[1] + "\n\n(" + cp6(RUM6[r][0]) + ". You've heard it " + (H.length === 1 ? "once" : H.length === 2 ? "twice" : H.length + " times") + (H.length >= Math.min(3, RUM6[r][1].length) ? ", and you think you've worked it out" : "") + ")");
+      }]);
+    }
+    cqPg9(G, { pic: cqPic9(P.t), title: P.n, who6: 1, low: 1, text: txt || (w.ex && P.ex ? P.ex : new6 ? P.hi : P.back), opts });
+  }
+  function ltr6(G, x, y) {
+    if (G.w9f || G.sim9 || G.sos || G.o9 || G.noteS && G.wantNote || G.combatT > 0 || !(Math.random() < 0.05)) return;
+    const D = pp6(G), A = LTR6.map((_, i2) => i2).filter((i2) => !D.lt[i2]);
+    if (!A.length) return;
+    const i = A[Math.floor(Math.random() * A.length)], [t, s, k] = LTR6[i];
+    D.lt[i] = dayNo(G) + 1;
+    if (EVT6[k] && !D.ev[k]) D.ev[k] = dayNo(G) + 1;
+    if (MON6[k] && !D.mo[k]) D.mo[k] = dayNo(G) + 1;
+    void x;
+    void y;
+    noteDown(G, t, s);
+    G.noteS = { title: t, text: s, got: [], foot: FAM6[k] ? "You keep it. Somebody might know whose it is." : "You keep it." };
+    G.wantNote = true;
+  }
+  var BK6 = { who: "People", past: "The past", mon: "Monsters", rum: "Rumors" };
+  var BKC6 = /* @__PURE__ */ new Map();
+  var bkE6 = (k, o) => {
+    const e = BKC6.get(k) || {};
+    BKC6.set(k, Object.assign(e, o));
+    return e;
+  };
+  var bkN6 = (G, f) => {
+    const D = pp6(G);
+    return f === "who" ? Object.keys(D.met).length : f === "past" ? Object.keys(D.ev).length : f === "mon" ? Object.keys(D.mo).length : Object.keys(D.ru).filter((r) => D.ru[r].length).length;
+  };
+  function bookL6(G, f) {
+    const D = pp6(G), O = [];
+    if (f === "past") {
+      for (const k in EVT6) if (D.ev[k]) O.push(bkE6("e" + k, { w: EVT6[k][1], t: EVT6[k][2], s: cp6(EVT6[k][0]) }));
+    }
+    if (f === "mon") {
+      for (const k in MON6) if (D.mo[k]) O.push(bkE6("m" + k, { w: MON6[k][0], t: MON6[k][1], s: "The Book of Monsters", p: "portrait_surv_59" }));
+    }
+    if (f === "rum") for (const k in RUM6) {
+      const H = D.ru[k] || [], R = RUM6[k];
+      if (!H.length) continue;
+      const n = Math.min(3, R[1].length);
+      O.push(bkE6("r" + k, { w: R[0].toUpperCase(), t: H.map((q) => "In " + cp6(q) + ": " + R[1].find((v) => v[0] === q)[1]).join("\n\n") + (H.length >= n ? "\n\nWhat you think: " + R[2] : "\n\nYou'd like to hear it from somebody else."), s: H.length + " of " + R[1].length + " versions" }));
+    }
+    if (f === "who") {
+      for (const k in FAM6) {
+        const [n, t, M] = FAM6[k], met = Object.keys(M).filter((q) => D.met[q]);
+        if (!met.length) continue;
+        O.push(bkE6("f" + k, { w: n, t: t + "\n\n" + Object.keys(M).map((q) => D.met[q] ? cp6(PPL6[q].n) + ": " + M[q] + ". " + cp6(whTn6(G, q).n) + "." : "Somebody you haven't met: " + M[q] + ".").join("\n"), s: met.length + " of " + Object.keys(M).length, p: "portrait_surv_" + PPL6[met[0]].t }));
+      }
+      const pend = (id) => Object.keys(LNK6).filter((k) => LNK6[k][1] === id && D.lk[k] === 1 || LNK6[k][0] === id && D.lk[k] === 2);
+      for (const id of Object.keys(D.met).sort((a, b) => pend(b).length - pend(a).length || D.met[b] - D.met[a])) {
+        const P = PPL6[id];
+        if (!P) continue;
+        const w = whTn6(G, id), Q = pend(id), out = Object.keys(LNK6).filter((k) => LNK6[k][0] === id && D.lk[k] === 1);
+        O.push(bkE6("p" + id, { w: P.n, p: "portrait_surv_" + P.t, s: (Q.length ? "\u2605 " : "") + cp6(w.n), t: P.was + ". " + (w.ex ? "Used to be a soldier. Stayed in " : "In ") + cp6(w.n) + "." + (P.f ? "\n\nOne of " + cp6(FAM6[P.f][0]).replace(/^The /, "the ") + "." : "") + Q.map((k) => "\n\n\u2605 You've got something to tell them" + (LNK6[k][1] === id ? ", from " + cp6(PPL6[LNK6[k][0]].n) : ", from " + cp6(PPL6[LNK6[k][1]].n)) + ".").join("") + out.map((k) => "\n\nYou said you'd find " + cp6(PPL6[LNK6[k][1]].n) + ", in " + cp6(whTn6(G, LNK6[k][1]).n) + ".").join("") + (() => {
+          const F = Object.keys(LNK6).filter((k) => D.lk[k] === 3 && (LNK6[k][0] === id || LNK6[k][1] === id)).length;
+          return F ? "\n\nYou've carried " + (F === 1 ? "one message" : F + " messages") + " for them." : "";
+        })() }));
+      }
+    }
+    return O;
+  }
+  Promise.resolve().then(() => {
+    const add = (A, B) => {
+      if (Array.isArray(A) && B) A.push(...B);
+    }, tr = (f) => {
+      try {
+        f();
+      } catch (e) {
+      }
+    };
+    tr(() => add(SETTLER_LINES, WSAY6.settle));
+    tr(() => add(TROOP_LINES, WSAY6.troop));
+    tr(() => add(RADIO_CHATTER, WSAY6.radio));
+    tr(() => add(HOTEL_TALK, WSAY6.hotel));
+    tr(() => add(FOLK_LINES, WSAY6.fold));
+    tr(() => add(BKW9.walk, WSAY6.walk));
+    for (const f in BKS9) tr(() => add(BKS9[f], WSAY6[f]));
+    tr(() => add(LOR9[""], ["Six hundred and forty people walked to Waterloo because of a noise. It was one man and a belt.", "Dubuque dropped its bridge by one vote. There were four hundred and twenty-one people in the church, and a cow.", "There's a woman in Fort Dodge who does the washing for four armies. She only had the four children.", "On March 9, 2033, all of the dead stopped walking and looked behind them. Nobody's ever asked them what at.", "Fourteen hundred and six people crossed the Skunk River bridge. Nine soldiers held it. It may have been ten.", "The eastbound's five years late. There's still a man on the platform.", "There's a wall in Cedar Rapids with everybody on it. He's up to the P's.", "If a man in a nice coat asks you the way to Burlington, you don't know.", "Route 4 still gets its mail. Don't shoot the mailman.", "The Potato Truce lasted for four hours. They ran out of salt."]));
+    tr(() => {
+      LOR9.f_guard.push("There are three clean lieutenants in the Guard. Two of them are Karin Dahlgren.");
+      LOR9.f_order.push("They read you your mother's address on the first day. They don't say anything else about it.");
+      LOR9.f_company.push("The clocks in Ottumwa are eleven minutes slow. Nobody at the Company thinks it's funny.");
+    });
+  });
   function roofUp9(ctx, G, pr, ox, oy, dw, dh, cx, cy) {
     const n = pr.name, H = BL9[n].b[0][4], t = G.time, at = (u, v, z) => u9(cx, cy, (ox + u * dw) / T, (oy + v * dh) / T, z), pc = (a, u, v, w, z0, z1, m = 5, dk = 0.45, rot = 0) => {
       const im = ART[a];
@@ -170118,7 +171425,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0a8f4877", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "20368055", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -173591,7 +174898,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     C.cqp = cqSpots9(L, C);
     L.talks = (L.talks || []).filter((t) => !/^cv:/.test(t.id));
     G.survivors = G.survivors.filter((s) => !(s.cty9 && !s.w9 && s.still));
-    const md = rzMd9(S), say2 = o === "me" && md < 30 ? ["Oh. It's you.", "I paid. I paid twice.", "The last one was better. He burned it down, but he was better."] : o === "me" && md > 74 ? ["We named the dog after you. Come here, boy. No, him.", ...F[5]] : F[5], all = [...say2, "Mind the step. There isn't one, but mind it.", "You're letting the heat out.", "They fixed the fountain. Then they broke it. Then they fixed it.", "Is it true about outside?", "I haven't been past the gate in two years.", "There's stew if you're hungry. There's always stew."];
+    const md = rzMd9(S), say2 = o === "me" && md < 30 ? ["Oh. It's you.", "I paid. I paid twice.", "The last one was better. He burned it down, but he was better."] : o === "me" && md > 74 ? ["We named the dog after you. Come here, boy. No, him.", ...F[5]] : F[5], all = [...say2, ...CTY6[C.n] || [], "Mind the step. There isn't one, but mind it.", "You're letting the heat out.", "They fixed the fountain. Then they broke it. Then they fixed it.", "Is it true about outside?", "I haven't been past the gate in two years.", "There's stew if you're hungry. There's always stew."];
     const n = Math.round((day ? 11 : 5) + C.F.lv * (day ? 2 : 1));
     for (let i = 0; i < n; i++) {
       const q = C.cqp[Math.floor(Math.random() * C.cqp.length)], [hx, hy] = putNear(L, q.x + (Math.random() - 0.5) * 2.6 * T, q.y + (Math.random() - 0.3) * 1.4 * T, 13), s = cqMan9(hx, hy, { line: all[(i * 3 + dayNo(G)) % all.length], cqw: 1, cqt: Math.random() * 6 });
@@ -173614,6 +174921,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         }
       }
     }
+    pplIn6(G, L, C);
     G.townSurv = G.survivors;
   }
   function cqFlip9(G, C, o, w) {
@@ -174266,6 +175574,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     else if (q[0] === "home") cqHome9(G, +q[1], q[2]);
     else if (q[0] === "s") cqStall9(G, q[1]);
     else if (q[0] === "r") rzTalk9(G, q[1]);
+    else if (q[0] === "w") whoPg6(G, q[1]);
   }
   var CQB9 = /* @__PURE__ */ new Map();
   var CQBS9 = { long: [100, 0.6, 0.44], big: [140, 0.6, 0.45], pen: [62, 0.4, 0.47], flag: [24, 0], burn: [104, 0], awn: [150, 0.26, 0.52], drape: [96, 0.6, 0.42], heap: [96, 0] };
@@ -185226,7 +186535,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               setEncTick((t) => t + 1);
             } }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : 15, lineHeight: E.low ? 1.25 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic" }, children: v.res != null ? v.res : E.text }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : 15, lineHeight: E.low ? 1.25 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: v.res != null ? v.res : E.text }),
           v.res == null && E.node && E.node(g, () => {
             if (g.goUi9) {
               const u9g = g.goUi9;
