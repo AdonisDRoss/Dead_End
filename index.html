@@ -35416,7 +35416,8 @@
       if (!e.awake) {
         if (fooled(G, e)) {
           if (G.area !== "camp" || ENEMY[e.type].order) e.face += Math.sin(e.wob * 0.6 + e.r) * 6e-3;
-        } else if (creep) noticeSneak(G, e, edt * (L.zout9 && isDark(G) ? 0.55 : 1));
+        } else if (L.opn9) opSee9(G, e, edt);
+        else if (creep) noticeSneak(G, e, edt * (L.zout9 && isDark(G) ? 0.55 : 1));
         else if (d >= 0 && d <= wakeR * coQuiet(G, e) && !hidAll(G, e)) e.awake = true;
         if (!e.awake) {
           if (e.ear) earStep(G, L, e, edt);
@@ -46645,7 +46646,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     };
     for (const e of G.enemies) {
       const fl = f && fooled(G, e);
-      if (e.sleep || e.roof || Math.hypot(e.x - p.x, e.y - p.y) > 15 * T || e.awake && !(fl && ENEMY[e.type].order) || !fl && (!sn || calmOrder(G, e))) continue;
+      if (e.sleep || e.roof || Math.hypot(e.x - p.x, e.y - p.y) > 15 * T || e.awake && !(fl && ENEMY[e.type].order) || !fl && (!sn && !(L.opn9 && G.op9 && G.op9.st) || calmOrder(G, e))) continue;
       const s0 = e.sus || 0;
       sightFan(ctx, L, e.x, e.y, e.face, fl ? maskRange(G, e) * T : R0, s0 > 0.6 ? "255,90,50" : s0 > 0.05 ? "255,170,50" : fl ? "120,200,255" : "255,220,110", 0.28 + 0.25 * s0);
       mark(e, s0);
@@ -60446,7 +60447,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.restore();
   }
-  var OPA9 = { me: [5.5, 6.2], door: [5.5, 8.6], hen: [11.5, 6.2], hdoor: [11.5, 8.6], guard: [9.6, 13], box: [33, 8.3], scrap: [28.8, 14.4], moped: [24.2, 25.2] };
+  var OPA9 = { me: [5.5, 6.2], door: [5.5, 8.6], hen: [11.5, 6.2], hdoor: [11.5, 8.6], guard: [10.3, 13], box: [33, 8.3], scrap: [28.8, 14.4], moped: [24.2, 25.2] };
   function genOp9() {
     const W = 40, H = 30, I = (x, y) => y * W + x, g = new Uint8Array(W * H), vis = new Array(W * H).fill("bs_dirt"), R = mulberry(611), buildings = [], props = [];
     for (const n in CAMP_ART) BUILDINGS["camp_" + n] = [...CAMP_ART[n], "front"];
@@ -60485,8 +60486,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     bld("truck", 24, 12);
     bld("watch", 33, 12);
     fill(33, 12, 5, 5, WALL);
-    buildings.push({ x: 8, y: 14, w: 3, h: 2, sw: 3, sh: 2, rot: 0, side: "bottom", kind: "camp_fire", sprite: "camp_fire" });
-    g[I(9, 15)] = WALL;
+    buildings.push({ x: 11, y: 12, w: 3, h: 2, sw: 3, sh: 2, rot: 0, side: "bottom", kind: "camp_fire", sprite: "camp_fire" });
+    g[I(12, 13)] = WALL;
     bld("barricade", 2, 20);
     bld("carwall", 9, 20);
     bld("carwall", 23, 20);
@@ -60501,7 +60502,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     fill(0, 0, 1, H, WALL);
     fill(W - 1, 0, 1, H, WALL);
     const gate = { x: 18, w: 3 };
-    return { W, H, g, vis, rot: new Uint8Array(W * H), town: true, base: true, opn9: 1, yardH: H, settle: "ELEVEN MILES FROM HOME", posts: [], buildings, doors: [], props, decals: [], lots: [], gate, wires: [], manholes: [], shopDoor: [gate.x, H - 2], roof: new Uint8Array(W * H), ladders: [], lamps: [], fires: [[9.5, 15]], cages: [], towers: [], tents: [], talks: [], bedrolls: [], seen: new Uint8Array(W * H).fill(1), start: { x: OPA9.me[0] * T, y: OPA9.me[1] * T } };
+    return { W, H, g, vis, rot: new Uint8Array(W * H), town: true, base: true, opn9: 1, yardH: H, settle: "ELEVEN MILES FROM HOME", posts: [], buildings, doors: [], props, decals: [], lots: [], gate, wires: [], manholes: [], shopDoor: [gate.x, H - 2], roof: new Uint8Array(W * H), ladders: [], lamps: [], fires: [[12.5, 13]], cages: [], towers: [], tents: [], talks: [], bedrolls: [], seen: new Uint8Array(W * H).fill(1), start: { x: OPA9.me[0] * T, y: OPA9.me[1] * T } };
   }
   function opGo9(G, again) {
     const p = G.players[0], P = G.pro9 || {}, O = G.op9 || {}, L = G.L = genOp9();
@@ -60522,7 +60523,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       G.enemies.push(e);
       return e;
     };
-    add("r_gunner", OPA9.guard[0], OPA9.guard[1], Math.PI / 2);
+    add("r_gunner", OPA9.guard[0], OPA9.guard[1], 0, { easy: 1 });
     add("r_shotgun", 16.5, 10.6, 0, { way: [[16.5, 10.6], [27, 10.6], [27, 18.2], [16.5, 18.2]] });
     add("r_gunner", 30.4, 9.2, -Math.PI / 2);
     const s = mkSurvivor(OPA9.hen[0] * T, OPA9.hen[1] * T, false);
@@ -60610,6 +60611,24 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     G.op9.x = 1;
     return true;
   }
+  function opSee9(G, e, dt) {
+    const p = G.players[0], o = e.op9 || {};
+    if (!p || p.down || G.op9 && !G.op9.st) {
+      e.sus = 0;
+      return;
+    }
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) / T, mv = p.walkAmt > 0.15, cr = !!p.crouch, R = cr ? 4 : 5.5, off = Math.abs(angDiff(Math.atan2(dy, dx), e.face));
+    let q = 0;
+    if (d < R && off < 0.95 && hasLOS(G.L, e.x, e.y, p.x, p.y)) q = 0.5 + 1.4 * (1 - d / R);
+    else if (!cr && mv && d < (o.easy ? 1.5 : 2.6)) q = o.easy ? 0.4 : 0.8;
+    else if (cr && mv && !o.easy && d < 0.9) q = 0.12;
+    e.sus = Math.max(0, (e.sus || 0) + (q || -0.5) * dt);
+    if (e.sus >= 1) {
+      e.awake = true;
+      e.sus = 0;
+      addText(G, e.x, e.y - 34, "!", "#ff5a3a");
+    }
+  }
   function opTick9(G, dt) {
     const Q = G.op9, L = G.L, p = G.players[0];
     if (!Q || !L || !L.opn9) return;
@@ -60685,7 +60704,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       e.lastX = e.x;
       e.lastY = e.y;
       if (!(e.sus > 0.25)) {
-        const want = o.f + (mv ? 0 : Math.sin(G.time * 0.45 + o.x) * (o.way ? 0.9 : 0.35));
+        const want = o.f + (mv ? 0 : Math.sin(G.time * 0.45 + o.x) * (o.way ? 0.9 : o.easy ? 0.1 : 0.35));
         e.face += angDiff(want, e.face) * Math.min(1, dt * 3);
         e.ang = e.face;
       }
@@ -60701,7 +60720,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     if (h && Q.hen && !(G.talk && G.talk.t > 0.5)) {
       Q.hw = Q.hw || 0;
-      const W = [[11.5, 9.6], [13, 18.8], [19.5, 19.4], [19.5, 24.6], [2.5, 25]], a = W[Q.hw];
+      const W = [[11.5, 9.6], [16, 10], [16, 18.8], [19.5, 19.4], [19.5, 24.6], [2.5, 25]], a = W[Q.hw];
       if (!a) G.survivors = G.survivors.filter((s) => s !== h);
       else {
         const dx = a[0] * T - h.x, dy = a[1] * T - h.y, d = Math.hypot(dx, dy), s = Math.min(d, 120 * dt);
@@ -60724,7 +60743,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const Q = G.op9, p = G.players[0], tc = typeof window !== "undefined" && "ontouchstart" in window;
     if (!Q) return null;
     if (Q.st === 0) return Q.nail ? ["Pick the lock", "door", tc ? "Go to the front of the cage and tap PICK IT" : "Go to the front of the cage and press USE"] : ["Somebody's talking to you", "", "It's the next cage"];
-    if (!Q.gun && !Q.drop) return ["Take out the one at the fire", "guard", p.crouch ? "Get right behind him, then STAB" : tc ? "Tap SNEAK, then come up behind him" : "Press C to sneak, then come up behind him"];
+    if (!Q.gun && !Q.drop) return ["Take out the one at the fire", "guard", p.crouch ? "Get right behind him, then STAB" : tc ? "His back's to you. Tap SNEAK" : "His back's to you. Press C to sneak up on him"];
     if (!Q.gun) return ["Take his gun", "drop", "It's next to him"];
     if (!Q.box) return ["Open the strongbox", "box", "By the crates. One of them's watching it"];
     if (!Q.sc) return ["Take the scrap", "scrap", "Behind the truck. You're going to need it"];
@@ -164943,7 +164962,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0d749192", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "cd89f88e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
