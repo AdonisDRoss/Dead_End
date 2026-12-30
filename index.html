@@ -123460,7 +123460,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   ];
   var MUT6 = [["m2hd", "TWO-HEADED BASS", 4, 16, 1, 5, 60, "Both of them bit. They're not speaking to each other.", { let: "One head wants to go left. They're still working it out when you leave.", eat: [30, "You eat one side and leave the other. It seemed fair."] }, "bass"], ["mwalk", "WALKING BULLHEAD", 3, 12, 1, 4, 45, "It's got legs. There are four of them, and they're all going.", { let: "It gets up, and it walks to the edge, and it looks back at you. Then it gets in like you'd get in a pool.", eat: [26, "There are drumsticks. On a FISH. They're the best bit."] }, "bull"], ["meye", "THREE-EYED WALLEYE", 2, 12, 1, 4, 70, "Two of them are looking at you. The middle one's looking at something behind you.", { let: "The middle one winks.", eat: [22, "You saw your own back for about a minute. It needs a wash."] }, "wall"], ["mglow", "GLOWING CRAPPIE", 1, 5, 1, 2, 55, "It's lit up like a gas station. You can read by it. You do, for a bit.", { let: "You can see it going all the way down. It takes a lot longer than you'd think.", eat: [18, "Your teeth are glowing. You'll be easy to find."] }, "crap"], ["mteeth", "CARP WITH TEETH", 8, 40, 0.9, 5, 50, "They're people teeth. It's got a filling. It's smiling at you.", { let: `"Thank you," says the carp. No, it didn't. It didn't. It just looked like it was going to.`, eat: [-10, "It bit you back. It was on a PLATE."] }, "carp"], ["mdead", "DEAD PADDLEFISH", 20, 85, 0.8, 1, 40, "You can see its ribs. You can see right through to the other bank. It's still swimming.", { let: "It didn't need you to let it go. It was only being polite.", eat: [-24, "Well, what did you think was going to happen?"] }, "chan"], ["mpurp", "PURPLE GAR", 6, 34, 0.8, 2, 130, "It's purple all the way through, and it's humming. It's been up by one of those hives.", { let: "The water goes purple, just for a second. Something downstream starts to hum along.", eat: [-8, "Everything's got an edge on it. You can hear the color of the dock."] }, "wall"], ["mhand", "HANDY CATFISH", 20, 90, 0.7, 8, 85, "It's got hands. They're little. It's holding the hook out to you, so you can have it back.", { let: "You shake on it. It's got a good firm grip.", eat: [40, "You couldn't do the hands. You buried the hands."] }, "chan"]];
   var LOCK6 = { nm: "THE LOCKMASTER", im: "lock", fb: "deac", lb: 1108, food: 260, cash: 900, riv: 1, lg: 1, k: "lock", say: "He's longer than the dock. He's got a mustache like a judge. There's a chain round his neck, and there's a badge on it, and it says LOCK AND DAM 18. He isn't even fighting any more. He's just had a look at who it was." };
-  var FSHA6 = /* @__PURE__ */ new Set([]);
+  var FSHA6 = /* @__PURE__ */ new Set(["drum", "garf", "flat", "bcat", "padd", "stur", "m2hd", "mwalk", "meye", "mglow", "mteeth", "mdead", "mpurp", "mhand", "lock"]);
   for (const k of FSHA6) for (const p of ["fi_", "ft_"]) DEFAULT_ART[p + k] = "art/" + p + k + ".webp";
   var fImg6 = (p, k, fb) => p + (FSHA6.has(k) || !fb ? k : fb);
   var lbs6 = (n) => (n >= 1e3 ? Math.floor(n / 1e3) + "," + String(Math.round(n % 1e3)).padStart(3, "0") : n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1)) + " LB";
@@ -137699,11 +137699,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (Math.hypot(K.vx, K.vy) > 14) K.a += clamp(angDiff(Math.atan2(K.vy, K.vx), K.a), -1.7 * dt, 1.7 * dt);
     P.x = K.x;
     P.y = K.y;
+    if (G.ftq9) G.ftq9.length = 0;
+    if (G.ftp9) G.ftp9.length = 0;
     const c = Math.cos(K.a), s = Math.sin(K.a);
     (S.who || []).forEach((w, n) => {
       const o2 = G.survivors.find((z) => z.comp === w || z.qPic === "pq_co_" + w || z.w6 === w);
       if (o2) {
-        const u = n ? -30 : 30;
+        const u = n ? -52 : 52;
         o2.pin = [K.x + c * u, K.y + s * u];
         o2.x = o2.pin[0];
         o2.y = o2.pin[1];
@@ -137794,8 +137796,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.stroke();
       }
     }
-    if (im && im.width && FLTH6.has("canoe")) {
-      const w = 3.7 * T;
+    if (im && im.width) {
+      const w = 5 * T;
       ctx.drawImage(im, -w / 2, -w * im.height / im.width / 2, w, w * im.height / im.width);
     } else {
       ctx.fillStyle = "rgba(0,0,0,0.3)";
@@ -137837,7 +137839,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.lineCap = "round";
       for (const m of [1, -1]) {
         ctx.save();
-        ctx.translate(m * 26, m * 22);
+        ctx.translate(m * 26, m * 24);
         ctx.rotate(m * (1.2 + sw));
         ctx.beginPath();
         ctx.moveTo(-8, 0);
@@ -138461,7 +138463,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   Object.assign(FLT6, { od5: ["letters"], od6: ["gener"], od7: [null, "smallkey"], od8: ["schoolbell"], lo5: ["shipbell"], lo7: [null, "knot"], lo8: ["hammer", "knot"], na5: [null, null, "bball"], na7: ["loudspk"], si6: [null, null, "hammer"], si8: [null, "hammer"], an5: ["plate"], an6: ["exbook", "bottle"], an7: ["kettle"], dd7: ["redpolish"], dd8: ["gener"], bs5: ["suitcase"], bs6: [null, "lever"], bs7: ["lever"], ks6: [null, "lipstick"], ks7: [null, "letters"] });
   var NFL6 = ["letters", "smallkey", "schoolbell", "shipbell", "knot", "bball", "loudspk", "hammer", "plate", "exbook", "bottle", "kettle", "redpolish", "suitcase", "lever", "lipstick", "mattress", "timber", "shoes", "battery"];
-  var NFD6 = /* @__PURE__ */ new Set([]);
+  var NFD6 = new Set(NFL6);
   for (const n of NFL6) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".webp";
   for (const n of NFD6) FLTH6.add(n);
   DEFAULT_ART.fm6_canoe = "art/fm6_canoe.webp";
@@ -176867,7 +176869,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "70873b46", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "0b1ac70d", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
