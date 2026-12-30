@@ -33850,6 +33850,7 @@
         if (sv.hide9 && thHide(G, L, sv, dt)) continue;
         if (sv.mus9 && !sv.gd9 && musStep(G, L, sv, dt)) continue;
       }
+      if (sv.wet9 && !G.raid && wetS9(G, L, sv, dt)) continue;
       if (sv.ac9) continue;
       if (sv.cqw && cqStep9(G, L, sv, dt)) continue;
       if (sv.wk9 && sv.state === "home") {
@@ -56684,6 +56685,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (L.shift9 === part || L.wd9 && ST(G).wdg) return;
     const first = L.shift9 == null, was9 = L.shift9;
     L.shift9 = part;
+    wetO9(G);
     if (!first) {
       for (const h of [...L.ch9 || []]) chatEnd9(G, h, 0);
       actStop9(G);
@@ -101631,7 +101633,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         if (done || q.t <= 0 || !q.pl && part === "night" && A.g !== "ring") actOff9(G, pr, q);
       }
     }
-    if (stop || part === "night") return;
+    if (stop || part === "night" || L.wetOn) return;
     for (const s of G.survivors) {
       const w = s.wk9;
       if (!w || !w.pr) continue;
@@ -102431,6 +102433,17 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       if (B.md === "bout") bxTx9(G, p, "ROUND 1", 1.5);
     }
+    if (G.L.wetOn && !a.pl && !b.pl) {
+      p.bx9 = null;
+      p.md9 = null;
+      p.cd9 = G.time + 10;
+      for (const q of p.ac9.k) {
+        q.t = Math.random() * 1.5;
+        q.pu = null;
+        q.dn = 0;
+      }
+      return;
+    }
     B.t += dt;
     for (const q of K) {
       q.t = 99;
@@ -102763,6 +102776,346 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   delete POST9.axf_mat;
   delete CELL9.axf_mat;
   LO9.axf_mat = FLAT9.axf_mat = ringLo9;
+  var UMBC9 = {};
+  var UMBK9 = [["#2b2d33", "#3a3d45"], ["#b5382b", "#c94a3a"], ["#e0b02e", "#eec24a"], ["#2f4f86", "#e8e2d2"], ["#3f7a4a", "#4f8f5a"], ["clear"], ["#6a4a8a", "#7a589c"], ["#8a6a44", "#7a7f58"], ["#d8702c", "#efe6d2"], ["news"], ["lid"]];
+  function umbPic9(k, inv) {
+    const id = k + (inv ? "i" : "");
+    if (UMBC9[id]) return UMBC9[id];
+    const c = document.createElement("canvas");
+    c.width = c.height = 192;
+    const x = c.getContext("2d"), Q = UMBK9[k], O = "#140e0b";
+    x.translate(96, 96);
+    x.scale(2, 2);
+    x.lineJoin = x.lineCap = "round";
+    const tip = (i, r) => [Math.cos(i * 0.7854 + 0.39) * r, Math.sin(i * 0.7854 + 0.39) * r];
+    if (Q[0] === "news") {
+      x.rotate(-0.08);
+      x.fillStyle = "#ddd6c4";
+      x.strokeStyle = O;
+      x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(-33, -21);
+      x.lineTo(0, -25);
+      x.lineTo(33, -20);
+      x.lineTo(34, 20);
+      x.lineTo(1, 24);
+      x.lineTo(-34, 21);
+      x.closePath();
+      x.fill();
+      x.stroke();
+      x.fillStyle = "rgba(0,0,0,0.13)";
+      x.fillRect(0, -23, 34, 45);
+      x.fillStyle = "#2c2824";
+      x.fillRect(-29, -16, 25, 5);
+      x.fillRect(5, -16, 24, 3);
+      x.fillStyle = "rgba(50,44,38,0.6)";
+      for (let i = 0; i < 9; i++) {
+        x.fillRect(-29, -8 + i * 3, 11, 1.2);
+        x.fillRect(-16, -8 + i * 3, 11, 1.2);
+        x.fillRect(18, -8 + i * 3, 11, 1.2);
+      }
+      x.fillStyle = "#8f887a";
+      x.fillRect(5, -9, 11, 14);
+      x.strokeStyle = O;
+      x.lineWidth = 1;
+      x.beginPath();
+      x.moveTo(0, -24);
+      x.lineTo(1, 23);
+      x.stroke();
+      return UMBC9[id] = c;
+    }
+    if (Q[0] === "lid") {
+      const g = x.createRadialGradient(-9, -10, 2, 0, 0, 31);
+      g.addColorStop(0, "#c9ced2");
+      g.addColorStop(0.6, "#8d9398");
+      g.addColorStop(1, "#5c6166");
+      x.fillStyle = g;
+      x.strokeStyle = O;
+      x.lineWidth = 2.4;
+      x.beginPath();
+      x.arc(0, 0, 29, 0, 6.283);
+      x.fill();
+      x.stroke();
+      x.lineWidth = 1;
+      x.strokeStyle = "rgba(20,20,24,0.5)";
+      for (const r of [24, 13]) {
+        x.beginPath();
+        x.arc(0, 0, r, 0, 6.283);
+        x.stroke();
+      }
+      x.strokeStyle = "rgba(20,20,24,0.35)";
+      for (let i = 0; i < 12; i++) {
+        const a = i * 0.5236;
+        x.beginPath();
+        x.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+        x.lineTo(Math.cos(a) * 23, Math.sin(a) * 23);
+        x.stroke();
+      }
+      x.strokeStyle = O;
+      x.lineWidth = 6;
+      x.beginPath();
+      x.moveTo(-7, 0);
+      x.lineTo(7, 0);
+      x.stroke();
+      x.strokeStyle = "#a9afb4";
+      x.lineWidth = 3;
+      x.stroke();
+      x.fillStyle = "rgba(150,80,40,0.45)";
+      x.beginPath();
+      x.ellipse(15, 13, 6, 3, 0.8, 0, 6.283);
+      x.fill();
+      return UMBC9[id] = c;
+    }
+    const R = inv ? 27 : 37, clr = Q[0] === "clear";
+    for (let i = 0; i < 8; i++) {
+      const a = tip(i, R), b = tip(i + 1, R), m = tip(i + 0.5, R * (inv ? 0.62 : 0.8));
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo(a[0], a[1]);
+      x.quadraticCurveTo(m[0], m[1], b[0], b[1]);
+      x.closePath();
+      if (clr) x.fillStyle = "rgba(214,236,246,0.34)";
+      else x.fillStyle = Q[i % 2] || Q[0];
+      x.fill();
+    }
+    if (k === 6) {
+      x.save();
+      x.fillStyle = "#e6d9f0";
+      for (let i = 0; i < 8; i++) for (const r of [13, 24]) {
+        const p = tip(i + 0.5, r);
+        x.beginPath();
+        x.arc(p[0], p[1], r > 20 ? 2.5 : 1.7, 0, 6.283);
+        x.fill();
+      }
+      x.restore();
+    }
+    if (k === 7) {
+      x.fillStyle = "#a9a08a";
+      x.strokeStyle = "#2a1f16";
+      x.lineWidth = 0.9;
+      for (const [u, v, a] of [[13, -8, 0.4], [-12, 14, -0.5]]) {
+        x.save();
+        x.translate(u, v);
+        x.rotate(a);
+        x.fillRect(-6, -4.5, 12, 9);
+        x.setLineDash([2, 1.6]);
+        x.strokeRect(-6, -4.5, 12, 9);
+        x.restore();
+      }
+    }
+    if (!clr) {
+      const g = x.createRadialGradient(-10, -12, 3, 0, 0, R);
+      g.addColorStop(0, "rgba(255,255,255,0.3)");
+      g.addColorStop(0.45, "rgba(255,255,255,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.32)");
+      x.globalCompositeOperation = "source-atop";
+      x.fillStyle = inv ? "rgba(0,0,0,0.35)" : g;
+      x.fillRect(-48, -48, 96, 96);
+      x.globalCompositeOperation = "source-over";
+    }
+    x.strokeStyle = O;
+    x.lineWidth = 2.1;
+    x.beginPath();
+    for (let i = 0; i <= 8; i++) {
+      const a = tip(i, R);
+      if (!i) x.moveTo(a[0], a[1]);
+      else {
+        const m = tip(i - 0.5, R * (inv ? 0.62 : 0.8));
+        x.quadraticCurveTo(m[0], m[1], a[0], a[1]);
+      }
+    }
+    x.stroke();
+    x.lineWidth = inv ? 1.6 : 0.9;
+    x.strokeStyle = inv ? "#c9ced2" : clr ? "rgba(240,248,252,0.8)" : "rgba(10,6,6,0.55)";
+    for (let i = 0; i < 8; i++) {
+      const a = tip(i, inv ? R + 7 : R);
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo(a[0], a[1]);
+      x.stroke();
+    }
+    x.fillStyle = O;
+    x.beginPath();
+    x.arc(0, 0, 3.4, 0, 6.283);
+    x.fill();
+    x.fillStyle = "#d8d2c4";
+    x.beginPath();
+    x.arc(0, 0, 1.9, 0, 6.283);
+    x.fill();
+    return UMBC9[id] = c;
+  }
+  var WETS9 = { go: ["MY WASHING!", "I'M GOING IN", "NOPE", "I'VE JUST HAD MY HAIR DONE", "THE BISCUITS ARE OUT THERE", "INSIDE! INSIDE!"], um: ["I KNEW IT", "IT'S ONLY WATER", "GOOD FOR THE BEANS", "I'VE BEEN CARRYING THIS FOR A MONTH", "LOVELY"], fl: ["NOT AGAIN", "IT'S GONE INSIDE OUT", "I HATE THIS UMBRELLA"], out: ["IS IT DONE?", "IT SMELLS NICE", "EVERYTHING'S WET"] };
+  var wetH9 = (s) => strHash(String(s.name || "") + (s.folk ?? s.mate ?? s.comp ?? s.type) + "rn");
+  var wetK9 = (s) => !!(s.hp <= 0 || s.roof || s.climb || s.riding || s.wdR || s.jos || s.cqw || s.sig9 || s.sits || hid8(s) || s.on9 && !s.on9.ac && /^(out9|tower9)$/.test(s.on9.name || ""));
+  function wetD9(G, s, now) {
+    const R = s.wet9;
+    if (!R) return;
+    s.wet9 = null;
+    if (R.m === "in") {
+      s.hideX = null;
+      s.hideT = 0;
+      if (s.asleep === "in" && R.in) {
+        s.asleep = false;
+        s.wander = 0;
+        if (!now && Math.random() < 0.3) sayB9(G, s, pick(WETS9.out));
+      }
+    }
+  }
+  function wetO9(G) {
+    for (const s of G.survivors || []) wetD9(G, s, 1);
+  }
+  function wetT9(G, dt) {
+    const L = G.L;
+    if (!L || !G.survivors || !dt) return;
+    const out = wxOut9(G), busy = G.raid || G.siege || G.sos || G.pit || G.w9f || G.sleepS || L.wd9 && ST(G).wdg, was = L.wetOn;
+    L.wetOn = !!(out && !busy && WX9.snow < 0.1 && (WX9.rain > 0.14 || was && WX9.rain > 0.07));
+    if (L.wetOn && !was) {
+      L.wetT = L.wetS ? 0 : 99;
+      for (const p of L.props || []) if (p.ac9 && L.home) {
+        for (const q of p.ac9.k) if (!q.pl) q.t = Math.min(q.t, 0.5 + Math.random() * 4);
+      }
+    }
+    L.wetS = 1;
+    if (L.wetOn) L.wetT += dt;
+    L.wetC = (L.wetC || 0) - dt;
+    if (L.wetC > 0) return;
+    L.wetC = 0.35;
+    if (busy && was) {
+      wetO9(G);
+      return;
+    }
+    const nt = L.home && dayPart(G) === "night", hot = G.combatT > 0, fresh = L.wetT > 14;
+    for (const s of G.survivors) {
+      const R = s.wet9;
+      if (!L.wetOn) {
+        if (R) {
+          if (R.dr == null) R.dr = Math.random() * 7;
+          else if ((R.dr -= 0.35) <= 0) wetD9(G, s);
+        }
+        continue;
+      }
+      if (R) {
+        R.dr = null;
+        if (wetK9(s) || s.state === "follow" && hot || R.m === "um" && s.asleep) wetD9(G, s, 1);
+        continue;
+      }
+      if (wetK9(s) || s.asleep || !/^(home|follow|wait)$/.test(s.state) || s.state === "follow" && (hot || s.comp && fcArt9(s) || s.gun && G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - s.x, e.y - s.y) < 12 * T))) continue;
+      const h = wetH9(s) >>> 0, stay = s.state !== "home" || s.duty9 || s.gd9 || s.gate9 || s.still || s.comp || s.mate || s.vst || s.qPic || s.vip && s.folk == null || s.vendor || s.shop, imp = (h >>> 9) % (s.state === "wait" ? 2 : 6) === 0;
+      let m = !stay && h % 100 < (nt ? 94 : s.kid ? 75 : 55) ? "in" : "um";
+      if (m === "in" && !L.home) {
+        const D = (L.doors || []).filter((d) => d && isFinite(d.x) && Math.hypot(d.x * T - s.x, d.y * T - s.y) < 26 * T).sort((a, b) => Math.hypot(a.x * T - s.x, a.y * T - s.y) - Math.hypot(b.x * T - s.x, b.y * T - s.y))[h % 2] || null;
+        if (!D) m = "um";
+        else {
+          [s.hideX, s.hideY] = putNear(L, (D.x + 1) * T, (D.y + 1.1) * T, 12);
+          s.hideT = 0;
+        }
+      } else if (m === "in") s.hideX = null;
+      s.wet9 = { m, w: fresh ? 0 : Math.random() * 3.5, o: 0, k: m === "in" || imp ? 9 + (h >>> 5) % 2 : (h >>> 6) % 9, h: h % 97, hd: m === "in" && (h >>> 3) % 3 === 0 ? 0 : 1 };
+      if (m === "in" && fresh) {
+        s.wet9.in = 1;
+        if (s.ac9) actOff9(G, s.ac9.pr, s.ac9);
+        if (s.hideX != null) {
+          s.x = s.hideX;
+          s.y = s.hideY;
+        }
+        s.wk9 = null;
+        s.asleep = "in";
+      }
+    }
+  }
+  function wetS9(G, L, s, dt) {
+    const R = s.wet9;
+    if (R.w > 0) {
+      R.w -= dt;
+      if (R.w <= 0 && Math.random() < 0.18) sayB9(G, s, pick(R.m === "in" ? WETS9.go : WETS9.um));
+      return false;
+    }
+    R.o = Math.min(1, R.o + dt * 3.2);
+    if (R.m !== "in") {
+      if (WX9.wind > 0.42 && R.k < 9 && !(R.fl > G.time) && Math.random() < dt * 0.02) {
+        R.fl = G.time + 2.6;
+        sayB9(G, s, pick(WETS9.fl));
+      }
+      return false;
+    }
+    if (s.asleep === "in") {
+      s.walkAmt = 0;
+      return true;
+    }
+    if (s.ac9) {
+      if (!R.ac) {
+        R.ac = 1;
+        s.ac9.t = Math.min(s.ac9.t, 0.4);
+      }
+      return false;
+    }
+    if (s.ch9) {
+      chatEnd9(G, s.ch9, 0);
+    }
+    if (s.post9) {
+      s.post = s.post9;
+      s.post9 = null;
+    }
+    s.wk9 = null;
+    s.seat9 = null;
+    s.still = 0;
+    thHide(G, L, s, dt);
+    if (s.asleep === "in") R.in = 1;
+    return true;
+  }
+  function umbDraw9(ctx, G) {
+    const L = G.L;
+    if (!L || !L.wetS) return;
+    const cx = G.cam.x, cy = G.cam.y, t = G.time;
+    for (const s of G.survivors || []) {
+      const R = s.wet9;
+      if (!R || !R.hd || R.o <= 0 || s.asleep || Math.abs(s.x - cx) > 900 || Math.abs(s.y - cy) > 620) continue;
+      const u = R.dr != null && R.dr < 0.4 ? Math.max(0, R.dr / 0.4) : R.o, e = u * u * (3 - 2 * u), kd = s.kid ? 0.78 : 1, im9 = R.k > 8, inv = R.fl > t, f = s.face || 0, bk = im9 ? 6 : 9, bob = Math.sin((s.walk || 0) * 2) * 1.2 * (s.walkAmt || 0), sway = Math.sin(t * 1.7 + R.h) * 0.05 + (inv ? Math.sin(t * 21) * 0.12 : 0), H = (im9 ? 0.95 : 1.25) * kd, k = LEAN.Z / (LEAN.Z - H * T), gx = s.x - Math.cos(f) * bk, gy = s.y - Math.sin(f) * bk + bob, X = cx + (gx - cx) * k, Y = cy + (gy - cy) * k, w = (im9 ? 49 : 58) * kd * k * (0.35 + 0.65 * e);
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.beginPath();
+      ctx.ellipse(s.x + 9, s.y + 13, 21 * kd * e, 17 * kd * e, 0, 0, 6.283);
+      ctx.fill();
+      if (!im9) {
+        ctx.lineCap = "round";
+        const hx = s.x + Math.cos(f) * 7 - Math.sin(f) * 7, hy = s.y + Math.sin(f) * 7 + Math.cos(f) * 7;
+        for (const [c, z] of [["#140e0b", 4], ["#8a6a44", 2]]) {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = z;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(X, Y);
+          ctx.stroke();
+        }
+      }
+      ctx.translate(X, Y);
+      ctx.save();
+      ctx.rotate((im9 ? f - Math.PI / 2 : R.h * 0.13) + sway);
+      ctx.globalAlpha *= Math.min(1, e * 2);
+      ctx.drawImage(umbPic9(R.k, inv), -w * 0.62, -w * 0.62, w * 1.24, w * 1.24);
+      ctx.restore();
+      if (e > 0.8 && WX9.rain > 0.05) {
+        ctx.strokeStyle = "rgba(226,240,250,0.8)";
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 4; i++) {
+          const p = (t * 2.3 + i * 0.27 + R.h * 0.1) % 1, sd = Math.floor(t * 2.3 + i * 0.27 + R.h * 0.1) * 7.3 + i * 2.1, r = w * 0.42 * (0.25 + 0.75 * Math.abs(Math.sin(sd * 3.7))), x = Math.cos(sd) * r, y = Math.sin(sd) * r;
+          ctx.globalAlpha = (1 - p) * 0.75;
+          ctx.beginPath();
+          ctx.ellipse(x, y, 1 + p * 4, 0.7 + p * 2.8, 0, 0, 6.283);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(200,226,242,0.85)";
+        for (let i = 0; i < 6; i++) {
+          const p = (t * 1.5 + i * 0.37) % 1, a = i * 1.047 + R.h * 0.13, r = w * 0.5 - p * w * 0.07;
+          ctx.globalAlpha = 0.8 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 1.5 - p * 0.7, 0, 6.283);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+  }
   var PNOS9 = /^(fr|rm|hh|ht)_piano$/;
   function musTick9(G, dt) {
     const L = G.L;
@@ -105137,6 +105490,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     trash9(G, dt);
     bugs9(G, dt);
     pondSnd9(G, dt);
+    wetT9(G, dt);
   }
   function wxSky9(ctx, G) {
     if (!wxOut9(G)) return;
@@ -178516,7 +178870,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9c322dc8", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "31bc7fa1", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -189380,6 +189734,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     drawRing9(ctx, G);
     playDraw(ctx, G);
     actDraw(ctx, G);
+    umbDraw9(ctx, G);
     denUp9(ctx, G);
     lvDraw(ctx, G);
     if (L.field) for (const pr of L.props) {
