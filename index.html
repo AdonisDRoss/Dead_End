@@ -30715,6 +30715,7 @@
       else drawLimbed(ctx, img, -W / 2, top, W, H, e.off ? { ...lc, off: e.off } : lc, e.walk, e.walkAmt);
       if (e.off) drawStumps(ctx, e, W, H, top);
     }
+    if (d.raider && e.type[0] === "r" && !e.off) msk6(ctx, e, W, H, top);
     KN9 = 0;
     if (d.raider && !d.noGun && !lc.tip) drawFoeGun(ctx, G, e, d, W, H, top, clamp(H / (d.H || 56), 0.8, 1));
     if (e.flash > 0) {
@@ -30891,6 +30892,10 @@
     if (G.splats.length > 220) G.splats.shift();
     G.splats.push({ x: e.x, y: e.y, r: e.r * (1.1 + Math.random() * 0.4) * (big2 > 1 ? 1.2 : 1), seed: Math.random() * 1e3 });
     sfx("splat");
+    if (e.msk6 >= 0 && !(G.hats9 || {})[RMK6[e.msk6]] && Math.random() < 0.15 && !G.pit) {
+      gets9(G, "me", RMK6[e.msk6]);
+      addText(G, e.x, e.y - 48, "HIS MASK: " + HAT9[RMK6[e.msk6]][0], "#ffd23f");
+    }
     if (e.gun6 && WEAPONS[e.gun6] && JNKW6.includes(e.gun6) && Math.random() < 0.16) G.pickups.push({ kind: "weapon", w: e.gun6, x: e.x, y: e.y, bob: 0 });
     else if (e.type === "brute" ? Math.random() < 0.6 : Math.random() < 0.05)
       G.pickups.push({ kind: "weapon", w: randWeapon(G.level, e.type === "brute"), x: e.x, y: e.y, bob: 0 });
@@ -43340,7 +43345,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   var beltOn = (G, p) => !!(G.ns && G.ns.belt && !G.ns.hung && p === G.players[0] && !p.inCar && !beltHome9(G));
   function drawBelt(ctx, cx, y, w) {
-    const im = ART.pl_beltw;
+    const im = drawBelt.w6 ? ART.hw_beltw : ART.pl_beltw;
+    drawBelt.w6 = 0;
     if (im && im.width) ctx.drawImage(im, cx - w / 2, y, w, w * im.height / im.width);
   }
   function beltPage(G, then) {
@@ -46781,7 +46787,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const id = fitNow(G);
     if (!id || p !== G.players[0]) return null;
     if (isSp9(id)) return spwT9(G, p, id);
-    const me = isMe(p), A = AGENT_HEADS[p.agent] || AGENT_HEADS.red, h = me ? ME.head : A[0], sk = me ? ME.skin : A[1], hr = me ? ME.hair : 0, f = me ? ME.f : A[2], wv = f && WV9.has(id) ? "w" : "", ht9 = G.hat9 && ART[G.hat9] && ART[G.hat9].width ? G.hat9 : "", key = [id, h, sk, hr, f ? 1 : 0, ht9].join("|");
+    const me = isMe(p), A = AGENT_HEADS[p.agent] || AGENT_HEADS.red, h = me ? ME.head : A[0], sk = me ? ME.skin : A[1], hr = me ? ME.hair : 0, f = me ? ME.f : A[2], wv = f && WV9.has(id) ? "w" : "", ht9 = G.hat9 && hrdy6(G.hat9) ? G.hat9 : "", key = [id, h, sk, hr, f ? 1 : 0, ht9].join("|");
     if (id !== "iron" && FIT_CACHE.has(key)) return FIT_CACHE.get(key);
     if (typeof document === "undefined") return null;
     if (id === "iron") return ironTop(G, p, { body: "fit_order", head: h, skin: sk, hair: hr });
@@ -46804,8 +46810,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const w = H.width * HT[0] * (LONG_HAIR.has(h) ? 0.92 : 1), hh = w * im.height / im.width;
       x.drawImage(im, c.width / 2 - w / 2, pad + 2 + H.height * HT[1], w, hh);
     }
-    if (ht9 && !hat && H) hatPut9(x, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
-    if (id === "hj9" && !otMaskOn(x, c.width / 2, S.height - ART.troop_fit_hj9.height + 0.19 * ART.troop_fit_hj9.height, ART.troop_fit_hj9.width * 0.36 * sx)) return null;
+    if (ht9 && !hat && H && !(id === "hj9" && ht9.startsWith("mk"))) hatPut9(x, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
+    if (id === "hj9" && !otMaskOn(x, c.width / 2, S.height - ART.troop_fit_hj9.height + 0.19 * ART.troop_fit_hj9.height, ART.troop_fit_hj9.width * 0.36 * sx, /^mkg/.test(ht9) ? +ht9[3] : 0)) return null;
     if (isTall9(id)) {
       const t9 = hat8T9(tipW9(c), c, pad + 2, H ? H.width * sx : 0, H ? H.height : 0, ht9);
       FIT_CACHE.set(key, t9);
@@ -47109,7 +47115,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
             ] }) : null
           ] }, k);
         };
-        const cl = [...have, ...hats].filter((k) => !isAr6(k)), ar = [...have, ...hats].filter(isAr6), H = hk ? hwk6(G) : null, hi = hk ? tnt6("hk_" + hkKit6(G)[0] + "_hd", hkKit6(G)[1]) : null;
+        const cl = [...have, ...hats].filter((k) => !isAr6(k)), ar = [...have, ...hats].filter(isAr6), H = hk ? hwk6(G) : null, hi = hk ? ART.hw_belt : null;
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: hd, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "CLOTHING" }),
@@ -47122,7 +47128,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               setSell(sell && sell !== "no" ? null : "on");
             }, children: sell && sell !== "no" ? "DONE SELLING" : "SELL" })
           ] }),
-          sell === "no" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#ff9a5a", marginBottom: 4 }, children: "There's nobody here to buy it. Do it at home, at the Firehouse, or anywhere that trades" }) : null,
+          sell === "no" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#ff9a5a", marginBottom: 4 }, children: "There's nobody here to buy it. Take it to any shop or trader, or to the clothes store" }) : null,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, borderColor: now ? "rgba(255,255,255,0.14)" : "#ffd23f" }, onClick: () => {
               wearIt(G, null);
@@ -47140,13 +47146,17 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               hkGo6(G);
               redo();
             }, children: [
-              hi ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(hi), alt: "", style: { height: 58, maxWidth: 66, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
+              hi && hi.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(hi), alt: "", style: { height: 58, width: 66, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
               "HAWKEYE BELT",
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                H.on ? "On" : "Press it",
-                " \xB7 Blocks ",
+                H.on ? "On" : H.hot ? "Cooling" : "Press it",
+                " \xB7 ",
+                Math.ceil(H.bat ?? batM6(G)),
+                "s",
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                "Blocks ",
                 Math.round((1 - (0.62 - 0.09 * hup6(G, "ar"))) * 100),
                 "%"
               ] })
@@ -47191,10 +47201,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               "The Order will think you're theirs"
             ] }) : null
           ] }) : null,
-          mcCall9(G) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...tile, width: "auto", flex: 1, padding: "8px 6px", border: "1px solid rgba(255,210,63,0.6)" }, onClick: () => {
+          mcCall9(G) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, width: "auto", flex: 1, padding: "8px 6px", border: "1px solid rgba(255,210,63,0.6)" }, onClick: () => {
             mcPodGo9(G);
             redo();
-          }, children: mcCall9(G) }) : null
+          }, children: [
+            ART.rm_remote && ART.rm_remote.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART.rm_remote), style: { height: 34, verticalAlign: "middle", marginRight: 8 } }) : null,
+            mcCall9(G)
+          ] }) : null
         ] }),
         mcOff9(G).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 5 }, children: mcOff9(G).map(([c, k]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, width: "auto", padding: "6px 8px", marginRight: 6 }, onClick: () => {
           delete irons9(G)[c];
@@ -49436,7 +49449,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function compTop(G, id, fit, bare) {
     if (isSw9(fit)) return swComp9(id, fit);
-    const wv = COF9.has(id) && WV9.has(fit) ? "w" : "", ht9 = !bare && !FIT[fit][2] && ART[cHat9(G, id)] && ART[cHat9(G, id)].width ? cHat9(G, id) : "", key = id + "|" + fit + "|" + ht9;
+    const wv = COF9.has(id) && WV9.has(fit) ? "w" : "", ht9 = !bare && !FIT[fit][2] && cHat9(G, id) && hrdy6(cHat9(G, id)) ? cHat9(G, id) : "", key = id + "|" + fit + "|" + ht9;
     if (WORN.has(key)) return WORN.get(key);
     if (isTall9(fit) && SWH9["co_" + id]) {
       const c9 = coWear9(id, fit, wv, ht9);
@@ -49464,7 +49477,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const w = B.width * 0.42 * HT[0], h = w * hm.height / hm.width;
       x.drawImage(hm, c.width / 2 - w / 2, hy + (own ? hh * (id === "dee" ? 0.02 : 0.05) : 0) - h * 0.12, w, h);
     }
-    if (fit === "hj9" && !otMaskOn(x, c.width / 2, pad + neck, hw * ({ dee: 0.5, basil: 0.8 }[id] || (own ? 0.86 : 0.8)))) return null;
+    if (fit === "hj9" && !otMaskOn(x, c.width / 2, pad + neck, hw * ({ dee: 0.5, basil: 0.8 }[id] || (own ? 0.86 : 0.8)), 1 + strHash(id) % 5)) return null;
     if (isTall9(fit)) {
       const t9 = tipW9(c);
       WORN.set(key, t9);
@@ -83195,6 +83208,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return G.podL === G.L ? "IT'S BEEN ONCE. ONE TRIP A FIGHT" : mcKind9(G) !== "rail" && S.gas < 1 ? "THE POD'S OUT OF GAS" : "CALL IT IN \xB7 ONE GALLON";
   }
   function mcPodGo9(G) {
+    G.rmT6 = performance.now();
     if (spJam9(G, 1)) {
       sfx("nope");
       G.banner = { text: "NOTHING BUT STATIC", sub: "They're jamming you. Find the box with the antennas", t: 2.6 };
@@ -104282,7 +104296,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var HOOKW9 = 15.5;
   var H9FLAT = LEAN.Z * (1 - 1 / 1.14);
   var roofH9 = (L, x, y) => {
-    const i = L.base ? null : leanUnder(L, x, y);
+    const i = L.base ? rfH6(L, x, y) : leanUnder(L, x, y);
     return i ? i.H : H9FLAT;
   };
   var floorsAt9 = (L, x, y) => {
@@ -115300,11 +115314,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   FIT.hj9 = ["THE BLACKS", "outsiders", null, "Black suit, black leather, and a rag with teeth on it. The patch is on both shoulders, so they can read it while you leave"];
   DEFAULT_ART.troop_fit_hj9 = "art/troop_fit_hj9.png";
   for (const k of ["lucky", "betty", "pops", "brick", "swit", "midge"]) DEFAULT_ART["sq_hj_" + k] = "art/sq_hj_" + k + ".png";
-  function otMaskOn(x, cx, fy, fw) {
-    const im = ART.ot_mask;
+  function otMaskOn(x, cx, fy, fw, k = 0) {
+    const im = ART["ot_mk" + k];
     if (!im || !im.width) return false;
-    const w = fw * 1.06;
-    x.drawImage(im, cx - w / 2, fy + fw * 0.03, w, w * im.height / im.width);
+    const w = fw * 0.96;
+    x.drawImage(im, cx - w / 2, fy + fw * 0.17, w, w * im.height / im.width * 0.94);
     return true;
   }
   var OTSU = /* @__PURE__ */ new Map();
@@ -115313,7 +115327,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const n = k.replace("sq_ot_", "sq_hj_");
     if (n !== k) return ART[n];
     if (OTSU.has(k)) return OTSU.get(k);
-    const B = ART.troop_fit_hj9, H = artHead(k), M = ART.ot_mask;
+    const B = ART.troop_fit_hj9, H = artHead(k), M = ART["ot_mk" + strHash(k) % 6];
     if (!B || !B.width || !H || !H.width || !M || !M.width) return null;
     const c = otCan(B.width, B.height + 20, (x) => {
       x.drawImage(B, 0, 20);
@@ -115325,7 +115339,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       const w = B.width * 0.42, h = w * H.height / H.width, fy = 20 + B.height * 0.17;
       x.drawImage(H, B.width / 2 - w / 2, fy - h * 0.5, w, h);
-      otMaskOn(x, B.width / 2, fy, w * 0.82);
+      otMaskOn(x, B.width / 2, fy, w * 0.82, strHash(k) % 6);
     });
     OTSU.set(k, c);
     return c;
@@ -124138,7 +124152,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var armN9 = (G) => wtOf9(G.wear) === "H" ? 1.4 : 0;
   function hatPut9(x, cx, top, w, h, id) {
-    const Q = HAT9[id], im = ART[id];
+    const Q = HAT9[id], im = ART[HTW6[id] || id];
     if (!Q || !im || !im.width) return false;
     const ww = w * Q[3], hh = ww * im.height / im.width;
     x.save();
@@ -124156,9 +124170,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function ownHat9(art, G9, id, key, tip) {
     const k = key + "|" + id;
     if (OWNH9.has(k)) return OWNH9.get(k);
-    const im = ART[id];
-    if (!art || !art.width || !im || !im.width) return null;
-    const pad = Math.ceil(art.width * 0.16), c = document.createElement("canvas");
+    if (!art || !art.width || !hrdy6(id)) return null;
+    const pad = Math.ceil(art.width * (/^mk(cow|deer|cone|tig|wolf|bo)/.test(id) ? 0.24 : 0.16)), c = document.createElement("canvas");
     c.width = art.width;
     c.height = art.height + pad;
     const x = c.getContext("2d");
@@ -124199,7 +124212,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   }
   function GearRows({ G, redo, who0, own }) {
-    const [who, setWho] = (0, import_react.useState)(who0), [tab, setTab] = (0, import_react.useState)("ARMOR"), [col, setCol] = (0, import_react.useState)(() => [1, 2, 8, 6, 1, 5]), [say9, setSay] = (0, import_react.useState)(""), [, tk] = (0, import_react.useState)(0);
+    const [who, setWho] = (0, import_react.useState)(who0), [tab, setTab] = (0, import_react.useState)("ARMOR"), [sl6, setSl] = (0, import_react.useState)(""), [col, setCol] = (0, import_react.useState)(() => [1, 2, 8, 6, 1, 5]), [say9, setSay] = (0, import_react.useState)(""), [, tk] = (0, import_react.useState)(0);
     (0, import_react.useEffect)(() => {
       const t = [250, 700, 1500, 3e3].map((n) => setTimeout(() => tk(n), n));
       return () => t.forEach(clearTimeout);
@@ -124241,7 +124254,28 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       sfx("tick9");
     }, style: { width: 24, height: 24, padding: 0, borderRadius: 12, border: "2px solid " + (i === c ? "#fff" : owns9(G, who, "sw9" + b + "_" + i) ? "#7dff8f" : "rgba(0,0,0,0.5)"), background: "rgb(" + (o || SWR9[b][1]).join(",") + ")" } }, i)) });
     let body = null;
-    if (tab === "ARMOR" || tab === "HELMETS") {
+    if (tab === "SELL") {
+      const L = who === "me" ? slL6(G) : [];
+      body = L.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: L.map((q) => {
+        const im = gearPic9(G, "me", q.k), ask = sl6 === q.k;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { borderRadius: 10, border: "1px solid " + (q.on ? "#7dff8f" : "#5a4e40"), background: "#26201a", padding: 7, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { height: 92, display: "flex", alignItems: "center", flex: 1 }, children: im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { maxHeight: HAT9[q.k] ? 70 : 92, maxWidth: HAT9[q.k] ? 78 : 104 } }) : null }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 12.5, color: "#ffd9a0" }, children: q.n }),
+          q.on ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#9dffb0" }, children: "You're wearing it" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => {
+            if (q.on && !ask) {
+              setSl(q.k);
+              sfx("pick");
+              return;
+            }
+            setSl("");
+            slGo6(G, q.k);
+            setSay("Sold: " + q.n.toLowerCase() + ", $" + q.v + ".");
+            redo();
+          }, style: { width: "100%", minHeight: 40, borderRadius: 8, border: "1px solid #ffd23f", background: "rgba(255,210,63,0.12)", color: "#ffd23f", font: "800 13px system-ui, sans-serif" }, children: ask ? "SURE?" : "SELL $" + q.v })
+        ] }, q.k);
+      }) }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...menuRow, fontSize: 14 }, children: who === "me" ? "You haven't got anything they'd buy. You could take something off, but they'd rather you didn't." : "Those aren't yours to sell. Pick YOU." });
+    } else if (tab === "ARMOR" || tab === "HELMETS") {
       if (!two) body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { ...menuRow, fontSize: 14 }, children: "Nobody's on the armor counter. It takes two people to run this place: one for the clothes, and one for the armor. Give somebody else the job." });
       else if (tab === "HELMETS") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: Object.keys(HAT9).filter((k) => /^hl/.test(k) && keep(k)).map((k) => tile(k, HAT9[k][0], HAT9[k][1], HAT9[k][5])) });
       else body = ["L", "M", "H"].map((w) => {
@@ -124257,6 +124291,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     } else if (tab === "CLOTHES") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: cl([...Object.keys(BDG9).filter((f2) => owns9(G, who, f2)), "cldenim", "clhawaii", "clmech", "clxmas", "clskull", "clrain", "cltweed", "cltie", "leather", "parka", "flannel", ...OFC9, ...OFK9.filter((k) => k !== "wknun"), "vest", "rmshirt", "rmdate", "rmpjm", "rmpjf", "rmtux"]) });
     else if (tab === "DRESSES") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: cl([...LADY9, "rmgown"]) });
     else if (tab === "COSTUMES") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: cl(COST9) });
+    else if (tab === "MASKS") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: Object.keys(HAT9).filter((k) => /^mk/.test(k) && keep(k) && (owns9(G, who, k) || (/^mkg/.test(k) ? rep1(G, "outsiders") >= 30 : !RMK6.includes(k)))).map((k) => tile(k, HAT9[k][0], HAT9[k][1], HAT9[k][5])) });
     else if (tab === "HATS") body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: Object.keys(HAT9).filter((k) => /^ht/.test(k) && keep(k) && (!HCR9[k] || owns9(G, who, k))).map((k) => tile(k, HAT9[k][0], HAT9[k][1], HAT9[k][5])) });
     else body = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid, children: SWK9.map((q, b) => {
       const c = own ? SWC9.findIndex((_, i) => owns9(G, who, "sw9" + b + "_" + i)) : col[b];
@@ -124300,7 +124335,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         k !== "me" && ART["pq_co_" + k] && ART["pq_co_" + k].width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART["pq_co_" + k]), style: { width: 30, height: 30, borderRadius: 6, objectFit: "cover" } }) : null,
         nm(k)
       ] }, k)) }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: RKT9.map(([t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip2(t === tab), onClick: () => {
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: [...RKT9, ...own ? [] : [["SELL"]]].map(([t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip2(t === tab), onClick: () => {
         setTab(t);
         sfx("tick9");
       }, children: t }, t)) }),
@@ -130371,7 +130406,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pc("cb_set", K.cb[0] - 0.022, K.cb[1] + 0.016, 0.92, 0.72, { z0: 0.5, m: 5, dk: 0.4 });
     }
   }
-  var HKD6 = { b: { hd: [27, 31.7, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 30.5, 0.5, 0.47], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 27, 0.45, 0.1], bd: [45, 31.4, 0.5, 0.42], bp: [28, 9.3, 0.5, 0.5] } };
+  var HKD6 = { b: { hd: [26, 32.4, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 34.1, 0.5, 0.45], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 30.6, 0.45, 0.1], bd: [45, 35.5, 0.5, 0.4], bp: [28, 9.3, 0.5, 0.5] } };
   for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
   DEFAULT_ART.fx_hawk = "art/hk_a_hd.png";
   DEFAULT_ART.hk_dn = "art/hk_dn.png";
@@ -130411,6 +130446,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return "Not at the wheel";
     }
     if (p.jj9) return null;
+    if (!H.on && (H.hot || (H.bat ?? 99) < 8)) {
+      addText(G, p.x, p.y - 54, "COOLING DOWN " + Math.floor((H.bat || 0) / batM6(G) * 100) + "%", "#ffb03a");
+      sfx("nope");
+      return "It's still cooling down";
+    }
     const R = G.hkU6 = G.hkU6 || { u: H.on ? 1 : 0, dir: H.on ? 1 : -1 };
     R.dir = -R.dir;
     if (R.dir > 0) {
@@ -130485,6 +130525,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         }
       }
     }
+    if (H && H.have) bat6(G, dt, H, p);
+    if (!(G.rfT6 > G.time) || G.rfT6 > G.time + 3) {
+      G.rfT6 = G.time + 1.4;
+      try {
+        rfSync6(G);
+      } catch (e) {
+        oops(e);
+      }
+    }
     const full = hkFull6(G, p), arm = suited(G, p) && !suitLent(G) && !G.mcA && up6s(G).arm;
     p.sut6 = full ? H.las ? "lclaw" : "claws" : arm ? "m_" + arm : null;
     if (!p.sut6) p.sh6 = 0;
@@ -130531,6 +130580,17 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (p.roof && !on) gap = true;
       const C = G.car, car = C && !p.roof && !on && Math.hypot(C.x - x, C.y - y) < 42, hit = on || car || hitsWall(L, x, y, 5);
       if (!hit) continue;
+      if (!on && !car && RF && !p.roof) {
+        let up = 0;
+        for (let e = d + 0.2; e <= d + 2.8; e += 0.2) if (roofAt(L, p.x + c * e * T, p.y + s * e * T) === 1) {
+          up = e;
+          break;
+        }
+        if (up) for (let e = up + 0.35; e <= up + 3.4; e += 0.3) {
+          const X = p.x + c * e * T, Y = p.y + s * e * T;
+          if (jjTop9(L, X, Y, 16)) return [X, Y, 1, p.x + c * up * T, p.y + s * up * T];
+        }
+      }
       if (on) {
         for (let e = d + 0.4; e <= d + 3.4; e += 0.3) {
           const X = p.x + c * e * T, Y = p.y + s * e * T;
@@ -130548,11 +130608,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return null;
   }
   var hkAn6 = (G, p, a) => {
+    let b = null;
     for (const s of [0, 0.09, -0.09, 0.18, -0.18, 0.28, -0.28, 0.4, -0.4]) {
       const r = hkRay6(G, p, a + s);
-      if (r) return r;
+      if (r && (r[2] || Math.abs(s) > 0.25)) return r;
+      if (r && !b) b = r;
     }
-    return null;
+    return b;
   };
   function hkGr6(G, p, c, dt) {
     if (p.jj9) {
@@ -130642,7 +130704,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ctx.rotate(rot);
     ctx.scale(z, z);
     const st = Math.sin(o.walk || 0) * (o.amt || 0), sl = o.sl || 0, dir = o.dir || 1, fly = o.fly;
-    for (const s of [-1, 1]) put("lg", s * 7.5, 1 + s * st * 7 - (fly ? 9 : 0), 0, s > 0, 1, fly ? 0.8 : 0.92 + s * st * 0.2);
+    for (const s of [-1, 1]) put("lg", s * 7.5, 4 + s * st * 7 - (fly ? 11 : 0), 0, s > 0, 1, fly ? 0.8 : 0.92 + s * st * 0.2);
     const A = up(0.42), tw = sl ? (sl - 0.5) * 0.7 * dir : st * 0.05;
     ctx.rotate(tw);
     if (D.bp) put("bp", A[0], A[1] - 13);
@@ -131146,7 +131208,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return say2(null, yes);
       }];
     };
-    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "The cloak lasts longer", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
+    return mePage(G, { big: 1, title: "THE HAWKEYE BENCH", text: msg || (H.clk ? "Everything on it's either sharp or invisible. Mind your sleeves." : "The helmet's looking at you. It's just the way they made it."), node, opts: [big2("las", "hlas", "LASER BLADES", "Twice the damage", 80, 500, "You turn the lights off, just to see. You can see fine."), big2("clk", "hclk", "SHIMMER CLOAK", "People can't see you", 80, 500, "It's in. The bench is still there. You checked with your hand."), row("ar", "ARMOR", "Hits hurt less", "Another skin. It clicks when you breathe in."), row("sp", "SPEED", "Runs faster", "Your legs get there first now."), row("gr", "GRAPPLE", "Reaches farther", "More cable. It goes round the bench twice."), row("bt", "BATTERY", "The suit and the cloak last longer", "It hums a bit lower. Everybody's fillings settle down."), ["Paint", H.look === "b" ? "Blue and gold" : cap1((HKP6[H.paint] || HKP6.silver)[0].toLowerCase()), go("paint")], out] });
   }
   Object.assign(WEAPONS, { nailr: { name: "NAIL RIFLE", cls: "rifle", hands: 2, grip: 0.22, support: 0.58, rate: 0.12, dmg: 1.9, spd: 860, spread: 0.06, life: 0.8, ammo: 240, scale: 0.86, nl9: 1, fx9: "nail" }, rail: { name: "RAILGUN", cls: "heavy", hands: 2, grip: 0.24, support: 0.56, rate: 1.8, dmg: 20, spd: 2e3, ammo: 24, scale: 0.98, fn6: "rail" }, shockb: { name: "SHOCK BATON", cls: "melee", hands: 1, grip: 0.14, rate: 0.42, dmg: 4.5, reach: 66, arc: 2, scale: 0.66, stn6: 1.8 }, dxbow: { name: "DOUBLE CROSSBOW", cls: "rifle", hands: 2, grip: 0.2, support: 0.56, rate: 0.85, dmg: 6, pellets: 2, spread: 0.05, spd: 900, life: 1.1, ammo: 40, scale: 0.9, pierce: 3, silent: true }, sonic: { name: "SOUND CANNON", cls: "heavy", hands: 2, grip: 0.2, support: 0.5, rate: 1.15, dmg: 2.5, spd: 700, ammo: 60, scale: 0.9, fn6: "sonic" }, csword: { name: "CHAINSAW SWORD", cls: "melee", hands: 1, grip: 0.12, rate: 0.3, dmg: 8.5, reach: 86, arc: 2.3, scale: 0.86, sw6: 1 }, freeze: { name: "FREEZE SPRAYER", cls: "heavy", hands: 2, grip: 0.3, support: 0.66, rate: 0.07, dmg: 0.3, spd: 500, ammo: 420, scale: 0.86, silent: true, fn6: "frz" }, sticky: { name: "STICKY LAUNCHER", cls: "heavy", hands: 2, grip: 0.2, support: 0.6, rate: 0.75, dmg: 1, spd: 620, ammo: 28, scale: 0.86, fn6: "stk" } });
   for (const k of ["nailr", "rail", "shockb", "dxbow", "sonic", "csword", "freeze", "sticky"]) DEFAULT_ART["w_" + k] = "art/w_" + k + ".png";
@@ -131191,7 +131253,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     S.done[k] = 1;
     S.on = null;
     if (k === "hawk") H.have = 1;
-    G.news = [...G.news || [], { text: "IT WORKS: " + RDL6[k][0], sub: k === "hawk" ? "It's a belt. Press the helmet button, top right, and it paints itself on" : k === "hlas" || k === "hclk" ? "Take the plans to the Hawkeye bench, in the workshop" : who + " wants you to come and see. Bring scrap, and pick what's next", snd: "cheer" }];
+    G.news = [...G.news || [], { text: "IT WORKS: " + RDL6[k][0], sub: k === "hawk" ? "It's a belt. Press the helmet button, top right, and it paints itself on. A minute and a half, and then it has to cool down" : k === "hlas" || k === "hclk" ? "Take the plans to the Hawkeye bench, in the workshop" : who + " wants you to come and see. Bring scrap, and pick what's next", snd: "cheer" }];
   }
   function rdAdd6(G, n) {
     const S = rdS6(G);
@@ -131252,7 +131314,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var isAr6 = (k) => k === "iron" || !!AR9[k] || !!(HAT9[k] && HAT9[k][2]) || !HAT9[k] && blkF9(k) >= 0.1;
   var slV6 = (k) => AR9[k] ? Math.round(AR9[k][2] / 2) : CL9[k] ? Math.round(CL9[k][1] / 2) : HAT9[k] ? Math.max(3, Math.round(HAT9[k][1] / 2)) : k === "iron" || k === "hoodie" || /^(rm|rn|rc|sp_|sw|sb)/.test(k) || !FIT[k] ? 0 : FIT[k][1] ? 25 : 10;
-  var slW6 = (G) => canTrade(G) || G.area === "base" || G.area === "settle";
+  var slW6 = (G) => canTrade(G);
+  var slL6 = (G) => [...Object.keys(G.fits || {}).filter((k) => G.fits[k] && FIT[k]), ...Object.keys(G.hats9 || {}).filter((k) => G.hats9[k] && HAT9[k])].map((k) => ({ k, v: slV6(k), n: HAT9[k] ? HAT9[k][0] : FIT[k][0], on: G.wear === k || G.hat9 === k })).filter((q) => q.v > 0).sort((a, b) => b.v - a.v);
   function slGo6(G, k) {
     const v = slV6(k);
     if (!v) return;
@@ -131384,9 +131447,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } else ctx.drawImage(im, b.x - w / 2, b.y - h / 2, w, h);
     }
     ctx.restore();
-    const q = id === "hawkbelt" ? R ? R.u : H.on ? 1 : 0 : (H.ct ?? clk6(G)) / clk6(G);
+    const q = id === "hawkbelt" ? (H.bat ?? batM6(G)) / batM6(G) : (H.ct ?? clk6(G)) / clk6(G);
     if (id === "hawkcloak" ? q < 1 || on : q > 0) {
-      ctx.strokeStyle = on ? "#7fe0ff" : "#4f8fb0";
+      ctx.strokeStyle = id === "hawkbelt" && (H.hot || q < 0.17) ? "#ff6a3a" : on ? "#7fe0ff" : "#4f8fb0";
       ctx.lineWidth = 3.5;
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r + 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(q, 0, 1));
@@ -131606,7 +131669,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (const k of ["worklight", "flashlight"]) if (bagHas(G, k)) G.batt[k] = 1;
       G.cloakT = CLOAK_MAX;
       G.cloakLock = 0;
-      if (hkHas6(G)) hwk6(G).ct = clk6(G);
+      if (hkHas6(G)) {
+        hwk6(G).ct = clk6(G);
+        hwk6(G).bat = batM6(G);
+        hwk6(G).hot = 0;
+      }
       if (isCell(p.prim)) p.ammo = Math.max(p.ammo || 0, WEAPONS[p.prim].ammo || 0);
       addText(G, p.x, p.y - 44, "ALL CHARGED", "#7fd8ff");
       return "Every light you own comes on at once";
@@ -131824,6 +131891,24 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Top(ctx, G) {
     const L = G.L;
     if (!L) return;
+    {
+      const q = (performance.now() - (G.rmT6 || -9e9)) / 1300, im2 = ART.rm_remote, p = G.players[0];
+      if (q < 1 && im2 && im2.width && !p.inCar) {
+        const a = p.face ?? 0, w = 18, x = p.x + Math.cos(a) * 22, y = p.y + Math.sin(a) * 22;
+        ctx.save();
+        ctx.globalAlpha = q > 0.8 ? (1 - q) * 5 : 1;
+        ctx.translate(x, y);
+        ctx.rotate(a - Math.PI / 2 + Math.PI);
+        ctx.drawImage(im2, -w / 2, -w * im2.height / im2.width / 2, w, w * im2.height / im2.width);
+        if (Math.sin(q * 40) > 0) {
+          ctx.fillStyle = "rgba(255,70,50,0.8)";
+          ctx.beginPath();
+          ctx.arc(-w * 0.21, 0, 4, 0, 6.283);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
     const J = G.players[0].jj9, u = G.players[0];
     if (J && J.hk) {
       const q = J.t < 0 ? 1 + J.t / 0.12 : 1, z = u.jz9 || 0, x0 = u.x, y0 = u.y - z * 13, x1 = x0 + (J.hk.x - x0) * q, y1 = y0 + (J.hk.y - y0) * q;
@@ -132180,6 +132265,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pc("hw_bench", x, y - 0.2, 4.1, 0.52, { z0: 0.38, m: 3, sh: 1, dk: 0.6 });
       it("hd", -0.05, -0.62, 0.5, 0, 0.7);
       if (H.las) it("arl", 1.02, 0.5, 0.34, 1.2, 0.56);
+      if (H.have && !H.on) pc("hw_beltf", x + 0.02, y + 0.44, 1.5, 0.56);
       if (!H.have || H.on) lift7(ctx, 0.53, () => {
         ctx.fillStyle = "rgba(14,16,20,0.62)";
         ctx.beginPath();
@@ -132271,6 +132357,140 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     return e.gun6;
   };
+  var hrdy6 = (id) => {
+    const a = ART[id], w = HTW6[id], b = w ? ART[w] : a;
+    return !!(a && a.width && b && b.width);
+  };
+  Object.assign(HAT9, {
+    mkband: ["BLACK BANDANA", 12, 0, 0.9, 0.64, "You could be anybody. You're still you, though"],
+    mkski: ["SKI MASK", 20, 0, 1.12, -0.12, "It's for the cold. That's what you'll tell them"],
+    mkresp: ["RESPIRATOR", 45, 0.02, 0.92, 0.6, "Everything smells like the inside of a shoe"],
+    mkvis: ["FACE SHIELD", 60, 0.05, 1.14, -0.02, "You can see out. So can everybody else see in"],
+    mklea: ["LEATHER MUZZLE", 40, 0.02, 0.86, 0.62, "Six buckles. You've lost the use of one of them"],
+    mkowl: ["WOODEN OWL", 55, 0.03, 1.22, 0.06, "Who? You. That's who"],
+    mkold: ["SOME OLD GUY", 30, 0, 1.12, -0.1, "Nobody remembers what he was the president of"],
+    mkdive: ["DIVE GOGGLES", 50, 0.02, 1.16, 0, "It's a long way to the water"],
+    mksack: ["FEED SACK", 14, 0, 1.24, -0.14, "It still smells of oats"],
+    mkhub: ["HUBCAP FACE", 45, 0.06, 1.14, 0, "It rings when somebody hits it"],
+    mkwire: ["BARBED MUZZLE", 35, 0.02, 0.86, 0.62, "It isn't there to keep you in"],
+    mkdoll: ["CRACKED DOLL", 40, 0.02, 1.08, -0.06, "Don't look at it in the dark. Don't let it look at you"],
+    mkcow: ["COW SKULL", 70, 0.06, 1.6, -0.12, "It was a good cow. It's still a good cow"],
+    mkskul: ["HUMAN SKULL", 70, 0.05, 1.1, -0.04, "It's got a face under it. It IS a face"],
+    mktig: ["TIGER SKULL", 90, 0.06, 1.24, 0, "From the zoo in Des Moines. You don't ask"],
+    mkdeer: ["DEER SKULL", 75, 0.05, 1.6, -0.3, "Mind the doorframes"],
+    mkboar: ["BOAR SKULL", 75, 0.06, 1.2, -0.02, "It's still angry"],
+    mkwolf: ["WAR WOLF", 80, 0.05, 1.2, -0.04, "The red's paint. Mostly"],
+    mkbird: ["BIG BIRD SKULL", 80, 0.04, 1.5, -0.04, "Nobody knows what kind. It's too big to be any kind"],
+    mktwin: ["THE TWINS", 85, 0.05, 1.45, -0.02, "They disagree about which way to go"],
+    mkplat: ["LICENSE PLATE", 50, 0.06, 1.16, 0.02, "Expired"],
+    mkcone: ["TRAFFIC CONE", 25, 0.03, 1.2, -0.14, "You ARE the hazard"],
+    mktv: ["PORTABLE TV", 60, 0.08, 1.36, 0, "There's nothing on. There's you on"],
+    mkfork: ["COLANDER CROWN", 45, 0.07, 1.42, -0.12, "Six forks. You're the king of something"],
+    mkg0: ["BONE BANDANA", 40, 0, 0.9, 0.63, "It's got a better smile than you have"],
+    mkg1: ["FLAME BANDANA", 40, 0, 0.9, 0.63, "It's not hot. It just looks it"],
+    mkg2: ["GRILLE BANDANA", 40, 0, 0.9, 0.63, "Off a '55. In spirit"],
+    mkg3: ["CHECKERED BANDANA", 40, 0, 0.9, 0.63, "You've already won"],
+    mkg4: ["LIPS BANDANA", 40, 0, 0.9, 0.63, "It's never lit. It's never not lit, either"],
+    mkg5: ["PISTON BANDANA", 40, 0, 0.9, 0.63, "You can fix anything in this, except breakfast"]
+  });
+  var HTW6 = {};
+  var RMK6 = ["mksack", "mkhub", "mkwire", "mkdoll", "mksack", "mkhub", "mkwire", "mkdoll", "mkcow", "mkskul", "mktig", "mkdeer", "mkboar", "mkwolf", "mkbird", "mktwin", "mkplat", "mkcone", "mktv", "mkfork"];
+  var RMW6 = [0.64, 0.56, 0.54, 0.52, 0.64, 0.56, 0.54, 0.54, 0.86, 0.5, 0.58, 0.88, 0.62, 0.56, 0.8, 0.74, 0.55, 0.56, 0.66, 0.74];
+  for (const k in HAT9) if (k.startsWith("mk")) {
+    DEFAULT_ART[k] = "art/" + k + ".png";
+    if (/^mkg/.test(k)) {
+      HTW6[k] = "ot_mk" + k[3];
+      DEFAULT_ART["ot_mk" + k[3]] = "art/ot_mk" + k[3] + ".png";
+    } else if (/band|resp|lea|wire|owl/.test(k)) {
+      HTW6[k] = k + "_w";
+      DEFAULT_ART[k + "_w"] = "art/" + k + "_w.png";
+    }
+  }
+  for (let i = 8; i < 20; i++) HTW6[RMK6[i]] = "rm_k" + i;
+  for (let i = 0; i < 20; i++) DEFAULT_ART["rm_k" + i] = "art/rm_k" + i + ".png";
+  for (const n of ["hw_belt", "hw_beltf", "hw_beltw", "fx_irbtn", "rm_remote"]) DEFAULT_ART[n] = "art/" + n + ".png";
+  for (const n of ["lucky", "betty", "pops", "brick", "swit", "midge"]) DEFAULT_ART["sq_hj_" + n] = "art/sq_hk_" + n + ".png";
+  RKT9.push(["MASKS", "mkowl"]);
+  function msk6(ctx, e, W, H, top) {
+    if (e.msk6 === void 0) e.msk6 = JNK6[String(e.type).split("~")[0]] && e.type !== "r_sniper" && Math.random() < 0.6 ? rnd(20) : -1;
+    const im = e.msk6 >= 0 && ART["rm_k" + e.msk6];
+    if (!im || !im.width) return;
+    const w = clamp(W * RMW6[e.msk6], 19, 42), h = w * im.height / im.width;
+    ctx.drawImage(im, -w / 2, top + H * (/^(8|11)$/.test(String(e.msk6)) ? 0.25 : 0.29) - h / 2, w, h);
+  }
+  function rfSync6(G) {
+    const L = G.L;
+    if (!L || !L.home || L.inside || !L.g || !L.props) return;
+    const Q = L.props.filter((q) => ST9[q.name] && ST9[q.name].b && PROPS[q.name] && PROPS[q.name][0] >= 3), B = (L.buildings || []).filter((b) => b.sprite && b.sprite !== "hs" && !b.dead9 && leanDraw(L, b)), sg = Q.map((q) => q.name + q.x + "," + q.y + "," + (q.rot || 0)).join("|") + "#" + B.length;
+    if (L.rfG6 === sg) return;
+    L.rfG6 = sg;
+    if (!L.roof) L.roof = new Uint8Array(L.W * L.H);
+    if (!L.ladders) L.ladders = [];
+    for (const i of L.rfC6 || []) if (!(L.pdC9 || []).includes(i)) L.roof[i] = 0;
+    L.rfC6 = [];
+    L.rf6 = [];
+    const put = (x, y, w, h, H) => {
+      L.rf6.push([x, y, w, h, H]);
+      for (let b = Math.floor(y); b < y + h; b++) for (let a = Math.floor(x); a < x + w; a++) {
+        if (a < 1 || b < 1 || a >= L.W - 1 || b >= L.H - 1) continue;
+        const i = b * L.W + a;
+        if (L.roof[i] !== 1) {
+          L.roof[i] = 1;
+          L.rfC6.push(i);
+        }
+      }
+    };
+    for (const q of Q) {
+      const P = PROPS[q.name];
+      put(q.x, q.y, q.fw ?? P[0], q.fh ?? P[1], ST9[q.name].b[0][4]);
+    }
+    for (const b of B) {
+      const i = leanInfo(b);
+      put(b.x, b.y, b.w, b.h, i.H / T);
+    }
+    for (const p of G.players) if (p.roof && !p.climb && !p.jj9 && roofAt(L, p.x, p.y) !== 1) p.roof = false;
+  }
+  var rfH6 = (L, x, y) => {
+    if (!L.rf6) return null;
+    const a = x / T, b = y / T;
+    for (const q of L.rf6) if (a >= q[0] && a < q[0] + q[2] && b >= q[1] && b < q[1] + q[3]) return { H: q[4] * T, floors: 1 };
+    return null;
+  };
+  var batM6 = (G) => 90 + 30 * hup6(G, "bt");
+  var hwB6 = (G, p) => p === G.players[0] && hkHas6(G) && !(G.comp.hawk.on && (!G.hkU6 || G.hkU6.u > 0.25)) && G.wear !== "iron";
+  function bat6(G, dt, H, p) {
+    const M = batM6(G), t = wNow(G);
+    if (H.bat == null) H.bat = M;
+    if (H.wt != null && !H.on && (t - H.wt > 25 || t < H.wt)) {
+      H.bat = M;
+      H.hot = 0;
+    }
+    H.wt = t;
+    if (H.on) {
+      const w = H.bat;
+      H.bat -= dt * (G.cloakOn === 2 ? 1.5 : 1);
+      if (w > 15 && H.bat <= 15) {
+        addText(G, p.x, p.y - 54, "15 SECONDS LEFT", "#ffb03a");
+        sfx("alarm");
+      } else if (H.bat < 5 && Math.ceil(w) !== Math.ceil(H.bat)) sfx("hit");
+      if (H.bat <= 0 && !p.jj9) {
+        H.bat = 0;
+        H.hot = 1;
+        if (G.hkU6 ? G.hkU6.dir > 0 : true) {
+          G.hkU6 = G.hkU6 || { u: 1, dir: 1 };
+          hkGo6(G);
+          G.banner = { text: "THE SUIT'S OVERHEATED", sub: "It has to cool down before you can put it back on. Watch the ring on the button", t: 3 };
+        }
+      }
+    } else if (H.bat < M) {
+      H.bat = Math.min(M, H.bat + dt * M / 60);
+      if (H.hot && H.bat >= M * 0.4) {
+        H.hot = 0;
+        addText(G, p.x, p.y - 50, "SUIT'S COOL AGAIN", "#7fe0ff");
+        sfx("mclock");
+      }
+    }
+  }
   function roofUp9(ctx, G, pr, ox, oy, dw, dh, cx, cy) {
     const n = pr.name, H = BL9[n].b[0][4], t = G.time, at = (u, v, z) => u9(cx, cy, (ox + u * dw) / T, (oy + v * dh) / T, z), pc = (a, u, v, w, z0, z1, m = 5, dk = 0.45, rot = 0) => {
       const im = ART[a];
@@ -134697,7 +134917,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ctx.scale(1, sq);
     ctx.translate(-A[0], -A[1]);
     ctx.drawImage(body, 0, 0);
-    if (beltOn(G, p)) drawBelt(ctx, A[0], A[1] + 0.5 / k, 23 / k);
+    if (hwB6(G, p) && !beltOn(G, p)) drawBelt.w6 = 1;
+    if (beltOn(G, p) || drawBelt.w6) drawBelt(ctx, A[0], A[1] + 0.5 / k, 23 / k);
     ctx.restore();
     let h;
     if (fist) h = paint();
@@ -142468,6 +142689,36 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function rmIcon9(ctx, G, x, y, r) {
     const P = G.pd && G.pd.m === "in" ? G.pd : G.pdc, t = performance.now() / 1e3;
+    const bi = ART.fx_irbtn;
+    if (bi && bi.width) {
+      ctx.save();
+      ctx.translate(x, y);
+      const q = r * 1.12 * (P ? 1 + 0.05 * Math.sin(t * 9) : 1);
+      ctx.drawImage(bi, -q, -q, q * 2, q * 2);
+      if (P) {
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(0, -1, 1, 0, -1, r * 0.7);
+        g.addColorStop(0, "rgba(255,150,50," + (0.45 + 0.4 * Math.sin(t * 9)) + ")");
+        g.addColorStop(1, "rgba(255,120,30,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, 6.283);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+      if (P && P.t < 8) {
+        ctx.font = "800 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 4;
+        const n = String(Math.ceil(8 - P.t));
+        ctx.strokeText(n, 0, r + 14);
+        ctx.fillText(n, 0, r + 14);
+      }
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.translate(x, y);
     ctx.fillStyle = "#2b2f36";
@@ -152621,7 +152872,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var JJC9 = 4.5;
   var JJH9 = 2.6;
   for (const k of ["f1", "f2", "f3", "d1", "d2", "d3", "sc", "cr"]) if (typeof inAtlas === "function" && inAtlas("jj_" + k)) DEFAULT_ART["jj_" + k] = "art/jj_" + k + ".png";
-  var jjRf9 = (L) => !!(L && L.roof && L.town && L.buildings && !L.inside && !L.tunnels && !L.base);
+  var jjRf9 = (L) => !!(L && L.roof && L.town && L.buildings && !L.inside && !L.tunnels && (!L.base || L.home));
   var jjTop9 = (L, x, y, r = 20) => jjRf9(L) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => roofAt(L, x + a, y + b) === 1);
   function jjSpot9(G, x, y, a, far, r = 24, up = 0) {
     const L = G.L, at = (d, s) => [x + Math.cos(a + s) * d * T, y + Math.sin(a + s) * d * T], inb = (tx, ty) => tx > 2.2 * T && ty > 2.2 * T && tx < (L.W - 2.2) * T && ty < (L.H - 2.2) * T;
@@ -168170,7 +168421,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "322f54d4", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "7588a72e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -177196,7 +177447,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
   }
   function leanXf(ctx, L, cx, cy, x, y, h = 1) {
-    const D9 = L.decks && deckAt9(L, x, y), info = !D9 && (L.base || L.home) && dkAt9(L, x, y) ? { H: DKH9 * T } : D9 ? { H: D9.H * T } : L.town && !L.base ? leanUnder(L, x, y) : null;
+    const D9 = L.decks && deckAt9(L, x, y), info = !D9 && (L.base || L.home) && dkAt9(L, x, y) ? { H: DKH9 * T } : D9 ? { H: D9.H * T } : L.town && !L.base ? leanUnder(L, x, y) : rfH6(L, x, y);
     const k = info ? 1 + (leanK(info) - 1) * h : 1 + 0.14 * h;
     const nx = info ? x + (cx + (x - cx) * leanK(info) - x) * h : x, ny = info ? y + (cy + (y - cy) * leanK(info) - y) * h : y;
     ctx.translate(nx, ny);
@@ -177760,7 +178011,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       const suit = worn2 && worn2.suit, tp = worn2 && !suit ? null : tipped(agentImg, 0.6), im = tp || agentImg, [ww, hh] = fitBox(im, worn2 || p.agent === "orange" ? suit ? 66 : worn2 && wtOf9(G.wear) === "H" ? 59 : 52 : MAN_W, suit ? 90 : worn2 || p.agent === "orange" ? worn2 && wtOf9(G.wear) === "H" ? 68 : 63 : MAN_H), cf = suit ? tp ? tipCfg(tp, suitLimb(suit.pad)) : suitLimb(suit.pad) : worn2 ? LIMB_WORN : tp ? tipCfg(tp, LIMB_AGENT) : LIMB_AGENT, top = -hh * 0.45, W = WEAPONS[wid(p)];
       drawFigure(ctx, im, -ww / 2, top, ww, hh, cf, p.walk || 0, p.walkAmt || 0, { two: (W.hands === 2 || dual9(p)) && p.noGun !== 1, fist: W.cls === "melee", draw: () => {
         const gd = W.hands === 2 ? 7.5 : 2;
-        if (beltOn(G, p)) drawBelt(ctx, 0, hh * 0.05, 23);
+        if (hwB6(G, p) && !beltOn(G, p)) drawBelt.w6 = 1;
+        if (beltOn(G, p) || drawBelt.w6) drawBelt(ctx, 0, worn2 && !suit ? hh * 0.37 : hh * 0.05, worn2 && !suit ? 20 : 23);
         ctx.save();
         ctx.translate(0, gd);
         ctx.scale(k, k);
@@ -177780,7 +178032,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     } else if (ART[key]) {
       const img = ART[key], hh = RIG.height, ww = hh * img.width / img.height;
       ctx.drawImage(img, -ww / 2, -hh * 0.6 + bob, ww, hh);
-      if (beltOn(G, p)) drawBelt(ctx, 0, bob, 23);
+      if (hwB6(G, p) && !beltOn(G, p)) drawBelt.w6 = 1;
+      if (beltOn(G, p) || drawBelt.w6) drawBelt(ctx, 0, bob, 23);
       ctx.save();
       ctx.scale(k, k);
       ctx.translate(-RIG.anchor[0], -RIG.anchor[1]);
@@ -177811,7 +178064,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         const W = WEAPONS[wid(p)];
         if (W.hands === 1 && !dual9(p)) swingArm("armL", -1);
         ctx.drawImage(part("body"), 0, 0);
-        if (beltOn(G, p)) drawBelt(ctx, RIG.anchor[0], RIG.anchor[1] + 0.5 / k, 23 / k);
+        if (hwB6(G, p) && !beltOn(G, p)) drawBelt.w6 = 1;
+        if (beltOn(G, p) || drawBelt.w6) drawBelt(ctx, RIG.anchor[0], RIG.anchor[1] + 0.5 / k, 23 / k);
         const fist = W.cls === "melee";
         let hands;
         if (fist) hands = drawWeapon(ctx, p);
@@ -182761,7 +183015,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             ] }),
             G.current.area !== "base" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "flex", gap: 6 }, children: [["buy", "Buy"], ["sell", "Sell"]].map(([k, l]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => setShop((sh) => ({ ...sh, tab: k, msg: "", hit: null })), style: { minHeight: 44, minWidth: 72, borderRadius: 10, border: "1px solid #ffd23f", background: (shop.tab || "buy") === k ? "#ffd23f" : "transparent", color: (shop.tab || "buy") === k ? "#1a1408" : "#ffd23f", font: "bold 15px system-ui, sans-serif" }, children: l }, k)) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "aria-live": "polite", style: { marginTop: 8, minHeight: 36, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, fontWeight: 800, fontSize: 15, background: !shop.msg ? "transparent" : shop.ok ? "#12432a" : "#4a1a14", color: !shop.msg ? "#77778a" : shop.ok ? "#9dffc4" : "#ffb8a8" }, children: shop.msg ? (shop.ok ? "\u2713 " : "") + shop.msg : shop.tab === "sell" ? "Tap to sell what's in your bag and car" : "Tap something to buy it" })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { "aria-live": "polite", style: { marginTop: 8, minHeight: 36, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8, fontWeight: 800, fontSize: 15, background: !shop.msg ? "transparent" : shop.ok ? "#12432a" : "#4a1a14", color: !shop.msg ? "#77778a" : shop.ok ? "#9dffc4" : "#ffb8a8" }, children: shop.msg ? (shop.ok ? "\u2713 " : "") + shop.msg : shop.tab === "sell" ? "Sell what's in your bag, your car, and your closet" : "Tap something to buy it" })
         ] }),
         shop.tab === "sell" && G.current.area !== "base" && (() => {
           const g = G.current, rows = [["bag", g.loot || []], ...g.car && g.car.alive || g.L.hotel ? [["car", g.trunk || []]] : []].flatMap(([w, list]) => list.filter((sl) => sl.id && ITEM[sl.id] && ITEM[sl.id].price > 0).map((sl) => ({ w, list, sl })));
@@ -182771,7 +183025,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setShop((sh) => ({ ...sh, ok: !!c, hit: null, msg: c ? "Sold " + (n > 1 ? n + " \xD7 " : "") + nm + " for $" + c : "They won't take that" }));
           }, bs = { minHeight: 44, padding: "0 12px", borderRadius: 10, border: "1px solid #ffd23f", background: "#2a2410", color: "#ffd23f", font: "bold 14px system-ui, sans-serif" };
           return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "grid", gap: 8 }, children: [
-            !rows.length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "14px 0", color: "#c0c0d8", textAlign: "center" }, children: "Nothing to sell yet. Search houses, stores and cars, and bring back what you find." }),
+            !rows.length && !slL6(g).length && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "14px 0", color: "#c0c0d8", textAlign: "center" }, children: "Nothing to sell yet. Search houses, stores and cars, and bring back what you find." }),
             rows.map((r, k) => {
               const I0 = ITEM[r.sl.id], n = r.sl.n || 1, v = sellOf(g, I0);
               return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 56, padding: "6px 10px", borderRadius: 10, border: "1px solid #4a4030", background: "rgba(30,26,18,0.94)" }, children: [
@@ -182799,7 +183053,27 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
                   v * n
                 ] })
               ] }, r.w + k);
-            })
+            }),
+            slL6(g).length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "800 13px system-ui, sans-serif", color: "#ffd23f", margin: "8px 0 0", letterSpacing: 0.4 }, children: "YOUR CLOTHES AND ARMOR" }) : null,
+            slL6(g).map((q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, minHeight: 60, padding: "6px 10px", borderRadius: 10, border: "1px solid #4a4030", background: "rgba(30,26,18,0.94)" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: 48, height: 52, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G: g, k: q.k }) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: q.n }),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 13, color: "#b8b8cc" }, children: q.on ? "You're wearing it" : "In your closet" })
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: bs, onClick: () => {
+                if (q.on && shop.c6 !== q.k) {
+                  setShop((sh) => ({ ...sh, c6: q.k, ok: false, msg: "You're wearing that. Tap again if you mean it" }));
+                  return;
+                }
+                slGo6(g, q.k);
+                setShop((sh) => ({ ...sh, c6: null, ok: true, hit: null, msg: "Sold " + q.n.toLowerCase() + " for $" + q.v }));
+              }, children: [
+                "Sell $",
+                q.v
+              ] })
+            ] }, "c6" + q.k))
           ] });
         })(),
         (shop.tab !== "sell" || G.current.area === "base") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8 }, children: [...bagShop9(G.current), ...SHOP_ITEMS.filter((q) => shopShows(G.current, q))].map((it0) => {
