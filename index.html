@@ -13079,9 +13079,10 @@
   var wid = (p) => (p.tu9 || p.plk9 && p.plk9.st === "carry") && p.side ? p.side : p.keys9 && p.human && !p.inCar ? "keys" : p.sut6 && !p.inCar ? sutW6(p) : fstOn9(p) ? p.knk9 ? "knuckles" : "fists" : p.mm && !p.human && p.mel9 ? p.mel9 : p.prim && p.ammo > 0 && !p.useSide ? p.prim : p.side;
   function weaponPool(lv2) {
     const pool = ["revolver", "mpistol", "knife", "machete", "butterfly", "assault", "assault", "shotgun", "sawedoff", "sniper", "bat", "axe", "crossbow"];
+    if (lv2 <= 3) pool.push("pipep", "piper", "pipes", "wrenchx", "gearm", "rebars");
     if (lv2 >= 2) pool.push("lmg", "grenade", "flamer");
-    pool.push("lpistol");
-    if (lv2 >= 2) pool.push("lrifle", "lsword");
+    if (lv2 >= 3) pool.push("lpistol");
+    if (lv2 >= 4) pool.push("lrifle", "lsword");
     if (lv2 >= 3) pool.push("minigun", "rocket");
     return pool;
   }
@@ -29063,7 +29064,7 @@
             learn(G, "melee", 0.7);
           }
           if (quiet) e.byKnife = true;
-          e.hp -= quiet ? e.hp + 1 : W.dmg * dmgK;
+          e.hp -= quiet ? e.hp + 1 : W.dmg * dmgK * tyK6(id, e);
           e.flash = 0.1;
           e.awake = true;
           hit = true;
@@ -30415,7 +30416,7 @@
       if (G.area === "camp") {
         for (const o of G.enemies) if (o.sleep && !o.awake && Math.hypot(o.x - e.x, o.y - e.y) < 14 * T) o.awake = true;
       }
-      G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(A) * sp, vy: Math.sin(A) * sp, life: d.gun === "sniper" ? 1.6 : n > 1 ? 0.55 : 1.2, dmg: d.bdmg, from: "e", r: 4, slug: true, lz9: lzGun9(d) ? 1 : 0, arrow: !!d.arrow, roof: !!e.roof || !!tgt.roof, lob: !!tgt.roof !== !!e.roof });
+      G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(A) * sp, vy: Math.sin(A) * sp, life: d.gun === "sniper" ? 1.6 : n > 1 ? 0.55 : 1.2, dmg: d.bdmg, from: "e", r: 4, slug: true, lz9: lzGun9(d) ? 1 : 0, arrow: !!d.arrow || e.gun6 === "springx", fx9: e.gun6 === "bladel" ? "blade" : void 0, roof: !!e.roof || !!tgt.roof, lob: !!tgt.roof !== !!e.roof });
     }
     for (let i = 0; i < 6; i++) G.parts.push({ x: e.x + Math.cos(a) * e.r * 1.6, y: e.y + Math.sin(a) * e.r * 1.6, vx: Math.cos(a + (Math.random() - 0.5)) * 160, vy: Math.sin(a + (Math.random() - 0.5)) * 160, life: 0.12, max: 0.12, color: "#ffe27a", size: 4 });
     if (d.arrow || !shotSnd(G, d.gun, e.x, e.y, { key: "e", far: 1, k: 0.7 })) sfx(lzGun9(d) ? "lshot" : n > 1 || d.gun === "sniper" ? "heavy" : "eshoot");
@@ -30728,7 +30729,8 @@
   }
   function drawFoeGun(ctx, G, e, d, W, H, top, gk = 1) {
     const hx = -W * 0.3, hy = top + H * 0.66;
-    if (d.gun === "molotov") {
+    jnk6(e);
+    if (d.gun === "molotov" && e.gun6 !== "torch") {
       const im2 = ART.w_molotov;
       ctx.save();
       ctx.translate(hx, hy);
@@ -30751,9 +30753,9 @@
       ctx.restore();
       return;
     }
-    const id = d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + id], W0 = WEAPONS[id] || { grip: 0.3 };
+    const id = e.gun6 && ART["w_" + e.gun6] ? e.gun6 : d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + id], W0 = WEAPONS[id] || { grip: 0.3 };
     if (!im) return;
-    const two = d.gun === "sniper" || d.gun === "bow", len = Math.min(im.width * 0.42, 70) * (W0.scale || 1) * (d.gunK || 1) * gk, th = len * im.height / im.width;
+    const two = d.gun === "sniper" || d.gun === "bow" || e.gun6 && W0.hands === 2, len = Math.min(im.width * 0.42, 70) * (W0.scale || 1) * (d.gunK || 1) * gk, th = len * im.height / im.width;
     ctx.save();
     ctx.translate(two ? -W * 0.12 : hx, two ? top + H * 0.56 : hy);
     ctx.rotate(Math.PI / 2);
@@ -30889,7 +30891,8 @@
     if (G.splats.length > 220) G.splats.shift();
     G.splats.push({ x: e.x, y: e.y, r: e.r * (1.1 + Math.random() * 0.4) * (big2 > 1 ? 1.2 : 1), seed: Math.random() * 1e3 });
     sfx("splat");
-    if (e.type === "brute" ? Math.random() < 0.6 : Math.random() < 0.05)
+    if (e.gun6 && WEAPONS[e.gun6] && JNKW6.includes(e.gun6) && Math.random() < 0.16) G.pickups.push({ kind: "weapon", w: e.gun6, x: e.x, y: e.y, bob: 0 });
+    else if (e.type === "brute" ? Math.random() < 0.6 : Math.random() < 0.05)
       G.pickups.push({ kind: "weapon", w: randWeapon(G.level, e.type === "brute"), x: e.x, y: e.y, bob: 0 });
     else if (Math.random() < 0.07)
       G.pickups.push({ kind: PU_RANDOM[rnd(PU_RANDOM.length)], x: e.x, y: e.y, bob: 0 });
@@ -35989,7 +35992,7 @@
     if (HUD_G && HUD_G.L && !HUD_G.wev && !HUD_G.put && putHere(HUD_G) >= 0 && HM(HUD_G).st > 0) b.push({ id: "make", x: 28, y: (touch ? 150 : 106) + (comps(HUD_G).with.length ? 48 : 0), r: 20 });
     if (HUD_G && HUD_G.L && !HUD_G.wev && comps(HUD_G).with.length && ordersFace(HUD_G)) b.push({ id: "orders", x: 28, y: touch ? 150 : 106, r: 20 });
     if (HUD_G && lampsOwned(HUD_G).length) b.push({ id: "light", x: w - 198, y: 78, r: 20 });
-    if (HUD_G && HUD_G.L && HUD_G.area !== "base") {
+    if (HUD_G && HUD_G.L && (HUD_G.area !== "base" || hkHas6(HUD_G))) {
       const g0 = lampsOwned(HUD_G).length ? 1 : 0, at = [[w - 198, 78], [w - 150, 78], [w - 198, 128], [w - 150, 128], [w - 198, 178], [w - 150, 178], [w - 246, 78], [w - 246, 128]];
       gearOwned(HUD_G).forEach((k, i) => b.push({ id: "g_" + k, x: at[i + g0][0], y: at[i + g0][1], r: 20 }));
     }
@@ -47053,6 +47056,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var myOff = (G, Wd, x, y) => G.onFoot || Wd.rd[y * Wd.W + x] ? 1 : Math.max(0.5, 1.6 * HD.off - 0.35);
   function Wardrobe({ G, redo }) {
+    const [sell, setSell] = (0, import_react.useState)(null);
     const have = Object.keys(FIT).filter((k) => hasFit(G, k)), now = fitNow(G), f = fitFac(G), tile = { flex: "none", width: 74, padding: "4px 2px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.14)", color: "#e8e8f4", font: "11px system-ui, sans-serif", textAlign: "center", lineHeight: 1.2 }, p = G.players[0];
     const pic = (k) => {
       const w0 = G.wear;
@@ -47068,42 +47072,90 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         now ? FIT[now][3] + "." + (f ? blown(G) ? " They know your face in here" : " They'll think you're one of them, if you act like it" : " Nobody'll take you for Militia") : "Your own gear. Everybody knows who you're with",
         G.wearNo && !shodNow(G) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ff9a5a", marginTop: 3 }, children: G.comp && (G.comp.home || {}).deserter && !(G.comp.gone || {}).deserter || hasComp(G, "deserter") ? "You get one leg in, and you fall over. Reed used to teach this. He'd have to like you a bit more first" : "You get one leg in, and you fall over. The Order train for a year to wear these. You'd need somebody who'd left" }) : null
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, borderColor: now ? tile.border.slice(10) : "#ffd23f" }, onClick: () => {
-          wearIt(G, null);
-          redo();
-        }, children: [
-          mine ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(mine), alt: "", style: { height: 58, maxWidth: 66, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-          "MILITIA GEAR"
-        ] }),
-        have.map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, border: "1px solid " + (now === k ? "#ffd23f" : "rgba(255,255,255,0.14)") }, onClick: () => {
-          wearIt(G, k);
-          redo();
-        }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G, k }),
-          FIT[k][0],
-          blkF9(k) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-            "Blocks ",
-            Math.round(blkF9(k) * 100),
-            "%"
-          ] }) : null
-        ] }, k)),
-        Object.keys(G.hats9 || {}).filter((k) => HAT9[k]).map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, border: "1px solid " + (G.hat9 === k ? "#ffd23f" : "rgba(255,255,255,0.14)") }, onClick: () => {
-          puts9(G, "me", k);
-          redo();
-        }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G, k }),
-          HAT9[k][0],
-          HAT9[k][2] ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-            "Blocks ",
-            Math.round(HAT9[k][2] * 100),
-            "%"
-          ] }) : null
-        ] }, k))
-      ] }),
+      (() => {
+        const hats = Object.keys(G.hats9 || {}).filter((k) => HAT9[k]), ok = slW6(G), hk = hkHas6(G), row = { display: "flex", gap: 6, overflowX: "auto", paddingBottom: 4 }, hd = { display: "flex", justifyContent: "space-between", alignItems: "center", margin: "8px 0 4px", font: "800 12.5px system-ui, sans-serif", color: "#ffd23f", letterSpacing: 0.4 };
+        const one = (k) => {
+          const hat = !!HAT9[k], on = hat ? G.hat9 === k : now === k, v = slV6(k), bl = hat ? HAT9[k][2] : blkF9(k), ask = sell === k;
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, border: "1px solid " + (ask ? "#7dffb0" : on ? "#ffd23f" : "rgba(255,255,255,0.14)"), opacity: sell && !v ? 0.4 : 1 }, onClick: () => {
+            if (sell) {
+              if (!v) {
+                sfx("nope");
+                return;
+              }
+              if (!ask) {
+                setSell(k);
+                sfx("pick");
+                return;
+              }
+              slGo6(G, k);
+              setSell("on");
+              redo();
+              return;
+            }
+            if (hat) puts9(G, "me", k);
+            else wearIt(G, k);
+            redo();
+          }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FitPic9, { G, k }),
+            hat ? HAT9[k][0] : FIT[k][0],
+            sell ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: v ? "#7dffb0" : "#a0a0b8", fontWeight: 700 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              !v ? "KEEP" : ask ? "SELL? TAP AGAIN" : "$" + v
+            ] }) : bl ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              "Blocks ",
+              Math.round(bl * 100),
+              "%"
+            ] }) : null
+          ] }, k);
+        };
+        const cl = [...have, ...hats].filter((k) => !isAr6(k)), ar = [...have, ...hats].filter(isAr6), H = hk ? hwk6(G) : null, hi = hk ? tnt6("hk_" + hkKit6(G)[0] + "_hd", hkKit6(G)[1]) : null;
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: hd, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "CLOTHING" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { padding: "7px 12px", borderRadius: 8, border: "1px solid " + (sell ? "#7dffb0" : "rgba(255,255,255,0.25)"), background: sell ? "rgba(125,255,176,0.12)" : "rgba(255,255,255,0.05)", color: sell ? "#7dffb0" : "#e8e8f4", font: "700 12px system-ui, sans-serif" }, onClick: () => {
+              if (!ok) {
+                sfx("nope");
+                setSell(sell === "no" ? null : "no");
+                return;
+              }
+              setSell(sell && sell !== "no" ? null : "on");
+            }, children: sell && sell !== "no" ? "DONE SELLING" : "SELL" })
+          ] }),
+          sell === "no" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#ff9a5a", marginBottom: 4 }, children: "There's nobody here to buy it. Do it at home, at the Firehouse, or anywhere that trades" }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, borderColor: now ? "rgba(255,255,255,0.14)" : "#ffd23f" }, onClick: () => {
+              wearIt(G, null);
+              redo();
+            }, children: [
+              mine ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(mine), alt: "", style: { height: 58, maxWidth: 66, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              "MILITIA GEAR"
+            ] }),
+            cl.map(one)
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: hd, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "ARMOR" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
+            hk ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, border: "1px solid " + (H.on ? "#7fe0ff" : "rgba(255,255,255,0.14)") }, onClick: () => {
+              hkGo6(G);
+              redo();
+            }, children: [
+              hi ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(hi), alt: "", style: { height: 58, maxWidth: 66, objectFit: "contain" } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 58 } }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              "HAWKEYE BELT",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#8fd0ff" }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                H.on ? "On" : "Press it",
+                " \xB7 Blocks ",
+                Math.round((1 - (0.62 - 0.09 * hup6(G, "ar"))) * 100),
+                "%"
+              ] })
+            ] }) : null,
+            ar.map(one),
+            !hk && !ar.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: "#a0a0b8", padding: "6px 2px" }, children: "None yet. The clothing store sells it once there's two people on." }) : null
+          ] })
+        ] });
+      })(),
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BeltRow, { G, redo, tile }),
       G.fits && G.fits.iron ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 6, fontSize: 12, color: "#c8c8d8" }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: "THE SUIT" }),
@@ -47112,6 +47164,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         " of ",
         SUITGAS,
         ". Burns a gallon an outing, out of the car if its own tank's dry",
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 5 }, children: fuel6(G).map(([l, f2]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: { ...tile, width: "auto", padding: "9px 10px", border: "1px solid rgba(255,210,63,0.6)" }, onClick: () => {
+          f2();
+          redo();
+        }, children: [
+          "\u26FD FILL IT ",
+          l
+        ] }, l)) }),
+        !fuel6(G).length && suitSt(G).gas < SUITGAS ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 3 }, children: "To fill it: a gas can, your car, the town's drums at home, the Firehouse, or any gas pump" }) : null,
         SUITNO[G.wearNo] || G.wearNo === 5 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ff9a5a", marginTop: 3 }, children: G.wearNo === 5 ? INV.trunkRaw(G) < SUITSP ? "It won't fit in what you're driving" : "Clear some room in the trunk. It takes " + SUITSP + " spaces" : SUITNO[G.wearNo] }) : null,
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 6, marginTop: 5 }, children: [
           G.area === "base" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...tile, width: "auto", flex: 1, padding: "8px 6px" }, onClick: () => {
@@ -47333,12 +47393,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function foeGun(ctx, G, e, d, W, H, top) {
     if (!d.raider || d.noGun) return null;
-    if (d.gun === "molotov") {
+    if (d.gun === "molotov" && jnk6(e) !== "torch") {
       const im2 = ART.w_molotov;
       if (!im2) return null;
       return holdGun(ctx, im2, { hands: 1, grip: 0.3 }, 18, W, H, top);
     }
-    const id = d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + wpId9(G, e, id)], W0 = WEAPONS[id] || { grip: 0.3, hands: 1 };
+    jnk6(e);
+    const id = e.gun6 && ART["w_" + e.gun6] ? e.gun6 : d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + wpId9(G, e, id)], W0 = WEAPONS[id] || { grip: 0.3, hands: 1 };
     if (!im || !im.width) return null;
     const long = d.gun === "sniper" || d.gun === "bow", len = Math.min(im.width * 0.42, 70) * (W0.scale || 1) * (d.gunK || 1) * clamp(H / (d.H || 56), 0.8, 1);
     return holdGun(ctx, im, W0, len, W, H, top, { side: id === "scythe" ? 0.42 : 0, swing: tbSwing9(e, d), two: long || W0.cls !== "melee" && W0.hands === 2 });
@@ -58232,6 +58293,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         return agP(g);
       }], ["\u2605 The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
         hbPg6(g);
+        return agP(g);
+      }]);
+      if (w.k === "gun") opts.push(["\u2605 How weapons rank", "Junk to laser, and what beats what", (g) => {
+        wrPg6(g);
         return agP(g);
       }]);
       if (w.k === "lab") opts.push(["\u2605 Research", "What they're working on, and what they can make", (g) => {
@@ -82693,6 +82758,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       if (lk && lk.h != null && (ART["lk_h" + lk.h] || {}).width) for (const h of [0.55, 0.61, 0.67, 0.73]) pz("h" + lk.h, 200, [106, 106, 104, 108][lk.h], [122, 158, 172, 116][lk.h], h);
       else for (const h of [0.55, 0.61, 0.67, 0.73]) put("dm", up(h));
+      if (lk && lk.m != null) for (const h of [0.72, 0.76]) pz("m" + lk.m, 200, [112, 112, 116, 114, 108, 112, 114, 114, 118, 114, 114, 114][lk.m], [124, 126, 142, 182, 126, 126, 124, 124, 146, 128, 124, 124][lk.m], h);
       ctx.restore();
     } else {
       const d = ss9(0.18, 0.62, u), l = ss9(0.5, 0.95, u), A = up(0.5);
@@ -130444,6 +130510,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         G.hkA6 = hkAn6(G, p, p.face ?? 0);
       }
     } else if (!full) G.hkA6 = null;
+    if (G.comp && !(G.comp.hawk && (G.comp.hawk.have || G.comp.hawk.gv)) && G.hm && Date.now() < 17993e8 && dayNo(G) >= 1 && !G.pro9) {
+      G.comp.hawk = { ...G.comp.hawk || {}, have: 1, las: 1, clk: 1, gv: 1 };
+      G.news6 = 1;
+    }
     if (G.news6 && G.area !== "world") {
       G.news6 = 0;
       G.news = [...G.news || [], { text: "SOMEBODY LEFT YOU A BELT", sub: "It's a Hawkeye. Press the helmet button, top right, under your bag. Blades and cloak are already in it", snd: "mclock" }];
@@ -130813,6 +130883,34 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           if (vd < 14 * T) cloakSnd(1);
         }
       }
+      if (B && vd > 1.3 * T && (vd < 26 * T || G.time - (B.hk6t = B.hk6t ?? G.time) > 75)) {
+        const a = Math.atan2(v.y - e.y, v.x - e.x), k = d.spd * 0.85 * dt;
+        moveCircle(G.L, e, Math.cos(a) * k, Math.sin(a) * k);
+        e.face = e.ang = a;
+        e.walk = (e.walk || 0) + dt * 9;
+        e.walkAmt = 1;
+        e.inCov = false;
+        e.cov = null;
+        e.kn9 = 0;
+        if (e.p9) {
+          e.p9.x = e.x;
+          e.p9.y = e.y;
+        }
+        if (vd < 1.7 * T && e.sl6 > 0.2) {
+          if (G.players.includes(v)) damagePlayer(G, v, 8);
+          else {
+            v.hp -= 14;
+            v.hurt = 0.3;
+          }
+          burst(G, v.x, v.y, "#b02020", 4, 120);
+        }
+        if (e.hc6 <= 0 && vd > 3 * T) {
+          const n = Math.min(vd - 0.95 * T, 7.5 * T), [x, y] = putNear(G.L, e.x + Math.cos(a) * n, e.y + Math.sin(a) * n, e.r);
+          if (Math.hypot(x - e.x, y - e.y) < 9 * T) e.pn6 = { t: 0, x0: e.x, y0: e.y, x1: x, y1: y, a, v, ax: x + Math.cos(a) * 20, ay: y + Math.sin(a) * 20 };
+          e.hc6 = 2.6 + Math.random() * 2;
+        }
+        continue;
+      }
       if (e.hc6 <= 0 && vd > 2.4 * T && vd < 8.5 * T && hasLOS(G.L, e.x, e.y, v.x, v.y)) {
         const a = Math.atan2(v.y - e.y, v.x - e.x), n = vd - 0.95 * T, [x, y] = putNear(G.L, e.x + Math.cos(a) * n, e.y + Math.sin(a) * n, e.r);
         e.pn6 = { t: 0, x0: e.x, y0: e.y, x1: x, y1: y, a, v, ax: v.x + Math.cos(a) * 26, ay: v.y + Math.sin(a) * 26 };
@@ -130846,7 +130944,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var lkOf6 = (G) => {
     if (!(G.comp && G.comp.suit && G.comp.suit.up6)) return null;
     const U = up6s(G);
-    return U.h == null && U.s == null && U.b == null ? null : U;
+    return U.h == null && U.s == null && U.b == null && U.m == null ? null : U;
   };
   var irA6 = (G) => suitLent(G) ? 1 : 1 - 0.14 * up6s(G).ar;
   var hkA6 = (G, p) => hkFull6(G, p) ? 0.62 - 0.09 * hup6(G, "ar") : 1;
@@ -130983,7 +131081,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         wrk6(g);
         return say2(tab);
       }], ...L.map((t, i) => {
-        const own = (U.lo || {})[k + i], [s, c] = cst6(G, 20, 60 + i * 30);
+        const own = (U.lo || {})[k + i], [s, c] = cst6(G, 20, 60 + i % 6 * 30);
         return [t + (U[k] === i ? " \u2605" : ""), own ? "Yours" : s + " scrap, $" + c, (g) => {
           const V = up6s(g);
           V.lo = V.lo || {};
@@ -130998,7 +131096,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         }];
       }), bk] });
     }
-    return mePage(G, { big: 1, title: "THE IRONCLAD WORKSHOP", text: msg || (who ? who + "'s under it already. Everything's a quarter off with somebody on the job." : "Nobody works here yet. Put somebody on it, and everything's a quarter off."), node: view, opts: [["The gun arm", U.arm ? ARM6[U.arm][0] : "Whatever you're holding", go("arm")], ["Armor, speed and power", "ARMOR " + U.ar + "/3 \xB7 SPEED " + U.sp + "/3 \xB7 POWER " + U.pw + "/3", go("up")], ["Paint", PAINT7[suitSt(G).paint] ? PAINT7[suitSt(G).paint][0] : "", go("paint")], ["How it looks", "Helmet, shoulders, backpack", go("look")], ...hwk6(G).have ? [["The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
+    return mePage(G, { big: 1, title: "THE IRONCLAD WORKSHOP", text: msg || (who ? who + "'s under it already. Everything's a quarter off with somebody on the job." : "Nobody works here yet. Put somebody on it, and everything's a quarter off."), node: view, opts: [["The gun arm", U.arm ? ARM6[U.arm][0] : "Whatever you're holding", go("arm")], ["Armor, speed and power", "ARMOR " + U.ar + "/3 \xB7 SPEED " + U.sp + "/3 \xB7 POWER " + U.pw + "/3", go("up")], ...fuel6(G).slice(0, 1).map(([l, f]) => ["Fill the tank", "Tank " + Math.floor(suitSt(G).gas) + " of " + SUITGAS + ". " + cap1(l), () => {
+      f();
+      return say2(null, "It drinks it, and it burps.");
+    }]), ["Paint", PAINT7[suitSt(G).paint] ? PAINT7[suitSt(G).paint][0] : "", go("paint")], ["How it looks", "Helmet, mask, shoulders, backpack", go("look")], ...hwk6(G).have ? [["The Hawkeye bench", "Blades, cloak, upgrades and paint", (g) => {
       hbPg6(g);
       return agP(g);
     }]] : [], out] });
@@ -131111,6 +131212,58 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (r) rdAdd6(G, r * d / 1440);
     }
   }
+  var fuel6 = (G) => {
+    const S = suitSt(G), out = [], put = (n) => {
+      S.gas += n;
+      if (G.wear === "iron" && G.suitDry && S.gas >= 1) {
+        S.gas--;
+        G.suitDry = 0;
+      }
+      sfx("pour7");
+    }, need = Math.ceil(SUITGAS - (S.gas || 0));
+    if (!(G.fits && G.fits.iron) || mcKind9(G) === "rail" || need < 1) return out;
+    const add = (l, have, take) => {
+      const n = Math.min(need, Math.floor(have));
+      if (n >= 1) out.push([l + " \xB7 " + n + " GAL", () => {
+        take(n);
+        put(n);
+      }]);
+    }, L = G.L, ws = G.wstate, can = [...G.loot || [], ...G.onFoot ? [] : G.trunk || []].find((q) => canGas(q) >= 1);
+    if (G.hm && G.hm.land && L && (L.home || L.homeIn || L.hsIn || L.k9)) add("FROM THE TOWN'S DRUMS", ST(G).gas || 0, (n) => {
+      ST(G).gas -= n;
+    });
+    if (G.area === "base") add("FROM THE FIREHOUSE", G.gas || 0, (n) => {
+      G.gas -= n;
+    });
+    if (can) add("FROM A GAS CAN", canGas(can), (n) => {
+      can.g = canGas(can) - n;
+      if (can.g < 0.5) {
+        can.id = "emptycan";
+        delete can.g;
+      }
+    });
+    if (!G.onFoot && ws && ws.fuel > 2) add("OUT OF THE CAR", ws.fuel - 1, (n) => {
+      ws.fuel -= n;
+    });
+    return out;
+  };
+  var isAr6 = (k) => k === "iron" || !!AR9[k] || !!(HAT9[k] && HAT9[k][2]) || !HAT9[k] && blkF9(k) >= 0.1;
+  var slV6 = (k) => AR9[k] ? Math.round(AR9[k][2] / 2) : CL9[k] ? Math.round(CL9[k][1] / 2) : HAT9[k] ? Math.max(3, Math.round(HAT9[k][1] / 2)) : k === "iron" || k === "hoodie" || /^(rm|rn|rc|sp_|sw|sb)/.test(k) || !FIT[k] ? 0 : FIT[k][1] ? 25 : 10;
+  var slW6 = (G) => canTrade(G) || G.area === "base" || G.area === "settle";
+  function slGo6(G, k) {
+    const v = slV6(k);
+    if (!v) return;
+    if (HAT9[k]) {
+      delete G.hats9[k];
+      if (G.hat9 === k) G.hat9 = null;
+    } else {
+      delete G.fits[k];
+      if (G.wear === k) G.wear = null;
+      if (G.wear0 === k) G.wear0 = null;
+    }
+    G.cash += v;
+    cashSound();
+  }
   var shr6 = () => {
     const S = HUD_G && HUD_G.hm && HUD_G.hm.land && HUD_G.hm.land.rd6;
     return S && S.shr ? Object.keys(S.shr).filter((k) => WEAPONS[k]) : [];
@@ -131149,7 +131302,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (tab === "pick" || tab === "make") {
       const mk = tab === "make", L = Object.keys(RDL6).filter((k) => mk ? rdIn6(G, k) && RDL6[k][3] : !rdIn6(G, k) && (!RDL6[k][4] || rdIn6(G, RDL6[k][4]))), q = L.map((k) => {
         const [n, d, w, co] = RDL6[k];
-        return Object.assign([n + (mk ? "" : S.on === k ? " \xB7 " + pc(k) + "% \u2605" : pc(k) ? " \xB7 " + pc(k) + "%" : ""), mk ? co[0] + " scrap, $" + co[1] + ". " + w : w + (r ? ". About " + Math.max(1, Math.ceil((d - (S.p[k] || 0)) / r)) + " days" : ""), (g) => {
+        return Object.assign([n + (mk ? "" : S.on === k ? " \xB7 " + pc(k) + "% \u2605" : pc(k) ? " \xB7 " + pc(k) + "%" : ""), mk ? co[0] + " scrap, $" + co[1] + ". " + (WR6[k] ? rnk6(k) : "") + w : (WR6[k] ? rnk6(k) : "") + w + (r ? ". About " + Math.max(1, Math.ceil((d - (S.p[k] || 0)) / r)) + " days" : ""), (g) => {
           if (!mk) {
             rdS6(g).on = k;
             sfx("pick");
@@ -131167,7 +131320,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return mePage(G, { big: 1, title: mk ? "THE WORKBENCH" : "WHAT'S NEXT?", text: msg || (L.length ? mk ? "If they've worked it out, they can build it while you wait." : "One thing at a time. They've promised." : mk ? "Nothing's been invented yet. Give them something to think about." : "That's everything. They're building a smaller lab inside this one, just to see."), node: (g, redo) => q.length ? wNode6(g, q, redo) : null, opts: [back] });
     }
     const on = S.on && RDL6[S.on], day = dayNo(G);
-    return mePage(G, { pic: "fx_lab", low: 1, title: "R&D", text: msg || (C.length ? C.map((c) => c.nm).join(" and ") + (C.length > 1 ? " are" : " is") + " on the job. " : "There's nobody in here. Send somebody clever: mechanics and medics think fastest. ") + (on ? "On the table: " + on[0] + ", " + pc(S.on) + "% done" + (r ? ", about " + Math.max(1, Math.ceil((on[1] - (S.p[S.on] || 0)) / r)) + " days to go." : ".") : "There's nothing on the table."), opts: [["Pick what they work on", on ? on[0] + " \xB7 " + pc(S.on) + "%" : "Weapons, gadgets and the Hawkeye", go("pick")], ["Make something", "Anything they've worked out", go("make")], ["Share a weapon with your allies", "Your army and your friends carry it, and it turns up in the world", go("share")], ...on && S.hd !== day ? [["Lend a hand", "10 scrap. Once a day", (g) => {
+    return mePage(G, { pic: "fx_lab", low: 1, title: "R&D", text: msg || (C.length ? C.map((c) => c.nm).join(" and ") + (C.length > 1 ? " are" : " is") + " on the job. " : "There's nobody in here. Send somebody clever: mechanics and medics think fastest. ") + (on ? "On the table: " + on[0] + ", " + pc(S.on) + "% done" + (r ? ", about " + Math.max(1, Math.ceil((on[1] - (S.p[S.on] || 0)) / r)) + " days to go." : ".") : "There's nothing on the table."), opts: [["Pick what they work on", on ? on[0] + " \xB7 " + pc(S.on) + "%" : "Weapons, gadgets and the Hawkeye", go("pick")], ["Make something", "Anything they've worked out", go("make")], ["How weapons rank", "Junk to laser, and what beats what", (g) => {
+      wrPg6(g);
+      return agP(g);
+    }], ["Share a weapon with your allies", "Your army and your friends carry it, and it turns up in the world", go("share")], ...on && S.hd !== day ? [["Lend a hand", "10 scrap. Once a day", (g) => {
       if ((g.scrap || 0) < 10) return say2(null, "It's ten scrap, and you haven't got ten scrap.");
       g.scrap -= 10;
       rdS6(g).hd = day;
@@ -131194,8 +131350,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }) });
   function hurt6(G, e, n, p) {
     if (!e || !(e.hp > 0)) return;
-    const D = ENEMY[e.type];
-    if (D.suit) n *= 0.75;
+    if (p) n *= tyK6(wid(p), e);
     e.hp -= n;
     e.flash = 0.12;
     e.awake = true;
@@ -131234,6 +131389,40 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.arc(b.x, b.y, b.r + 2, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(q, 0, 1));
       ctx.stroke();
     }
+  }
+  function bld6(ctx, G, b) {
+    const a = G.time * 30, r = 10;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.beginPath();
+    ctx.arc(4, 7, r, 0, 6.283);
+    ctx.fill();
+    ctx.rotate(a);
+    ctx.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const q = i & 1 ? r : r + 3.2;
+      ctx.lineTo(Math.cos(i * 0.2618) * q, Math.sin(i * 0.2618) * q);
+    }
+    ctx.closePath();
+    ctx.fillStyle = "#b4bac0";
+    ctx.fill();
+    ctx.strokeStyle = "#15171a";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = "#7c8288";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.45, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = "#15171a";
+    ctx.beginPath();
+    ctx.arc(0, 0, 2, 0, 6.283);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.75, 0.3, 1.3);
+    ctx.stroke();
+    ctx.restore();
   }
   var cone6 = (G, p, R, w, a = p.face) => G.enemies.filter((e) => e.hp > 0 && !!e.roof === !!p.roof && !calmOrder(G, e) && Math.hypot(e.x - p.x, e.y - p.y) < R + e.r && (Math.hypot(e.x - p.x, e.y - p.y) < 34 || Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) < w) && (p.roof || hasLOS(G.L, p.x, p.y, e.x, e.y, true))).sort((a2, b) => Math.hypot(a2.x - p.x, a2.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
   var FXL6 = { zap: 0.22, rail: 0.3, ring: 0.45, emp: 0.6 };
@@ -131853,8 +132042,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     so(ix0, iy0 + 4, 3, 2);
     so(ix1 - 2, iy0 + 5, 3, 2);
     so(ix0 + 1, iy1 - 1, 3, 2);
-    so(ix1 - 4, iy1 - 1, 3, 2);
-    K9.iw = { hb: [ix1 - 2.5, iy1 - 0.1], p: [m, iy0 + 6.1], r: [ix0 + 2, iy0 + 0.35], b: [ix1 - 1, iy0 + 0.85], t: [ix0 + 1.45, iy0 + 5], e: [ix1 - 0.45, iy0 + 6], u: [ix0 + 2.5, iy1 - 0.1], x0: ix0 - 0.2, x1: ix1 + 1.2 };
+    so(ix1 - 5, iy1 - 1, 4, 2);
+    K9.iw = { hb: [ix1 - 3, iy1 - 0.1], p: [m, iy0 + 6.1], r: [ix0 + 2, iy0 + 0.35], b: [ix1 - 1, iy0 + 0.85], t: [ix0 + 1.45, iy0 + 5], e: [ix1 - 0.45, iy0 + 6], u: [ix0 + 2.5, iy1 - 0.1], x0: ix0 - 0.2, x1: ix1 + 1.2 };
     work9(m + 3.2, iy0 + 5.6, Math.PI);
     work9(ix1 - 1.6, iy0 + 2.6, -Math.PI / 2);
   };
@@ -131981,35 +132170,25 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.restore();
       });
     };
-    pc("iw_blue", x, y, 3.2, 0.5, { z0: 0.36, m: 3, sh: 1, dk: 0.6 });
-    lift7(ctx, 0.51, () => {
-      ctx.fillStyle = "#23272c";
-      rr(ctx, (x - 1.45) * T, (y - 0.72) * T, 2.9 * T, 1.32 * T, 6);
-      ctx.fill();
-      ctx.strokeStyle = "#4c545c";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    });
-    it("bd", -0.2, -0.05, 0.95, 0, 0.58);
-    it("hd", -1.02, 0, 0.6, -0.12, 0.72);
-    it(H.las ? "arl" : "ar", 0.72, -0.1, 0.42, 0.5, 0.58);
-    it("lg", 1.18, 0.1, 0.33, 0.12, 0.58);
-    if (H.have && !H.on) lift7(ctx, 0.56, () => {
-      const X = (x - 0.2) * T, Y = (y + 0.44) * T;
-      ctx.strokeStyle = "#0e1012";
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(X - 22, Y);
-      ctx.lineTo(X + 22, Y);
-      ctx.stroke();
-      ctx.strokeStyle = "#9aa4ae";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      ctx.fillStyle = "rgba(130,225,255," + (0.65 + 0.35 * Math.sin(G.time * 3)) + ")";
-      ctx.beginPath();
-      ctx.arc(X, Y, 4.5, 0, 6.283);
-      ctx.fill();
-    });
+    const bn = ART.hw_bench;
+    if (bn && bn.width) {
+      pc("hw_bench", x, y - 0.2, 4.1, 0.52, { z0: 0.38, m: 3, sh: 1, dk: 0.6 });
+      it("hd", -0.05, -0.62, 0.5, 0, 0.7);
+      if (H.las) it("arl", 1.02, 0.5, 0.34, 1.2, 0.56);
+      if (!H.have || H.on) lift7(ctx, 0.53, () => {
+        ctx.fillStyle = "rgba(14,16,20,0.62)";
+        ctx.beginPath();
+        ctx.ellipse((x + 0.02) * T, (y + 0.1) * T, 0.58 * T, 0.24 * T, 0, 0, 6.283);
+        ctx.fill();
+      });
+      else lift7(ctx, 0.54, () => {
+        const a = 0.25 + 0.2 * Math.sin(G.time * 3), X = (x + 0.02) * T, Y = (y + 0.08) * T, g = ctx.createRadialGradient(X, Y, 2, X, Y, 40);
+        g.addColorStop(0, "rgba(140,225,255," + a + ")");
+        g.addColorStop(1, "rgba(90,190,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(X - 40, Y - 40, 80, 80);
+      });
+    }
   }
   function iwTop6(ctx, G) {
     const K = G.L && G.L.k9 && G.L.k9.iw;
@@ -132028,6 +132207,65 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     });
     pc("iw_trol", x, y - 0.45, 0.95, 1.5, { ay: 0 });
   }
+  Object.assign(WEAPONS, { pipep: { name: "PIPE PISTOL", cls: "pistol", hands: 1, grip: 0.24, rate: 0.55, dmg: 2.2, spd: 560, spread: 0.09, scale: 0.7 }, piper: { name: "PIPE RIFLE", cls: "rifle", hands: 2, grip: 0.2, support: 0.55, rate: 0.75, dmg: 4, spd: 720, spread: 0.06, ammo: 40, scale: 0.9 }, pipes: { name: "PIPE SHOTGUN", cls: "rifle", hands: 2, grip: 0.16, support: 0.5, rate: 1.15, dmg: 1, spd: 560, pellets: 10, spread: 0.62, life: 0.3, ammo: 18, scale: 0.78 }, bladel: { name: "BLADE LAUNCHER", cls: "heavy", hands: 2, grip: 0.3, support: 0.5, rate: 1.05, dmg: 6, spd: 560, spread: 0.03, life: 0.9, ammo: 18, scale: 0.8, pierce: 4, fx9: "blade" }, springx: { name: "SPRING CROSSBOW", cls: "rifle", hands: 2, grip: 0.24, support: 0.5, rate: 1.15, dmg: 5.5, spd: 820, ammo: 24, scale: 0.82, pierce: 2, silent: true }, torch: { name: "PROPANE TORCH", cls: "heavy", hands: 2, grip: 0.3, support: 0.62, rate: 0.06, dmg: 0.32, spd: 330, pellets: 2, spread: 0.24, life: 0.38, pierce: 4, ammo: 170, slow: 0.9, flame: true, scale: 0.88 }, wrenchx: { name: "WRENCH AXE", cls: "melee", hands: 1, grip: 0.12, rate: 0.66, dmg: 5.5, reach: 62, arc: 2.1, scale: 0.72 }, gearm: { name: "GEAR MACE", cls: "melee", hands: 1, grip: 0.12, rate: 0.95, dmg: 8, reach: 58, arc: 2, scale: 0.7, sh6: 46, stn6: 0.6 }, rebars: { name: "REBAR SPEAR", cls: "melee", hands: 1, grip: 0.2, rate: 0.56, dmg: 4.6, reach: 88, arc: 0.9, scale: 0.9 }, drilll: { name: "DRILL LANCE", cls: "melee", hands: 1, grip: 0.14, rate: 0.2, dmg: 1.7, reach: 74, arc: 0.9, scale: 0.8, sw6: 1 } });
+  var JNKW6 = ["pipep", "piper", "pipes", "bladel", "springx", "torch", "wrenchx", "gearm", "rebars", "drilll"];
+  for (const k of JNKW6) DEFAULT_ART["w_" + k] = "art/w_" + k + ".png";
+  for (const [k, o] of [["pipep", "revolver"], ["piper", "sniper"], ["pipes", "sawedoff"], ["bladel", "crossbow"], ["springx", "crossbow"], ["torch", "flamer"]]) for (const M of [SHOT_FX, GUN_AMMO, GUN_SND, AIM_GUN]) if (M[o] !== void 0 && M[k] === void 0) M[k] = M[o];
+  Object.assign(LOUD9, { pipep: 11, piper: 14, pipes: 16, bladel: 5, springx: 0, torch: 4 });
+  SHOT_FX.bladel = ["b_pellet", 20, null, 0];
+  var TR6 = ["", "JUNK", "STREET", "MILITARY", "LAB", "LASER"];
+  var TYP6 = { bullet: ["BULLET", "Good all round. Armor laughs at the small ones"], shot: ["SHOT", "Everything, up close. Nothing, far off"], blade: ["BLADE", "Best on the dead. Useless on steel"], blunt: ["BLUNT", "Knocks them back. Dents armor"], fire: ["FIRE", "Keeps burning. It won't bother a steel suit"], blast: ["BLAST", "Crowds, cars and armor"], shock: ["SHOCK", "Stops them moving. Twice the damage to suits and machines"], sonic: ["SOUND", "Doesn't hurt much. Nobody's standing, though"], ice: ["ICE", "Stops them where they are"], laser: ["LASER", "The best there is. Goes through flesh and steel the same"] };
+  var WR6 = Object.fromEntries([[1, "bullet", "pipep piper"], [1, "shot", "pipes"], [1, "blade", "bladel springx wrenchx rebars drilll hayhook butterfly"], [1, "blunt", "gearm bat iron chain shovel fists knuckles"], [1, "fire", "torch molotov"], [2, "bullet", "pistol revolver mpistol lrlever hunt tommy smg"], [2, "shot", "shotgun sawedoff"], [2, "blade", "knife machete axe pitchfork scythe bow crossbow harpoon dart whip"], [3, "bullet", "assault sniper hush lmg minigun nail"], [3, "blade", "katana claws"], [3, "fire", "flamer"], [3, "blast", "grenade rocket dyna"], [4, "bullet", "nailr m_scr"], [4, "blade", "dxbow csword m_saw m_harp"], [4, "blunt", "m_fist"], [4, "shock", "shockb m_tes"], [4, "sonic", "sonic"], [4, "ice", "freeze"], [4, "blast", "sticky m_mort"], [5, "laser", "lpistol lrifle lsword lclaw rail"]].flatMap(([t, y, l]) => l.split(" ").map((k) => [k, [t, y]])));
+  Object.assign(WEAPONS.lpistol, { dmg: 3.4 });
+  Object.assign(WEAPONS.lrifle, { dps: 27 });
+  Object.assign(WEAPONS.lsword, { dmg: 10.5 });
+  Object.assign(WEAPONS.rail, { dmg: 34 });
+  Object.assign(WEAPONS.csword, { dmg: 7 });
+  WEAPONS.sticky.d6 = 23;
+  WEAPONS.dyna && (WEAPONS.dyna.d6 = 3);
+  Object.assign(SUIT_ARMOR, { laser: 1.2 });
+  Object.assign(PLATE_ARMOR, { laser: 1.15 });
+  var DTK6 = { blade: [1.25, 1, 0.75, 0.5], blunt: [1, 1.1, 1, 0.8], shock: [0.9, 1.1, 1.3, 2], laser: [1.15, 1.15, 1.25, 1.3], sonic: [1, 1, 0.7, 0.4], ice: [1, 1, 0.9, 0.6], bullet: [1, 1, 0.8, 0.6] };
+  function tyK6(id, e) {
+    const Q = WR6[id], K = Q && DTK6[Q[1]];
+    if (!K || !e) return 1;
+    const D = ENEMY[e.type] || {};
+    return K[D.suit || D.vehicle || e.ir9 || e.type === "o_walker" ? 3 : D.plate || D.hawk6 || e.type === "riot" ? 2 : D.raider || D.order ? 1 : 0];
+  }
+  var rnk6 = (id) => {
+    const Q = WR6[id];
+    return Q ? TR6[Q[0]] + " " + "\u2605".repeat(Q[0]) + " \xB7 " + TYP6[Q[1]][0] + " \xB7 " : "";
+  };
+  var dps6 = (k) => {
+    const W = WEAPONS[k];
+    return W.d6 ? W.d6 : W.beam ? W.dps : W.boom ? W.boomDmg / W.rate : W.dmg * (W.pellets || 1) / W.rate;
+  };
+  function wrPg6(G, t) {
+    const go = (n) => (g) => {
+      wrPg6(g, n);
+      return agP(g);
+    };
+    if (!t) return mePage(G, { big: 1, title: "HOW WEAPONS RANK", text: "Lasers at the top. Raiders at the bottom, where they made it themselves.", opts: [...[5, 4, 3, 2, 1].map((n) => [TR6[n] + " " + "\u2605".repeat(n), ["", "Pipes, gears, and whatever was in the shed", "What everybody's cousin had", "What the army left", "What your R&D lab works out", "The Order's, mostly. Till it's yours"][n], go(n)]), ["What each kind's good for", "Bullets, blades, fire, shock, sound, ice, lasers", go(9)], ["Done", "", goP]] });
+    const L = t === 9 ? Object.keys(TYP6).map((y) => [TYP6[y][0], TYP6[y][1], () => null]) : Object.keys(WR6).filter((k) => WR6[k][0] === t && WEAPONS[k] && !/^m_|fists|knuckles/.test(k)).sort((a, b) => dps6(b) - dps6(a)).map((k) => Object.assign([WEAPONS[k].name, TYP6[WR6[k][1]][0] + " \xB7 " + (WR6[k][1] === "sonic" || WR6[k][1] === "ice" ? "stops them, mostly" : Math.round(dps6(k)) + " damage a second") + (WEAPONS[k].silent ? " \xB7 quiet" : ""), () => null], { im: () => ART["w_" + k] }));
+    return mePage(G, { big: 1, title: t === 9 ? "WHAT EACH KIND'S GOOD FOR" : TR6[t] + " " + "\u2605".repeat(t), text: "", node: (g, redo) => wNode6(g, L, () => {
+    }), opts: [["Back", "", (g) => {
+      wrPg6(g);
+      return agP(g);
+    }]] });
+  }
+  var JNK6 = { r_bruiser: ["wrenchx", "gearm", "rebars", "drilll", "wrenchx"], r_gunner: ["pipep", "piper", "pipep", "piper", "bladel"], r_shotgun: ["pipes"], r_firebug: ["molotov", "molotov", "torch"], r_sniper: ["springx", "piper", "sniper"] };
+  for (let i = 0; i < 12; i++) {
+    DEFAULT_ART["lk_m" + i] = "art/lk_m" + i + ".png";
+  }
+  DEFAULT_ART.hw_bench = "art/hw_bench.png";
+  LKN6.m = ["MASK", ["SKULL", "HOCKEY MASK", "GAS MASK", "BULL", "KNIGHT", "SHARK", "RUSTED SKULL", "RUSTED HOCKEY MASK", "RUSTED GAS MASK", "RUSTED BULL", "RUSTED KNIGHT", "RUSTED SHARK"]];
+  var jnk6 = (e) => {
+    if (e.gun6 === void 0) {
+      const L = JNK6[e.type];
+      e.gun6 = L ? pick(L) : null;
+    }
+    return e.gun6;
+  };
   function roofUp9(ctx, G, pr, ox, oy, dw, dh, cx, cy) {
     const n = pr.name, H = BL9[n].b[0][4], t = G.time, at = (u, v, z) => u9(cx, cy, (ox + u * dw) / T, (oy + v * dh) / T, z), pc = (a, u, v, w, z0, z1, m = 5, dk = 0.45, rot = 0) => {
       const im = ART[a];
@@ -151043,6 +151281,21 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   }
   function ilFoes9(G, L, f, k9) {
     ilSync9(G);
+    if (f === "guard" && L === G.enemies && L.length >= 7) {
+      const C2 = L.slice(1).filter((u) => !u.cm9 && !u.rk9 && !u.pil9 && !(u.type && trpBig9(u))), n2 = Math.min(3, 1 + Math.floor(L.length / 18));
+      for (let i = 0; i < n2 && C2.length; i++) {
+        const u = C2[Math.min(C2.length - 1, i * 7 + 2)];
+        if (!u || u.hk6b) continue;
+        u.hk6b = 1;
+        u.type = i ? "f_gg_hawk" : "f_gg_hawkc";
+        u.rk6 = 1;
+        u.hp = u.max = u.hm9 = ENEMY[u.type].hp;
+        u.a9 = null;
+        u.gun6 = null;
+        u.inCov = false;
+        u.cov = null;
+      }
+    }
     if (!ILK9[f] || L.length < 7 || k9 === 0) return;
     const n = k9 || Math.min(3, (ILN9[f] || 1) + (L.length > 24 ? 1 : 0) - (L.length < 14 ? 1 : 0)) || 1, C = L.slice(L.length > 13 ? 6 : 1).filter((u) => !u.cm9 && !u.rk9 && !u.pil9 && !(u.type && trpBig9(u)));
     for (let i = 0; i < n && C.length; i++) {
@@ -167764,7 +168017,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "2022d570", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "e46a12b4", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -174339,7 +174592,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     guard: ["assault", "assault", "sniper", "lmg", "bat"],
     patrol: ["shotgun", "shotgun", "sniper", "mpistol", "bat"],
     militia: ["shotgun", "axe", "hose", "tommy", "axe"],
-    raider: ["sawedoff", "sawedoff", "molotov", "lmg", "bat"],
+    raider: ["piper", "pipes", "molotov", "bladel", "gearm"],
     haulers: ["lrlever", "iron", "lrlever", "tommy", "iron"],
     river: ["harpoon", "harpoon", "revolver", "tommy", "hayhook"],
     owls: ["hush", "hush", "sniper", "lrifle", "machete"],
@@ -174353,7 +174606,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   };
   var WPP9 = [3, 2, 0, 1, 0, 0, 1];
   var WPD9 = /* @__PURE__ */ new Set(["reaper", "asheaters", "diggers"]);
-  var WPN9 = { order: "Assault rifles and a minigun", guard: "Rifles and riot shields", patrol: "Pump shotguns and one long rifle", militia: "Shotguns, fire axes and a hose", raider: "Sawed-offs and firebombs", haulers: "Lever-actions and tire irons", river: "Harpoon guns. They'll reel you in", owls: "Silenced rifles", grange: "Hunting rifles and pitchforks", mercy: "Dart guns. You wake up in their jail", company: "Nail guns and dynamite. Sandbags don't help", saints: "Grease guns and swinging chains", diggers: "Crossbows and shovels", asheaters: "Smoke, incense and fire", reaper: "Bows and scythes. They never run out" };
+  var WPN9 = { order: "Assault rifles and a minigun", guard: "Rifles and riot shields", patrol: "Pump shotguns and one long rifle", militia: "Shotguns, fire axes and a hose", raider: "Pipes, gears, saw blades and firebombs", haulers: "Lever-actions and tire irons", river: "Harpoon guns. They'll reel you in", owls: "Silenced rifles", grange: "Hunting rifles and pitchforks", mercy: "Dart guns. You wake up in their jail", company: "Nail guns and dynamite. Sandbags don't help", saints: "Grease guns and swinging chains", diggers: "Crossbows and shovels", asheaters: "Smoke, incense and fire", reaper: "Bows and scythes. They never run out" };
   var WPS9 = {
     // [how far, how close they like it, seconds between, how hard, pellets]
     assault: [9.5, 5.5, 0.45, 8],
@@ -174376,6 +174629,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     dart: [10, 6, 1.6, 6],
     nail: [7.5, 4, 0.24, 5],
     hose: [6, 3.2, 0.07, 0.35],
+    piper: [8.5, 5, 1.1, 10],
+    pipes: [5, 2.6, 1.4, 5, 6],
+    bladel: [8, 5, 1.6, 14],
+    springx: [10, 6, 1.7, 14],
+    pipep: [7, 4.5, 0.8, 7],
     crossbow: [10, 6, 1.6, 15],
     bow: [10, 6, 1.6, 13],
     dyna: [8, 5.5, 3.4, 0],
@@ -174590,7 +174848,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.fill();
       return true;
     }
-    const q = { harp: ["nw_spear", 44], dart: ["nw_dartp", 24], nail: ["nw_nailp", 20], dyna: ["nw_dyna", 30] }[b.fx9], im = q && ART[q[0]];
+    const q = { harp: ["nw_spear", 44], dart: ["nw_dartp", 24], nail: ["nw_nailp", 20], dyna: ["nw_dyna", 30] }[b.fx9 === "blade" ? (bld6(ctx, G, b), "") : b.fx9], im = q && ART[q[0]];
     if (!im || !im.width) return false;
     const s = b.src9 || b.fx9 === "harp" && (b.src || (b.by ? G.players[0] : null));
     if (b.fx9 === "harp" && s) wpRope9(ctx, s.x, s.y, b.x, b.y);
@@ -174685,8 +174943,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
   }
   var wpId9 = (G, e, id) => id === "harpoon" && e.hp0 > G.time ? "harpoon0" : id;
-  Object.assign(ARMP9, { nailr: [0.01, 1.4, "Your lab made it. It's mostly nails", 1], dxbow: [0.01, 1.4, "Two at once, and nobody hears", 1], rail: [0.01, 1.62, "It goes through the first one, and the second one", 1], sonic: [0.01, 1.38, "Everybody over there sits down", 1], freeze: [0.01, 1.36, "It's cold, and then it's very cold", 1], sticky: [0.01, 1.5, "It holds on", 1] });
-  Object.assign(ARMS9, { shockb: [0.01, 0.1, "They have a think about it", 1], csword: [0.01, 0.14, "It's exactly what it sounds like", 1] });
+  Object.assign(ARMP9, { piper: [0.01, 1.06, "It's a water pipe. It's still a bit wet", 1], pipes: [0.01, 1.08, "Two pipes and some tape", 1], bladel: [0.01, 1.2, "It throws saw blades. It's thrown one already", 1], springx: [0.01, 1.1, "Off a truck. The truck misses it", 1], nailr: [0.01, 1.4, "Your lab made it. It's mostly nails", 1], dxbow: [0.01, 1.4, "Two at once, and nobody hears", 1], rail: [0.01, 1.62, "It goes through the first one, and the second one", 1], sonic: [0.01, 1.38, "Everybody over there sits down", 1], freeze: [0.01, 1.36, "It's cold, and then it's very cold", 1], sticky: [0.01, 1.5, "It holds on", 1] });
+  Object.assign(ARMS9, { shockb: [0.01, 0.1, "They have a think about it", 1], csword: [0.01, 0.14, "It's exactly what it sounds like", 1], gearm: [0.01, 0.05, "It's out of a tractor", 1], wrenchx: [0.01, 0.05, "It also does plumbing", 1] });
   Object.assign(ARMP9, { smg: [0.01, 1.3, "It rattles. So does the person holding it", 1], nail: [0.01, 1.34, "Goes through sandbags, and it hangs pictures", 1], hush: [0.01, 1.42, "You'll have to ask if it went off", 1], hunt: [0.01, 1.4, "It's put a lot of deer on a lot of walls", 1], harpoon: [0.01, 1.38, "Reels them in. Mind the rope", 1], dart: [0.01, 1.28, "They wake up in your jail, a bit embarrassed", 1], hose: [0.01, 1.2, "It's a fire hose. Everybody falls over", 1] });
   Object.assign(ARMS9, { iron: [0.01, 0.06, "It also does tires", 1], chain: [0.01, 0.1, "Stand back. No, further", 1], pitchfork: [0.01, 0.07, "Four points, all of them good", 1], shovel: [0.01, 0.07, "Useful afterwards, too", 1], scythe: [0.01, 0.11, "You'll want a hood", 1] });
   var wpOwn9 = (G, k, s) => armW9(G).own[(s ? "s:" : "") + k] || 0;
@@ -183103,7 +183361,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         const trunkBtn = (from) => tr && trunk.length < tcap ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...mini, borderColor: "#7fb2ff", color: "#7fb2ff" }, onClick: () => invDo(() => INV.toTrunk(g, p, from)), children: "Trunk" }) : null;
         const sel = sq.find((q) => q === invSel) || null;
         const wImg = (id) => ART["w_" + id] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(ART["w_" + id]), alt: "", style: { width: 46, height: 22, objectFit: "contain", flex: "none" } }) : null;
-        const ammoTxt = (id, a) => WEAPONS[id] && WEAPONS[id].ammo ? (a != null ? a : WEAPONS[id].ammo) + " rounds" : WEAPONS[id] && WEAPONS[id].cls === "melee" ? "melee" : "unlimited";
+        const ammoTxt = (id, a) => rnk6(id) + ammoT6(id, a), ammoT6 = (id, a) => WEAPONS[id] && WEAPONS[id].ammo ? (a != null ? a : WEAPONS[id].ammo) + " rounds" : WEAPONS[id] && WEAPONS[id].cls === "melee" ? "melee" : "unlimited";
         const slot = { display: "flex", alignItems: "center", gap: 6, padding: "4px 6px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", minHeight: 44, fontSize: 13, lineHeight: 1.25 };
         const mini = { ...btnDim, padding: "4px 8px", minHeight: 34, fontSize: 12, margin: 0, width: "auto", flex: "none" };
         const giveBtn = (from) => sel ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...mini, borderColor: "#7dffb0", color: "#7dffb0" }, onClick: () => invDo(() => INV.give(g, p, sel, from)), children: "Give" }) : null;
@@ -183258,6 +183516,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: WEAPONS[p.side] ? WEAPONS[p.side].name : "-" }),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#a0a0b8" }, children: [
+                    rnk6(p.side),
                     "Sidearm \xB7 never runs out",
                     p.hot > 0 && (p.hotW || "lpistol") === p.side ? " \xB7 " + p.hot + " hot shots" : ""
                   ] })
@@ -183270,6 +183529,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { children: p.prim ? WEAPONS[p.prim].name : "No primary" }),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
                   /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#a0a0b8" }, children: [
+                    p.prim ? rnk6(p.prim) : "",
                     pis9(p.prim) ? "The other hand \xB7 never runs out" : "Primary",
                     p.prim && !pis9(p.prim) ? " \xB7 " + p.ammo + " rounds" + (spare(g, p.prim) ? " \xB7 " + spare(g, p.prim) + " more in the bag" : "") : ""
                   ] })
