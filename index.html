@@ -79520,7 +79520,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var CRANE = two6("crane");
   var WIDOW = two6("widow");
-  var ODMUM = two6("odmum");
+  var ODMUM = ["sq_kin_etta", "pq_kin_etta"];
   var CRYER = two6("cryer");
   var FARMM = two6("farmmum");
   var PENP = two6("penpal");
@@ -81242,7 +81242,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var HUB1 = two6("hub1");
   var HUB2 = two6("hub2");
   var PREACH = two6("preacher");
-  var NSIS = two6("naosis");
+  var NSIS = ["sq_kin_ruthr", "pq_kin_ruthr"];
   var ABEP = "pq_co_neighbor";
   var LORP = "pq_co_pilot";
   var NAOP = "pq_co_choir";
@@ -169072,7 +169072,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       if (G.L) G.L.fmS9 = null;
     }
   }
-  var FAMA6 = new Set(["nell", "sam", "priya", "maureen", "marge", "lucia", "thomas", "kyle", "teddy", "berna", "desmond", "rick"].flatMap((n) => ["pq_kin_" + n, "sq_kin_" + n]).concat(["ellen", "waltr", "marie", "marlene", "calvin", "frank", "jean", "rosa"].map((n) => "pq_ph_" + n)));
+  var FAMA6 = new Set(["nell", "sam", "priya", "maureen", "marge", "lucia", "thomas", "kyle", "teddy", "berna", "desmond", "rick", "ruth", "ruthr", "etta", "theo"].flatMap((n) => ["pq_kin_" + n, "sq_kin_" + n]).concat(["ellen", "waltr", "marie", "marlene", "calvin", "frank", "jean", "rosa"].map((n) => "pq_ph_" + n)));
   for (const n of FAMA6) DEFAULT_ART[n] = "art/" + n + ".webp";
   var kyPc9 = (n, alt) => () => inAtlas(n) || FAMA6.has(n) ? n : alt;
   var kyS9 = (G, id) => {
@@ -169195,7 +169195,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       who: "m",
       t: "SUPPER WITH MRS. MARSH",
       home: 1,
-      P: { m: { n: "Etta Marsh", g: 1, a: 74, pic: () => "pq_odmum", spr: () => "sq_odmum", sub: ["In a green house, or she was", "Lives over your kitchen. Locks it"], mv: "Back in the green house. Four locks" }, d: { n: "Calvin Marsh", g: 0, pic: () => "pq_ph_calvin", x: ["Before any of this", "He had the locks put on. She kept adding to them."] } },
+      P: { m: { n: "Etta Marsh", g: 1, a: 74, pic: () => "pq_kin_etta", spr: () => "sq_kin_etta", sub: ["In a green house, or she was", "Lives over your kitchen. Locks it"], mv: "Back in the green house. Four locks" }, d: { n: "Calvin Marsh", g: 0, pic: () => "pq_ph_calvin", x: ["Before any of this", "He had the locks put on. She kept adding to them."] } },
       see: `Mrs. Marsh has come down with a pan, and there's a padlock on the lid. "Sit," she says. You sit. Odessa sits too, and she puts her elbows on the table, and her mother looks at them, and she takes them off again. "Eleven years," says Mrs. Marsh. She's going through her keys. "Eleven years she wrote to me about that school."`,
       O: [["Ask about the school", "There wasn't one", `"There was a boy in it called Timothy," says Mrs. Marsh. "He couldn't do long division. I prayed for Timothy." Odessa's gone into her napkin. "There's no Timothy, Mama." "I know that NOW," says Mrs. Marsh. She gives you some more beans. "He'd have been twenty-two," she says.`], ["Ask for seconds", "You haven't had firsts", `She looks at you, and she looks at your plate, and there isn't anything on it yet. She finds the key. You get the feeling that not everybody gets the key. "This one can stay," says Mrs. Marsh, to Odessa. It's your house.`]],
       got: (G) => {
@@ -172799,7 +172799,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "697e6701", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d61aa155", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
