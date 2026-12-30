@@ -32820,13 +32820,13 @@
     return out;
   }
   function drawRiders(ctx, G, d, p, len) {
-    const h = len * 568 / 557, w = h * 240 / 568;
+    const rk = VEH.rk9 || 1, h = len * rk * 568 / 557, w = h * 240 / 568 * (VEH.rw9 || 1), rx = (VEH.rx9 || 0) * len;
     for (const [q, back, part] of [[p, 1, "c"], [d, 0, "c"], [d, 0, "H"], [p, 1, "H"]]) {
       const r = q && riderArt(personArt(G, q), q.agent || (q.color ? q.id ? "blue" : "red" : ""));
       if (!r) continue;
       const k = q.kid ? 0.78 : 1;
       ctx.save();
-      ctx.translate(back ? -len * 0.18 : 0, 0);
+      ctx.translate((back ? -len * 0.18 * (rk > 1 ? 1.3 : 1) : 0) + rx, 0);
       ctx.rotate(Math.PI / 2);
       ctx.translate(0, h * 0.06);
       ctx.scale(k * (back ? 0.82 : 1), k * (back ? 0.92 : 1));
@@ -46066,9 +46066,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       C.skT = (C.skT || 0) - dt;
       if (C.skT <= 0) {
         C.skT = 0.05;
-        for (const k of [-1, 1]) {
+        for (const k of isBike(G.vehicle) ? [0] : [-1, 1]) {
           const x = C.x - Math.cos(C.ang) * CAR.len * 0.32 - Math.sin(C.ang) * k * CAR.wid * 0.34, y = C.y - Math.sin(C.ang) * CAR.len * 0.32 + Math.cos(C.ang) * k * CAR.wid * 0.34;
-          G.parts.push({ x, y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5, color: onRoad ? "rgba(200,200,200,0.28)" : "rgba(150,120,80,0.4)", size: 7 });
+          G.parts.push({ x, y, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, life: 0.5, max: 0.5, color: onRoad ? "rgba(200,200,200,0.28)" : "rgba(150,120,80,0.4)", size: 7, lo9: 1 });
           (G.skids = G.skids || []).push([x, y, C.mv, onRoad ? 1 : 0]);
           if (G.skids.length > 160) G.skids.shift();
         }
@@ -60863,7 +60863,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const [x, y] = toS(...opAt9(G, g[1]));
     drawArrow(ctx, w, h, x, y, "#ffd23f", "");
   }
-  VEHICLES.moped = { name: "THE MOPED", who: "YOU", body: "moped9", open: true, seatsAt: [-0.23, -0.42], len: 106, aspect: 103 / 236, maxSpd: 330, acc: 210, turn: 3.3, hp: 90, circles: [-30, 0, 30], cr: 15, wallR: 11, doors: "none", world: [0.6, 0.28, 0, false], trunk: 4, desc: "It does thirty, downhill. It sips gas, and one person can hold on to the back." };
+  VEHICLES.moped = { name: "THE MOPED", who: "YOU", body: "moped9", open: true, seatsAt: [-0.2, -0.42], rk9: 1.62, rx9: -0.05, rw9: 0.95, len: 86, aspect: 103 / 236, maxSpd: 330, acc: 210, turn: 3.3, hp: 90, circles: [-24, 0, 24], cr: 15, wallR: 11, doors: "none", world: [0.6, 0.28, 0, false], trunk: 4, desc: "It does thirty, downhill. It sips gas, and one person can hold on to the back." };
   BIKES.add("moped");
   NO_PAINT.add("moped");
   NOT_SOLD.add("moped");
@@ -150021,8 +150021,6 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     return r;
   }
   function jjMk9(ctx, G) {
-    tkDraw9(ctx, G);
-    ftDraw9(ctx, G);
     if (!G.jmk9) return;
     for (const m of G.jmk9) {
       const t = G.time - m.t;
@@ -165013,7 +165011,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "2993531e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "9aedfa26", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -175459,6 +175457,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.lineTo(cx + Math.cos(a - 2.4) * 7, cy + Math.sin(a - 2.4) * 7);
       ctx.fill();
     }
+    tkDraw9(ctx, G);
+    ftDraw9(ctx, G);
     if (L.town) {
       for (const pr of L.props) if (pr.solid && !CANOPY.has(pr.name) && !(TALL_PROPS.has(pr.name) && (!L.base || L.home)) && inView(pr.x - 2, pr.y - 2, Math.max(13, (PROPS[pr.name] || [3])[0] + 4), Math.max(9, (PROPS[pr.name] || [3, 3])[1] + 4))) drawProp(pr);
     }
@@ -175509,6 +175509,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     if (G.sleepS || G.bed9) drawBedders(ctx, G);
     drawSkids(ctx, G);
+    for (const q of G.parts) if (q.lo9) drawSpeck(ctx, q);
+    ctx.globalAlpha = 1;
     drawSlicks(ctx, G);
     if (L.town && G.car) drawCar(ctx, G);
     cbDraw9(ctx, G);
@@ -176043,7 +176045,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.lineTo(b.x - b.vx * 0.022, b.y - b.vy * 0.022);
       ctx.stroke();
     }
-    for (const q of G.parts) drawSpeck(ctx, q);
+    for (const q of G.parts) if (!q.lo9) drawSpeck(ctx, q);
     ctx.globalAlpha = 1;
     if (L.town && L.wires && L.base) {
       ctx.lineWidth = 1.4;
