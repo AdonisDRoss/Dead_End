@@ -23,7 +23,7 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | Heist | reg1n0ld |
 | Music box | muyo5438 |
 | Banjo | claywh |
-| The Grease Pit | T_roy_920 and yatoimtop |
+| The Grease Pit | [50's rock n roll beat 808 drum sound.aiff](https://freesound.org/s/324398/) by T_roy_920 (CC0) and [50s or 60s inspired loop](https://freesound.org/s/744392/) by yatoimtop (CC0) |
 | Outsiders and hijacks | "Rock Background Music" by migfus20 ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) |
 | The Cobra Cartel, bar and bikes | "metal loop 2" and "metal loop 7" by zagi2 ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Non-commercial only: `art/snd/cb1.mp3`, `art/snd/cb2.mp3` |
 | Fights with raiders, being chased | [Heavy rock loop 120 BPM](https://freesound.org/people/fnakez/sounds/848755/) by fnakez (CC0) |
@@ -32,7 +32,7 @@ The rest are from [Freesound](https://freesound.org), by these people:
 | The Table, being caught | [Scary violins](https://freesound.org/people/Victor_Natas/sounds/587016/) by Victor_Natas ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), trimmed |
 | Raids and bosses | [155 BPM Dark Metal Combat Loop](https://freesound.org/people/hazarmavethrec/sounds/878064/) by hazarmavethrec, Hazarmaveth Records ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), cut to loop |
 
-> **License not written down yet:** Driving, Neon, Dust, Camp, Deep, Dread, Dream, Heist, Music box, Banjo and the Grease Pit. Check each one on Freesound, or swap it, before sharing widely or selling.
+> **License not written down yet:** Driving, Neon, Dust, Camp, Deep, Dread, Dream, Heist, Music box and Banjo. Check each one on Freesound, or swap it, before sharing widely or selling.
 
 ## Sounds
 
@@ -51,7 +51,7 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Bosses dying (`art/snd/bosd.mp3`) | [05152 twisted spell explosion.wav](https://freesound.org/people/robinhood76/sounds/246150/) | Robinhood76 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Worms, being stepped on | Retreating Earthworms (Freesound 82390) | Benboncan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | The Hive King's roar (`art/snd/kng.mp3`) | zombie_roar4 (Freesound 509427) | seanmorrissey96 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
-| Snarls (`art/snd/zat.mp3`) | zombie-attack (Freesound 213509) | soykevin | Not checked: its page wouldn't load. Treated as non-commercial until it is |
+| Snarls (`art/snd/zat.mp3`) | zombie-attack (Freesound 213509) | soykevin | CC0 |
 | Brutes roaring | Zombie Roar 5 (Freesound 144005) | ArriGD | CC0 |
 | The dead, moaning | SZ_Zombies_05 (Freesound 196723) | PaulMorek | CC0 |
 | Worms crawling | Gusanos caminando (Freesound 409352) | danielp27 | CC0 |
@@ -105,12 +105,16 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Shells landing (`art/snd/bat.mp3`) | [Experimental explosion 8](https://freesound.org/people/signaturesoundsorg/sounds/869468/) | signaturesoundsorg | CC0 |
 | Calling for a medic (`art/snd/nd.mp3`, some pitched up) | [medic medic voice](https://freesound.org/s/387829/) | CosmicEmbers (Dane S Casperson) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | Calling for a medic (`art/snd/nd.mp3`, some pitched up) | [Soldier-Yelling for a Medic](https://freesound.org/s/800868/) | TyrantTim | CC0 |
-| Wet landings (`art/snd/ndn.mp3`) | [wet slop plop](https://freesound.org/s/194456/) | eneasz | Not checked: its page wouldn't load. Treated as non-commercial until it is |
+| Wet landings (`art/snd/ndn.mp3`) | [wet slop plop](https://freesound.org/s/194456/) | eneasz | CC0 |
 | Shouts of pain (`art/snd/nd.mp3`) | [Extreme Pain Shout.wav](https://freesound.org/s/338356/) | milnersouza | CC0 |
 | Somebody going down (`art/snd/nd.mp3`) | [Deep_Impact_Man_OS.mp3](https://freesound.org/s/340282/) | KevinDuffy1234 | CC0 |
 | Grenades going off (`art/snd/nd.mp3`) | [Grenade_Fire_Eplosion_04.wav](https://freesound.org/s/520053/) | xFromarge1 | CC0 |
 | Grenades bouncing (`art/snd/nd.mp3`) | [Rocket bouncing](https://freesound.org/s/761515/) | Valhalla Project | CC BY 4.0 or CC BY-SA 4.0: its page says both |
 | Grenade pins (`art/snd/nd.mp3`) | [Grenade with Pin Handling](https://freesound.org/s/876008/) | loganzsound | CC0 |
+| The drill (`art/snd/drill1.mp3`) | [Drill1](https://freesound.org/s/274856/) | wchrapcynski | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Ferals in the Star hive (`art/snd/st.mp3`) | [Zombie Monster growl and scream](https://freesound.org/s/618115/) | NachtmahrTV | CC0 |
 | "Fire in the hole!" (`art/snd/nd.mp3`) | Made with ElevenLabs by Donny | | |
 
-> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics and (until somebody checks them) the snarls, the Ironclad walking engine and the wet landings are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3`, `art/snd/ndn.mp3` and `art/snd/zat.mp3`. The game falls back to other sounds without them.
+> **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics, the drill, the two Cobra Cartel songs and (until somebody checks it) the Ironclad walking engine are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3`, `art/snd/drill1.mp3`, `art/snd/cb1.mp3` and `art/snd/cb2.mp3`. The game falls back to other sounds without them. The drill and the two Cobra Cartel songs have no stand-in yet: put something in their place or those parts are silent.
+
+> **No source written down:** the guns (`gs.mp3`), people grunting and yelling (`vs.mp3`), the older zombie noises (`zs.mp3`), the car engines (`en_*.mp3`), the sirens (`sir_*.mp3`) and the car door (`car_door.mp3`), all in `art/snd/`. Find out where they came from, or swap them, before selling the game.
