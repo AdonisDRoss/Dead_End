@@ -130407,6 +130407,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   }
   var HKD6 = { b: { hd: [26, 32.4, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 34.1, 0.5, 0.45], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 30.6, 0.45, 0.1], bd: [45, 35.5, 0.5, 0.4], bp: [28, 9.3, 0.5, 0.5] } };
+  {
+    const { arl, ...c } = HKD6.a;
+    HKD6.c = c;
+  }
+  DEFAULT_ART.hk_cdn = "art/hk_cdn.png";
   for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
   DEFAULT_ART.fx_hawk = "art/hk_a_hd.png";
   DEFAULT_ART.hk_dn = "art/hk_dn.png";
@@ -130414,7 +130419,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   DEFAULT_ART.w_lclaw = "art/hk_a_arl.png";
   for (const n of ["fx_iron", "fx_lab"]) DEFAULT_ART[n] = "art/" + n + ".png";
   Object.assign(WEAPONS, { claws: { name: "CLAWS", cls: "melee", hands: 1, grip: 0.16, rate: 0.26, dmg: 5.5, reach: 74, arc: 2.2, scale: 0.6 }, lclaw: { name: "LASER BLADES", cls: "melee", hands: 1, grip: 0.16, rate: 0.24, dmg: 11, reach: 86, arc: 2.4, scale: 0.6, blade: 1 } });
-  Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "a", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", title: "HAWKEYE CAPTAIN", bar: true } });
+  Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "c", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", title: "HAWKEYE CAPTAIN", bar: true } });
   RAIDER_LINES.f_gg_hawk = ["By order of the Governor!", "Hold still!", "I've got WINGS. Sort of!"];
   RAIDER_LINES.f_gg_hawkc = ["You're a paperwork problem.", "The Governor sends his regards.", "Nobody outruns this."];
   PFAC.guard.units.push("f_gg_hawk");
@@ -130714,7 +130719,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (fly) r = fly === 1 ? s > 0 ? -0.2 : 2.2 : 2.3;
       if (sl && !o.gun) r = s === dir ? -0.75 + 2.3 * sl : 0.5 - 0.5 * sl;
       if (o.arms != null) r = o.arms;
-      const X = s * ((k === "a" ? 20.5 : 18.5) - (r > 0 ? Math.min(5, r * 3.4) : 0));
+      const X = s * ((k !== "b" ? 20.5 : 18.5) - (r > 0 ? Math.min(5, r * 3.4) : 0));
       put(las ? "arl" : "ar", X + A[0], A[1] - 2, r, s > 0, 1, r > 1 || r < -0.4 ? 1 : 0.9);
     }
     put("bd", A[0], A[1]);
@@ -130847,8 +130852,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return true;
   }
   function hkFoe6(ctx, G, e, d) {
-    if (e.hp <= 0 && d.hawk6 === "a" && ART.hk_dn && ART.hk_dn.width) {
-      const im = ART.hk_dn, w = 58, h = w * im.height / im.width;
+    if (e.hp <= 0 && d.hawk6 === "c" && ART.hk_cdn && ART.hk_cdn.width) {
+      const im = ART.hk_cdn, w = 58, h = w * im.height / im.width;
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate((e.face || 0) - Math.PI / 2);
@@ -168421,7 +168426,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "b4eba251", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a3f95bab", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
