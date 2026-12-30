@@ -100132,7 +100132,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     r_spin: ["axr_spin", "SPINNER", 3, 0, { say: "A target. It spins" }, "RANGE"],
     r_hay: ["axr_hay", "HAY WALL", 2, 5, { say: "Stops the ones that miss" }, "RANGE"],
     r_shade: ["axr_shade", "CANVAS SHADE", 5, 5, { cozy: 1, say: "You walk under it" }, "RANGE"],
-    f_ring: ["axf_mat", "BOXING RING", 12, 20, { say: "Melee and strength, two at a time" }, "FIGHT YARD"],
+    f_ring: ["axf_mat", "BOXING RING", 12, 20, { say: "Two of them get in and the rest come to watch. Melee and strength" }, "FIGHT YARD"],
     f_bag: ["axf_bag", "PUNCHING BAG", 5, 5, { say: "Melee" }, "FIGHT YARD"],
     f_dummy: ["axf_dummy", "BROOM MAN", 4, 0, { say: "Melee, with a bat" }, "FIGHT YARD"],
     f_tire: ["axf_tire", "TIRE AND HAMMER", 4, 0, { say: "Strength" }, "FIGHT YARD"],
@@ -100534,44 +100534,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   };
   DEFAULT_ART.kp_ic_note = DEFAULT_ART.kp_ic_note || "art/kp_ic_note.png";
-  function ropes9(c, G, p, cx, cy) {
-    const P = [[0.6, 0.72], [5.4, 0.72], [5.4, 5.3], [0.6, 5.3]].map(([u, v]) => [p.x + u, p.y + v]), H = 1.08, tops = P.map(([x, y]) => pole9(c, cx, cy, x, y, H, 0.27, WOOD9)), hz = [0.42, 0.7, 0.97], col = ["#5a79b8", "#e6dfd0", "#b8402c"], t = G.time, by = P.map((_, i) => {
-      const a = P[i], b = P[(i + 1) % 4];
-      let v = 0;
-      for (const q of p.ac9 ? p.ac9.k : []) {
-        const d = i % 2 ? Math.abs(q.s.x / T - a[0]) : Math.abs(q.s.y / T - a[1]);
-        if (d < 0.9) v = Math.max(v, 0.9 - d);
-      }
-      void b;
-      return v;
-    });
-    for (let r = 0; r < 3; r++) P.forEach((a, i) => {
-      const b = P[(i + 1) % 4], A = u9(cx, cy, a[0], a[1], hz[r]), B = u9(cx, cy, b[0], b[1], hz[r]), s = Math.sin(t * 2 + i + r) * 0.7, o = by[i] * 13;
-      c.lineCap = "round";
-      for (const [st, lw] of [["#1a120a", 5.6], [col[r], 3.4], ["rgba(255,255,255,0.28)", 1]]) {
-        c.strokeStyle = st;
-        c.lineWidth = lw;
-        c.beginPath();
-        c.moveTo(A[0], A[1]);
-        c.quadraticCurveTo((A[0] + B[0]) / 2 + (i === 1 ? o : i === 3 ? -o : 0), (A[1] + B[1]) / 2 + 3.5 + s + (i === 0 ? -o : i === 2 ? o : 0), B[0], B[1]);
-        c.stroke();
-      }
-    });
-    P.forEach((a, i) => {
-      for (const z of hz) {
-        const [x, y, k] = u9(cx, cy, a[0], a[1], z);
-        c.fillStyle = "#1a120a";
-        c.beginPath();
-        c.arc(x, y, 5.6 * k, 0, 6.283);
-        c.fill();
-        c.fillStyle = ["#b8402c", "#d8d2c4", "#5a79b8", "#d8d2c4"][i];
-        c.beginPath();
-        c.arc(x, y, 4 * k, 0, 6.283);
-        c.fill();
-      }
-      at9(c, ART.tnx_cap, tops[i][0], tops[i][1], 0.38 * T * tops[i][2]);
-    });
-  }
   var dart9 = (c, x, y, a, k = 0) => {
     c.save();
     c.translate(x, y);
@@ -101567,11 +101529,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       s.post = s.post9;
       s.post9 = null;
     }
-    if (A.k && q.a > 6 && !s.vst) {
+    if (A.k && q.a > 6 && !s.vst && !(q.i > 1 && pr.name === "axf_mat")) {
       const c = citS9(s, citizens(G));
       if (c) A.k.forEach((k, i) => gain9(G, c, k, (i ? 2 : 4) * (A.ks || 1)));
     }
-    if (q.i && pr.name === "axf_mat") for (const r of S ? S.k : []) r.t = Math.min(r.t, 2);
   }
   function actStop9(G) {
     const L = G.L;
@@ -101587,7 +101548,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function actOn9(G, pr, i, s, o = {}) {
     const A = ACT9[pr.name], S = pr.ac9 = pr.ac9 || { k: [] }, [x, y, f, z] = A.at(pr, i), c = o.pl ? null : citS9(s, citizens(G)), q = { s, i, x, y, z, f, a: 0, in: 0, fx: s.x / T, fy: s.y / T, t: A.tm[0] + Math.random() * (A.tm[1] - A.tm[0]), sk: o.pl ? skillLv(G, (A.k || ["shoot"])[0]) : c && A.k ? skl9(G, c, A.k[0]) : 2, ...o };
-    if (o.pl) q.t = pr.name === "axe_radio" ? 240 : Math.min(q.t, pr.name === "axc_clock" ? 90 : 9);
+    if (o.pl) q.t = pr.name === "axe_radio" ? 240 : Math.min(q.t, pr.name === "axf_mat" ? 99 : pr.name === "axc_clock" ? 90 : 9);
     S.k.push(q);
     s.ac9 = q;
     q.pr = pr;
@@ -101597,7 +101558,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var spotFree9 = (G, pr) => {
     const A = ACT9[pr.name], S = pr.ac9, out = [];
-    for (let i = 0; i < A.n; i++) if (!(A.no && A.no(G, i)) && !(S && S.k.some((q) => q.i === i)) && !(G.survivors || []).some((s) => s.wk9 && s.wk9.pr === pr && s.wk9.i === i)) out.push(i);
+    for (let i = 0; i < A.n; i++) if (!(A.no && A.no(G, i, pr)) && !(S && S.k.some((q) => q.i === i)) && !(G.survivors || []).some((s) => s.wk9 && s.wk9.pr === pr && s.wk9.i === i)) out.push(i);
     return out;
   };
   function actTick(G, dt) {
@@ -101666,7 +101627,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           s.seat9 = null;
         }
         if (q.over) G.on9w.push(q);
-        if (!q.pl && Math.random() < dt * 0.045 && A.say) sayB9(G, s, pick(A.say));
+        if (!q.pl && Math.random() < dt * 0.045 && A.say) sayB9(G, s, pick(q.say || A.say));
         if (done || q.t <= 0 || !q.pl && part === "night" && A.g !== "ring") actOff9(G, pr, q);
       }
     }
@@ -101696,10 +101657,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (L.an9 > 0) return;
     L.an9 = 0.7;
     pvStroll9(G);
-    const Q = L.props.filter((p) => ACT9[p.name] && spotFree9(G, p).length);
-    if (!Q.length) return;
-    const C = citizens(G), F = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.asleep && !s.on9 && !s.post9 && !s.wk9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.ch9 && !s.own9 && !s.duty9 && !s.cust9 && !s.wdR && s.hp > 0 && G.time - (s.sw9t ?? -99) > (s.tj9 ? 3 : 14));
+    const Q = L.props.filter((p) => ACT9[p.name] && p.name !== "axf_mat" && spotFree9(G, p).length), C = citizens(G), F = G.survivors.filter((s) => s.state === "home" && !s.kid && !s.asleep && !s.on9 && !s.post9 && !s.wk9 && !s.seat9 && !s.gd9 && !s.gate9 && !s.ch9 && !s.own9 && !s.duty9 && !s.cust9 && !s.wdR && s.hp > 0 && G.time - (s.sw9t ?? -99) > (s.tj9 ? 3 : 14));
     if (!F.length) return;
+    bxCall9(G, F, part);
+    if (!Q.length || !F.length) return;
     for (let n = 0; n < 5; n++) {
       const s = pick(F), c = citS9(s, C), W = c && c.j && c.j.startsWith("tr:") ? c.j.slice(3) : null;
       s.tj9 = W ? 1 : 0;
@@ -101836,6 +101797,972 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.globalAlpha = 1;
   }
+  var BXH = 0.45;
+  var BXO = { r: ["#c23a2a", "#7a1a12", "#f08a70"], b: ["#3f68b8", "#1c2f62", "#8fb2ee"], n: ["#7a5232", "#3e2614", "#b98a5c"], m: ["#c9a268", "#6e4a24", "#ecd2a0"] };
+  var BXG = {};
+  for (const k of ["bx_glove_r", "bx_glove_b", "bx_glove_n", "bx_mitt"]) DEFAULT_ART[k] = DEFAULT_ART[k] || null;
+  for (const k of ["bx_glove_r", "bx_glove_b", "bx_glove_n", "bx_mitt"]) if (!DEFAULT_ART[k]) delete DEFAULT_ART[k];
+  function bxPic9(k, sd) {
+    const id = k + sd;
+    if (BXG[id]) return BXG[id];
+    const S = 8, c = document.createElement("canvas");
+    c.width = 22 * S;
+    c.height = 26 * S;
+    const x = c.getContext("2d"), [m, d, h] = BXO[k], O = "#150c08";
+    x.scale(S, S);
+    x.translate(11, 0);
+    x.scale(-sd, 1);
+    x.lineJoin = x.lineCap = "round";
+    x.fillStyle = "#e9e2d2";
+    x.strokeStyle = O;
+    x.lineWidth = 1.3;
+    x.beginPath();
+    x.roundRect(-4.4, 1.2, 8.8, 7, 2);
+    x.fill();
+    x.stroke();
+    x.strokeStyle = "rgba(90,70,50,0.45)";
+    x.lineWidth = 0.6;
+    for (const y of [3.2, 5]) {
+      x.beginPath();
+      x.moveTo(-3.8, y);
+      x.quadraticCurveTo(0, y + 0.9, 3.8, y);
+      x.stroke();
+    }
+    const g = x.createRadialGradient(-2, 12, 1, 0, 14, 10.5);
+    g.addColorStop(0, h);
+    g.addColorStop(0.35, m);
+    g.addColorStop(1, d);
+    x.fillStyle = g;
+    x.strokeStyle = O;
+    x.lineWidth = 1.5;
+    if (k === "m") {
+      x.beginPath();
+      x.ellipse(0, 14.6, 8.4, 9.2, 0, 0, 6.283);
+      x.fill();
+      x.stroke();
+      x.strokeStyle = "rgba(60,36,14,0.6)";
+      x.lineWidth = 0.8;
+      x.beginPath();
+      x.ellipse(0, 14.6, 5.9, 6.6, 0, 0, 6.283);
+      x.stroke();
+      x.fillStyle = "#b8402c";
+      x.beginPath();
+      x.arc(0, 14.6, 2.3, 0, 6.283);
+      x.fill();
+      return BXG[id] = c;
+    }
+    x.beginPath();
+    x.moveTo(-5, 7.4);
+    x.bezierCurveTo(-8.4, 10, -8.6, 18, -6, 21.4);
+    x.bezierCurveTo(-3.4, 24.6, 3.6, 24.6, 6, 21.4);
+    x.bezierCurveTo(8.4, 17.6, 7.6, 10, 5, 7.4);
+    x.closePath();
+    x.fill();
+    x.stroke();
+    x.beginPath();
+    x.moveTo(5.2, 8.6);
+    x.bezierCurveTo(9.2, 9.4, 9.8, 15, 7.6, 16.8);
+    x.bezierCurveTo(5.8, 17.8, 4.4, 15.6, 4.6, 12.8);
+    x.closePath();
+    x.fill();
+    x.stroke();
+    x.strokeStyle = "rgba(20,8,4,0.4)";
+    x.lineWidth = 0.8;
+    x.beginPath();
+    x.moveTo(-5.6, 18.6);
+    x.quadraticCurveTo(0, 20.6, 5.4, 18.6);
+    x.stroke();
+    x.strokeStyle = "rgba(255,255,255,0.55)";
+    x.lineWidth = 1.4;
+    x.beginPath();
+    x.moveTo(-4.6, 12.4);
+    x.quadraticCurveTo(-5.4, 15.4, -4.4, 17.6);
+    x.stroke();
+    return BXG[id] = c;
+  }
+  function glove9(g, x, y, sd, k = "r", a = 0, s = 1) {
+    const im = ART[k === "m" ? "bx_mitt" : "bx_glove_" + k] || bxPic9(k, sd), w = 13.4 * s;
+    g.save();
+    g.translate(x, y);
+    g.rotate(a);
+    if (im && im.width) {
+      if (ART[k === "m" ? "bx_mitt" : "bx_glove_" + k] && sd > 0) g.scale(-1, 1);
+      const h = w * im.height / im.width;
+      g.drawImage(im, -w / 2, -h * 0.42, w, h);
+    }
+    g.restore();
+  }
+  var bxHnd9 = (l, r, draw) => ({ two: 1, fist: 0, draw: (c) => {
+    draw(c);
+    return { support: l, trigger: r };
+  } });
+  function bxBox9(c, cx, cy, x0, y0, x1, y1, z0, z1, side, top) {
+    const P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], A = P.map(([x, y]) => u9(cx, cy, x, y, z0)), B = P.map(([x, y]) => u9(cx, cy, x, y, z1));
+    c.lineJoin = "round";
+    P.forEach((_, i) => {
+      const j = (i + 1) % 4, q = side[i % side.length];
+      c.fillStyle = q;
+      c.strokeStyle = "#140d08";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(A[i][0], A[i][1]);
+      c.lineTo(A[j][0], A[j][1]);
+      c.lineTo(B[j][0], B[j][1]);
+      c.lineTo(B[i][0], B[i][1]);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      const n = Math.round(Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]) * 2);
+      c.strokeStyle = "rgba(0,0,0,0.3)";
+      c.lineWidth = 1.2;
+      c.beginPath();
+      for (let k = 1; k < n; k++) {
+        const u = k / n;
+        c.moveTo(A[i][0] + (A[j][0] - A[i][0]) * u, A[i][1] + (A[j][1] - A[i][1]) * u);
+        c.lineTo(B[i][0] + (B[j][0] - B[i][0]) * u, B[i][1] + (B[j][1] - B[i][1]) * u);
+      }
+      c.stroke();
+    });
+    c.fillStyle = top;
+    c.strokeStyle = "#140d08";
+    c.lineWidth = 2;
+    c.beginPath();
+    B.forEach((b, i) => c[i ? "lineTo" : "moveTo"](b[0], b[1]));
+    c.closePath();
+    c.fill();
+    c.stroke();
+    return [B[0][0], B[0][1], B[2][0] - B[0][0], B[2][1] - B[0][1], B[0][2]];
+  }
+  function ringLo9(c, G, p) {
+    const cx = G.cam.x, cy = G.cam.y, x = p.x, y = p.y;
+    c.save();
+    c.fillStyle = "rgba(0,0,0,0.34)";
+    c.fillRect((x + 0.12) * T + 7, (y + 0.12) * T + 9, 5.8 * T, 5.8 * T);
+    c.fillRect((x + 4.1) * T + 4, (y + 5.9) * T, 1.1 * T, 0.8 * T);
+    bxBox9(c, cx, cy, x + 4.1, y + 5.9, x + 5.2, y + 6.62, 0, 0.15, ["#5a3f28", "#4a3320", "#6b4c30", "#4a3320"], "#93704a");
+    bxBox9(c, cx, cy, x + 4.1, y + 5.9, x + 5.2, y + 6.28, 0.15, 0.3, ["#5a3f28", "#4a3320", "#6b4c30", "#4a3320"], "#a27c52");
+    const [X, Y, W, H, k] = bxBox9(c, cx, cy, x + 0.1, y + 0.1, x + 5.9, y + 5.9, 0, BXH, ["#4b3522", "#583f29", "#6a4c31", "#583f29"], "#7d5e3e"), t = T * k;
+    c.strokeStyle = "rgba(30,18,8,0.45)";
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let i = 1; i < 12; i++) {
+      c.moveTo(X, Y + H * i / 12);
+      c.lineTo(X + W, Y + H * i / 12);
+    }
+    c.stroke();
+    c.strokeStyle = "rgba(255,226,180,0.28)";
+    c.lineWidth = 2;
+    c.strokeRect(X + 3, Y + 3, W - 6, H - 6);
+    {
+      const n = 4;
+      c.fillStyle = "#2a1c10";
+      for (let i = 0; i <= n; i++) for (const [a, b] of [[X + 8 + (W - 16) * i / n, Y + 9], [X + 8 + (W - 16) * i / n, Y + H - 9], [X + 9, Y + 8 + (H - 16) * i / n], [X + W - 9, Y + 8 + (H - 16) * i / n]]) {
+        c.beginPath();
+        c.arc(a, b, 1.7, 0, 6.283);
+        c.fill();
+      }
+    }
+    const m = 0.34 * t;
+    c.fillStyle = "#cdbf9f";
+    c.strokeStyle = "#1d140c";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(X + m, Y + m, W - m * 2, H - m * 2, 7);
+    c.fill();
+    c.stroke();
+    const im = ART.axf_mat;
+    if (im && im.width) {
+      c.save();
+      c.clip();
+      c.drawImage(im, im.width * 0.112, im.height * 0.092, im.width * 0.776, im.height * 0.752, X + m, Y + m, W - m * 2, H - m * 2);
+      c.restore();
+    }
+    {
+      const g = c.createLinearGradient(X, Y, X + W, Y + H);
+      g.addColorStop(0, "rgba(255,240,205,0.16)");
+      g.addColorStop(1, "rgba(40,22,8,0.2)");
+      c.fillStyle = g;
+      c.fillRect(X + m, Y + m, W - m * 2, H - m * 2);
+    }
+    for (const [s, q] of [[1, "194,58,42"], [-1, "63,104,184"]]) {
+      const X1 = s > 0 ? X + m + 1 : X + W - m - 1, Y1 = s > 0 ? Y + H - m - 1 : Y + m + 1, r = 1.2 * t;
+      c.fillStyle = "rgba(" + q + ",0.42)";
+      c.beginPath();
+      c.moveTo(X1, Y1);
+      c.lineTo(X1 + r * s, Y1);
+      c.lineTo(X1, Y1 - r * s);
+      c.closePath();
+      c.fill();
+    }
+    const B = p.bx9;
+    if (B && B.ph === "rest") for (const i of [0, 1]) {
+      const [a, b] = bxCn9(p, i), [sx, sy, sk] = u9(cx, cy, a, b, BXH);
+      c.fillStyle = "rgba(0,0,0,0.3)";
+      c.beginPath();
+      c.ellipse(sx + 3, sy + 4, 14 * sk, 11 * sk, 0, 0, 6.283);
+      c.fill();
+      at9(c, ART.axe_stool, sx, sy, 0.6 * T * sk);
+    }
+    c.restore();
+  }
+  var bxCn9 = (p, i) => i ? [p.x + 4.72, p.y + 1.3] : [p.x + 1.28, p.y + 4.7];
+  var bxF9 = (p) => p.ac9 ? p.ac9.k.filter((q) => q.i < 2) : [];
+  function ropes9(c, G, p, cx, cy) {
+    const P = [[0.45, 0.45], [5.55, 0.45], [5.55, 5.55], [0.45, 5.55]].map(([u, v]) => [p.x + u, p.y + v]), H = BXH + 1.02, hz = [0.4, 0.66, 0.92].map((z) => z + BXH), col = ["#5a79b8", "#e6dfd0", "#b8402c"], pad = ["#d8d2c4", "#3f68b8", "#d8d2c4", "#b8402c"], t = G.time, by = P.map((a, i) => {
+      let v = 0;
+      for (const q of bxF9(p)) if (q.in >= 1) {
+        const d = i % 2 ? Math.abs(q.x - a[0]) : Math.abs(q.y - a[1]);
+        if (d < 1.05) v = Math.max(v, 1.05 - d);
+      }
+      return v;
+    });
+    const ft = P.map(([x, y]) => u9(cx, cy, x, y, BXH)), tops = P.map(([x, y]) => u9(cx, cy, x, y, H));
+    ft.forEach((f, i) => shaft(c, f[0], f[1], tops[i][0], tops[i][1], 0.24 * T, ...WOOD9));
+    for (let r = 0; r < 3; r++) P.forEach((a, i) => {
+      const b = P[(i + 1) % 4], A = u9(cx, cy, a[0], a[1], hz[r]), B2 = u9(cx, cy, b[0], b[1], hz[r]), s = Math.sin(t * 2 + i + r) * 0.7, o = by[i] * 15 + (p.rp9 && p.rp9[i] > t ? Math.sin((p.rp9[i] - t) * 30) * (p.rp9[i] - t) * 14 : 0);
+      c.lineCap = "round";
+      for (const [st, lw] of [["#1a120a", 5.6], [col[r], 3.4], ["rgba(255,255,255,0.28)", 1]]) {
+        c.strokeStyle = st;
+        c.lineWidth = lw;
+        c.beginPath();
+        c.moveTo(A[0], A[1]);
+        c.quadraticCurveTo((A[0] + B2[0]) / 2 + (i === 1 ? o : i === 3 ? -o : 0), (A[1] + B2[1]) / 2 + 3 + s + (i === 0 ? -o : i === 2 ? o : 0), B2[0], B2[1]);
+        c.stroke();
+      }
+    });
+    P.forEach((a, i) => {
+      const A = u9(cx, cy, a[0], a[1], BXH + 0.3), B2 = u9(cx, cy, a[0], a[1], H - 0.02), g = i === 0 || i === 3 ? 1 : -1, v = i < 2 ? 1 : -1, ox = g * 3.4, oy = v * 3.4;
+      shaft(c, A[0] + ox, A[1] + oy, B2[0] + ox, B2[1] + oy, 0.25 * T, "#150e0a", pad[i], "rgba(255,255,255,0.3)");
+      c.fillStyle = "#150e0a";
+      c.beginPath();
+      c.arc(B2[0] + ox, B2[1] + oy, 0.155 * T * B2[2], 0, 6.283);
+      c.fill();
+      c.fillStyle = pad[i];
+      c.beginPath();
+      c.arc(B2[0] + ox, B2[1] + oy, 0.12 * T * B2[2], 0, 6.283);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,0.35)";
+      c.beginPath();
+      c.arc(B2[0] + ox - 2, B2[1] + oy - 2, 0.045 * T, 0, 6.283);
+      c.fill();
+      at9(c, ART.tnx_cap, tops[i][0], tops[i][1], 0.3 * T * tops[i][2]);
+    });
+    const B = p.bx9;
+    if (B && B.ph !== "wait" && B.md === "bout") {
+      for (const q of bxF9(p)) if (q.in >= 1) {
+        const [x, y, k] = u9(cx, cy, q.x, q.y, BXH + 0.5), w = 40, Y = y - 47 * k;
+        c.fillStyle = "rgba(8,6,8,0.78)";
+        c.fillRect(x - w / 2 - 1.5, Y - 1.5, w + 3, 8.5);
+        c.fillStyle = BXO[q.i ? "b" : "r"][0];
+        c.fillRect(x - w / 2, Y, w * clamp(q.hp / 100, 0, 1), 3.6);
+        c.fillStyle = "#ffd76a";
+        c.fillRect(x - w / 2, Y + 4.4, w * clamp(q.wd / 100, 0, 1), 1.6);
+      }
+    }
+    if (B && B.tx && B.tx[1] > t) {
+      const [x, y] = u9(cx, cy, p.x + 3, p.y + 3, BXH + 1), u = B.tx[2] - (B.tx[1] - t), s = 1 + 0.5 * Math.max(0, 0.22 - u) / 0.22;
+      c.save();
+      c.translate(x, y - 74);
+      c.scale(s, s);
+      c.globalAlpha = clamp((B.tx[1] - t) * 3, 0, 1);
+      c.font = "900 " + (B.tx[0].length > 9 ? 19 : 26) + "px 'Bungee', system-ui, sans-serif";
+      c.textAlign = "center";
+      c.lineJoin = "round";
+      c.lineWidth = 6;
+      c.strokeStyle = "#120a08";
+      c.strokeText(B.tx[0], 0, 0);
+      c.fillStyle = B.tx[3] || "#ffd23f";
+      c.fillText(B.tx[0], 0, 0);
+      c.restore();
+    }
+  }
+  var bxW9 = (G, s) => G.players.includes(s) ? s.id === 0 && lnMe(G) && ME ? !!ME.f : s.agent === "yellow" : s.comp || s.mate ? COF9.has(s.comp || s.mate) : FEM9.has(+s.tint);
+  var bxPr9 = (G, c) => {
+    try {
+      return (cps9(G) || []).some((q) => q.due && (q.a === c.u || q.b === c.u));
+    } catch (e) {
+      return false;
+    }
+  };
+  var bxFit9 = (G, s, c) => !!c && !c.kid && !s.kid && !s.vst && s.hp > 0 && !(c.f && elder9(c)) && !(bxW9(G, s) && bxPr9(G, c));
+  var bxRc9 = (G, u) => {
+    const S = ST(G), R = S.bxr9 = S.bxr9 || {};
+    return R[u] || (R[u] = [0, 0]);
+  };
+  var bxCh9 = (G, w) => {
+    const C = citizens(G), R = ST(G).bxr9 || {};
+    let b = null, bv = 2;
+    for (const c of C) {
+      const r = R[c.u];
+      if (!r || c.kid || r[0] < 3) continue;
+      const f = c.id ? COF9.has(c.id) : !!c.f && fem9(c), v = r[0] - r[1] * 0.6;
+      if (f === w && v > bv) {
+        bv = v;
+        b = c;
+      }
+    }
+    return b;
+  };
+  function bxSend9(G, pr, s, i) {
+    const w = ACT9.axf_mat.wk(pr, i), [x, y] = putNear(G.L, w[0] * T, w[1] * T, 14);
+    s.post9 = s.post9 || s.post || { x: s.x, y: s.y };
+    s.post = { x, y };
+    s.atWork = true;
+    s.still = 0;
+    s.wk9 = { pr, i, x, y, t: 0 };
+  }
+  function bxCall9(G, F, part) {
+    const L = G.L, C = citizens(G);
+    for (const p of L.props) {
+      if (p.name !== "axf_mat") continue;
+      const K = bxF9(p), W = G.survivors.filter((s) => s.wk9 && s.wk9.pr === p), on = K.length + W.filter((s) => s.wk9.i < 2).length;
+      for (const s of W) if (s.wk9.i < 2 && s.wk9.t > (K.length ? 11 : 20)) {
+        s.x = s.wk9.x;
+        s.y = s.wk9.y;
+      }
+      if (!on && !(p.cd9 > G.time)) {
+        const E = F.map((s) => [s, citS9(s, C)]).filter(([s, c]) => bxFit9(G, s, c) && !(c.j && part === "work" && !c.j.startsWith("tr:")));
+        const sx = [E.filter(([s]) => !bxW9(G, s)), E.filter(([s]) => bxW9(G, s))].map((Q2, i) => [i, Q2]).filter(([, Q2]) => Q2.length > 1);
+        if (!sx.length) {
+          p.cd9 = G.time + 5;
+          continue;
+        }
+        const Q = sx.find(([i]) => i !== p.ls9) || sx[0], sc2 = ([s, c]) => Math.random() * 3 + (/axf_mat/.test((CLIKE9[c.id] || "") + c.tr.map((t) => LIKE9[t] || "").join(" ")) ? 2.2 : 0) - Math.hypot(s.x / T - p.x, s.y / T - p.y) * 0.03, A = [...Q[1]].sort((a2, b2) => sc2(b2) - sc2(a2)), a = A[0], la = skl9(G, a[1], "melee"), b = A.slice(1).sort((u, v) => Math.abs(skl9(G, u[1], "melee") - la) - Math.abs(skl9(G, v[1], "melee") - la) + (Math.random() - 0.5) * 3)[0];
+        p.ls9 = Q[0];
+        p.md9 = part === "work" ? Math.random() < 0.5 ? "pads" : "bout" : Math.random() < 0.22 ? "pads" : "bout";
+        bxSend9(G, p, a[0], 0);
+        bxSend9(G, p, b[0], 1);
+        F.splice(F.indexOf(a[0]), 1);
+        F.splice(F.indexOf(b[0]), 1);
+        continue;
+      }
+      if (K.length === 1 && !p.md9n && !W.some((s) => s.wk9.i < 2) && !K[0].pl && !(K[0].cl9 > G.time)) {
+        K[0].cl9 = G.time + 4;
+        const w = bxW9(G, K[0].s), E = F.filter((s) => bxFit9(G, s, citS9(s, C)) && bxW9(G, s) === w);
+        if (E.length) {
+          const s = pick(E);
+          bxSend9(G, p, s, 1 - K[0].i);
+          F.splice(F.indexOf(s), 1);
+        }
+      }
+      const B = p.bx9;
+      if (B && B.md === "bout" && B.ph !== "over" && F.length > 2 && Math.random() < 0.6) {
+        const S = p.ac9.k.length - K.length + W.filter((s) => s.wk9.i > 1).length;
+        if (S < Math.min(7, 1 + Math.floor(F.length * 0.45))) {
+          const H = spotFree9(G, p).filter((i) => i > 1);
+          if (H.length) {
+            const s = F.slice().sort((a, b) => Math.hypot(a.x / T - p.x, a.y / T - p.y) - Math.hypot(b.x / T - p.x, b.y / T - p.y))[Math.floor(Math.random() * Math.min(4, F.length))];
+            if (Math.hypot(s.x / T - p.x, s.y / T - p.y) < 60) {
+              bxSend9(G, p, s, pick(H));
+              F.splice(F.indexOf(s), 1);
+            }
+          }
+        }
+      }
+    }
+  }
+  function bxPick9(G, pr) {
+    const p = G.players[0], K = bxF9(pr), C = citizens(G), w = bxW9(G, p);
+    if (K.length > 1) {
+      addText(G, p.x, p.y - 40, "WAIT YOUR TURN", "#ffe29a");
+      return;
+    }
+    if (K.length && !G.players.includes(K[0].s) && bxW9(G, K[0].s) !== w) {
+      addText(G, p.x, p.y - 40, "THEY'RE WAITING FOR SOMEBODY", "#ffe29a");
+      return;
+    }
+    for (const s of G.survivors) if (s.wk9 && s.wk9.pr === pr && s.wk9.i < 2) {
+      s.wk9 = null;
+      if (s.post9) {
+        s.post = s.post9;
+        s.post9 = null;
+      }
+    }
+    if (K.length) {
+      pr.md9 = "bout";
+      actOn9(G, pr, 1 - K[0].i, p, { pl: 1 });
+      return;
+    }
+    const E = G.survivors.filter((s) => s.state === "home" && !s.asleep && !s.gd9 && !s.wdR && bxW9(G, s) === w).map((s) => [s, citS9(s, C)]).filter(([s, c]) => bxFit9(G, s, c)).sort((a, b) => skl9(G, b[1], "melee") - skl9(G, a[1], "melee")), H = bxCh9(G, w), n = E.length, L = n < 5 ? E : [E[0], E[Math.floor(n * 0.3)], E[Math.floor(n * 0.6)], E[n - 1]], go = (s, md) => (g) => {
+      pr.md9 = md;
+      const q = actOn9(g, pr, 0, g.players[0], { pl: 1 });
+      if (s && md) {
+        if (s.ac9) actOff9(g, s.ac9.pr, s.ac9);
+        s.seat9 = null;
+        s.on9 = null;
+        s.ch9 = null;
+        if (Math.hypot(s.x / T - pr.x - 3, s.y / T - pr.y - 3) > 9) {
+          const [x, y] = putNear(g.L, (pr.x + 9) * T, (pr.y - 0.5) * T, 14);
+          s.x = x;
+          s.y = y;
+        }
+        bxSend9(g, pr, s, 1);
+      }
+      g.wantWev = false;
+      void q;
+      return { go: "play" };
+    };
+    if (H) {
+      const i = E.findIndex(([, c]) => c.u === H.u);
+      if (i >= 0 && !L.includes(E[i])) L[0] = E[i];
+    }
+    const row = ([s, c]) => {
+      const r = (ST(G).bxr9 || {})[c.u] || [0, 0], v = skl9(G, c, "melee");
+      return [(H && H.u === c.u ? "\u2605 " : "") + c.nm, (H && H.u === c.u ? "Town champion. " : "") + "Won " + r[0] + ", lost " + r[1] + ". " + (v > 6 ? "Really very good" : v > 3 ? "Knows how to stand" : "Swings with their eyes shut"), go(s, "bout")];
+    };
+    mePage(G, { pic: () => ART.axf_mat, title: "WHO'S GETTING IN WITH YOU?", text: n ? "You put the gloves on. You can't do the second one up by yourself, so you use your teeth. A few people have stopped what they're doing." : "You put the gloves on. Nobody's about. It's just you, and the bucket.", opts: [...L.map(row), ...n ? [["Somebody hold the pads", "Just practice. Nobody hits you back", go(E[Math.floor(Math.random() * n)][0], "pads")]] : [], ["Just hit the air", "It can't do anything about it", go(null, null)], ["Not today", "", () => ({ go: "play" })]] });
+  }
+  var BXP = { jab: { d: 0.27, dm: 4, w: 5, r: 1.12, h: 0 }, cross: { d: 0.36, dm: 7, w: 9, r: 1.14, h: 1 }, hook: { d: 0.44, dm: 10, w: 14, r: 0.98, h: 0 }, upper: { d: 0.48, dm: 13, w: 18, r: 0.92, h: 1 } };
+  var BXC = [["jab"], ["jab", "jab"], ["jab", "cross"], ["jab", "cross"], ["jab", "jab", "cross"], ["cross", "hook"], ["jab", "cross", "hook"], ["hook", "upper"], ["jab", "hook", "cross"], ["jab", "cross", "upper"]];
+  var BXN = { jab: "ONE", cross: "TWO", hook: "THREE", upper: "FOUR" };
+  var BXS = { in: ["IS THAT ALL?", "SORRY! SORRY", "MIND THE NOSE", "THAT WAS MY GOOD ONE", "HOLD STILL"], see: ["LEFT! YOUR OTHER LEFT!", "HANDS UP! NO, NOT LIKE THAT", "I'VE GOT TWO TURNIPS ON THIS", "OOH", "USE YOUR FEET", "THAT'S MY DENTIST", "HIT THEM! YES! LIKE THAT!"], alone: ["ANYBODY?", "I'M WARMING UP", "I'D HAVE HAD YOU THERE"], pads: ["AGAIN", "THAT ONE STUNG", "HANDS UP", "BREATHE"] };
+  var bxTx9 = (G, p, t, d = 1.4, c) => {
+    if (p.bx9) p.bx9.tx = [t, G.time + d, d, c];
+  };
+  var bxBell9 = (G, p) => {
+    const b = G.L.props.find((r) => r.name === "axf_arm" && Math.hypot(r.x - p.x - 3, r.y - p.y - 3) < 9);
+    if (b) b.bl9 = G.time;
+    near9s(G, p.x + 3, p.y + 3, "bell");
+  };
+  var bxAll9 = (G, p, d = 1.6) => {
+    p.ch9 = G.time + d;
+    near9s(G, p.x + 3, p.y + 3, "cheer");
+  };
+  function bxThrow9(q, k, big2) {
+    if (q.pu || q.dn > 0 || q.hu > 0.16) return false;
+    const P = BXP[k];
+    if (q.wd < P.w * 0.6) return false;
+    q.wd = Math.max(0, q.wd - P.w);
+    q.pu = { k, t: 0, h: k === "hook" ? q.lh = 1 - (q.lh || 0) : P.h, hit: 0, big: big2 };
+    q.gd = 0;
+    return true;
+  }
+  function bxLand9(G, p, q, o) {
+    const B = p.bx9, k = q.pu.k, P = BXP[k], d = Math.hypot(o.x - q.x, o.y - q.y), a = Math.atan2(o.y - q.y, o.x - q.x);
+    if (d > P.r + 0.06 || Math.abs(angDiff(a, q.f)) > 0.7 || o.dn > 0) {
+      near9s(G, q.x, q.y, "swish");
+      return;
+    }
+    if (B.md === "pads") {
+      bits9(G.L, o.x - Math.cos(a) * 0.32, o.y - Math.sin(a) * 0.32, BXH + 0.75, ["#fff4cc", "#ecd2a0"], 4);
+      near9s(G, q.x, q.y, "thump9");
+      o.pd = G.time;
+      q.hs = (q.hs || 0) + 1;
+      return;
+    }
+    if (o.sl > 0) {
+      near9s(G, q.x, q.y, "swish");
+      if (Math.random() < 0.4 || o.pl) addText(G, o.x * T, o.y * T - 50, "SLIPPED IT", "#bfe6ff");
+      return;
+    }
+    const bl = o.gd > 0.55 && k !== "upper", K = P.dm * (1.2 + (q.sk || 0) * 0.07) * (0.85 + Math.random() * 0.35) * (q.wd < 12 ? 0.6 : 1) * (q.pu.big ? 1.25 : 1) * (1.06 - (o.tf || 0) * 0.03) * (bl ? 0.18 : 1);
+    o.hp -= K;
+    o.wd = Math.max(0, o.wd - K * (bl ? 1.6 : 0.5));
+    q.pt9 = (q.pt9 || 0) + (bl ? 0.2 : 1) * P.dm;
+    o.kv = Math.min(3.4, 0.8 + P.dm * 0.17) * (bl ? 0.5 : 1);
+    o.kx = Math.cos(a);
+    o.ky = Math.sin(a);
+    if (bl) {
+      near9s(G, q.x, q.y, "thump9");
+      return;
+    }
+    o.hu = 0.1 + P.dm * 0.012;
+    if (k !== "jab") o.pu = null;
+    o.hx = (Math.random() - 0.5) * 0.5;
+    bits9(G.L, o.x - Math.cos(a) * 0.2, o.y - Math.sin(a) * 0.2, BXH + 0.85, ["#e8f2ff", "#bcd4ea"], P.dm > 8 ? 6 : 3);
+    near9s(G, q.x, q.y, P.dm > 6 ? "hit" : "thump9");
+    if (P.dm > 8 && (q.pl || o.pl)) G.shake = Math.max(G.shake || 0, 0.12);
+    if (P.dm > 9 && Math.random() < 0.3) bxAll9(G, p, 0.9);
+    if (o.hp <= 0 || o.hp < 32 && P.dm > 8 && Math.random() < 0.3) {
+      o.kd = (o.kd || 0) + 1;
+      o.dn = 1e-3;
+      o.da = a + Math.PI / 2;
+      o.pu = null;
+      o.hu = 0;
+      o.kv = 2.4;
+      o.up = o.kd > 2 || o.hp <= -3 && Math.random() < 0.35 + o.kd * 0.2 ? 99 : 3 + Math.floor(Math.random() * 6.4);
+      o.cn = 0;
+      B.ph = "down";
+      B.t = 0;
+      q.pt9 = (q.pt9 || 0) + 25;
+      near9s(G, o.x, o.y, "thud");
+      if (p.rp9 == null) p.rp9 = [];
+      bxAll9(G, p, 2.2);
+      bxTx9(G, p, "DOWN!", 1, "#ff9a6a");
+      G.shake = Math.max(G.shake || 0, q.pl || o.pl ? 0.25 : 0);
+    }
+  }
+  function bxAi9(G, p, q, o, dt) {
+    const d = Math.hypot(o.x - q.x, o.y - q.y), sk = q.sk || 0, B = p.bx9;
+    q.at = (q.at || 0) - dt;
+    if (q.at <= 0) {
+      q.at = 0.5 + Math.random() * 1.1;
+      const r = Math.random();
+      q.am = q.wd < 26 ? "out" : r < 0.5 + sk * 0.02 ? "in" : r < 0.78 ? "round" : "out";
+      if (Math.random() < 0.35) q.sd = q.sd === 1 ? -1 : 1;
+    }
+    const want = q.am === "in" ? 0.88 : q.am === "round" ? 1.25 : 1.62, a = Math.atan2(o.y - q.y, o.x - q.x), f = clamp((d - want) * 3, -1, 1), g = (q.am === "in" ? 0.25 : 0.7) * (q.sd || 1), cm = Math.atan2(p.y + 3 - q.y, p.x + 3 - q.x), ed = Math.max(0, Math.hypot(q.x - p.x - 3, q.y - p.y - 3) - 1.15) * 1.5;
+    let mx = Math.cos(a) * f - Math.sin(a) * g + Math.cos(cm) * ed, my = Math.sin(a) * f + Math.cos(a) * g + Math.sin(cm) * ed;
+    if (q.dn > 0) mx = my = 0;
+    if (!q.pu) {
+      q.cb = q.cb || [];
+      q.nx = (q.nx ?? 0.6) - dt;
+      if (q.cb.length && q.wd > 8) {
+        if (q.nx <= 0) {
+          bxThrow9(q, q.cb.shift());
+          q.nx = q.cb.length ? 0.03 : 0.3 + Math.random() * (1.1 - sk * 0.07);
+        }
+      } else if (d < 1.12 && q.am !== "out" && q.nx <= 0 && q.wd > 18 && o.dn <= 0) {
+        q.cb = [...BXC[Math.min(BXC.length - 1, Math.floor(Math.random() * (4 + sk)))]];
+        q.nx = 0.02;
+      } else if (q.nx <= 0) q.nx = 0.2;
+    }
+    if (o.pu && !o.pu.sn && o.pu.t < 0.45 && d < 1.3) {
+      o.pu.sn = 1;
+      const r = Math.random();
+      if (r < 0.06 + sk * 0.03 && !q.pu) {
+        q.sl = 0.34;
+        q.ss = Math.random() < 0.5 ? -1 : 1;
+      } else if (r < 0.4 + sk * 0.045 && !q.pu) q.gt = 0.45;
+    }
+    q.gt = Math.max(0, (q.gt || 0) - dt);
+    if (!q.pu) q.gd = q.gt > 0 || q.wd < 18 ? 1 : 0.4;
+    void B;
+    return [mx, my];
+  }
+  function bxMe9k(G, p, q, o, dt) {
+    const c = q.ctl || {}, m = Math.hypot(c.mx || 0, c.my || 0), f = Math.hypot(c.ax || 0, c.ay || 0) > 0.35;
+    q.idl = f || q.pu ? 0 : (q.idl || 0) + dt;
+    if (!q.pu) q.gd = q.idl > 0.22 ? 1 : 0;
+    if (c.hook) {
+      c.hook = 0;
+      if (bxThrow9(q, (q.hk9 = 1 - (q.hk9 || 0)) ? "hook" : "upper", 1)) q.idl = 0;
+      else if (q.wd < 12) addText(G, q.x * T, q.y * T - 46, "OUT OF BREATH", "#ffb08a");
+    }
+    if (c.slip) {
+      c.slip = 0;
+      if (!(q.sl > 0) && q.wd > 8 && !q.pu) {
+        q.sl = 0.38;
+        q.ss = m > 0.3 ? Math.sign(Math.cos(q.f) * c.my - Math.sin(q.f) * c.mx) || 1 : 1;
+        q.wd -= 6;
+      }
+    }
+    if (f && !q.pu && !(q.sl > 0)) bxThrow9(q, (q.n9 = ((q.n9 || 0) + 1) % 3) === 2 ? "cross" : "jab");
+    void o;
+    void p;
+    return [c.mx || 0, c.my || 0];
+  }
+  function bxMove9(p, q, mx, my, sp, dt) {
+    const m = Math.hypot(mx, my);
+    if (m > 1) {
+      mx /= m;
+      my /= m;
+    }
+    if (q.kv > 0) {
+      q.x += q.kx * q.kv * dt;
+      q.y += q.ky * q.kv * dt;
+      q.kv = Math.max(0, q.kv - dt * 9);
+    }
+    q.vx = (q.vx || 0) + (mx * sp - (q.vx || 0)) * Math.min(1, dt * 9);
+    q.vy = (q.vy || 0) + (my * sp - (q.vy || 0)) * Math.min(1, dt * 9);
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    const a = 0.98, b = 5.02, x = clamp(q.x, p.x + a, p.x + b), y = clamp(q.y, p.y + a, p.y + b);
+    if (q.kv > 0.8 && (x !== q.x || y !== q.y)) {
+      (p.rp9 = p.rp9 || [])[x < q.x ? 1 : x > q.x ? 3 : y < q.y ? 2 : 0] = G9T() + 0.6;
+      q.kv = 0;
+    }
+    q.x = x;
+    q.y = y;
+    const v = Math.hypot(q.vx, q.vy);
+    q.w = (q.w || 0) + v * T * dt * 0.085;
+    q.m = Math.min(1, v / 1.1);
+  }
+  var BXCM = { k: 0, x: 0, y: 0 };
+  var BXT = 0;
+  var G9T = () => BXT;
+  function bxEnd9(G, p, w, l, how) {
+    const B = p.bx9;
+    B.ph = "over";
+    B.t = 0;
+    B.w = w;
+    bxBell9(G, p);
+    bxAll9(G, p, 3.2);
+    const C = citizens(G), nm = (q) => q.pl ? "YOU" : (q.s.name || "").toUpperCase(), cu = (q) => q.pl ? null : citS9(q.s, C);
+    if (!w) {
+      bxTx9(G, p, "A DRAW", 2.8);
+      return;
+    }
+    bxTx9(G, p, w.pl ? "YOU WIN" : nm(w) + (how === "ko" ? " BY A KNOCKOUT" : " WINS"), 3, BXO[w.i ? "b" : "r"][2]);
+    const a = cu(w), b = cu(l);
+    if (a) bxRc9(G, a.u)[0]++;
+    if (b) bxRc9(G, b.u)[1]++;
+    if (a && b) {
+      const S = ST(G), k = relKey(a.u, b.u), R = S.rel = S.rel || {};
+      R[k] = clamp((R[k] || 0) + (Math.random() < 0.82 ? 0.5 : -0.5), -10, 10);
+    }
+    if (w.pl) {
+      const S = ST(G);
+      S.bxme = (S.bxme || 0) + 1;
+      learn(G, "melee", how === "ko" ? 22 : 14);
+      learn(G, "tough", 8);
+    }
+    if (how === "ko" && !(p.lg9 === dayNo(G))) {
+      p.lg9 = dayNo(G);
+      const A = w.pl ? "You" : a ? a.nm : "Somebody", Z = l.pl ? "you" : b ? b.nm : "somebody", R = ["first", "second", "third"][B.r - 1] || "third";
+      TLOG(G, A + " knocked " + Z + " out in the " + R + " round. " + pick(["They had supper together afterward.", "It was the most anybody's cheered since the well came in.", "The ice went on the wrong eye.", "They're both walking a bit funny."]));
+    }
+  }
+  function bxTick9(G, p, K, dt) {
+    BXT = G.time;
+    let B = p.bx9;
+    const [a, b] = K.sort((x, y) => x.i - y.i);
+    if (!b || K.some((q) => q.in < 1)) {
+      if (B && B.ph !== "wait") p.bx9 = B = null;
+      return;
+    }
+    if (!B || B.ph === "wait") {
+      B = p.bx9 = { md: p.md9 === "pads" ? "pads" : "bout", ph: "intro", t: 0, r: 1 };
+      for (const q of K) Object.assign(q, { hp: 100, wd: 100, pt9: 0, kd: 0, dn: 0, hu: 0, sl: 0, gd: 0, gt: 0, pu: null, cb: [], tf: 2, sd: Math.random() < 0.5 ? 1 : -1, kv: 0, wo: null });
+      const C = citizens(G);
+      for (const q of K) {
+        const c = q.pl ? null : citS9(q.s, C);
+        q.tf = q.pl ? skillLv(G, "tough") : c ? skl9(G, c, "tough") : 2;
+      }
+      if (B.md === "bout") bxTx9(G, p, "ROUND 1", 1.5);
+    }
+    B.t += dt;
+    for (const q of K) {
+      q.t = 99;
+      q.hu = Math.max(0, (q.hu || 0) - dt);
+      q.sl = Math.max(0, (q.sl || 0) - dt);
+    }
+    if (B.md === "pads") {
+      const [u, h] = a.pl ? [a, b] : b.pl ? [b, a] : B.t < 18 ? [a, b] : [b, a];
+      B.u = u;
+      const th = p.th9 = (p.th9 || 0) + dt * 0.28, hx = p.x + 3 + Math.cos(th) * 0.5, hy = p.y + 3 + Math.sin(th) * 0.5;
+      h.f += angDiff(Math.atan2(u.y - h.y, u.x - h.x), h.f) * Math.min(1, dt * 7);
+      bxMove9(p, h, (hx - h.x) * 2, (hy - h.y) * 2, 1.2, dt);
+      if (u.pl) {
+        const [mx, my] = bxMe9k(G, p, u, h, dt), n = h.x - u.x, m = h.y - u.y;
+        u.f += angDiff(Math.atan2(m, n), u.f) * Math.min(1, dt * 9);
+        u.gd = 0.4;
+        const d = Math.hypot(n, m), push = d < 0.8 ? (0.8 - d) * 4 : 0;
+        bxMove9(p, u, mx - n / (d || 1) * push, my - m / (d || 1) * push, 1.7, dt);
+        u.wd = 100;
+      } else {
+        const wa = Math.atan2(h.y - u.y, h.x - u.x), d = Math.hypot(h.x - u.x, h.y - u.y);
+        u.f += angDiff(wa, u.f) * Math.min(1, dt * 8);
+        bxMove9(p, u, Math.cos(wa) * (d - 0.95) * 4 - Math.sin(wa) * 0.3, Math.sin(wa) * (d - 0.95) * 4 + Math.cos(wa) * 0.3, 1.5, dt);
+        u.wd = 100;
+        u.nx = (u.nx ?? 0.8) - dt;
+        if (!u.pu && u.nx <= 0) {
+          u.cb = u.cb && u.cb.length ? u.cb : null;
+          if (!u.cb) {
+            u.cb = [...pick(BXC)];
+            B.cl = u.cb.slice();
+            addText(G, h.x * T, h.y * T - 52, B.cl.map((k) => BXN[k]).join(". "), "#ffe29a");
+            u.nx = 0.55;
+          } else {
+            bxThrow9(u, u.cb.shift());
+            u.nx = u.cb.length ? 0.05 : 0.8 + Math.random() * 0.6;
+          }
+        }
+      }
+      for (const q of K) bxSw9(G, p, q, q === u ? h : u, dt);
+      if (B.t > (a.pl || b.pl ? 60 : 36)) {
+        bxBell9(G, p);
+        for (const q of K) q.t = 0;
+        p.cd9 = G.time + 14 + Math.random() * 16;
+        p.bx9 = null;
+        p.md9 = null;
+      }
+      return;
+    }
+    const go = B.ph === "go";
+    if (B.ph === "intro") {
+      for (const q of K) {
+        const s = q.i ? 1 : -1, tx = p.x + 3 + s * 0.62, ty = p.y + 3 - s * 0.2, o = q === a ? b : a;
+        q.f += angDiff(Math.atan2(o.y - q.y, o.x - q.x), q.f) * Math.min(1, dt * 7);
+        bxMove9(p, q, (tx - q.x) * 2.2, (ty - q.y) * 2.2, 1.5, dt);
+        q.gd = 0.4;
+      }
+      if (B.t > 1.7) {
+        B.ph = "go";
+        B.t = 0;
+        bxBell9(G, p);
+      }
+      return;
+    }
+    if (B.ph === "rest") {
+      for (const q of K) {
+        const [x, y] = bxCn9(p, q.i), d = Math.hypot(x - q.x, y - q.y);
+        q.f += angDiff(d > 0.2 ? Math.atan2(y - q.y, x - q.x) : Math.atan2(p.y + 3 - q.y, p.x + 3 - q.x), q.f) * Math.min(1, dt * 7);
+        q.hp = Math.min(100, q.hp + dt * 2.6);
+        q.wd = Math.min(100, q.wd + dt * 16);
+        q.pu = null;
+        q.gd = 0;
+        q.st = d < 0.2;
+        bxMove9(p, q, (x - q.x) * 3, (y - q.y) * 3, 1.9, dt);
+      }
+      if (B.t > 6.4) {
+        B.r++;
+        B.ph = "intro";
+        B.t = 0;
+        bxTx9(G, p, B.r === 3 ? "LAST ROUND" : "ROUND " + B.r, 1.5);
+        for (const q of K) q.st = 0;
+      }
+      return;
+    }
+    if (B.ph === "over") {
+      for (const q of K) {
+        const o = q === a ? b : a;
+        q.pu = null;
+        q.gd = 0;
+        if (q.dn > 0) {
+          if (B.t > 2.6 && q.dn > 0) {
+            q.dn = 0;
+            q.hp = 20;
+          }
+        } else {
+          const d = Math.hypot(o.x - q.x, o.y - q.y);
+          q.f += angDiff(Math.atan2(o.y - q.y, o.x - q.x), q.f) * Math.min(1, dt * 5);
+          bxMove9(p, q, B.t > 3 && d > 0.9 ? (o.x - q.x) * 1.4 : 0, B.t > 3 && d > 0.9 ? (o.y - q.y) * 1.4 : 0, 1.1, dt);
+        }
+      }
+      if (B.t > 5.4) {
+        for (const q of p.ac9.k) if (q.i > 1) q.t = Math.random() * 3;
+        for (const q of K) q.t = 0;
+        p.cd9 = G.time + 22 + Math.random() * 26;
+        p.bx9 = null;
+        p.md9 = null;
+      }
+      return;
+    }
+    if (B.ph === "down") {
+      const o = a.dn > 0 ? a : b, w = o === a ? b : a, [cx, cy] = [p.x + 3 + (p.x + 3 - o.x > 0 ? 1.5 : -1.5), p.y + 3 + (p.y + 3 - o.y > 0 ? 1.5 : -1.5)];
+      o.dn += dt;
+      bxMove9(p, o, 0, 0, 0, dt);
+      w.gd = 0;
+      bxSw9(G, p, w, o, dt);
+      w.f += angDiff(Math.atan2(o.y - w.y, o.x - w.x), w.f) * Math.min(1, dt * 6);
+      bxMove9(p, w, (cx - w.x) * 2, (cy - w.y) * 2, 1.5, dt);
+      w.wd = Math.min(100, w.wd + dt * 12);
+      const n = Math.floor((B.t - 0.9) / 0.62);
+      if (n >= 1 && n > (o.cn || 0) && n <= 10) {
+        o.cn = n;
+        bxTx9(G, p, "" + n, 0.6, "#fff4d8");
+        near9s(G, o.x, o.y, "tick9");
+        if (o.pl && n > 2 && Math.hypot((o.ctl || {}).mx || 0, (o.ctl || {}).my || 0) > 0.3 && o.kd < 3 && Math.random() < 0.5) o.up = n;
+        if (n >= o.up) {
+          o.dn = 0;
+          o.hp = Math.max(o.hp, 34 - o.kd * 6);
+          o.wd = Math.max(o.wd, 50);
+          B.ph = "go";
+          B.t = B.gt || 0;
+          bxAll9(G, p, 1.6);
+          bxTx9(G, p, o.pl ? "YOU'RE UP" : "BACK UP", 0.9, "#9dffb0");
+          return;
+        }
+        if (n === 10) bxEnd9(G, p, w, o, "ko");
+      }
+      return;
+    }
+    if (go) {
+      B.gt = B.t;
+      for (const q of K) {
+        const o = q === a ? b : a, d = Math.hypot(o.x - q.x, o.y - q.y);
+        const [mx, my] = q.pl ? bxMe9k(G, p, q, o, dt) : bxAi9(G, p, q, o, dt);
+        q.f += angDiff(Math.atan2(o.y - q.y, o.x - q.x), q.f) * Math.min(1, dt * (q.pu ? 4 : 9));
+        const pu = d < 0.74 ? (0.74 - d) * 5 : 0;
+        bxMove9(p, q, mx - (o.x - q.x) / (d || 1) * pu, my - (o.y - q.y) / (d || 1) * pu, (q.pl ? 1.85 : 1.55) * (q.hu > 0 ? 0.35 : q.pu ? 0.6 : 1), dt);
+        q.wd = Math.min(100, q.wd + dt * (q.pu ? 2 : q.gd > 0.8 ? 9 : 13));
+        bxSw9(G, p, q, o, dt);
+        if (B.ph !== "go") return;
+      }
+      if (B.t > 15) {
+        bxBell9(G, p);
+        if (B.r >= 3) {
+          const u = a.pt9 - (a.kd || 0) * 12, v = b.pt9 - (b.kd || 0) * 12;
+          bxEnd9(G, p, Math.abs(u - v) < 1.2 ? null : u > v ? a : b, u > v ? b : a, "pts");
+        } else {
+          B.ph = "rest";
+          B.t = 0;
+          B.gt = 0;
+          for (const q of K) q.pu = null;
+          if (!a.pl && !b.pl) return;
+          addText(G, (p.x + 3) * T, (p.y + 1) * T, "SIT DOWN. HAVE SOME WATER", "#c8e6ff");
+        }
+      }
+    }
+  }
+  function bxSw9(G, p, q, o, dt) {
+    const u = q.pu;
+    if (!u) return;
+    u.t += dt / BXP[u.k].d;
+    if (!u.hit && u.t >= 0.46) {
+      u.hit = 1;
+      if (o) bxLand9(G, p, q, o);
+    }
+    if (u.t >= 1 && q.pu === u) q.pu = null;
+  }
+  var BXZ = [[-0.75, 1.7], [6.75, 1.5], [-0.75, 4.1], [6.75, 3.9], [1.2, 6.85], [2.2, -0.75], [4, -0.75], [0.2, 6.75]];
+  ACT9.axf_mat = {
+    g: "ring",
+    n: 2 + BXZ.length,
+    k: ["melee", "tough"],
+    tm: [16, 26],
+    say: BXS.in,
+    no: (G, i, pr) => i > 1 && (!pr || !pr.bx9 || pr.bx9.md !== "bout" || pr.bx9.ph === "over" || hitsWall(G.L, (pr.x + BXZ[i - 2][0]) * T, (pr.y + BXZ[i - 2][1]) * T, 12)),
+    at: (p, i) => i > 1 ? [p.x + BXZ[i - 2][0], p.y + BXZ[i - 2][1], Math.atan2(3 - BXZ[i - 2][1], 3 - BXZ[i - 2][0]), 0] : [...bxCn9(p, i), i ? 2.36 : -0.78, BXH],
+    wk: (p, i) => i > 1 ? [p.x + BXZ[i - 2][0], p.y + BXZ[i - 2][1]] : [p.x + 4.65 + (i ? 0.45 : -0.35), p.y + 7.15],
+    end(G, p) {
+      if (bxF9(p).length < 2 && p.bx9) {
+        p.bx9 = null;
+        p.md9 = null;
+        for (const q of p.ac9 ? p.ac9.k : []) if (q.i > 1) q.t = Math.min(q.t, 1 + Math.random() * 3);
+        else {
+          q.t = Math.min(q.t, 8);
+          q.pu = null;
+          q.dn = 0;
+          q.st = 0;
+        }
+        p.cd9 = Math.max(p.cd9 || 0, G.time + 8);
+      }
+    },
+    step(G, p, q, dt) {
+      if (q.i > 1) {
+        q.say = BXS.see;
+        if (p.bx9) q.t = Math.max(q.t, 2);
+        q.f += angDiff(Math.atan2(p.y + 3 - q.y, p.x + 3 - q.x), q.f) * Math.min(1, dt * 4);
+        return 0;
+      }
+      const K = bxF9(p);
+      if (q === K[0]) bxTick9(G, p, K, dt);
+      const B = p.bx9;
+      q.say = B ? B.md === "pads" ? BXS.pads : BXS.in : BXS.alone;
+      q.z = BXH + (B && (B.ph === "go" || B.md === "pads") && !q.dn ? Math.abs(Math.sin(G.time * 5.4 + q.i * 1.4)) * 0.045 : 0);
+      if (B || K.length > 1) return 0;
+      if (q.pl) {
+        q.t = 99;
+        q.wd = 100;
+        q.hp = 100;
+        const [mx, my] = bxMe9k(G, p, q, null, dt), c = q.ctl || {};
+        const a = Math.hypot(c.ax || 0, c.ay || 0) > 0.35 ? Math.atan2(c.ay, c.ax) : Math.hypot(mx, my) > 0.3 ? Math.atan2(my, mx) : q.f;
+        q.f += angDiff(a, q.f) * Math.min(1, dt * 9);
+        bxMove9(p, q, mx, my, 1.8, dt);
+        bxSw9(G, p, q, null, dt);
+        return 0;
+      }
+      if (G.survivors.some((s) => s.wk9 && s.wk9.pr === p && s.wk9.i < 2)) q.t = Math.max(q.t, 2);
+      q.wd = 100;
+      const th = q.th = (q.th ?? (q.i ? 0 : 3.1)) + dt * 0.5, tx = p.x + 3 + Math.cos(th) * 1.1, ty = p.y + 3 + Math.sin(th) * 1.1;
+      q.f += angDiff(th + 2, q.f) * Math.min(1, dt * 4);
+      bxMove9(p, q, (tx - q.x) * 2, (ty - q.y) * 2, 1.3, dt);
+      q.nx = (q.nx ?? 0.4) - dt;
+      if (!q.pu && q.nx <= 0) {
+        q.cb = q.cb && q.cb.length ? q.cb : [...pick(BXC)];
+        bxThrow9(q, q.cb.shift());
+        q.nx = q.cb.length ? 0.04 : 0.6 + Math.random();
+        near9s(G, q.x, q.y, "swish");
+      }
+      bxSw9(G, p, q, null, dt);
+      return 0;
+    },
+    draw(c, G, p, q) {
+      const t = G.time, B = p.bx9;
+      if (q.i > 1) {
+        const ch = p.ch9 > t, u2 = ch ? Math.abs(Math.sin(t * 9 + q.i * 1.7)) : 0;
+        man9(c, G, q.s, q.x, q.y, u2 * 0.1, q.f, ch ? hnd9([-14 - 2 * u2, 15 + 7 * u2], [14 + 2 * u2, 15 + 7 * u2]) : null, {});
+        return;
+      }
+      const cl = q.i ? "b" : "r", pd = B && B.md === "pads" && B.u && B.u !== q;
+      {
+        const [x, y] = u9(G.cam.x, G.cam.y, q.x, q.y, BXH);
+        c.fillStyle = "rgba(0,0,0,0.3)";
+        c.beginPath();
+        c.ellipse(x + 4, y + 6, q.dn > 0 ? 24 : 16, q.dn > 0 ? 17 : 12, 0, 0, 6.283);
+        c.fill();
+      }
+      if (q.dn > 0) {
+        const u2 = Math.min(1, q.dn / 0.3);
+        DED9 = { ll: 0.3, lr: -0.22, lk: 1.55, al: 1.05, ar: -1.3 };
+        try {
+          man9(c, G, q.s, q.x, q.y, BXH, (q.da || 0) + Math.PI / 2, null, { nm: 1, k: 0.9 + 0.1 * (1 - u2) });
+        } finally {
+          DED9 = null;
+        }
+        const [x, y, k] = u9(G.cam.x, G.cam.y, q.x, q.y, BXH + 0.1), F = q.da || 0;
+        for (const s of [-1, 1]) {
+          const r2 = 27 * k, an = F + Math.PI / 2 + s * 1.18;
+          glove9(c, x + Math.cos(an) * r2, y + Math.sin(an) * r2, s, cl, an - Math.PI / 2, 1.02);
+        }
+        for (let i = 0; i < 4; i++) {
+          const a = t * 3.2 + i * 1.571, X2 = x - Math.cos(F + Math.PI / 2) * 13 + Math.cos(a) * 15, Y2 = y - Math.sin(F + Math.PI / 2) * 13 - 10 + Math.sin(a) * 6;
+          c.save();
+          c.translate(X2, Y2);
+          c.rotate(a);
+          c.fillStyle = "#ffd23f";
+          c.strokeStyle = "#1a120a";
+          c.lineWidth = 1.2;
+          c.beginPath();
+          for (let j = 0; j < 10; j++) {
+            const R = j & 1 ? 2.1 : 4.8;
+            c[j ? "lineTo" : "moveTo"](Math.cos(j * 0.628) * R, Math.sin(j * 0.628) * R);
+          }
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+        }
+        return;
+      }
+      const w = B && B.ph === "over" && B.w === q, b = Math.sin(t * 7 + q.i * 2) * 1.1, g = q.gd || 0, P = q.pu, u = P ? Math.sin(Math.min(1, P.t) * Math.PI) ** 0.8 : 0;
+      let l = [-8 + g * 3.2, 15 + b - g * 1.2], r = [8 - g * 3.2, 13 - b + g * 0.6], al = 0.22 * g, ar = -0.22 * g, sl = 1, sr = 1;
+      if (pd) {
+        const e = Math.max(0, 1 - (t - (q.pd || -9)) * 6) * 3;
+        l = [-8, 20 - e];
+        r = [8, 20 - e];
+      } else if (w) {
+        l = [-15, 9 + b];
+        r = [16, 22 + b * 3];
+        sr = 1.16;
+      } else if (B && B.ph === "rest" && q.st) {
+        l = [-10, 17];
+        r = [10, 17];
+      } else if (P) {
+        const L = P.h === 0, s = L ? -1 : 1, H = P.k === "hook" ? [s * (15 - 13 * u) * (P.t < 0.5 ? 1 : 1), 15 + 15 * u] : P.k === "upper" ? [s * 3, 12 + 18 * u] : [s * (8 - 6.4 * u), 14 + 21 * u], A = P.k === "hook" ? -s * -0.95 * u : 0;
+        if (L) {
+          l = H;
+          al = A;
+          sl = 1 + 0.14 * u;
+        } else {
+          r = H;
+          ar = A;
+          sr = 1 + (P.k === "upper" ? 0.3 : 0.14) * u;
+        }
+      }
+      const sx = q.sl > 0 ? Math.sin(q.sl / 0.36 * Math.PI) * 0.24 * (q.ss || 1) : 0, hu = q.hu > 0 ? q.hu : 0, X = q.x - Math.sin(q.f) * sx - Math.cos(q.f) * hu * 0.35 + (P ? Math.cos(q.f) * u * 0.07 : 0), Y = q.y + Math.cos(q.f) * sx - Math.sin(q.f) * hu * 0.35 + (P ? Math.sin(q.f) * u * 0.07 : 0), tw = P ? (P.h === 0 ? 1 : -1) * (P.k === "jab" ? 0.12 : 0.26) * u : 0;
+      man9(c, G, q.s, X, Y, q.z, q.f + tw + (hu ? q.hx || 0 : 0), bxHnd9(l, r, (x) => {
+        glove9(x, l[0], l[1] + 1, -1, pd ? "m" : cl, al, sl * (pd ? 1.2 : 1));
+        glove9(x, r[0], r[1] + 1, 1, pd ? "m" : cl, ar, sr * (pd ? 1.2 : 1));
+      }), { walk: q.w || 0, amt: B && B.ph === "rest" && q.st ? 0 : q.m || 0 });
+    }
+  };
+  {
+    const A = ACT9.axf_bag;
+    A.draw = (c, G, p, q) => {
+      const u = q.ph ? Math.sin(q.ph.t * Math.PI) : 0, r = q.ph && q.ph.r, L = [-8, 14 + (r ? 0 : 19 * u)], R = [8, 14 + (r ? 19 * u : 0)];
+      man9(c, G, q.s, q.x, q.y - u * 0.06, 0, q.f + (r ? -0.2 : 0.2) * u, bxHnd9(L, R, (g) => {
+        glove9(g, L[0], L[1], -1, "n");
+        glove9(g, R[0], R[1], 1, "n");
+      }), { amt: 0.25, walk: G.time * 3 });
+    };
+  }
+  PROPS.axf_mat[2] = 1;
+  delete POST9.axf_mat;
+  delete CELL9.axf_mat;
+  LO9.axf_mat = FLAT9.axf_mat = ringLo9;
   var PNOS9 = /^(fr|rm|hh|ht)_piano$/;
   function musTick9(G, dt) {
     const L = G.L;
@@ -125171,7 +126098,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } else if (k === "lot") {
         const s = ST(G).lots[r.slice(4)];
         n = !s ? "fx_wrench" : /clinic/.test(s.k) ? "ic_firstaid" : /garden|green|corn|field/.test(s.k) ? "fx_veg" : /coop|barn/.test(s.k) ? "fx_eggs" : /camp|fire/.test(s.k) ? "fx_fire" : /fuel|gas/.test(s.k) ? "ic_gascan" : "fx_wrench";
-      } else if (k !== "ac") n = FLT9[k] || "";
+      } else if (k === "ac") n = t.label === "BOX" || t.label === "HIT THE BAG" ? "@glove" : "";
+      else n = FLT9[k] || "";
     } else n = flOth9(t.id);
     t.fi9 = [G.L, n];
     return n;
@@ -125186,6 +126114,17 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     x.lineJoin = x.lineCap = "round";
     x.strokeStyle = "#17110c";
     x.lineWidth = 5;
+    if (n === "@glove") {
+      for (const [sd, X, a] of [[-1, 30, 0.24], [1, 66, -0.24]]) {
+        const g = bxPic9(sd < 0 ? "r" : "b", sd);
+        x.save();
+        x.translate(X, 8);
+        x.rotate(a);
+        x.drawImage(g, -32, 0, 64, 64 * g.height / g.width);
+        x.restore();
+      }
+      return CODE9[n] = c;
+    }
     if (n === "@paint") {
       x.lineWidth = 4;
       x.beginPath();
@@ -177577,7 +178516,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "055c6bff", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "9c322dc8", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -184698,6 +185637,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       sfx("engine");
       return;
     }
+    if (n === "axf_mat") {
+      bxPick9(G, pr);
+      return;
+    }
     const F = spotFree9(G, pr);
     if (!F.length) {
       addText(G, p.x, p.y - 40, "SOMEBODY'S ON IT", "#ffe29a");
@@ -184766,6 +185709,29 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (!q.pr || !G.L.props.includes(q.pr) || !(q.pr.ac9 && q.pr.ac9.k.includes(q))) {
       p.ac9 = null;
       return false;
+    }
+    if (q.pr.name === "axf_mat" && !p.down && !G.raid && !G.siege) {
+      const k = q.ctl || (q.ctl = {});
+      Object.assign(k, { mx: c.mx, my: c.my, ax: c.ax, ay: c.ay });
+      if (c.bomb) k.hook = 1;
+      if (c.crouch) k.slip = 1;
+      if (!q.tip9) {
+        q.tip9 = 1;
+        G.banner = { text: "BOXING", sub: "Fire to punch. The grenade button throws a hook, and SNEAK slips one. Stop punching and you cover up. USE climbs out", t: 6 };
+      }
+      p.walkAmt = 0;
+      p.talk = p.door = p.loot = p.act = null;
+      if (c.use && q.a > 0.7) {
+        const B = q.pr.bx9;
+        if (B && B.md === "bout" && B.ph !== "over") {
+          const o = q.pr.ac9.k.find((z) => z.i < 2 && z !== q);
+          if (o) bxTx9(G, q.pr, "YOU CLIMB OUT", 1.5);
+        }
+        actOff9(G, q.pr, q);
+      }
+      c.use = c.bomb = c.auto = c.crouch = false;
+      c.ax = c.ay = 0;
+      return true;
     }
     if (p.down || G.raid || G.siege || q.a > 0.7 && (Math.hypot(c.mx, c.my) > 0.35 || c.use || Math.hypot(c.ax, c.ay) > 0.4)) {
       actOff9(G, q.pr, q);
@@ -187850,6 +188816,19 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       if (W9M.k > 0.01) {
         fx += (W9M.x - fx) * 0.6 * W9M.k;
         fy += (W9M.y - fy) * 0.85 * W9M.k;
+      }
+    }
+    if (L.home) {
+      const p = G.players[0], R = L.props.find((q) => q.name === "axf_mat" && q.bx9 && Math.abs(fx / T - q.x - 3) < 6.2 && Math.abs(fy / T - q.y - 3) < 6.2), on = R && !p.inCar && G.wev == null ? 1 : 0;
+      BXCM.k += (on - BXCM.k) * 0.05;
+      if (on) {
+        BXCM.x = (R.x + 3) * T;
+        BXCM.y = (R.y + 3) * T;
+      }
+      if (BXCM.k > 0.01) {
+        const w2 = (p.ac9 && p.ac9.pl ? 0.55 : 0.76) * BXCM.k;
+        fx += (BXCM.x - fx) * w2;
+        fy += (BXCM.y - fy) * w2;
       }
     }
     G.cam.x += (fx - G.cam.x) * 0.15;
