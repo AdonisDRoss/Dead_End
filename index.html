@@ -50531,6 +50531,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const k in YIELD[L[id].k]) o[k] += YIELD[L[id].k][k] * r;
     }
     o.food += putTot(G, "food") + sumFx(G, "food", C, W) + angl9(G, C);
+    for (const k of ["scrap", "gas", "med"]) o[k] += cjFx9(G, k, C, W);
     const m = landHas(G, "generator") ? 1.25 : 1;
     for (const k in o) o[k] = Math.round(o[k] * m * 10) / 10;
     return o;
@@ -55250,7 +55251,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var TR_CLASH = [["hard", "lazy"], ["grump", "cheerful"], ["honest", "sticky"], ["gossip", "shy"], ["greedy", "kind"], ["hot", "grump"], ["funny", "grump"], ["hot", "funny"]];
   var TR_MATCH = [["funny", "cheerful"], ["kind", "shy"], ["lazy", "funny"], ["hard", "handy"], ["honest", "hard"], ["gossip", "cheerful"], ["brave", "kind"], ["greedy", "sticky"], ["brave", "honest"], ["handy", "grump"]];
   var COMP_TR = { deserter: ["honest", "shy"], clerk: ["honest", "gossip"], raider: ["hot", "sticky"], sergeant: ["honest", "grump"], owl: ["gossip", "handy"], neighbor: ["kind", "shy"], pilot: ["grump", "brave"], choir: ["shy", "brave"], digger: ["kind", "hard"], mechanic: ["handy", "grump"], surgeon: ["kind", "hard"], dealer: ["sticky", "funny"], dee: ["cheerful", "hot"], basil: ["handy", "funny"], wade: ["funny", "brave"], champ: ["cheerful", "brave"] };
-  var COMP_JOB = { deserter: "tower", clerk: "treasury", raider: "gun", sergeant: "sheriff", owl: "mast", neighbor: "school", pilot: "pump", choir: "inn", digger: "garden", mechanic: "garage", surgeon: "clinic", dealer: "pub", dee: "clothes", basil: "power", wade: "movie", champ: "bakery" };
   var trRoll = (seed) => {
     const R = mulberry(strHash(seed)), ks = Object.keys(TRAIT), a = ks[Math.floor(R() * ks.length)];
     let b = a;
@@ -55271,17 +55271,46 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (!f.tr) f.tr = trRoll(f.n + f.u);
       return { u: "f" + f.u, f, i, nm: niceName(f.n), tr: f.tr, kid: isKid9(f), j: J["f" + f.u] };
     });
-    for (const id of myPeople(G)) if (placeOf(G, id) === OLD && !hasComp(G, id)) out.push({ u: "c" + id, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["brave", "honest"], j: void 0 });
+    for (const id of myPeople(G)) if (placeOf(G, id) === OLD && !hasComp(G, id)) out.push({ u: "c" + id, id, nm: niceName(COMP[id].name), tr: COMP_TR[id] || ["brave", "honest"], j: J["c" + id] });
     return out;
   }
   var CMNM9 = { GUS: "GIL", LORNA: "WILMA", NAOMI: "NADINE", FINN: "FLOYD", JUN: "JOEL", REED: "RUSS", ODESSA: "OPAL", SIONE: "SAUL", RENA: "RITA", VIX: "VIV", WADE: "WARD", BASIL: "BARNEY", TATE: "TRENT", ABEL: "ABNER", ANAND: "ANSEL" };
+  var CJP9 = {
+    // what they're best at, what the town gets out of it, and how you'd put it
+    deserter: ["tower guard drill", { safe: 5 }, "the lookout, the fence or the drill hall", "He knows how the Order comes at a fence. +5 safety"],
+    clerk: ["treasury store mgr", { pay: 20 }, "the treasury, the store or running the town", "She finds money everybody else missed. $20 a day"],
+    raider: ["scrap gun guard", { scrap: 6 }, "the scrap run, the gunsmith or the fence", "She knows where raiders hide things. 6 scrap a day"],
+    sergeant: ["sheriff drill guard", { safe: 5 }, "sheriff, the drill hall or the fence", "Nobody starts anything. +5 safety"],
+    owl: ["mast power movie", { fun: 4 }, "the radio mast, the power station or the movie house", "He puts music on all over town. +4 fun"],
+    neighbor: ["school garden chapel", { fun: 4 }, "the school, the garden or the chapel", "Everybody likes him. +4 fun"],
+    pilot: ["pump market fuel", { water: 12 }, "the water pump, the market or the fuel depot", "She's never met a pump she couldn't talk round. Water for 12 more"],
+    choir: ["inn chapel pub", { draw: 3 }, "the inn, the chapel or the pub", "People drive out to hear her sing. More visitors"],
+    digger: ["garden greenhouse smoke coop", { food: 5 }, "the garden, the greenhouse, the coop or the smokehouse", "He digs. It's what he does. 5 more food a day"],
+    mechanic: ["garage workshop generator", { gas: 3 }, "the garage, the workshop or the generator", "She gets gas out of cars that haven't got any. 3 gas a day"],
+    surgeon: ["clinic bath school", { med: 0.5 }, "the clinic, the bathhouse or the school", "A med kit every other day, labeled"],
+    dealer: ["pub store rest", { pay: 25 }, "the pub, the store or the restaurant", "He knows what people will pay. $25 a day"],
+    dee: ["clothes garage scrap", { scrap: 5 }, "the clothes shop, the garage or the scrap run", "D drives like it's her car. 5 scrap a day"],
+    basil: ["power workshop gun", { light: 8 }, "the power station, the workshop or the gunsmith", "There's a bulb on everything now. +8 lights"],
+    wade: ["movie pub diner", { fun: 5 }, "the movie house, the pub or the diner", "He's got stories. Some of them happened. +5 fun"],
+    champ: ["drill bakery pub", { safe: 3, fun: 2 }, "the drill hall, the bakery or the pub", "Four hundred and eleven nights in a ring. +3 safety, +2 fun"]
+  };
+  var cjOk9 = (c, w) => !!(c && c.id && w && CJP9[c.id] && CJP9[c.id][0].split(" ").includes(w.k));
+  var cjTx9 = (c, w) => cjOk9(c, w) ? CJP9[c.id][3] + "." : "";
+  function cjFx9(G, k, C, W) {
+    let v = 0;
+    for (const c of C) if (c.id && c.j && CJP9[c.id] && CJP9[c.id][1][k] && cjOk9(c, W.find((q) => q.id === c.j))) v += CJP9[c.id][1][k];
+    return v;
+  }
   function cmOff9(G, S) {
-    const J = S.jb || {}, K = S.jl || {}, L = S.cj || {};
-    for (const u of /* @__PURE__ */ new Set([...Object.keys(J), ...Object.keys(K)])) if (u[0] === "c") {
-      delete J[u];
-      delete K[u];
+    if (!S.cm9) {
+      S.cm9 = 1;
+      const J = S.jb || {}, K = S.jl || {}, L = S.cj || {};
+      for (const u of /* @__PURE__ */ new Set([...Object.keys(J), ...Object.keys(K)])) if (u[0] === "c") {
+        delete J[u];
+        delete K[u];
+      }
+      for (const k in L) if (String(L[k])[0] === "c") delete L[k];
     }
-    for (const k in L) if (String(L[k])[0] === "c") delete L[k];
     const B = (S.ow9 || {}).B || {};
     for (const k in B) if (B[k] && String(B[k].o || "")[0] === "c") B[k].o = null;
     for (const f of S.folk) if (!f.s && !f.own && CMNM9[f.n]) f.n = CMNM9[f.n];
@@ -55323,7 +55352,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     return v;
   };
-  var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : LAW9[w.k] ? 0.7 + 0.12 * lawN9(G, c, w.k) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (c.id && COMP_JOB[c.id] === w.k ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
+  var fitJob = (G, c, w) => w.k === "mgr" ? mgrFit9(G, c) : LAW9[w.k] ? 0.7 + 0.12 * lawN9(G, c, w.k) : jobK9(G, c, w) * c.tr.reduce((a, t) => a * TRAIT[t][1], 1) * (c.tr.some((t) => TRAIT[t][2] === w.kind) ? 1.25 : 1) * (cjOk9(c, w) ? 1.4 : 1) * (c.f && c.f.own && OWN9[c.f.own] && OWN9[c.f.own][2].includes(w.k) ? 1.35 : 1);
   var crewAt = (G, w, C = citizens(G)) => LAW9[w.k] ? C.filter((c) => (ST(G).cj || {})[w.k] === c.u) : C.filter((c) => c.j === w.id);
   function workRate(G, w, C) {
     const L = crewAt(G, w, C);
@@ -55340,7 +55369,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function jobsFill(G) {
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, W = workList(G), C = citizens(G);
     cmOff9(G, S);
-    lawFix9(G, S, C.filter((c) => !c.id), W);
+    lawFix9(G, S, C, W);
     for (const u in J) if (!C.some((c) => c.u === u && !c.kid) && !(u[0] === "c" && hasComp(G, u.slice(1))) || !W.some((w) => w.id === J[u])) {
       delete J[u];
       if (K[u] !== "rest") delete K[u];
@@ -55373,7 +55402,6 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function setJob(G, u, wid2) {
-    if (String(u)[0] === "c") return;
     const S = ST(G), J = S.jb = S.jb || {}, K = S.jl = S.jl || {}, w = workList(G).find((q) => q.id === wid2);
     if (!w) {
       delete J[u];
@@ -55391,12 +55419,12 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       delete J[o.u];
       delete K[o.u];
     }
-    if (owK9(w) && !L.length) owB9(G, w).o = u;
+    if (owK9(w) && !L.some((c) => !c.id) && String(u)[0] !== "c") owB9(G, w).o = u;
     J[u] = wid2;
     K[u] = 1;
     jobsFill(G);
   }
-  var sumFx = (G, k, C = citizens(G), W = workList(G)) => W.reduce((a, w) => a + (w.fx[k] ? w.fx[k] * Math.min(1.2, workRate(G, w, C)) : 0), 0);
+  var sumFx = (G, k, C = citizens(G), W = workList(G)) => cjFx9(G, k, C, W) + W.reduce((a, w) => a + (w.fx[k] ? w.fx[k] * Math.min(1.2, workRate(G, w, C)) : 0), 0);
   var powerOn = (G) => milP9(G) > 0 || landHas(G, "generator") > 0 || workList(G).some((w) => w.k === "power" && workRate(G, w) > 0);
   var pretty9 = (G) => putTot(G, "pretty") + Math.min(8, Math.floor(Object.keys(ST(G).pv9 || {}).length / 12));
   var lightOf = (G) => putList(G).reduce((a, it) => a + (it.in === 0 && PUT[it.k] && PUT[it.k][4].light || 0), 0) + (landHas(G, "generator") ? 8 : 0) + (sumFx(G, "light") ? 8 : 0) + ((ST(G).tw || 0) >= 2 ? 6 : 0);
@@ -55499,6 +55527,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const T9 = takings(G), gross = T9.reduce((a, q) => a + q[1], 0), tw = workList(G).find((w) => w.k === "treasury"), tr = tw ? workRate(G, tw, C) : 0;
     let cut = gross * cutOf(G) * (tw ? 0.85 + 0.25 * Math.min(1.4, tr) : 1) + (S.vis || 0) * (tw ? 0.2 : 0.05);
     cut *= sbUpBy(G, 1.5);
+    cut += cjFx9(G, "pay", C, workList(G));
+    drDay9(G, C, workList(G));
     sbFans(G, C);
     const thief = C.find((c) => c.tr.includes("sticky") && c.j && c.f);
     if (thief && cut > 6 && Math.random() < 0.12) {
@@ -56742,7 +56772,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const S = ST(G), h = citHome(G, c);
     let v = hapOf(G) + (h ? 3 : -10) + (c.kid ? 4 : c.j ? 2 : (S.jl || {})[c.u] === "rest" ? 0 : -5) + (c.tr.includes("cheerful") ? 8 : 0) - (c.tr.includes("grump") ? 8 : 0) - (c.tr.includes("greedy") ? Math.max(0, taxOf(G) - 1) * 4 : 0);
     const w = c.j && workList(G).find((q) => q.id === c.j);
-    if (w && (c.tr.some((t) => TRAIT[t][2] === w.kind) || c.id && COMP_JOB[c.id] === w.k)) v += 5;
+    if (w && (c.tr.some((t) => TRAIT[t][2] === w.kind) || cjOk9(c, w))) v += 5;
     for (const o of citizens(G)) if (o.u !== c.u) {
       const r = relOf(G, c.u, o.u);
       v += r >= 4 ? 2 : r <= -4 ? -4 : 0;
@@ -56903,7 +56933,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               G.wantWev = false;
               redo();
             }, children: "Talk" }) : null,
-            !c.kid && !c.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+            !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               go("WORK");
               setSel("u:" + c.u);
             }, children: c.j ? "Change job" : "Give them a job" }) : null,
@@ -56921,13 +56951,14 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
               sfx("pick");
               redo();
             }, children: "Let them rest" }) : null,
-            !c.id && !c.kid && S.fence && c.j !== "mgr" && !(c.f && isRev(c.f)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
+            !c.kid && S.fence && c.j !== "mgr" && !(c.f && isRev(c.f)) ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: chip(false), onClick: () => {
               mgrSet9(G, c.u);
               sfx("pick");
               setNote(c.nm + "'s got the clipboard now.");
               redo();
             }, children: "Make them town manager" }) : null
           ] }),
+          c.id && CJP9[c.id] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#ffd58a", margin: "0 0 7px" }, children: cjOk9(c, W.find((q) => q.id === c.j)) ? cjTx9(c, W.find((q) => q.id === c.j)) : "Best at " + CJP9[c.id][2] + "." }) : null,
           !c.kid ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SkBar9, { G, c, w: W.find((q) => q.id === c.j) }) : null,
           !c.kid && at !== "menu" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRow, { G, c, redo }) : null,
           R.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(210), children: R.map(([o, v, t9]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => setSel(o.u), style: hsBtn(false), children: [
@@ -56978,7 +57009,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (tab === "WORK") {
       const who = sel && sel.startsWith("u:") ? C.find((c) => c.u === sel.slice(2)) : null, w = sel && !who ? W.find((q) => q.id === sel) : null, rate = (q) => Math.round(Math.min(1.7, workRate(G, q, C)) * 100);
       if (w) {
-        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid && !c.id).sort((a, b) => crew.includes(b) - crew.includes(a) || fitJob(G, b, w) - fitJob(G, a, w));
+        const crew = crewAt(G, w, C), L = C.filter((c) => !c.kid).sort((a, b) => crew.includes(b) - crew.includes(a) || fitJob(G, b, w) - fitJob(G, a, w));
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
           head,
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, alignItems: "center", marginBottom: 8 }, children: [
@@ -57036,7 +57067,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
                   on && !LAW9[w.k] ? (owO9(G, w, C) || {}).u === c.u ? "Owns it" : "Works here" : jobNm(c),
                   " \xB7 ",
                   teach9(w.k)[0] ? SKN9[teach9(w.k)[0]] + " " + skl9(G, c, teach9(w.k)[0]) + " \xB7 " : "",
-                  w.k === "scrap" ? Math.round(scrapDay9(G, c)) + " a day" + (keyOf9(G, c.u) ? ", in the " + VEHICLES[keyOf9(G, c.u)].name.toLowerCase() : "") : f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really"
+                  w.k === "scrap" ? Math.round(scrapDay9(G, c)) + " a day" + (keyOf9(G, c.u) ? ", in the " + VEHICLES[keyOf9(G, c.u)].name.toLowerCase() : "") : f >= 1.5 ? "born for it" : f >= 1.2 ? "good at it" : f >= 0.9 ? "fine at it" : "not really",
+                  cjOk9(c, w) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#ffd58a" }, children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+                    cjTx9(c, w)
+                  ] }) : null
                 ] })
               ] })
             ] }, c.u);
@@ -57048,7 +57083,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         who ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#ffd9a0", marginBottom: 7 }, children: [
           "Where should ",
           who.nm,
-          " work?"
+          " work?",
+          who.id && CJP9[who.id] ? " Best at " + CJP9[who.id][2] + ". " + CJP9[who.id][3] + "." : ""
         ] }) : null,
         W.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: grid(220), children: (who ? W.slice().sort((a, b) => fitJob(G, who, b) - fitJob(G, who, a)) : W).map((q) => {
           const crew = crewAt(G, q, C), f = who ? fitJob(G, who, q) : 0;
@@ -96616,7 +96652,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         mgrPage(g);
         return agP(g);
       }]);
-      else if (c9 && !c9.id && !c9.kid && !(c9.f && isRev(c9.f))) opts.push(['"I want you to run this place"', mu ? "Instead of " + uName(G, mu) : "Town manager. They keep count, and they tell you who needs what", (g) => {
+      else if (c9 && !c9.kid && !(c9.f && isRev(c9.f))) opts.push(['"I want you to run this place"', mu ? "Instead of " + uName(G, mu) : "Town manager. They keep count, and they tell you who needs what", (g) => {
         mgrSet9(g, c9.u);
         mgrPage(g);
         return agP(g);
@@ -99886,6 +99922,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var TRG9 = { range: ["SHOOTING RANGE", "SHOOTING PRACTICE", "shoot"], ring: ["FIGHT YARD", "FIGHT PRACTICE", "melee tough"], course: ["OBSTACLE COURSE", "RUNNING IT", "run sneak"], yard: ["SCRAP YARD", "TINKERING", "mech scav sneak"], track: ["KART TRACK", "DRIVING PRACTICE", "drive"] };
   for (const k in TRG9) TCH9["tr_" + k] = TRG9[k][2];
   function trWork9(G, out) {
+    return;
     const by = {};
     for (const it of putList(G)) {
       const A = it.in === 0 && PUT[it.k] && ACT9[PUT[it.k][0]];
@@ -99973,6 +100010,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!L || !L.props) return;
     bitsStep9(L, dt);
     if (!L.home) return;
+    drTick9(G, dt);
     for (const p of L.props) {
       if (p.sv9) {
         p.sa9 = (p.sa9 || 0) + p.sv9 * dt;
@@ -100071,7 +100109,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       const s = pick(F), c = citS9(s, C), W = c && c.j && c.j.startsWith("tr:") ? c.j.slice(3) : null;
       s.tj9 = W ? 1 : 0;
       if (!c && !s.vst) continue;
-      if (part === "work" && c && c.j && !W) continue;
+      if (part === "work" && c && c.j && Math.random() < 0.8) continue;
       if (!W && Math.random() < (part === "eve" ? 0.25 : 0.5)) continue;
       const like = c ? (c.id && CLIKE9[c.id] ? CLIKE9[c.id] : "") + " " + c.tr.map((t) => LIKE9[t] || "").join(" ") : "", P = Q.filter((p) => {
         const g = ACT9[p.name].g;
@@ -100096,6 +100134,84 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   var AFT9 = { tn_picnic: 1 };
+  TNB.drill = ["bld_base_armory", "DRILL HALL", [6, 4], [6, 5.4], 22, 160, ["DRILL SERGEANT", 2], "guard", 0, { safe: 3 }, 0, "Guards get better a lot faster, and your own soldiers work their way up to corporal without a battle. Put somebody loud in it.", { rn: 1 }];
+  {
+    const [im, nm, sz, dr, sc9, cash] = TNB.drill;
+    DEFAULT_ART.tn_drill = "art/" + im + ".png";
+    PROPS.tn_drill = [sz[0], sz[1], 1, dr[0], dr[1]];
+    const ks = Object.keys(PUT), after = ks.slice(ks.indexOf("t_sheriff") + 1).map((k) => [k, PUT[k]]);
+    for (const [k] of after) delete PUT[k];
+    PUT.t_drill = ["tn_drill", nm, sc9, cash, { town: 1 }, "TOWN"];
+    for (const [k, v] of after) PUT[k] = v;
+  }
+  BL9.tn_drill = { b: [[0.07, 0.07, 0.93, 0.6, 1.35, "concrete", 1]], d: [0.5, "steel"] };
+  ST9.tn_drill = BL9.tn_drill;
+  TCH9.drill = "shoot melee tough";
+  FRONT9.drill = "steel";
+  var DRS9 = ["KNEES UP", "OTHER LEFT", "AGAIN", "THAT'S A RAKE. WHERE'S YOUR RIFLE?", "WHO'S LAUGHING?", "I'VE SEEN FENCES MOVE FASTER", "GOOD. DO IT AGAIN", "EYES FRONT. THE OTHER FRONT"];
+  var drOn9 = (G, W, C) => {
+    const w = W.find((q) => q.k === "drill" && crewAt(G, q, C).length);
+    return w ? [w, Math.min(1.6, workRate(G, w, C))] : null;
+  };
+  function drDay9(G, C, W) {
+    const D = drOn9(G, W, C);
+    if (!D) return;
+    const r = D[1];
+    for (const c of C) {
+      const w = !c.kid && c.j && W.find((q) => q.id === c.j);
+      if (w && /^(guard|tower|sheriff)$/.test(w.k)) for (const [k, n] of [["shoot", 14], ["melee", 9], ["tough", 9]]) gain9(G, c, k, n * r);
+    }
+    const A = G.war9 && G.war9.co && G.war9.co.me ? wCos9(G, "me").filter((c) => c.st === "home" && c.lv < 4) : [];
+    for (const c of A.sort((a, b) => a.lv - b.lv).slice(0, 4)) {
+      c.dr9 = (c.dr9 || 0) + 0.2 * r;
+      if (c.dr9 >= 1) {
+        c.dr9 = 0;
+        rkUp9(G, c, 1);
+      }
+    }
+  }
+  function drTick9(G, dt) {
+    const L = G.L;
+    if (!L || !L.home) return;
+    L.dr9t = (L.dr9t ?? 0) - dt;
+    if (L.dr9t > 0) return;
+    L.dr9t = 1.2;
+    L.dr9 = null;
+    if (dayPart(G) !== "work" || G.raid || G.siege || ST(G).wdg && L.wd9) return;
+    const W = workList(G);
+    if (!W.some((q) => q.k === "drill")) return;
+    const C = citizens(G), D = drOn9(G, W, C), M = G.war9 && G.war9.co && G.war9.co.me;
+    if (!D) return;
+    const w = D[0];
+    for (const s of G.survivors) {
+      const c = citS9(s, C);
+      if (c && c.j === w.id && Math.random() < 0.14) sayB9(G, s, pick(DRS9));
+    }
+    if (!M || !M.length) return;
+    if (!L.dr9s) L.dr9s = [0, 1, 2, 3].map((i) => {
+      const v = mkSurvivor(0, 0);
+      v.type = v.tint = [5, 9, 17, 23][i];
+      v.kid = false;
+      v.uni9 = "mu1";
+      v.state = "home";
+      v.nameSet = "";
+      v.hp = v.max = 100;
+      return v;
+    });
+    L.dr9 = L.dr9s.map((v, i) => [v, w.x - 1.95 + i % 4 * 1.3, w.y + 3.1]).filter(([, x, y]) => !hitsWall(L, x * T, y * T, 12));
+  }
+  function drDraw9(ctx, G) {
+    const Q = G.L && G.L.dr9;
+    if (!Q) return;
+    const m = Math.floor(G.time / 7) % 3;
+    Q.forEach(([v, x, y], i) => {
+      const t = G.time * 4.2 + i * 0.07, u = 0.5 - 0.5 * Math.cos(t);
+      if (Math.hypot(x * T - G.cam.x, y * T - G.cam.y) > 14 * T) return;
+      if (m === 0) man9(ctx, G, v, x, y, 0.16 * Math.abs(Math.sin(t)), -Math.PI / 2, hnd9([-13 - 5 * u, 2 + 12 * u], [13 + 5 * u, 2 + 12 * u]));
+      else if (m === 1) man9(ctx, G, v, x, y, 0, -Math.PI / 2, null, { walk: t * 1.3, amt: 1 });
+      else man9(ctx, G, v, x, y - 0.1 * (1 - u), 0, -Math.PI / 2, hnd9([-7, 12 + 9 * u], [7, 12 + 9 * u]), { k: 0.94 + 0.06 * u });
+    });
+  }
   function one9(ctx, G, pr, q) {
     if (q.in < 1) {
       const u = q.in, A = ACT9[pr.name], [x, y, f, z] = A.at(pr, q.i);
@@ -100107,6 +100223,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const L = G.L;
     if (!L || !L.props) return;
     if (L.home) {
+      drDraw9(ctx, G);
       for (const pr of L.props) if (PNS9[pr.name]) pondBall9(ctx, G, pr);
       for (const pr of L.props) if (pr.ac9 && !AFT9[pr.name]) for (const q of pr.ac9.k) one9(ctx, G, pr, q);
       for (const pr of L.props) if (pr.kt9 && !(pr.ac9 && pr.ac9.k.length)) {
@@ -103860,7 +103977,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     backSet(G);
   }
   function MgrPick({ G, redo }) {
-    const C = citizens(G), W = workList(G), M = mgrU9(G), L = C.filter((c) => !c.id && !c.kid && !(c.f && isRev(c.f))).map((c) => [c, mgrFit9(G, c)]).sort((a, b) => b[1] - a[1]);
+    const C = citizens(G), W = workList(G), M = mgrU9(G), L = C.filter((c) => !c.kid && !(c.f && isRev(c.f))).map((c) => [c, mgrFit9(G, c)]).sort((a, b) => b[1] - a[1]);
     if (!L.length) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: menuRow, children: "Nobody lives here yet. Bring somebody home first." });
     return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 6 }, children: L.map(([c, v]) => {
       const d = daysHere9(G, c), w = c.j && W.find((q) => q.id === c.j);
@@ -129118,7 +129235,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function lawPk9(G, k, from = 0) {
     const w = lawW9(G, k), cur = lawA9(G, k), W = workList(G);
     if (!w) return goP(G);
-    const C = citizens(G).filter((c) => !c.id && !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
+    const C = citizens(G).filter((c) => !c.kid && c !== cur && !(cur && c.u === cur.u)).sort((a, b) => lawN9(G, b, k) - lawN9(G, a, k)), pg = C.slice(from, from + 6), back = (g) => {
       lawPg9(g);
       return agP(g);
     };
@@ -154863,7 +154980,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var owHs9 = (f) => she9(f)[1] === "her" ? "her" : "his";
   function owO9(G, w, C) {
     if (!owK9(w)) return null;
-    const L = crewAt(G, w, C), B = owB9(G, w);
+    const L = crewAt(G, w, C).filter((c) => !c.id), B = owB9(G, w);
     if (!L.length) return null;
     let o = L.find((c) => c.u === B.o);
     if (!o) {
@@ -163648,7 +163765,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
   }
-  var VER9 = { id: "dfa56ea6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "bc55f1c6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -164235,7 +164352,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     tents: ["TENTS AND SHACKS", "h_pup h_canvas h_patch h_army h_sign b:shack"],
     houses: ["HOUSES", "h_cottage h_cabin h_farm h_rows h_tree"],
     odd: ["ODD PLACES", "h_camper h_truck h_bus h_box h_tank h_bin h_boat h_plane b:container b:trailer b:camper"],
-    guard: ["GUNS AND LOOKOUTS", "turret b:tower stoguns stocab flood b:kennel"],
+    guard: ["GUNS AND LOOKOUTS", "turret b:tower t_drill stoguns stocab flood b:kennel"],
     block: ["BLOCK THE WAY", "bags block"],
     law: ["THE LAW", "t_sheriff t_court gallows"],
     grow: ["GROW IT", "box b:garden b:greenhouse b:coop pond lake"],
@@ -170529,7 +170646,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     for (const k of LSK9) if (L[k] && !C.some((c) => c.u === L[k] && !c.kid) && !(L[k][0] === "c" && hasComp(G, L[k].slice(1)))) delete L[k];
     for (const k of ["lawp", "lawd"]) if (!L[k] && !O[k] && W.some((w) => w.k === k)) {
-      const c = C.filter((q) => !q.kid && !(q.f && isRev(q.f)) && !LSK9.some((z) => L[z] === q.u)).map((q) => [lawN9(G, q, k), q]).sort((a, b) => b[0] - a[0])[0];
+      const c = C.filter((q) => !q.id && !q.kid && !(q.f && isRev(q.f)) && !LSK9.some((z) => L[z] === q.u)).map((q) => [lawN9(G, q, k), q]).sort((a, b) => b[0] - a[0])[0];
       if (c) L[k] = c[1].u;
     }
   }
