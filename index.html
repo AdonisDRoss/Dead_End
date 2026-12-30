@@ -33676,7 +33676,7 @@
     const melee = W.cls === "melee", range = melee ? ((W.reach || 50) + 14) * (C && palHas(G, C, "swing") ? 1.25 : 1) : W.flame ? 3.4 * T : 8.5 * T * hlRg9(G, sv);
     let tgt = null, td = range;
     for (const e of G.enemies) {
-      if (e.yl9 || G.w9f && G.w9f.truce && !e.zb9 || !!e.roof !== !!sv.roof || e.dead || calmOrder(G, e) || !e.awake && sneaking(G) || sv.state === "follow" && hidFrom(G, e, G.players[0])) continue;
+      if (e.yl9 || e.tac6 && hid6(e) || G.w9f && G.w9f.truce && !e.zb9 || !!e.roof !== !!sv.roof || e.dead || calmOrder(G, e) || !e.awake && sneaking(G) || sv.state === "follow" && hidFrom(G, e, G.players[0])) continue;
       const d = Math.hypot(e.x - sv.x, e.y - sv.y) - (e.r || 14);
       if (d < td && (melee || hasLOS(G.L, sv.x, sv.y, e.x, e.y, true))) {
         td = d;
@@ -130978,6 +130978,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       e.sl6 = Math.max(0, (e.sl6 || 0) - dt);
       if (!e.awake || e.cuff9 || e.hold9) continue;
+      if (B && !d.vane6 && !G.w9f.truce) continue;
       if (e.pn6) {
         const P = e.pn6;
         P.t += dt;
@@ -131020,14 +131021,31 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         e.sl6 = 0.22;
         e.sd6 = -(e.sd6 || 1);
       }
-      if (d.hawk6 === "b") {
+      {
         e.ck6 = Math.max(0, (e.ck6 || 0) - dt);
-        e.cc6 = (e.cc6 ?? 4) - dt;
-        if (e.cc6 <= 0 && vd > 3.5 * T) {
-          e.ck6 = 3.6;
-          e.cc6 = 11;
+        e.cc6 = (e.cc6 ?? 2.5 + Math.random() * 5) - dt;
+        if (e.cc6 <= 0 && vd > 3.2 * T && !(e.flash > 0)) {
+          e.ck6 = 3.8;
+          e.cc6 = d.hawk6 === "b" ? 9 : 12;
+          e.bk6 = null;
           if (vd < 14 * T) cloakSnd(1);
         }
+        if (e.ck6 > 0 && vd < 12 * T && vd > 1.4 * T) {
+          const f = v.face ?? 0, gx = v.x - Math.cos(f) * 3.4 * T, gy = v.y - Math.sin(f) * 3.4 * T, w = Math.atan2(e.y - v.y, e.x - v.x), off = angDiff(f + Math.PI, w), P = e.bk6;
+          if (P && Math.hypot(P[0] - e.x, P[1] - e.y) < 60) {
+            e.x = P[0];
+            e.y = P[1];
+          }
+          const r = clamp(vd, 3.2 * T, 5.5 * T), na = w + clamp(off, -0.7, 0.7), tx = Math.abs(off) < 0.5 ? gx : v.x + Math.cos(na) * r, ty = Math.abs(off) < 0.5 ? gy : v.y + Math.sin(na) * r, a = Math.atan2(ty - e.y, tx - e.x), sp = d.spd * 1.15 * dt;
+          moveCircle(G.L, e, Math.cos(a) * sp, Math.sin(a) * sp);
+          e.walk = (e.walk || 0) + dt * 9;
+          e.walkAmt = 1;
+          e.bk6 = [e.x, e.y];
+          if (Math.abs(off) < 0.55 && vd < 6 * T) {
+            e.hc6 = 0;
+            e.ck6 = Math.min(e.ck6, 0.6);
+          } else e.hc6 = Math.max(e.hc6, 0.2);
+        } else e.bk6 = null;
       }
       if (B && vd > 1.3 * T && (vd < 26 * T || G.time - (B.hk6t = B.hk6t ?? G.time) > 40)) {
         const a = Math.atan2(v.y - e.y, v.x - e.x), k = d.spd * 0.85 * dt;
@@ -140483,10 +140501,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (e.rou9) return null;
     e.tq8 = (e.tq8 ?? Math.random() * 0.4) - dt;
     let q = e.tg8;
-    if (e.tq8 > 0 && q && !(q.hp <= 0) && !q.down && !q.away && !q.tpr9) return q;
+    if (e.tq8 > 0 && q && !hid6(q) && !(q.hp <= 0) && !q.down && !q.away && !q.tpr9) return q;
     e.tq8 = 0.35 + Math.random() * 0.2;
     let b = null, bv = 1e9;
     for (const u of S.truce ? B.U[3] : [...B.U[1], ...B.U[3]]) {
+      if (hid6(u)) continue;
       const w9 = u.drw9 > G.time ? 8 * T : 0, d = Math.hypot(u.x - e.x, u.y - e.y);
       if (d - (d < 17 * T ? w9 : 0) > bv) continue;
       const v = d - (d < 17 * T ? w9 : 0) + (u.low9 ? 2.5 * T : 0) + (u === q ? -T : 0) + (d < 14 * T && !hasLOS(G.L, e.x, e.y, u.x, u.y, true) ? 5 * T : 0);
@@ -140864,7 +140883,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (S.spec) return [null, E.filter((e) => e.team === 1), E.filter((e) => e.team === 2), Z];
     return [null, [...G.players.filter((p) => !p.away && !p.down && !p.inCar && !p.tpr9), ...G.survivors.filter((v) => v.hp > 0 && !v.tpr9 && !v.riding && !v.roof)], E.filter((e) => !e.zb9), Z];
   }
-  var bfFoe9 = (S, U, sd) => (U[3].length ? S.truce ? U[3] : [...U[3 - sd], ...U[3]] : U[3 - sd]).filter((u) => !u.yl9);
+  var hid6 = (u) => u.ck6 > 0 && !(u.flash > 0) && !(u.hurt > 0) && !(u.sn6 > 0);
+  var bfFoe9 = (S, U, sd) => (U[3].length ? S.truce ? U[3] : [...U[3 - sd], ...U[3]] : U[3 - sd]).filter((u) => !u.yl9 && !hid6(u));
   function bfHurt9(G, u, dE, dP, blast) {
     if (blast && u.low9) {
       dE *= 0.25;
@@ -141181,7 +141201,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return { f, k, sd, x, y, a, l9: (() => {
       const u = B6 ? B6.wm.filter((m) => m.sd === sd && !m.dead).map((m) => m.l9) : [], e = B6 ? B6.wm.filter((m) => m.sd !== sd && !m.dead).map((m) => m.tl9 ?? m.l9 ?? 1.6) : [], C = [1.6, -1.9, 6.6, -6.9].filter((q) => !u.includes(q));
       return C.find((q) => !e.some((z) => Math.abs(z - q) < 4)) ?? C[0] ?? -6.9;
-    })(), ta: a, hp: 900, max: 900, cd: 3, v: 0, w: 5, lz: f === "order" && (G.w9f && G.w9f.bf ? G.w9f.bf.wm.filter((q) => q.sd === sd && q.f === "order").length + (G.w9f.lz0 = G.w9f.lz0 ?? rnd(2)) : rnd(2)) % 2 ? 1 : 0 };
+    })(), ta: a, hp: tks6(f)[3], max: tks6(f)[3], cd: 3, v: 0, w: 5, lz: f === "order" && (G.w9f && G.w9f.bf ? G.w9f.bf.wm.filter((q) => q.sd === sd && q.f === "order").length + (G.w9f.lz0 = G.w9f.lz0 ?? rnd(2)) : rnd(2)) % 2 ? 1 : 0 };
   }
   var wmBox9 = (m) => {
     const q = WMA9[m.k];
@@ -141228,6 +141248,51 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       B.wm.push(m);
     }
   }
+  var TKS6 = {
+    // how fast it goes, how fast it turns, how fast the top turns, what it takes to stop it, how long between shots, how hard it hits
+    order: [0.95, 0.21, 0.36, 1150, 1.1, 1.25],
+    me: [1.1, 0.4, 0.56, 850, 1, 1],
+    guard: [0.85, 0.24, 0.4, 1080, 1, 1.12],
+    patrol: [1.2, 0.38, 0.52, 780, 1, 1],
+    haulers: [0.9, 0.2, 0.44, 1e3, 0.88, 0.95],
+    river: [0.8, 0.19, 0.38, 950, 0.95, 1.2],
+    mercy: [1.35, 0.5, 0.6, 640, 0.85, 0.9],
+    grange: [0.72, 0.23, 0.34, 1100, 1, 1],
+    company: [0.62, 0.17, 0.28, 1350, 1.25, 1.4],
+    owls: [1.4, 0.52, 0.72, 600, 0.8, 0.9],
+    raider: [1.05, 0.34, 0.5, 780, 0.8, 1],
+    saints: [0.66, 0.19, 0.42, 1220, 0.9, 1.1],
+    diggers: [0.8, 0.32, 0.46, 900, 0.95, 1.05],
+    asheaters: [0.76, 0.27, 0.5, 980, 1, 1.15],
+    reaper: [1, 0.29, 0.42, 900, 1, 1.18],
+    militia: [1.15, 0.35, 0.6, 820, 1, 1]
+  };
+  var tks6 = (f) => TKS6[f] || TKS6.order;
+  var TKL6 = { shell: "One big shell", gas: "Gas", bolt: "A bolt that goes through a line of people", fan: "Seven at once, up close", cone: "Close, and it doesn't stop" };
+  var tkBar6 = (f) => {
+    const Q = tks6(f), W = WMT9[f] || WMT9.order, k = (v, a, b) => clamp(Math.round(1 + (v - a) / (b - a) * 4), 1, 5);
+    return [["Speed", k(Q[0], 0.62, 1.4)], ["Turning", k(Q[1], 0.17, 0.52)], ["Turret", k(Q[2], 0.28, 0.72)], ["Armor", k(Q[3], 600, 1350)], ["Reload", k(-Q[4], -1.25, -0.8)], ["Damage", k(Q[5] * (W[0] === "shell" && W[1] > 2 ? 0.95 : 1), 0.9, 1.4)]];
+  };
+  var tkGun6 = (f) => {
+    const W = WMT9[f] || WMT9.order;
+    return W[0] === "shell" && W[1] > 1 ? W[1] + " shells in a row" : f === "militia" ? "A water cannon. It knocks people over" : f === "asheaters" ? "Fire. A lot of it" : TKL6[W[0]];
+  };
+  var yaw6 = (v, df, mx, ac, dt) => {
+    const w = Math.sign(df) * Math.min(mx, Math.sqrt(2 * ac * Math.abs(df)) * 0.9);
+    return v + clamp(w - v, -ac * dt, ac * dt);
+  };
+  function tkYw6(m, wa, mx, dt) {
+    const df = angDiff(wa, m.a);
+    m.av6 = yaw6(m.av6 || 0, df, mx, 0.32, dt);
+    const d = Math.abs(df) < 4e-3 && Math.abs(m.av6) < 0.02 ? df : m.av6 * dt;
+    m.a += d;
+    m.ta += d;
+  }
+  function tkTr6(G, m, want, dt) {
+    const df = angDiff(want, m.ta);
+    m.tv6 = yaw6(m.tv6 || 0, df, tks6(m.f)[2], 0.7, dt);
+    m.ta += Math.abs(df) < 4e-3 && Math.abs(m.tv6) < 0.03 ? df : m.tv6 * dt;
+  }
   function wmTick9(G, dt, S, B, U) {
     tkQ9(G, dt, S, B);
     const L = G.L;
@@ -141266,9 +141331,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         tg = ai.tg;
         td = Math.hypot(tg.x - m.x, tg.y - m.y);
       }
-      m.v += ((wp ? sv ? 21 : wr ? -58 : we > 1.1 ? 14 : 84 * Math.cos(we * 0.9) : go ? sv ? 21 : 62 * ai.sp : ai.go < 0 ? -58 : 0) - m.v) * Math.min(1, dt * (tq.stop ? 5 : sv ? 4 : ai.go < 0 ? 2.6 : ai.go === 0 ? 3 : 1.5));
+      m.v += ((wp ? sv ? 21 : wr ? -58 : we > 1.1 ? 14 : 84 * Math.cos(we * 0.9) : go ? sv ? 21 : 62 * ai.sp : ai.go < 0 ? -58 : 0) * tks6(m.f)[0] - m.v) * Math.min(1, dt * (tq.stop ? 5 : sv ? 4 : ai.go < 0 ? 1.1 : ai.go === 0 && !wp ? 1.7 : 0.75));
       const Fx = axF9(L, m.sd), Lx = axL9(L), se = clamp(((brLn9(L, own, m) != null ? brLn9(L, own, m) : tq.s != null ? tq.s : rsLn9(L, own) ?? (own > 15 || m.tl9 != null ? m.tl9 ?? m.l9 ?? 1.6 : 6.6)) - axS9(L, m)) * T, -60, 60), sr = m.v < -6 ? -1 : 1, wa = wp ? wq + (wr ? Math.PI : 0) : ai.bk != null ? ai.bk : Math.abs(m.v) < 12 && ai.go === 0 && ai.an != null ? ai.an : Math.atan2(Fx[1] * 110 + Lx[1] * se * sr, Fx[0] * 110 + Lx[0] * se * sr);
-      m.a += clamp(angDiff(wa, m.a), -(wp ? 1.05 : 0.6) * dt, (wp ? 1.05 : 0.6) * dt);
+      tkYw6(m, wa, tks6(m.f)[1] * (wp ? 1.35 : 1), dt);
       m.x += Math.cos(m.a) * m.v * dt;
       m.y += Math.sin(m.a) * m.v * dt;
       m.ro = (m.ro || 0) + m.v * dt;
@@ -141322,8 +141387,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         if (sd !== m.sd && Math.abs(m.v) > 15) bfHurt9(G, u, 14 * dt, 45 * dt);
       }
       if (tg) {
-        const [, , px, py] = wmMuz9(m), want = Math.atan2(tg.y - py, tg.x - px);
-        m.ta += clamp(angDiff(want, m.ta), -1.5 * dt, 1.5 * dt);
+        const rl6 = tks6(m.f)[4], dm6 = tks6(m.f)[5], [, , px, py] = wmMuz9(m), want = Math.atan2(tg.y - py, tg.x - px);
+        tkTr6(G, m, want, dt);
         m.cd -= dt;
         const ok = Math.abs(angDiff(want, m.ta)) < 0.16, D = Math.hypot(tg.x - px, tg.y - py), [mx, my] = wmMuz9(m);
         if (m.lz) {
@@ -141344,11 +141409,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
             for (const u of F) {
               const q = Math.atan2(u.y - my, u.x - mx), d = Math.hypot(u.x - mx, u.y - my);
               if (d < 5.8 * T && Math.abs(angDiff(q, m.ta)) < 0.3) {
-                bfHurt9(G, u, (W[1] ? 5 : 2) * dt, (W[1] ? 34 : 13) * dt, 0);
+                bfHurt9(G, u, (W[1] ? 5 : 2) * dm6 * dt, (W[1] ? 34 : 13) * dm6 * dt, 0);
                 if (!W[1]) moveCircle(L, u, Math.cos(q) * 110 * dt, Math.sin(q) * 110 * dt);
               }
             }
-            if (B.wm.includes(tg)) wmHit9(G, tg, 60 * dt);
+            if (B.wm.includes(tg)) wmHit9(G, tg, 60 * dm6 * dt);
           }
         } else if (m.q9 > 0) {
           m.qt -= dt;
@@ -141360,7 +141425,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         } else if (ok && m.cd <= 0 && D < 15 * T) {
           m.rc = 1;
           if (W[0] === "bolt") {
-            m.cd = 4;
+            m.cd = 4 * rl6;
             sfx("heavy");
             const r = 15 * T;
             let n = 0;
@@ -141368,25 +141433,26 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
               const dx = u.x - mx, dy = u.y - my, a = dx * Math.cos(m.ta) + dy * Math.sin(m.ta), b = Math.abs(-dx * Math.sin(m.ta) + dy * Math.cos(m.ta));
               if (a > 0 && a < r && b < 24 && !u.low9 && n < 3) {
                 n++;
-                bfHurt9(G, u, 16, 60, 0);
+                bfHurt9(G, u, 16 * dm6, 60 * dm6, 0);
               }
             }
-            if (B.wm.includes(tg)) wmHit9(G, tg, 190, mx, my);
+            if (B.wm.includes(tg)) wmHit9(G, tg, 190 * dm6, mx, my);
             B.sh.push({ bolt: 1, x0: mx, y0: my, x1: mx + Math.cos(m.ta) * r, y1: my + Math.sin(m.ta) * r, t: 0, d: 0.35, sd: m.sd, f: m.f });
           } else if (W[0] === "fan") {
-            m.cd = 1.5;
+            m.cd = 1.5 * rl6;
             sfx("heavy");
-            for (let i = 0; i < 7; i++) bfShot9(G, m.sd, mx, my, m.ta + (i - 3) * 0.075, 1.7, 9);
+            for (let i = 0; i < 7; i++) bfShot9(G, m.sd, mx, my, m.ta + (i - 3) * 0.075, 1.7 * dm6, 9 * dm6);
             if (B.wm.includes(tg)) wmHit9(G, tg, 70, mx, my);
             if (S.spec && !tg.low9 && tg.team) wHit9(G, tg, 0.35);
           } else {
-            m.cd = W[0] === "gas" ? 6.5 : 3.6 + W[1] * 0.5;
+            m.cd = (W[0] === "gas" ? 6.5 : 3.6 + W[1] * 0.5) * rl6;
             m.q9 = W[1];
             m.qt = 0;
           }
         }
       }
       m.rc = Math.max(0, (m.rc || 0) - dt * 4);
+      if (!tg && !m.dis9) tkTr6(G, m, m.a, dt);
       if (m.lz) lzTk9(G, S, B, m, F, tg, dt);
       if (!S.spec) for (let i = G.bullets.length - 1; i >= 0; i--) {
         const b = G.bullets[i];
@@ -141411,7 +141477,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       else sfx("heavy");
     }
     for (let i = 0; i < 6; i++) G.parts.push({ x: mx, y: my, vx: Math.cos(m.ta) * 60 + (Math.random() - 0.5) * 60, vy: Math.sin(m.ta) * 60 + (Math.random() - 0.5) * 60, life: 0.6, max: 0.6, color: "rgba(190,184,170,0.6)", size: 8 });
-    B.sh.push({ tk9: 1, x0: mx, y0: my, x1: tg.x + (Math.random() - 0.5) * sp, y1: tg.y + (Math.random() - 0.5) * sp, t: 0, d: 0.35 + D / 620, sd: m.sd, R: W[2] * T, gas: W[0] === "gas", dE: 11, dP: 46 });
+    B.sh.push({ tk9: 1, x0: mx, y0: my, x1: tg.x + (Math.random() - 0.5) * sp, y1: tg.y + (Math.random() - 0.5) * sp, t: 0, d: 0.35 + D / 620, sd: m.sd, R: W[2] * T, gas: W[0] === "gas", dE: 11 * tks6(m.f)[5], dP: 46 * tks6(m.f)[5] });
   }
   function bfStrike9(G, sd, x, y) {
     const B = bfOn9(G);
@@ -147054,7 +147120,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     if (tg && m.ok9 && m.cd <= 0 && m.dd9 < 14 * T) {
       m.lc = 0.95;
-      m.cd = 4.8;
+      m.cd = 4.8 * tks6(m.f)[4];
       if (near2) sfx("lzup");
     }
   }
@@ -151562,7 +151628,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     B.fw = B.fw || { 1: 0, 2: 0 };
     S.fb9 = 4;
     for (const sd of [1, 2]) {
-      const Q = B.fq[sd], mine = sd === 1 && !S.spec && !S.gh && !!S.sql, all = U[sd].filter((u) => !G.players.includes(u)), ok = (u) => u.hp > 0 && !u.rou9 && !u.yl9;
+      const Q = B.fq[sd], mine = sd === 1 && !S.spec && !S.gh && !!S.sql, all = U[sd].filter((u) => !G.players.includes(u) && !u.tac6), ok = (u) => u.hp > 0 && !u.rou9 && !u.yl9 && !u.tac6;
       if (mine) {
         for (const i of S.sqa || []) {
           let q = Q.find((z) => z.id === i);
@@ -152680,8 +152746,357 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (!A || A.f !== "guard" && A.f !== "me" || !(A.hk ?? (A.f === "guard" ? 2 : 0))) return;
     comps(G).hawk = { have: 1, las: 1, clk: 1, look: A.f === "guard" ? "g" : "d", up: { ar: 1, sp: 1, gr: 1, bt: 1 } };
   }
+  var hkCt6 = (F, x, y, r) => {
+    let n = 0;
+    for (const u of F) if (u.hp > 0 && Math.hypot(u.x - x, u.y - y) < r) n++;
+    return n;
+  };
+  function hkPull6(G, u, a, n) {
+    const [x, y] = putNear(G.L, clamp(u.x + Math.cos(a) * n, 1.6 * T, (G.L.W - 1.6) * T), clamp(u.y + Math.sin(a) * n, 1.6 * T, (G.L.H - 1.6) * T), 14);
+    if (Math.hypot(x - u.x, y - u.y) > n + 2.5 * T) return false;
+    u.tc6.pl = { t: 0, x0: u.x, y0: u.y, x1: x, y1: y, a: Math.atan2(y - u.y, x - u.x), d: 0.16 + Math.hypot(x - u.x, y - u.y) / (26 * T) };
+    u.pn6 = { t: 0, ax: x + Math.cos(a) * 20, ay: y + Math.sin(a) * 20, tac: 1 };
+    if (Math.hypot(u.x - G.cam.x, u.y - G.cam.y) < 14 * T) sndAt(G, "whWoosh", u.x, u.y, { key: "hk6", gap: 0.2, vol: 0.5 });
+    return true;
+  }
+  function hkMark6(G, B, u, sd, F, H, cap) {
+    const L = G.L, C = B.cmd && B.cmd[3 - sd];
+    let b = null, bv = -1e9;
+    const see = (o, v) => {
+      const d = Math.hypot(o.x - u.x, o.y - u.y) / T, tk = H.filter((h) => h !== u && h.tc6 && h.tc6.m === o).length, al = o.wm6 ? 0 : hkCt6(F, o.x, o.y, 4.5 * T) - 1;
+      v += -d * (cap ? 0.32 : 0.5) - al * (cap ? 3 : 4.5) - (tk > 1 ? 30 : tk ? -6 : 0) + Math.random() * 5 - ((u.tc6.bad || {}).o === o ? 25 : 0);
+      if (v > bv) {
+        bv = v;
+        b = o;
+      }
+    };
+    for (const o of F) {
+      if (o.roof || !(o.hp > 0)) continue;
+      if (o.zb9) {
+        see(o, Math.hypot(o.x - u.x, o.y - u.y) < 14 * T ? 5 : -12);
+        continue;
+      }
+      const me = G.players.includes(o);
+      see(o, o === C || o.cm9 ? cap ? 40 : 26 : o.ir9 || o.tac6 || trpBig9(o) ? -14 : o.mdc9 || o.sp9 === "md" ? 25 : o.sp9 ? 22 : /sniper/.test(o.type || "") || o.gun && /sniper|rocket/.test(o.gun.w) ? 21 : /gunner|heavy/.test(o.type || "") || o.gun && /mini|lmg/.test(o.gun.w) ? 18 : me ? 12 : 8);
+    }
+    for (const m of B.wm) if (m.sd !== sd && !m.dead && !(m.w > 0)) {
+      const o = m.hk6o || (m.hk6o = { wm6: m, hp: 1 });
+      o.x = m.x;
+      o.y = m.y;
+      see(o, 17 - hkCt6(F, m.x, m.y, 4 * T) * 1.5);
+    }
+    for (const g of B.gun || []) if (g.sd !== sd && !g.dead) {
+      const o = g.hk6o || (g.hk6o = { gn6: g, hp: 1, wm6: 0 });
+      o.x = g.x;
+      o.y = g.y;
+      see(o, 20);
+    }
+    for (const q of B.stand || []) if (q.sd !== sd && !q.dead && !q.emp && q.hp > 0) {
+      const o = q.hk6o || (q.hk6o = { sn6s: q, hp: 1 });
+      o.x = q.x;
+      o.y = q.y;
+      see(o, 23);
+    }
+    void L;
+    return b;
+  }
+  function hkCut6(G, B, u, sd, o, amb, cap) {
+    const near2 = Math.hypot(u.x - G.cam.x, u.y - G.cam.y) < 15 * T;
+    u.sl6 = 0.22;
+    u.sd6 = -(u.sd6 || 1);
+    if (near2) sfx("swish");
+    if (o.wm6) {
+      wmHit9(G, o.wm6, (amb ? 150 : 48) * (cap ? 1.4 : 1), u.x, u.y);
+      burst(G, u.x + Math.cos(u.face) * 20, u.y + Math.sin(u.face) * 20, "#ffd27a", 8, 190);
+      return;
+    }
+    if (o.sn6s) {
+      o.sn6s.hp -= amb ? 6 : 2.2;
+      burst(G, o.x, o.y, "#c89a5a", 8, 170);
+      return;
+    }
+    if (o.gn6) {
+      gnHit9(G, o.gn6, amb ? 60 : 22);
+      burst(G, o.x, o.y, "#ffd27a", 8, 190);
+      return;
+    }
+    const me = G.players.includes(o);
+    bfHurt9(G, o, (amb ? 13 : 4.2) * (cap ? 1.5 : 1), me ? (amb ? 24 : 9) * (cap ? 1.3 : 1) : (amb ? 105 : 34) * (cap ? 1.4 : 1));
+    burst(G, o.x, o.y, "#b02020", amb ? 12 : 5, amb ? 170 : 120);
+    if (amb && near2 && o.hp <= 0 && !me) addText(G, o.x, o.y - 34, "FROM BEHIND", sd === 1 && !G.w9f.gh && !G.w9f.spec ? "#9dffb0" : "#ffb08a");
+  }
+  function hkTac6(G, dt) {
+    const B = bfOn9(G);
+    if (!B || !B.U) return;
+    const L = G.L, S = G.w9f, N = axN9(L), MH = axM9(L) - 3.2;
+    if (S.truce) return;
+    for (const sd of [1, 2]) {
+      const H = B.U[sd].filter((u) => !G.players.includes(u) && (u.hw6 || (ENEMY[u.type] || {}).hawk6));
+      if (!H.length) continue;
+      const F = (B.U[3].length ? [...B.U[3 - sd], ...B.U[3]] : B.U[3 - sd]).filter((u) => !u.yl9 && !u.down && !u.away), Fr = H[0].hw6 ? "survivor" : "enemy";
+      void Fr;
+      for (const u of H) {
+        if (u.tpr9 || u.bo9 || u.pg9 || u.rou9 || u.car9 || u.groggy > 0 || !(u.hp > 0)) {
+          if (u.tc6) u.tc6.x = null;
+          continue;
+        }
+        const cap = u.hwc6 || (ENEMY[u.type] || {}).hawk6 === "b", C = u.tc6 || (u.tc6 = { s: "go", t: 0, i: (B.hkn6 = B.hkn6 || { 1: 0, 2: 0 })[sd]++, bt: 12, hp: u.hp, x: null, st: 0 }), mx = u.max || u.hm9 || u.hp, go = (q) => {
+          C.s = q;
+          C.t = 0;
+          C.st = 0;
+        };
+        u.tac6 = 1;
+        u.awake = true;
+        if (C.x != null && Math.hypot(u.x - C.x, u.y - C.y) < 5 * T) {
+          u.x = C.x;
+          u.y = C.y;
+        }
+        C.t += dt;
+        u.sl6 = Math.max(0, (u.sl6 || 0) - dt);
+        u.gcool = 9;
+        if (u.cool != null) u.cool = 9;
+        u.kn9 = 0;
+        u.cov = null;
+        u.inCov = false;
+        u.low9 = 0;
+        u.pin = null;
+        u.flash = Math.max(0, (u.flash || 0) - (u.hw6 ? dt : 0));
+        const put = () => {
+          C.x = u.x;
+          C.y = u.y;
+          if (u.p9) {
+            u.p9.x = u.x;
+            u.p9.y = u.y;
+          }
+        }, face = (a, k = 10) => {
+          u.face = (u.face ?? a) + clamp(angDiff(a, u.face ?? a), -k * dt, k * dt);
+          u.ang = u.face;
+        }, walk = (x, y, v) => {
+          const d = Math.hypot(x - u.x, y - u.y);
+          if (d < 5) {
+            u.walkAmt = 0;
+            return d;
+          }
+          const a = Math.atan2(y - u.y, x - u.x), x0 = u.x, y0 = u.y, w = Math.min(v * dt, d);
+          moveCircle(L, u, Math.cos(a) * w, Math.sin(a) * w);
+          if (Math.hypot(u.x - x0, u.y - y0) < w * 0.35) C.st += dt;
+          else C.st = Math.max(0, C.st - dt * 0.5);
+          if (C.st > 0.35 && hkPull6(G, u, a + (Math.random() - 0.5) * 0.9, Math.min(5.5 * T, Math.max(2.5 * T, d)))) C.st = 0;
+          face(a);
+          u.walk = (u.walk || 0) + dt * v / 17;
+          u.walkAmt = 1;
+          return d;
+        };
+        if (C.pl) {
+          const P = C.pl;
+          P.t += dt;
+          const q = clamp(P.t / P.d, 0, 1), k = q * q * (3 - 2 * q);
+          u.x = P.x0 + (P.x1 - P.x0) * k;
+          u.y = P.y0 + (P.y1 - P.y0) * k;
+          u.walkAmt = 0;
+          u.face = u.ang = P.a;
+          put();
+          if (q < 1) continue;
+          C.pl = null;
+          u.pn6 = null;
+          if (P.hit && P.hit.hp > 0 && Math.hypot(P.hit.x - u.x, P.hit.y - u.y) < (P.hit.wm6 ? 3 : P.hit.gn6 || P.hit.sn6s ? 2.8 : 1.9) * T) {
+            const bk = P.amb;
+            u.ck6 = 0;
+            hkCut6(G, B, u, sd, P.hit, bk, cap);
+            u.sw6 = G.time + 0.42;
+          }
+        }
+        let fd = 1e9, f0 = null;
+        for (const o of F) if (o.hp > 0) {
+          const d = Math.hypot(o.x - u.x, o.y - u.y);
+          if (d < fd) {
+            fd = d;
+            f0 = o;
+          }
+        }
+        {
+          const want = C.s !== "hit" && C.bt > 0 && fd < 17 * T;
+          if (want && !(u.ck6 > 0) && C.bt > 3 && !(u.flash > 0) && !(u.hurt > 0)) {
+            u.ck6 = 1;
+            if (Math.hypot(u.x - G.cam.x, u.y - G.cam.y) < 9 * T) cloakSnd(1);
+          }
+          if (u.ck6 > 0) {
+            C.bt -= dt;
+            u.ck6 = want && C.bt > 0 ? 1 : 0;
+          } else C.bt = Math.min(12, C.bt + dt * 1.15);
+          u.sn6 = u.ck6 > 0 && fd < 1.5 * T ? 1 : 0;
+        }
+        const M = C.m, dead = !M || (M.wm6 ? M.wm6.dead : M.gn6 ? M.gn6.dead : M.sn6s ? M.sn6s.dead || !(M.sn6s.hp > 0) : !(M.hp > 0) || M.down || M.tpr9 || !F.includes(M));
+        if (M && M.wm6) {
+          M.x = M.wm6.x;
+          M.y = M.wm6.y;
+        }
+        if (C.s === "go") {
+          C.m = null;
+          if (B.t > 3 && (F.length || (B.stand || []).some((q) => q.sd !== sd && !q.dead && !q.emp))) {
+            const pal = H.find((h) => h !== u && h.tc6 && h.tc6.i >> 1 === C.i >> 1 && h.tc6.m && h.tc6.s === "sneak"), m = pal && !(pal.tc6.m.hp <= 0) ? pal.tc6.m : hkMark6(G, B, u, sd, F, H, cap);
+            if (m) {
+              C.m = m;
+              C.ln = (((C.i >> 1) + (C.tr || 0)) % 2 ? -1 : 1) * (MH - C.i % 2 * 2.2);
+              {
+                const q = axS9(L, m), w = clamp(q + Math.sign(C.ln) * (15 + C.i % 2 * 2.2), -MH, MH);
+                C.ln = C.tr && Math.abs(w - q) > 9 ? w : C.ln;
+              }
+              if (fd < 8 * T) C.ln = Math.sign(axS9(L, u) || C.ln) * Math.abs(C.ln);
+              C.tr = (C.tr || 0) + 1;
+              C.w = null;
+              go("sneak");
+            }
+          }
+          u.walkAmt = 0;
+          put();
+          continue;
+        }
+        if (C.s === "sneak") {
+          if (dead) {
+            go("go");
+            put();
+            continue;
+          }
+          const du = axD9(L, sd, u), su = axS9(L, u), dm = axD9(L, sd, M), sm = axS9(L, M), bd = Math.min(N - 3, dm + (M.wm6 ? 4 : 3.4)), sp = (cap ? 172 : 160) * (u.ck6 > 0 ? 1 : 0.92), beh = du > dm + 1.4 && Math.hypot(M.x - u.x, M.y - u.y) < 9 * T;
+          let tx, ty;
+          if (beh || C.w === 3) {
+            [tx, ty] = axP9(L, sd, bd, sm + (C.i % 2 ? 1.4 : -1.4));
+            C.w = 3;
+          } else if (!C.w && Math.abs(su - C.ln) > 1.6 && du < dm - 5) [tx, ty] = axP9(L, sd, Math.min(du + 4, dm - 4), C.ln);
+          else {
+            C.w = C.w || 1;
+            [tx, ty] = axP9(L, sd, bd + 1.5, C.ln);
+            if (du > bd - 0.6) C.w = 3;
+          }
+          const d = walk(tx, ty, sp), dM = Math.hypot(M.x - u.x, M.y - u.y);
+          C.hc = (C.hc ?? 2 + Math.random() * 2) - dt;
+          if (!C.pl && C.hc <= 0 && C.w !== 3 && fd > 9 * T && d > 7 * T) {
+            C.hc = 3.2 + Math.random() * 1.6;
+            hkPull6(G, u, Math.atan2(ty - u.y, tx - u.x), 6.5 * T);
+          }
+          if (C.w === 3 && (d < 1.3 * T || dM < 4.6 * T && du > dm)) go("set");
+          else if (u.hp < C.hp - mx * 0.22 || C.t > 34) {
+            C.bad = { o: M };
+            go("out");
+            C.hp = u.hp;
+          } else if (fd < 2 * T && f0 && !(u.ck6 > 0)) {
+            C.m = f0;
+            C.amb = 0;
+            C.hp = u.hp;
+            go("hit");
+          }
+          put();
+          continue;
+        }
+        if (C.s === "set") {
+          if (dead) {
+            go("go");
+            put();
+            continue;
+          }
+          const pal = H.find((h) => h !== u && h.tc6 && h.hp > 0 && h.tc6.i >> 1 === C.i >> 1 && h.tc6.m === M && h.tc6.s === "sneak" && Math.hypot(h.x - u.x, h.y - u.y) < 10 * T), a = Math.atan2(M.y - u.y, M.x - u.x), d = Math.hypot(M.x - u.x, M.y - u.y);
+          face(a);
+          u.walkAmt = 0;
+          if (d > 6.5 * T) {
+            go("sneak");
+            put();
+            continue;
+          }
+          if (!pal || C.t > 2.4) {
+            for (const h of H) if (h !== u && h.tc6 && h.tc6.s === "set" && h.tc6.m === M) h.tc6.t = 9;
+            C.hp = u.hp;
+            const amb = !M.wm6 && !M.gn6 && !M.sn6s ? u.ck6 > 0 || Math.abs(angDiff(M.face ?? a, a)) < 1.3 : 1, n = Math.max(0.4 * T, d - (M.wm6 ? 2.1 : M.gn6 || M.sn6s ? 1.7 : 0.9) * T);
+            go("hit");
+            if (hkPull6(G, u, a, n)) {
+              C.pl.hit = M;
+              C.pl.amb = amb;
+            }
+          }
+          put();
+          continue;
+        }
+        if (C.s === "hit") {
+          const bad = u.hp < C.hp - mx * 0.26 || hkCt6(F, u.x, u.y, 4.5 * T) > (cap ? 7 : 5) || C.t > (M && (M.wm6 || M.gn6 || M.sn6s) ? 5.5 : 4.2) || !f0 && dead;
+          if (bad) {
+            go("out");
+            C.hp = u.hp;
+            put();
+            continue;
+          }
+          const o = !dead && Math.hypot(M.x - u.x, M.y - u.y) < 4 * T ? M : f0;
+          if (!o) {
+            go("out");
+            put();
+            continue;
+          }
+          const d = Math.hypot(o.x - u.x, o.y - u.y), rg = (o.wm6 ? 2.6 : o.gn6 || o.sn6s ? 2.4 : 1.55) * T, a = Math.atan2(o.y - u.y, o.x - u.x);
+          if (d > 5 * T) {
+            go("out");
+            put();
+            continue;
+          }
+          if (d > rg * 0.8) walk(o.x, o.y, cap ? 190 : 176);
+          else {
+            face(a, 16);
+            u.walkAmt = 0;
+          }
+          if (d < rg && !(u.sw6 > G.time)) {
+            u.sw6 = G.time + (cap ? 0.4 : 0.46);
+            u.face = u.ang = a;
+            hkCut6(G, B, u, sd, o, 0, cap);
+          }
+          put();
+          continue;
+        }
+        if (C.s === "out") {
+          u.walkAmt = 0;
+          if (!C.sk) {
+            C.sk = 1;
+            if (fd < 6 * T && (cap || Math.random() < 0.5)) wpSmk9(G, u.x, u.y);
+          }
+          if (C.t > 0.12 && !C.pl) {
+            let ba = 0, bv = 1e9;
+            for (let k = 0; k < 10; k++) {
+              const a = k * 0.628 + Math.random() * 0.3, x = u.x + Math.cos(a) * 7 * T, y = u.y + Math.sin(a) * 7 * T;
+              const o = x < 2 * T || y < 2 * T || x > (L.W - 2) * T || y > (L.H - 2) * T;
+              const v = hkCt6(F, x, y, 6 * T) * 3 + (o ? 30 : 0) + (u.hp < mx * 0.4 ? axD9(L, sd, { x, y }) * 0.3 : 0) - Math.abs(axS9(L, { x, y })) * 0.12;
+              if (v < bv) {
+                bv = v;
+                ba = a;
+              }
+            }
+            C.hops = (C.hops || 0) + 1;
+            if (C.bt < 3.5) C.bt = 3.5;
+            if (!hkPull6(G, u, ba, 6.8 * T)) walk(u.x + Math.cos(ba) * 90, u.y + Math.sin(ba) * 90, 170);
+            C.t = 0;
+            if (C.hops > 1 && (fd > 7 * T || C.hops > 4)) {
+              C.hops = 0;
+              C.sk = 0;
+              go("rest");
+            }
+          }
+          put();
+          continue;
+        }
+        if (C.s === "rest") {
+          u.walkAmt = 0;
+          if (f0) face(Math.atan2(f0.y - u.y, f0.x - u.x), 4);
+          if (u.hp < mx * 0.6) u.hp = Math.min(mx * 0.6, u.hp + mx * 0.05 * dt);
+          if (fd < 5 * T && !(u.ck6 > 0)) {
+            go("out");
+          } else if (C.t > (u.hp < mx * 0.45 ? 5 : 1.4)) {
+            C.hp = u.hp;
+            go("go");
+          }
+          put();
+        }
+      }
+    }
+  }
   function hkAl6(G, dt) {
-    const B = bfOn9(G) || { hl6t: G.time };
+    if (bfOn9(G)) return hkTac6(G, dt);
+    const B = { hl6t: G.time };
     if (!G.survivors.length) return;
     for (const v of [...G.survivors]) {
       if (!v.hw6 || !(v.hp > 0) || v.tpr9 || v.rou9) continue;
@@ -152766,7 +153181,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
-    if (!hk6(ctx, G, v.hw6, v.x, v.y, v.face || 0, { walk: v.walk, amt: v.walkAmt, las: v.hwc6, W: v.hwc6 ? 69 : 62, sl: v.sl6 > 0 ? clamp(v.sl6 / 0.22, 0.05, 1) : 0, dir: v.sd6 || 1, fly: v.pn6 ? 2 : 0, flash: v.hurt > 0 ? 0.1 : 0 })) return false;
+    const dr = (c, ns) => hk6(c, G, v.hw6, v.x, v.y, v.face || 0, { walk: v.walk, amt: v.walkAmt, las: v.hwc6, ...ns ? { nosh: 1 } : 0, W: v.hwc6 ? 69 : 62, sl: v.sl6 > 0 ? clamp(v.sl6 / 0.22, 0.05, 1) : 0, dir: v.sd6 || 1, fly: v.pn6 ? 2 : 0, flash: v.hurt > 0 ? 0.1 : 0 });
+    if (v.ck6 > 0 && !(v.hurt > 0)) pred6(ctx, G, { x: v.x, y: v.y }, (c) => dr(c, 1));
+    else if (!dr(ctx, 0)) return false;
     if (v.hp < v.max) {
       ctx.fillStyle = "rgba(0,0,0,0.6)";
       ctx.fillRect(v.x - 22, v.y - 46, 44, 6);
@@ -153342,6 +153759,17 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           !C.ct && cyc("Points", String(A.cp || 80), () => {
             A.cp = SMP9[(SMP9.indexOf(A.cp || 80) + 1) % 3];
           })
+        ] }),
+        !C.ct && A.tk > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { marginTop: 9, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.14)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { font: "800 12.5px system-ui, sans-serif", color: "#f2ece2" }, children: [
+            WMN9[A.f] || "TANK",
+            " ",
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { font: "600 11.5px system-ui, sans-serif", color: "#c8bca8" }, children: tkGun6(A.f) })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "5px 12px", marginTop: 5 }, children: tkBar6(A.f).map(([n, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { "aria-label": n + ", " + v + " out of 5", style: { font: "600 11px system-ui, sans-serif", color: "#c8bca8" }, children: [
+            n,
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 2, marginTop: 2 }, children: [1, 2, 3, 4, 5].map((i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("i", { style: { flex: 1, height: 5, borderRadius: 2, background: i <= v ? c : "rgba(255,255,255,0.14)" } }, i)) })
+          ] }, n)) })
         ] })
       ] }, k);
     };
@@ -169690,7 +170118,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "745233f1", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "0a8f4877", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
