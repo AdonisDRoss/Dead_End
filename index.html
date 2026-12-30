@@ -130407,10 +130407,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   }
   var HKD6 = { b: { hd: [26, 32.4, 0.5, 0.47], ar: [18.5, 58.8, 0.5, 0.1], arl: [24, 66, 0.5, 0.129], lg: [14.5, 38.4, 0.5, 0.12], bd: [45, 32.5, 0.5, 0.46] }, a: { hd: [22.5, 34.1, 0.5, 0.45], ar: [19.5, 39, 0.55, 0.08], arl: [24.7, 46.3, 0.539, 0.125], lg: [14, 30.6, 0.45, 0.1], bd: [45, 35.5, 0.5, 0.4], bp: [28, 9.3, 0.5, 0.5] } };
-  {
-    const { arl, ...c } = HKD6.a;
-    HKD6.c = c;
-  }
+  HKD6.c = { hd: [22.5, 34.2, 0.5, 0.45], ar: [19.5, 40, 0.6, 0.08], arl: [20.8, 40.4, 0.62, 0.08], lg: [14, 32, 0.45, 0.1], bd: [46, 38, 0.5, 0.42], bp: [62, 27, 0.5, 0.3] };
   DEFAULT_ART.hk_cdn = "art/hk_cdn.png";
   for (const k in HKD6) for (const n in HKD6[k]) DEFAULT_ART["hk_" + k + "_" + n] = "art/hk_" + k + "_" + n + ".png";
   DEFAULT_ART.fx_hawk = "art/hk_a_hd.png";
@@ -130419,7 +130416,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   DEFAULT_ART.w_lclaw = "art/hk_a_arl.png";
   for (const n of ["fx_iron", "fx_lab"]) DEFAULT_ART[n] = "art/" + n + ".png";
   Object.assign(WEAPONS, { claws: { name: "CLAWS", cls: "melee", hands: 1, grip: 0.16, rate: 0.26, dmg: 5.5, reach: 74, arc: 2.2, scale: 0.6 }, lclaw: { name: "LASER BLADES", cls: "melee", hands: 1, grip: 0.16, rate: 0.24, dmg: 11, reach: 86, arc: 2.4, scale: 0.6, blade: 1 } });
-  Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "c", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", title: "HAWKEYE CAPTAIN", bar: true } });
+  Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "c", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", hkl6: "c", title: "HAWKEYE CAPTAIN", bar: true } });
   RAIDER_LINES.f_gg_hawk = ["By order of the Governor!", "Hold still!", "I've got WINGS. Sort of!"];
   RAIDER_LINES.f_gg_hawkc = ["You're a paperwork problem.", "The Governor sends his regards.", "Nobody outruns this."];
   PFAC.guard.units.push("f_gg_hawk");
@@ -130710,6 +130707,23 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ctx.scale(z, z);
     const st = Math.sin(o.walk || 0) * (o.amt || 0), sl = o.sl || 0, dir = o.dir || 1, fly = o.fly;
     for (const s of [-1, 1]) put("lg", s * 7.5, 4 + s * st * 7 - (fly ? 11 : 0), 0, s > 0, 1, fly ? 0.8 : 0.92 + s * st * 0.2);
+    {
+      const B = up(0.3);
+      ctx.fillStyle = "#15171c";
+      ctx.strokeStyle = "#07080a";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-13 + B[0], B[1] - 2);
+      ctx.lineTo(13 + B[0], B[1] - 2);
+      ctx.lineTo(13.5, 14);
+      ctx.quadraticCurveTo(8, 17, 2.4, 14.5);
+      ctx.lineTo(0, 12.5);
+      ctx.lineTo(-2.4, 14.5);
+      ctx.quadraticCurveTo(-8, 17, -13.5, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
     const A = up(0.42), tw = sl ? (sl - 0.5) * 0.7 * dir : st * 0.05;
     ctx.rotate(tw);
     if (D.bp) put("bp", A[0], A[1] - 13);
@@ -130762,6 +130776,32 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const R = 76, S = 2, N = R * 2 * S, [c, x] = cv6("nano", N), [m, q] = cv6("mask", N), [e, y] = cv6("edge", N), far = u * 96 - 4, cell = 4.4, a = p.face ?? 0, bx = R - Math.cos(a) * 1, by = R - Math.sin(a) * 1;
     x.setTransform(S, 0, 0, S, (R - p.x) * S, (R - p.y) * S);
     draw(x);
+    {
+      const [n, w] = cv6("under", N), [mm, v] = cv6("umask", N);
+      w.drawImage(c, 0, 0);
+      w.globalCompositeOperation = "source-in";
+      w.fillStyle = "#14161b";
+      w.fillRect(0, 0, N, N);
+      w.globalCompositeOperation = "source-atop";
+      w.strokeStyle = "rgba(90,105,125,0.35)";
+      w.lineWidth = 1;
+      for (let i = -N; i < N; i += 7) {
+        w.beginPath();
+        w.moveTo(i, 0);
+        w.lineTo(i + N, N);
+        w.moveTo(i + N, 0);
+        w.lineTo(i, N);
+        w.stroke();
+      }
+      const rr2 = Math.max(1, (far + 26) * S), rg = v.createRadialGradient(bx * S, by * S, Math.max(0, rr2 - 14), bx * S, by * S, rr2);
+      rg.addColorStop(0, "#fff");
+      rg.addColorStop(1, "rgba(255,255,255,0)");
+      v.fillStyle = rg;
+      v.fillRect(0, 0, N, N);
+      w.globalCompositeOperation = "destination-in";
+      w.drawImage(mm, 0, 0);
+      ctx.drawImage(n, p.x - R, p.y - R, R * 2, R * 2);
+    }
     q.setTransform(S, 0, 0, S, 0, 0);
     y.setTransform(S, 0, 0, S, 0, 0);
     q.fillStyle = "#fff";
@@ -130852,7 +130892,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return true;
   }
   function hkFoe6(ctx, G, e, d) {
-    if (e.hp <= 0 && d.hawk6 === "c" && ART.hk_cdn && ART.hk_cdn.width) {
+    if (e.hp <= 0 && ART.hk_cdn && ART.hk_cdn.width) {
       const im = ART.hk_cdn, w = 58, h = w * im.height / im.width;
       ctx.save();
       ctx.translate(e.x, e.y);
@@ -130861,7 +130901,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.restore();
       return true;
     }
-    const o = { walk: e.walk, amt: e.walkAmt, las: d.hawk6 === "b", sl: e.sl6 > 0 ? clamp(e.sl6 / 0.22, 0.05, 1) : 0, dir: e.sd6 || 1, fly: e.pn6 ? 2 : 0, flash: e.flash > 0 ? 0.1 : 0 }, dr = (c, n) => hk6(c, G, d.hawk6, e.x, e.y, e.face || 0, n ? { ...o, nosh: 1 } : o);
+    const o = { walk: e.walk, amt: e.walkAmt, las: d.hawk6 === "b", W: d.hawk6 === "b" ? 69 : 62, sl: e.sl6 > 0 ? clamp(e.sl6 / 0.22, 0.05, 1) : 0, dir: e.sd6 || 1, fly: e.pn6 ? 2 : 0, flash: e.flash > 0 ? 0.1 : 0 }, dr = (c, n) => hk6(c, G, d.hkl6 || d.hawk6, e.x, e.y, e.face || 0, n ? { ...o, nosh: 1 } : o);
     if (!(ART["hk_" + d.hawk6 + "_bd"] || {}).width) return false;
     if (e.pn6) {
       ctx.strokeStyle = "#1a1a1e";
@@ -131179,14 +131219,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       hbPg6(g, t);
       return agP(g);
     }, say2 = (t, m) => (hbPg6(G, t, m), agP(G)), out = ["That'll do", "", goP], node = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cv6, { G, draw: hkV6(G) });
-    if (!H.have) return mePage(G, { pic: "hk_a_hd", low: 1, title: "THE HAWKEYE BENCH", text: "There's a helmet, one arm, and a gap where a belt should go. The Governor's Guard wear them. Beat a captain, the blue and gold ones, and you can have his. Or build an R&D lab, and have somebody work out how to make one.", opts: [out] });
+    if (!H.have) return mePage(G, { pic: "hk_a_hd", low: 1, title: "THE HAWKEYE BENCH", text: "There's a helmet, one arm, and a gap where a belt should go. The Governor's Guard wear them. Beat a captain, the ones with the burning claws, and you can have his. Or build an R&D lab, and have somebody work out how to make one.", opts: [out] });
     if (tab === "paint") return mePage(G, { big: 1, title: "THE HAWKEYE", text: msg || "It paints on, so it doesn't mind what color.", node, opts: [...Object.keys(HKP6).map((k) => [HKP6[k][0] + (H.look !== "b" && (H.paint || "silver") === k ? " \u2605" : ""), "", (g) => {
       const V = hwk6(g);
       V.look = "a";
       V.paint = k;
       wrk6(g);
       return say2("paint");
-    }]), ["CAPTAIN'S BLUE AND GOLD" + (H.look === "b" ? " \u2605" : ""), "The Governor's favorites get this one", (g) => {
+    }]), ["BLUE AND GOLD" + (H.look === "b" ? " \u2605" : ""), "A different suit. This one's got a stripe", (g) => {
       hwk6(g).look = "b";
       wrk6(g);
       return say2("paint");
@@ -168426,7 +168466,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "a3f95bab", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "84dcab0f", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
