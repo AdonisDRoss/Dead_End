@@ -30321,7 +30321,8 @@ function renderB9(ctx, lctx, light, G, w, h, dpr, S, ui) {
       ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + Math.cos(m.a) * hit.d, m.y + Math.sin(m.a) * hit.d); ctx.stroke();
       ctx.fillStyle = "#ff3b3b"; ctx.beginPath(); ctx.arc(m.x + Math.cos(m.a) * hit.d, m.y + Math.sin(m.a) * hit.d, 2, 0, 6.283); ctx.fill();
     }
-    if (p.beam && ART.beam_mid) { // continuous laser: start cap, tiled middle, impact cap
+    if (p.beam && !["beam_start", "beam_mid", "beam_end"].every((k) => ART[k] && ART[k].width)) { const B = p.beam, x1 = B.x + Math.cos(B.a) * B.len, y1 = B.y + Math.sin(B.a) * B.len; ctx.lineCap = "round"; for (const [c, w] of [["rgba(90,190,255,0.35)", 10], ["#7fd4ff", 4.5], ["#ffffff", 1.8]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(x1, y1); ctx.stroke(); } } // the picture of it hasn't turned up yet
+    else if (p.beam) { // continuous laser: start cap, tiled middle, impact cap
       const B = p.beam, f = 12 / ART.beam_mid.height, th = 0.85 + Math.random() * 0.3;
       const sw = ART.beam_start.width * f, sh = ART.beam_start.height * f, ew = ART.beam_end.width * f, eh = ART.beam_end.height * f;
       const mw = ART.beam_mid.width * f;

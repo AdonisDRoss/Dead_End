@@ -177577,7 +177577,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0a97f967", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "055c6bff", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -188954,7 +188954,18 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         ctx.arc(m.x + Math.cos(m.a) * hit.d, m.y + Math.sin(m.a) * hit.d, 2, 0, 6.283);
         ctx.fill();
       }
-      if (p.beam && ART.beam_mid) {
+      if (p.beam && !["beam_start", "beam_mid", "beam_end"].every((k) => ART[k] && ART[k].width)) {
+        const B = p.beam, x12 = B.x + Math.cos(B.a) * B.len, y12 = B.y + Math.sin(B.a) * B.len;
+        ctx.lineCap = "round";
+        for (const [c, w2] of [["rgba(90,190,255,0.35)", 10], ["#7fd4ff", 4.5], ["#ffffff", 1.8]]) {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = w2;
+          ctx.beginPath();
+          ctx.moveTo(B.x, B.y);
+          ctx.lineTo(x12, y12);
+          ctx.stroke();
+        }
+      } else if (p.beam) {
         const B = p.beam, f = 12 / ART.beam_mid.height, th = 0.85 + Math.random() * 0.3;
         const sw = ART.beam_start.width * f, sh2 = ART.beam_start.height * f, ew = ART.beam_end.width * f, eh = ART.beam_end.height * f;
         const mw = ART.beam_mid.width * f;
