@@ -19506,6 +19506,11 @@
         G.banner = { text: "NOT NOW", sub: "They're right here, and everybody's looking at you", t: 2 };
         return;
       }
+      if (!G.sos && !G.pit && G.area !== "sos" && !(G.L && (G.L.field || G.L.den)) && G.wstate && G.settleLoc != null && (!G.onFoot || G.wear === "iron" || canDriveOut(G) !== null)) {
+        if ((G.wlkN6 || 0) > G.time) return;
+        walkPg6(G, G.settleLoc);
+        return;
+      }
       if (canDriveOut(G) !== null) {
         G.banner = { text: "YOUR CAR'S RIGHT HERE", sub: "Get in and hit MAP to drive out", t: 2.2 };
         return;
@@ -19893,7 +19898,7 @@
       s.riding = false;
     }
     const solo = G.players.some((p) => p.away);
-    const seats = (isBike(G.vehicle) && solo ? 1 : rideN9(G) + convoySeats(G)) - (G.convoy || []).length;
+    const seats = G.walk6 || G.onFoot ? 12 - (G.convoy || []).length : (isBike(G.vehicle) && solo ? 1 : rideN9(G) + convoySeats(G)) - (G.convoy || []).length;
     if (riders.length > seats) {
       const left = riders.slice(Math.max(0, seats));
       riders = riders.slice(0, Math.max(0, seats));
@@ -19916,6 +19921,12 @@
       ws.x = L0.x + 0.5;
       ws.y = L0.y + 0.5;
       ws.at = fromLocId;
+    }
+    G.wlkN6 = 0;
+    if (G.walk6) {
+      G.walk6 = 0;
+      if (!G.onFoot) leaveCar(G);
+      if (G.wear === "iron") ws.msg = { text: "OUT FOR A WALK IN THE IRONCLAD", t: 4 };
     }
     ws.follow = null;
     ws.waiting = false;
@@ -19963,6 +19974,7 @@
       return null;
     }
     if (L0.kind === "home" || L0.kind === "base" || L0.name === OLD) sbBack(G);
+    if (G.onFoot && !G.borrow && rideAt(G, L0.x + 0.5, L0.y + 0.5)) backInCar(G);
     L0.visited = true;
     qHit(G, "visit", L0.name);
     if (L0.kind === "base") {
@@ -20587,7 +20599,7 @@
     let s = 0;
     for (const p of G.players) if (!p.away) s += 6;
     for (const q of G.convoy || []) s += q.kid ? 0 : q.recruit ? q.gun ? 3 : 1.5 : q.gun ? 1.2 : 0.3;
-    s += G.onFoot ? -1.5 : { apc: 6, car: 2, amb: 1 }[G.vehicle || "car"] || 0;
+    s += G.onFoot ? G.wear === "iron" ? 9 : -1.5 : { apc: 6, car: 2, amb: 1 }[G.vehicle || "car"] || 0;
     return Math.round(s * 10) / 10;
   }
   var L_GANG = (G) => G.L.cult ? "reaper" : G.L.gang;
@@ -20737,7 +20749,7 @@
   function youMph(G) {
     const ws = G.wstate, Wd = G.worldMap, V = VEHICLES[G.vehicle || "car"], [spd0, , , flies] = V.world;
     const spdK = spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1);
-    if (G.onFoot) return 3.5;
+    if (G.onFoot) return G.wear === "iron" ? 7 : 3.5;
     if (ws.fuel <= 0) return 2.2;
     return (flies ? 60 : wMph(Wd, Math.floor(ws.x), Math.floor(ws.y))) * spdK;
   }
@@ -21990,7 +22002,7 @@
       } else if (G.hzW) ws.fuel = Math.min(30, ws.fuel + dt * 1.5);
     } else if (G.hzW) G.hzW = 0;
     const spdK = (limp ? 0.5 : 1) * spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1);
-    const fuelK = spdK, pace = foot ? 1.5 : push ? 0.95 : 0;
+    const fuelK = spdK, pace = foot ? G.wear === "iron" ? 3 : 1.5 : push ? 0.95 : 0;
     const roll = (mph) => pace ? pace * dt : (2 + mph / 8) * dt * fuelK;
     leftTick(G);
     standWorld(G);
@@ -22845,8 +22857,9 @@
       ctx.rotate(ws.ang);
       if (G.onFoot) {
         ctx.restore();
-        const walk = ws.travelling ? performance.now() / 160 : 0, crew = [...G.players.filter((q) => !q.away), ...G.convoy || []].slice(0, 7), pw = Math.max(6.5, Math.max(26, cell * 2.2) * 46 / 210);
+        const walk = ws.travelling ? performance.now() / 160 : 0, crew = [...G.players.filter((q) => !q.away), ...G.convoy || []].slice(0, 7), pw = Math.max(11, Math.max(26, cell * 2.2) * 58 / 210);
         crew.map((q, k) => ({ q, k })).reverse().forEach(({ q, k }) => {
+          if (!k && G.wear === "iron" && q === G.players[0] && ironMap6(ctx, G, sx, sy, ws.ang || 0, pw * 2.5)) return;
           const im = personArt(G, q);
           if (!im || !im.width) return;
           const a = ws.ang || 0, bx = sx - Math.cos(a) * k * pw * 0.62 + Math.sin(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), by = sy - Math.sin(a) * k * pw * 0.62 - Math.cos(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), sz = pw * (q.kid ? 0.75 : 1);
@@ -23003,7 +23016,7 @@
     ctx.fillText(G.onFoot ? "ON FOOT" : isHz9(G) ? "WIND" : ws.fuel <= 0 ? "EMPTY" : isEV(G) ? "SUN" : "FUEL", 20, 50);
     if (G.onFoot) {
       ctx.fillStyle = "#a8a8b8";
-      ctx.fillText("Slow, and easy to run down", 74, 50);
+      ctx.fillText(G.wear === "iron" ? "In the Ironclad. Good luck to them" : "Slow, and easy to run down", 74, 50);
     } else {
       ctx.fillStyle = "#26262f";
       ctx.fillRect(54, 42, 120, 9);
@@ -23043,7 +23056,7 @@
     }
     ctx.textAlign = "left";
     ctx.fillStyle = "#c8c8d8";
-    ctx.fillText((G.convoy || []).length ? (G.onFoot ? "Walking with you: " : "Riding with you: ") + G.convoy.length + " survivor" + (G.convoy.length > 1 ? "s" : "") : "Tap the map to drive", 20, 66);
+    ctx.fillText((G.convoy || []).length ? (G.onFoot ? "Walking with you: " : "Riding with you: ") + G.convoy.length + " survivor" + (G.convoy.length > 1 ? "s" : "") : G.onFoot ? "Tap the map to walk" : "Tap the map to drive", 20, 66);
     const here = worldLocAt(G);
     ws.buttons = [];
     const btn2 = (id, x, y, bw, bh, label, col) => {
@@ -96743,6 +96756,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (Math.hypot(sv.x - x0, sv.y - y0) < k * 0.3) moveCircle(G.L, sv, V.y * side * k * 2, -V.x * side * k * 2);
   }
   function wedgeTick(G, dt) {
+    walkEdge6(G, dt);
+    return wedgeTk6(G, dt);
+  }
+  function wedgeTk6(G, dt) {
     const p = G.players[0], L = G.L;
     if (!p || !L || G.area === "world" || !(dt > 0)) return;
     const o = G.pv9;
@@ -124062,6 +124079,96 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var FLT9 = { home: "fx_key", paint: "fx_paint", stash: "fx_chest", build: "fx_wrench", car: "fx_car", ln: "fx_letter", land: "fx_map", fish: "fx_fish", stall: "fx_coin", own: "fx_horn", sale: "fx_key", "sale!": "fx_key", nb: "fx_clip", wish: "fx_coin", pop: "fx_bag", lot: "fx_wrench", hs: "fx_key" };
   var FLS9 = { pub: "fx_beer", store: "fx_bag", diner: "fx_eggs", rest: "fx_burg", bakery: "fx_bread", barber: "fx_barb", clothes: "fx_armor", gun: "fx_gun", market: "fx_veg", inn: "fx_bed", movie: "fx_film", bath: "fx_bath", sheriff: "fx_star", school: "fx_sch", pump: "fx_tap", power: "fx_bolt", chapel: "fx_bell", smoke: "fx_ham", treasury: "fx_coin" };
+  var ACTW6 = { mech: "GET IN", mechout: "GET OUT", mechx: "LOOK", clinch: "GRAB" };
+  var VRB6 = new Set("BUY SELL SHOW ASK TELL GIVE TAKE LOOK RACE RUN FLOOR SAY PLAY FIX BURN GET BRING CLIMB READ OPEN SIT PULL DRINK EAT HELP PAINT BUILD TALK CALL SEND PICK PUT LEAVE FIND FOLLOW CUT STEAL FEED PET RIDE TRY KNOCK LISTEN LIGHT DIG SEARCH USE START STOP JOIN PAY TRADE HAUL CLEAR MOVE SMASH FILL MILK SADDLE".split(" "));
+  var SAYW6 = { "JUKEBOX": "PLAY", "THE LEVER": "PULL", "THE BENCH": "SIT", "HELP WANTED": "READ", "THE BOUNTIES": "READ", "THE NAMES": "READ", "THE STAIRS": "GO UP", "THE CAGE": "OPEN", "THE HELIPAD": "LOOK", "THE WINDMILL": "LOOK", "THE RACK": "WORK ON IT", "THE CB": "TALK", "FOR SALE": "BUY", "STORAGE": "OPEN", "GUN CABINET": "OPEN", "WEAPONS LOCKER": "OPEN", "SMOKED MEAT": "BUY", "THE STALL": "SHOP", "THE MECHANIC": "TALK", "WREN": "TALK", "YOUR PLACE": "GO IN" };
+  var FLW6 = { home: "PORCH", paint: "PAINT", stash: "OPEN", ln: "MAIL", fish: "FISH", build: "BUILD", car: "WORK ON IT", land: "LOOK", ac: "TRY IT", tb: "SHOP", lot: "BUILD", hs: "KNOCK", "sale!": "BUY", sale: "BUY", stall: "SHOP", fix: "FIX", wlk9: "OPEN", sto9: "OPEN", own: "LOOK", nb: "READ", pop: "EAT" };
+  function flSay6(t) {
+    if (t.vb6 && t.vl6 === t.label) return t.vb6;
+    const L = String(t.label || "").toUpperCase().replace(/^[★\s]+/, "").replace(/\s*·.*$/, "").trim(), w = L.replace(/^["“]/, "").split(/\s+/), k = t.id.startsWith("hm:") ? t.id.slice(3).split(":")[0] : "";
+    let o;
+    if (SAYW6[L]) o = SAYW6[L];
+    else if (/^["“]/.test(L)) o = "SAY IT";
+    else if (VRB6.has(w[0])) o = w[0] === "GET" || w[0] === "GO" || w[0] === "TAKE" && w.length > 1 && /^(THE|IT|A)$/.test(w[1]) === false ? w.slice(0, 2).join(" ") : w[0];
+    else if (FLW6[k]) o = FLW6[k];
+    else if (/ IN THE CELL/.test(L)) o = "TALK";
+    else if (/^BEEF|\$\d/.test(String(t.label || "").toUpperCase())) o = "BUY";
+    else if (/SHUT/.test(String(t.label || ""))) o = "LOOK";
+    else o = "LOOK";
+    if (o.length > 11) o = o.split(" ")[0];
+    t.vb6 = o;
+    t.vl6 = t.label;
+    return o;
+  }
+  var flOn6 = (G, pl) => pl.id === 0 && pl.human && !!G.fl9 && !pl.inCar && !G.put && !G.wev && !G.talk && !!G.L && !!G.L.talks && G.L.talks.includes(G.fl9);
+  var DRW6 = { leave: "LEAVE", exit: "GO OUT", radio: "RADIO", fuel: "GAS", trade: "TRADE", crop: "FARM", plot: "BUILD", gun: "FIX GUN", motor: "GARAGE", mess: "EAT", infirmary: "HEAL", ns_boss: "TALK", ns_dot: "TALK", ns_slots: "PLAY", ns_cards: "PLAY", ns_wheel: "PLAY", ns_poker: "KNOCK", ns_watch: "WATCH", ns_lift: "RIDE", ns_cut: "PLAY" };
+  var drSay6 = (d) => DRW6[d.kind] || "ENTER";
+  function btTx6(ctx, t, b, col) {
+    const P = t.length > 6 && t.includes(" ") ? ((q) => {
+      const m = Math.ceil(q.length / 2);
+      return [q.slice(0, m).join(" "), q.slice(m).join(" ")];
+    })(t.split(" ")) : [t];
+    let z = P.length > 1 ? 11 : 13;
+    do {
+      ctx.font = "800 " + z + "px system-ui, sans-serif";
+      z -= 0.5;
+    } while (z > 7 && Math.max(...P.map((q) => ctx.measureText(q).width)) > b.r * 1.68);
+    if (col) ctx.fillStyle = col;
+    P.forEach((q, i) => ctx.fillText(q, b.x, b.y + (P.length > 1 ? (i - 0.5) * (z + 2.5) : 0)));
+  }
+  function walkPg6(G, at) {
+    const iron = G.wear === "iron", car = !G.onFoot && !(VEH && VEH.fly), nm = car ? VEHICLES[G.vehicle || "car"].name : "", here = canDriveOut(G) !== null, go = (g) => {
+      g.walk6 = car ? 1 : 0;
+      if (cityMap(g)) {
+        for (const v of g.survivors || []) if (v.state === "follow" && v.vip) cityVip(g, v);
+      }
+      g.wantWorld = at;
+      return { go: "play" };
+    };
+    G.wlkN6 = G.time + 3.5;
+    mePage(G, { pic: iron ? "nw_iron" : "kt_boots", title: "HEADING OUT", text: iron ? "The suit fills up most of the gateway. The road's in front of you, and it goes on for a while." : "The road goes on for a while. You've got boots.", opts: [
+      [iron ? "\u2605 Walk out in the Ironclad" : "\u2605 Walk", iron ? "Twice as fast as you on foot, and nobody wants to start anything" + (car ? ". The " + nm.toLowerCase() + " stays here" : "") : car ? "Your " + nm.toLowerCase() + " stays parked here till you come back for it" : "Slow, quiet, and free", go],
+      ...car && !here ? [["Take the " + nm.toLowerCase(), "It's quicker", (g) => {
+        g.wantWorld = at;
+        return { go: "play" };
+      }]] : [],
+      [car && here ? "Go back for the car" : "Stay a bit", "", () => ({ go: "play" })]
+    ] });
+    return true;
+  }
+  function walkEdge6(G, dt) {
+    const L = G.L, p = G.players[0];
+    if (!L || G.area !== "town" || L.inside || L.field || L.home || !p || p.inCar || p.down || p.roof || p.climb || G.wev || G.wantWev || G.talk || G.sos || G.w9f || G.siege || G.raid || G.pro9 || G.wantWorld != null || (G.wlkN6 || 0) > G.time) {
+      G.wlkT6 = 0;
+      return;
+    }
+    const m = 2.3 * T, ox = p.x < m ? -1 : p.x > L.W * T - m ? 1 : 0, oy = p.y < m ? -1 : p.y > L.H * T - m ? 1 : 0, a = p.ang ?? p.face ?? 0;
+    if (!(ox || oy) || Math.cos(a) * ox + Math.sin(a) * oy < 0.5) {
+      G.wlkT6 = 0;
+      return;
+    }
+    if (!G.wlkT6) addText(G, p.x, p.y - 44, "KEEP GOING TO WALK OUT", "#7dffb0");
+    G.wlkT6 = (G.wlkT6 || 0) + dt;
+    if (G.wlkT6 > 1.1) {
+      G.wlkT6 = 0;
+      walkPg6(G, G.townId || 1);
+    }
+  }
+  function ironMap6(ctx, G, sx, sy, a, w) {
+    const [k, C] = mcKit9(G), c0 = G.cam, on = G.wstate.travelling, s = w / 112;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(s, s);
+    G.cam = { x: 0, y: 0 };
+    let ok = false;
+    try {
+      ok = mc9(ctx, G, k, 0, 0, a, { W: 112, tint: C, u: 1, walk: on ? performance.now() / 210 : 0, amt: on ? 1 : 0 });
+    } finally {
+      G.cam = c0;
+      ctx.restore();
+    }
+    return ok;
+  }
   var FLV9 = { home: "PORCH", paint: "PAINT", stash: "OPEN", ln: "MAIL", fish: "FISH", build: "BUILD", car: "WORK ON IT", land: "RUN IT", ac: "TRY IT" };
   function fltIm9(G, t) {
     if (t.fi9 && t.fi9[0] === G.L) return t.fi9[1];
@@ -124219,12 +124326,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     webTalk(G, t.id, t.k);
     return true;
   }
-  var fltV9 = (G) => {
-    const t = G.fl9;
-    if (!t) return "USE";
-    const r = t.id.startsWith("hm:") ? t.id.slice(3).split(":")[0] : "";
-    return FLV9[r] || (r === "tb" ? "SHOP" : "USE");
-  };
   function fltDraw9(ctx, G, S) {
     const L = G.L, p = G.players[0];
     if (!L || !L.talks || G.ws9 || G.us9 || G.raid) return;
@@ -165658,7 +165759,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "af42bef5", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "004c11e8", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -177381,7 +177482,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         ctx.font = "900 13px system-ui, sans-serif";
         ctx.fillStyle = G.sos.h9.cd > 0 ? "#6a6458" : "#8fd8ff";
         ctx.fillText("STUN", b.x, b.y);
-      } else if (b.id === "car0" && G.players[0].keyc && !G.players[0].inCar) {
+      } else if (b.id === "car0" && flOn6(G, G.players[0])) btTx6(ctx, flSay6(G.fl9), b, "#ffd23f");
+      else if (b.id === "car0" && G.players[0].keyc && !G.players[0].inCar) {
         ctx.fillStyle = G.players[0].keyc.has ? "#7fb2ff" : "#ff8a70";
         ctx.fillText(G.players[0].keyc.has ? "DRIVE" : "LOCKED", b.x, b.y);
       } else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].stab) {
@@ -177400,14 +177502,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       } else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         ctx.font = "bold 10px system-ui, sans-serif";
-        ctx.fillText(pl.door ? "ENTER" : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b.x, b.y);
+        btTx6(ctx, pl.door ? drSay6(pl.door) : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b);
       } else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].ownTr) {
         ctx.font = "bold 10px system-ui, sans-serif";
         ctx.fillText("TRUNK", b.x, b.y);
       } else if (b.id.startsWith("car")) {
         const pl = G.players[b.id === "car1" ? 1 : 0];
         const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof;
-        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : kyLb9(G, pl) ? kyLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : hsLb9(G, pl) ? hsLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : opLb9(G, pl) ? opLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
+        ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT" : nearCar ? canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR" : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : kyLb9(G, pl) ? kyLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : hsLb9(G, pl) ? hsLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : opLb9(G, pl) ? opLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || ACTW6[pl.act.kind] || (HOOK_SAY[pl.act.kind] || "USE").split(" ")[0] : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y);
       } else {
         const pl = G.players[b.id === "bomb1" ? 1 : 0];
         if (copWheel(G, pl)) {

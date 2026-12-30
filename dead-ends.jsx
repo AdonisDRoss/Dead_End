@@ -2688,6 +2688,7 @@ function baseDoor(G, kind, d) {
   if (kind === "exit") { G.wantOutside = true; return; }
   if (kind === "leave") {
     if (syLeave(G)) return; if (G.raid && G.L && G.L.home && G.enemies.some((e) => e.raid && e.hp > 0)) { G.banner = { text: "NOT NOW", sub: "They're right here, and everybody's looking at you", t: 2 }; return; }
+    if (!G.sos && !G.pit && G.area !== "sos" && !(G.L && (G.L.field || G.L.den)) && G.wstate && G.settleLoc != null && (!G.onFoot || G.wear === "iron" || canDriveOut(G) !== null)) { if ((G.wlkN6 || 0) > G.time) return; walkPg6(G, G.settleLoc); return; }
     if (canDriveOut(G) !== null) { G.banner = { text: "YOUR CAR'S RIGHT HERE", sub: "Get in and hit MAP to drive out", t: 2.2 }; return; }
     G.wantWorld = G.settleLoc; return;
   }
@@ -2912,7 +2913,7 @@ function enterWorld(G, fromLocId) {
   let riders = (G.survivors || []).filter((s) => s.state === "follow" && s.hp > 0 && !s.guest && !s.lnPin).sort((a, b) => (b.incar ? 1 : 0) - (a.incar ? 1 : 0));
   for (const s of riders) { s.incar = false; s.riding = false; }
   const solo = G.players.some((p) => p.away);
-  const seats = (isBike(G.vehicle) && solo ? 1 : rideN9(G) + convoySeats(G)) - (G.convoy || []).length;
+  const seats = G.walk6 || G.onFoot ? 12 - (G.convoy || []).length : (isBike(G.vehicle) && solo ? 1 : rideN9(G) + convoySeats(G)) - (G.convoy || []).length;
   if (riders.length > seats) { // no room: the rest wait for the next trip
     const left = riders.slice(Math.max(0, seats)); riders = riders.slice(0, Math.max(0, seats));
     for (const sv of left) { sv.state = "wait"; }
@@ -2922,7 +2923,7 @@ function enterWorld(G, fromLocId) {
   G.convoy = [...(G.convoy || []), ...riders];
   hyLeave(G); ejectAll(G);
   if (G.car) { G.carHp = G.car.alive ? G.car.hp : CAR.hp; G.car = null; G.townCar = null; }
-  if (fromLocId != null && Wd.locs[fromLocId]) { const L0 = Wd.locs[fromLocId]; ws.x = L0.x + 0.5; ws.y = L0.y + 0.5; ws.at = fromLocId; }
+  if (fromLocId != null && Wd.locs[fromLocId]) { const L0 = Wd.locs[fromLocId]; ws.x = L0.x + 0.5; ws.y = L0.y + 0.5; ws.at = fromLocId; } G.wlkN6 = 0; if (G.walk6) { G.walk6 = 0; if (!G.onFoot) leaveCar(G); if (G.wear === "iron") ws.msg = { text: "OUT FOR A WALK IN THE IRONCLAD", t: 4 }; }
   ws.follow = null; ws.waiting = false;
   ws.path = null; ws.travelling = false; ws.cam = { x: ws.x, y: ws.y };
   G.area = "world"; G.survivors = []; G.enemies = []; G.bullets = []; G.talk = null;
@@ -2945,6 +2946,7 @@ function worldLocAt(G) {
 }
 function worldEnter(G, L0) {
   if (sbNoGo(G, L0)) { G.wstate.msg = { text: "NOT IN THE TEAM BUS. EVERYBODY'S GOT THEIR SHIRTS ON", t: 3 }; return null; } if (L0.kind === "home" || L0.kind === "base" || L0.name === OLD) sbBack(G);
+  if (G.onFoot && !G.borrow && rideAt(G, L0.x + 0.5, L0.y + 0.5)) backInCar(G); // it's right where you parked it
   L0.visited = true; qHit(G, "visit", L0.name);
   if (L0.kind === "base") { if (G.indie) { coatPage(G); return "wevent"; } enterBase(G); return "play"; }
   if (L0.kind === "den") { const B = denOf9(G, L0); if (!B || B.dn && !(G.denL9 && G.denL9.id === B.id)) { G.wstate.msg = { text: "IT'S FALLEN IN. THERE'S NOTHING LEFT TO KILL", t: 3 }; return null; } enterDen(G, L0); return "play"; }
@@ -3065,7 +3067,7 @@ function myStrength(G) { // what the parties out there see when they look at you
   let s = 0;
   for (const p of G.players) if (!p.away) s += 6;
   for (const q of G.convoy || []) s += q.kid ? 0 : q.recruit ? (q.gun ? 3 : 1.5) : q.gun ? 1.2 : 0.3;
-  s += G.onFoot ? -1.5 : { apc: 6, car: 2, amb: 1 }[G.vehicle || "car"] || 0; // no car to hide behind
+  s += G.onFoot ? (G.wear === "iron" ? 9 : -1.5) : { apc: 6, car: 2, amb: 1 }[G.vehicle || "car"] || 0; // no car to hide behind
   return Math.round(s * 10) / 10;
 }
 const L_GANG = (G) => (G.L.cult ? "reaper" : G.L.gang);
@@ -3137,7 +3139,7 @@ function partyMph(G, p, night) {
 }
 function youMph(G) { // how fast you're moving where you are
   const ws = G.wstate, Wd = G.worldMap, V = VEHICLES[G.vehicle || "car"], [spd0, , , flies] = V.world; const spdK = spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1); // a roof gun drags
-  if (G.onFoot) return 3.5; if (ws.fuel <= 0) return 2.2;
+  if (G.onFoot) return G.wear === "iron" ? 7 : 3.5; if (ws.fuel <= 0) return 2.2;
   return (flies ? 60 : wMph(Wd, Math.floor(ws.x), Math.floor(ws.y))) * spdK;
 }
 function partyThink(G, p, night) {
@@ -3567,7 +3569,7 @@ function updateWorld(G, dt, st, w, h) { const bus9 = sbRide(G); if (bus9 && sbOf
   let mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), my = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
   if (navigator.getGamepads) { const pad = Array.from(navigator.getGamepads()).filter(Boolean)[0]; if (pad && Math.hypot(pad.axes[0], pad.axes[1]) > 0.3) { mx = pad.axes[0]; my = pad.axes[1]; } }
   const V = VEHICLES[G.vehicle || "car"], [spd0, fuelUse0] = V.world, fuelUse = fuelUse0 * thirst(G), flies = V.world[3] && !G.onFoot, foot = !!G.onFoot, limp = !foot && ws.fuel <= 0 && !isHz9(G) && palBig(G, "mechanic"), push = !foot && (ws.fuel <= 0 || hzT9(G)) && !limp; if (isHz9(G)) { if (ws.fuel <= 0 && !G.hzW) { G.hzW = 1; ws.msg = { text: "HE'S BLOWN. WALK HIM A WHILE, OR LET HIM STAND", t: 4 }; } if (G.hzW && ws.fuel > 9) G.hzW = 0; if (!ws.travelling && ws.fuel < 29.9 && !ws.waiting) { ws.fuel = Math.min(30, ws.fuel + dt * 2.6); ws.time += dt * 5; } else if (G.hzW) ws.fuel = Math.min(30, ws.fuel + dt * 1.5); } else if (G.hzW) G.hzW = 0; const spdK = (limp ? 0.5 : 1) * spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1); // a roof gun drags
-  const fuelK = spdK, pace = foot ? 1.5 : push ? 0.95 : 0; // miles a second on screen when nothing's running: walking, or leaning on the bumper
+  const fuelK = spdK, pace = foot ? (G.wear === "iron" ? 3 : 1.5) : push ? 0.95 : 0; // miles a second on screen when nothing's running: walking, or leaning on the bumper
   const roll = (mph) => (pace ? pace * dt : (2 + mph / 8) * dt * fuelK); leftTick(G); standWorld(G);
   if (push && !G.dryMsg) { G.dryMsg = true; ws.msg = { text: "OUT OF GAS · KEEP PUSHING, OR TAP WALK TO GET OUT", t: 5 }; } else if (ws.fuel > 0) G.dryMsg = false; if (push && isHz9(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "HE'S BLOWN. WALK HIM A WHILE, OR LET HIM STAND"; if (push && isEV(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "FLAT BATTERY · WAIT FOR THE SUN, OR KEEP PUSHING";
   const drive = (dx, dy, amt) => {
@@ -3870,8 +3872,8 @@ function renderWorld(ctx, G, w, h, dpr) {
   { const V = VEHICLES[G.vehicle || "car"], sx = ox + ws.x * cell, sy = oy + ws.y * cell, img = vehBody(G, V), len = Math.max(26, cell * 2.2) * (V.len ? Math.sqrt(V.len / 195) : 1), wd = len * V.aspect;
     convoyMap(ctx, G, ox, oy, cell, ws); ctx.save(); ctx.translate(sx, sy); ctx.rotate(ws.ang);
     if (G.onFoot) { // a little column of people
-      ctx.restore(); const walk = ws.travelling ? performance.now() / 160 : 0, crew = [...G.players.filter((q) => !q.away), ...(G.convoy || [])].slice(0, 7), pw = Math.max(6.5, Math.max(26, cell * 2.2) * 46 / 210); // a person next to the car: 46 across against its 210
-      crew.map((q, k) => ({ q, k })).reverse().forEach(({ q, k }) => { const im = personArt(G, q); if (!im || !im.width) return; const a = ws.ang || 0, bx = sx - Math.cos(a) * k * pw * 0.62 + Math.sin(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), by = sy - Math.sin(a) * k * pw * 0.62 - Math.cos(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), sz = pw * (q.kid ? 0.75 : 1); ctx.save(); ctx.translate(bx, by); ctx.rotate(a - Math.PI / 2 + Math.sin(walk + k) * 0.09); ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(2, 3, sz * 0.5, sz * 0.42, 0, 0, 6.283); ctx.fill(); ctx.drawImage(im, -sz / 2, -sz * im.height / im.width * 0.45, sz, sz * im.height / im.width); ctx.restore(); });
+      ctx.restore(); const walk = ws.travelling ? performance.now() / 160 : 0, crew = [...G.players.filter((q) => !q.away), ...(G.convoy || [])].slice(0, 7), pw = Math.max(11, Math.max(26, cell * 2.2) * 58 / 210); // a person next to the car: 46 across against its 210
+      crew.map((q, k) => ({ q, k })).reverse().forEach(({ q, k }) => { if (!k && G.wear === "iron" && q === G.players[0] && ironMap6(ctx, G, sx, sy, ws.ang || 0, pw * 2.5)) return; const im = personArt(G, q); if (!im || !im.width) return; const a = ws.ang || 0, bx = sx - Math.cos(a) * k * pw * 0.62 + Math.sin(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), by = sy - Math.sin(a) * k * pw * 0.62 - Math.cos(a) * (k % 2 ? 1 : -1) * (k ? pw * 0.26 : 0), sz = pw * (q.kid ? 0.75 : 1); ctx.save(); ctx.translate(bx, by); ctx.rotate(a - Math.PI / 2 + Math.sin(walk + k) * 0.09); ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(2, 3, sz * 0.5, sz * 0.42, 0, 0, 6.283); ctx.fill(); ctx.drawImage(im, -sz / 2, -sz * im.height / im.width * 0.45, sz, sz * im.height / im.width); ctx.restore(); });
       ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, Math.max(12, pw * 1.6), 0, 6.283); ctx.stroke(); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); }
     if (V.heli && !G.onFoot) { hueyMap(ctx, G, len); ctx.beginPath(); ctx.rect(0, 0, 0, 0); ctx.clip(); }
     const lift = V.world[3] ? 10 : 3;
@@ -3903,7 +3905,7 @@ function renderWorld(ctx, G, w, h, dpr) {
   ctx.textAlign = "left"; ctx.fillStyle = "rgba(10,8,6,0.82)"; rr(ctx, 10, 10, 230, 64, 8); ctx.fill();
   ctx.fillStyle = "#ffd23f"; ctx.font = "bold 15px system-ui, sans-serif"; ctx.fillText("DAY " + day + "  ·  " + String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0"), 20, 31); { const W = wxName9(), x9 = 28 + ctx.measureText("DAY " + day + "  ·  " + String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0")).width; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = W[1]; ctx.fillText(W[0], x9, 30); }
   ctx.fillStyle = "#c8c8d8"; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(G.onFoot ? "ON FOOT" : isHz9(G) ? "WIND" : ws.fuel <= 0 ? "EMPTY" : isEV(G) ? "SUN" : "FUEL", 20, 50);
-  if (G.onFoot) { ctx.fillStyle = "#a8a8b8"; ctx.fillText("Slow, and easy to run down", 74, 50); } else { ctx.fillStyle = "#26262f"; ctx.fillRect(54, 42, 120, 9); ctx.fillStyle = ws.fuel > 8 ? "#ff8c42" : "#ff4d6d"; ctx.fillRect(54, 42, 120 * ws.fuel / 30, 9); }
+  if (G.onFoot) { ctx.fillStyle = "#a8a8b8"; ctx.fillText(G.wear === "iron" ? "In the Ironclad. Good luck to them" : "Slow, and easy to run down", 74, 50); } else { ctx.fillStyle = "#26262f"; ctx.fillRect(54, 42, 120, 9); ctx.fillStyle = ws.fuel > 8 ? "#ff8c42" : "#ff4d6d"; ctx.fillRect(54, 42, 120 * ws.fuel / 30, 9); }
   ctx.fillStyle = "#c8c8d8"; { const nc = goods(G, true).filter((q) => canGas(q) > 0).length; if (!G.onFoot) ctx.fillText((isHz9(G) ? (hzT9(G) ? "WALKING" : Math.round(ws.fuel / 0.3) + "%") : ws.fuel <= 0 ? "PUSHING" : Math.round(ws.fuel * 10) + " mi") + (nc && !isHz9(G) ? " +" + nc + (nc > 1 ? " cans" : " can") : ""), 180, 50); }
   ctx.fillStyle = "#ffd23f"; ctx.textAlign = "right"; ctx.fillText("$" + G.cash, 232, 31 - 15);
   const fg = ART.ui_fuel; if (fg && fg.width && !G.onFoot && !isHz9(G)) { // the dash gauge: needle from E to F, flickers on empty
@@ -3913,7 +3915,7 @@ function renderWorld(ctx, G, w, h, dpr) {
     ctx.strokeStyle = f < 0.27 ? "#ff4d6d" : "#ff8c42"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(an) * gh * 0.6, hy + Math.sin(an) * gh * 0.6); ctx.stroke(); ctx.lineCap = "butt";
     ctx.fillStyle = "#c0303a"; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, 6.283); ctx.fill();
   } ctx.textAlign = "left"; ctx.fillStyle = "#c8c8d8";
-  ctx.fillText((G.convoy || []).length ? (G.onFoot ? "Walking with you: " : "Riding with you: ") + G.convoy.length + " survivor" + (G.convoy.length > 1 ? "s" : "") : "Tap the map to drive", 20, 66);
+  ctx.fillText((G.convoy || []).length ? (G.onFoot ? "Walking with you: " : "Riding with you: ") + G.convoy.length + " survivor" + (G.convoy.length > 1 ? "s" : "") : G.onFoot ? "Tap the map to walk" : "Tap the map to drive", 20, 66);
   // where we are / where we're going
   const here = worldLocAt(G); ws.buttons = [];
   const btn = (id, x, y, bw, bh, label, col) => { if (w < 700 && (id === "enter" || id === "talk")) { y = h - 226; if (bw === 200 && x !== (w - 200) / 2) { bw = (w - 30) / 2; x = id === "enter" ? 10 : w / 2 + 5; } } ctx.fillStyle = "rgba(10,8,6,0.85)"; rr(ctx, x, y, bw, bh, 10); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; rr(ctx, x, y, bw, bh, 10); ctx.stroke(); ctx.fillStyle = col; ctx.font = "bold 14px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(label, x + bw / 2, y + bh / 2 + 5, bw - 10); ws.buttons.push({ id, x, y, w: bw, h: bh }); };
@@ -18040,7 +18042,8 @@ function stepAside(G, sv, p, dt) { // you're walking at them: they get out of th
   const V = G.pv9; if (!V || V.p !== p || V.s < 40) return; const dx = sv.x - p.x, dy = sv.y - p.y, d = Math.hypot(dx, dy); if (d > 1.5 * T || (dx * V.x + dy * V.y) < 0.35 * d) return; const side = (V.x * dy - V.y * dx) >= 0 ? 1 : -1, k = 250 * dt, x0 = sv.x, y0 = sv.y;
   moveCircle(G.L, sv, -V.y * side * k, V.x * side * k); if (Math.hypot(sv.x - x0, sv.y - y0) < k * 0.3) moveCircle(G.L, sv, V.y * side * k * 2, -V.x * side * k * 2);
 }
-function wedgeTick(G, dt) { // which way you're really going, and whether you're wedged in something
+function wedgeTick(G, dt) { walkEdge6(G, dt); return wedgeTk6(G, dt); }
+function wedgeTk6(G, dt) { // which way you're really going, and whether you're wedged in something
   const p = G.players[0], L = G.L; if (!p || !L || G.area === "world" || !(dt > 0)) return; const o = G.pv9; const vx = o && o.p === p ? p.x - o.px : 0, vy = o && o.p === p ? p.y - o.py : 0, m = Math.hypot(vx, vy); G.pv9 = { p, px: p.x, py: p.y, x: m ? vx / m : 0, y: m ? vy / m : 0, s: m / dt > 900 ? 0 : m / dt };
   if (G.sos || G.pit || L.yard8) return; for (const q of G.players) { if (q.away || q.inCar || q.climb || q.roof || q.slide || q.down || !hitsWall(L, q.x, q.y, q.r - 2)) { q.wedge9 = 0; continue; } q.wedge9 = (q.wedge9 || 0) + dt; if (q.wedge9 > 0.35) { const [x, y] = putNear(L, q.x, q.y, q.r + 1); q.x = q.lastX = x; q.y = q.lastY = y; q.wedge9 = 0; } }
 }
@@ -20904,6 +20907,25 @@ function coWear9(id, fit, wv, ht) { // them, in it
 /* ===== THINGS THAT FLOAT. Walk up to one and press A. No more green circles ===== */
 const FLT9 = { home: "fx_key", paint: "fx_paint", stash: "fx_chest", build: "fx_wrench", car: "fx_car", ln: "fx_letter", land: "fx_map", fish: "fx_fish", stall: "fx_coin", own: "fx_horn", sale: "fx_key", "sale!": "fx_key", nb: "fx_clip", wish: "fx_coin", pop: "fx_bag", lot: "fx_wrench", hs: "fx_key" };
 const FLS9 = { pub: "fx_beer", store: "fx_bag", diner: "fx_eggs", rest: "fx_burg", bakery: "fx_bread", barber: "fx_barb", clothes: "fx_armor", gun: "fx_gun", market: "fx_veg", inn: "fx_bed", movie: "fx_film", bath: "fx_bath", sheriff: "fx_star", school: "fx_sch", pump: "fx_tap", power: "fx_bolt", chapel: "fx_bell", smoke: "fx_ham", treasury: "fx_coin" };
+/* ===== WHAT THE BUTTON SAYS, and it had better be true. In the same order the button does things ===== */
+const ACTW6 = { mech: "GET IN", mechout: "GET OUT", mechx: "LOOK", clinch: "GRAB" }, VRB6 = new Set("BUY SELL SHOW ASK TELL GIVE TAKE LOOK RACE RUN FLOOR SAY PLAY FIX BURN GET BRING CLIMB READ OPEN SIT PULL DRINK EAT HELP PAINT BUILD TALK CALL SEND PICK PUT LEAVE FIND FOLLOW CUT STEAL FEED PET RIDE TRY KNOCK LISTEN LIGHT DIG SEARCH USE START STOP JOIN PAY TRADE HAUL CLEAR MOVE SMASH FILL MILK SADDLE".split(" "));
+const SAYW6 = { "JUKEBOX": "PLAY", "THE LEVER": "PULL", "THE BENCH": "SIT", "HELP WANTED": "READ", "THE BOUNTIES": "READ", "THE NAMES": "READ", "THE STAIRS": "GO UP", "THE CAGE": "OPEN", "THE HELIPAD": "LOOK", "THE WINDMILL": "LOOK", "THE RACK": "WORK ON IT", "THE CB": "TALK", "FOR SALE": "BUY", "STORAGE": "OPEN", "GUN CABINET": "OPEN", "WEAPONS LOCKER": "OPEN", "SMOKED MEAT": "BUY", "THE STALL": "SHOP", "THE MECHANIC": "TALK", "WREN": "TALK", "YOUR PLACE": "GO IN" };
+const FLW6 = { home: "PORCH", paint: "PAINT", stash: "OPEN", ln: "MAIL", fish: "FISH", build: "BUILD", car: "WORK ON IT", land: "LOOK", ac: "TRY IT", tb: "SHOP", lot: "BUILD", hs: "KNOCK", "sale!": "BUY", sale: "BUY", stall: "SHOP", fix: "FIX", wlk9: "OPEN", sto9: "OPEN", own: "LOOK", nb: "READ", pop: "EAT" };
+function flSay6(t) { if (t.vb6 && t.vl6 === t.label) return t.vb6; const L = String(t.label || "").toUpperCase().replace(/^[★\s]+/, "").replace(/\s*·.*$/, "").trim(), w = L.replace(/^["“]/, "").split(/\s+/), k = t.id.startsWith("hm:") ? t.id.slice(3).split(":")[0] : ""; let o; if (SAYW6[L]) o = SAYW6[L]; else if (/^["“]/.test(L)) o = "SAY IT"; else if (VRB6.has(w[0])) o = w[0] === "GET" || w[0] === "GO" || (w[0] === "TAKE" && w.length > 1 && /^(THE|IT|A)$/.test(w[1]) === false) ? w.slice(0, 2).join(" ") : w[0]; else if (FLW6[k]) o = FLW6[k]; else if (/ IN THE CELL/.test(L)) o = "TALK"; else if (/^BEEF|\$\d/.test(String(t.label || "").toUpperCase())) o = "BUY"; else if (/SHUT/.test(String(t.label || ""))) o = "LOOK"; else o = "LOOK"; if (o.length > 11) o = o.split(" ")[0]; t.vb6 = o; t.vl6 = t.label; return o; }
+const flOn6 = (G, pl) => pl.id === 0 && pl.human && !!G.fl9 && !pl.inCar && !G.put && !G.wev && !G.talk && !!G.L && !!G.L.talks && G.L.talks.includes(G.fl9);
+const DRW6 = { leave: "LEAVE", exit: "GO OUT", radio: "RADIO", fuel: "GAS", trade: "TRADE", crop: "FARM", plot: "BUILD", gun: "FIX GUN", motor: "GARAGE", mess: "EAT", infirmary: "HEAL", ns_boss: "TALK", ns_dot: "TALK", ns_slots: "PLAY", ns_cards: "PLAY", ns_wheel: "PLAY", ns_poker: "KNOCK", ns_watch: "WATCH", ns_lift: "RIDE", ns_cut: "PLAY" }, drSay6 = (d) => DRW6[d.kind] || "ENTER";
+function btTx6(ctx, t, b, col) { const P = t.length > 6 && t.includes(" ") ? ((q) => { const m = Math.ceil(q.length / 2); return [q.slice(0, m).join(" "), q.slice(m).join(" ")]; })(t.split(" ")) : [t]; let z = P.length > 1 ? 11 : 13; do { ctx.font = "800 " + z + "px system-ui, sans-serif"; z -= 0.5; } while (z > 7 && Math.max(...P.map((q) => ctx.measureText(q).width)) > b.r * 1.68); if (col) ctx.fillStyle = col; P.forEach((q, i) => ctx.fillText(q, b.x, b.y + (P.length > 1 ? (i - 0.5) * (z + 2.5) : 0))); }
+/* ===== OUT OF THE GATE ON YOUR OWN TWO FEET. Or on the suit's ===== */
+function walkPg6(G, at) { // the car can stay where it is
+  const iron = G.wear === "iron", car = !G.onFoot && !(VEH && VEH.fly), nm = car ? VEHICLES[G.vehicle || "car"].name : "", here = canDriveOut(G) !== null, go = (g) => { g.walk6 = car ? 1 : 0; if (cityMap(g)) for (const v of g.survivors || []) if (v.state === "follow" && v.vip) cityVip(g, v); g.wantWorld = at; return { go: "play" }; }; G.wlkN6 = G.time + 3.5;
+  mePage(G, { pic: iron ? "nw_iron" : "kt_boots", title: "HEADING OUT", text: iron ? "The suit fills up most of the gateway. The road's in front of you, and it goes on for a while." : "The road goes on for a while. You've got boots.", opts: [
+    [iron ? "★ Walk out in the Ironclad" : "★ Walk", iron ? "Twice as fast as you on foot, and nobody wants to start anything" + (car ? ". The " + nm.toLowerCase() + " stays here" : "") : (car ? "Your " + nm.toLowerCase() + " stays parked here till you come back for it" : "Slow, quiet, and free"), go],
+    ...(car && !here ? [["Take the " + nm.toLowerCase(), "It's quicker", (g) => { g.wantWorld = at; return { go: "play" }; }]] : []), [car && here ? "Go back for the car" : "Stay a bit", "", () => ({ go: "play" })]] }); return true; }
+function walkEdge6(G, dt) { // towns haven't got a gate. They've got an edge
+  const L = G.L, p = G.players[0]; if (!L || G.area !== "town" || L.inside || L.field || L.home || !p || p.inCar || p.down || p.roof || p.climb || G.wev || G.wantWev || G.talk || G.sos || G.w9f || G.siege || G.raid || G.pro9 || G.wantWorld != null || (G.wlkN6 || 0) > G.time) { G.wlkT6 = 0; return; }
+  const m = 2.3 * T, ox = p.x < m ? -1 : p.x > L.W * T - m ? 1 : 0, oy = p.y < m ? -1 : p.y > L.H * T - m ? 1 : 0, a = p.ang ?? p.face ?? 0; if (!(ox || oy) || Math.cos(a) * ox + Math.sin(a) * oy < 0.5) { G.wlkT6 = 0; return; } if (!G.wlkT6) addText(G, p.x, p.y - 44, "KEEP GOING TO WALK OUT", "#7dffb0"); G.wlkT6 = (G.wlkT6 || 0) + dt; if (G.wlkT6 > 1.1) { G.wlkT6 = 0; walkPg6(G, G.townId || 1); } }
+function ironMap6(ctx, G, sx, sy, a, w) { // you, on the map, being enormous
+  const [k, C] = mcKit9(G), c0 = G.cam, on = G.wstate.travelling, s = w / 112; ctx.save(); ctx.translate(sx, sy); ctx.scale(s, s); G.cam = { x: 0, y: 0 }; let ok = false; try { ok = mc9(ctx, G, k, 0, 0, a, { W: 112, tint: C, u: 1, walk: on ? performance.now() / 210 : 0, amt: on ? 1 : 0 }); } finally { G.cam = c0; ctx.restore(); } return ok; }
 const FLV9 = { home: "PORCH", paint: "PAINT", stash: "OPEN", ln: "MAIL", fish: "FISH", build: "BUILD", car: "WORK ON IT", land: "RUN IT", ac: "TRY IT" };
 function fltIm9(G, t) { if (t.fi9 && t.fi9[0] === G.L) return t.fi9[1]; let n = ""; if (t.id.startsWith("hm:")) { const r = t.id.slice(3), k = r.split(":")[0]; if (k === "tb") { const w = workList(G).find((q) => q.id === r.slice(3)); n = w ? FLS9[w.k] || "" : "fx_coin"; } else if (k === "lot") { const s = ST(G).lots[r.slice(4)]; n = !s ? "fx_wrench" : /clinic/.test(s.k) ? "ic_firstaid" : /garden|green|corn|field/.test(s.k) ? "fx_veg" : /coop|barn/.test(s.k) ? "fx_eggs" : /camp|fire/.test(s.k) ? "fx_fire" : /fuel|gas/.test(s.k) ? "ic_gascan" : "fx_wrench"; } else if (k !== "ac") n = FLT9[k] || ""; } else n = flOth9(t.id); t.fi9 = [G.L, n]; return n; }
 const CODE9 = {}; function codeIm9(n) { if (CODE9[n]) return CODE9[n]; const c = document.createElement("canvas"); c.width = 96; c.height = 104; const x = c.getContext("2d"); x.lineJoin = x.lineCap = "round"; x.strokeStyle = "#17110c"; x.lineWidth = 5;
@@ -28232,13 +28254,14 @@ function renderB9(ctx, lctx, light, G, w, h, dpr, S, ui) {
     else if (b.id.startsWith("crouch")) { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(((q) => (suited(G, q) && !q.inCar ? (q.jc9 > 0 ? "HOT" : "JETS") : q.run && canSlide(G, q) ? "SLIDE" : q.crouch ? "STAND" : "SNEAK"))(G.players[b.id === "crouch1" ? 1 : 0]), b.x, b.y); }
     else if (b.id === "car0" && G.sos && G.sos.a9 && G.sos.a9.on) { ctx.font = "900 15px system-ui, sans-serif"; ctx.fillStyle = "#ff8aa4"; ctx.fillText("TAP", b.x, b.y); }
     else if (b.id === "car0" && G.sos && G.sos.h9 && !G.sos.done) { ctx.font = "900 13px system-ui, sans-serif"; ctx.fillStyle = G.sos.h9.cd > 0 ? "#6a6458" : "#8fd8ff"; ctx.fillText("STUN", b.x, b.y); }
+    else if (b.id === "car0" && flOn6(G, G.players[0])) btTx6(ctx, flSay6(G.fl9), b, "#ffd23f");
     else if (b.id === "car0" && G.players[0].keyc && !G.players[0].inCar) { ctx.fillStyle = G.players[0].keyc.has ? "#7fb2ff" : "#ff8a70"; ctx.fillText(G.players[0].keyc.has ? "DRIVE" : "LOCKED", b.x, b.y); }
     else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].stab) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#ff8fa3"; ctx.fillText("KNIFE", b.x, b.y); }
     else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].restAt) { const r = G.players[b.id === "car1" ? 1 : 0].restAt; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "#b8a8ff"; ctx.fillText(r.kind === "fire" ? (L.fire.lit ? "COOK" : "LIGHT") : "SLEEP", b.x, b.y); }
     else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].siph || G.players[b.id === "car1" ? 1 : 0].theirs || G.players[b.id === "car1" ? 1 : 0].parked || (G.players[b.id === "car1" ? 1 : 0].gasAt && !G.players[b.id === "car1" ? 1 : 0].act && !G.players[b.id === "car1" ? 1 : 0].loot && bagHas(G, "siphon")))) { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillStyle = "#ff8c42"; ctx.fillText(G.players[b.id === "car1" ? 1 : 0].siph ? "STOP" : G.players[b.id === "car1" ? 1 : 0].theirs ? "TAKE" : G.players[b.id === "car1" ? 1 : 0].parked ? "CAR" : "SIPHON", b.x, b.y); }
-    else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) { const pl = G.players[b.id === "car1" ? 1 : 0]; ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText(pl.door ? "ENTER" : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b.x, b.y); }
+    else if (b.id.startsWith("car") && (G.players[b.id === "car1" ? 1 : 0].door || G.players[b.id === "car1" ? 1 : 0].loot) && !G.put) { const pl = G.players[b.id === "car1" ? 1 : 0]; ctx.font = "bold 10px system-ui, sans-serif"; btTx6(ctx, pl.door ? drSay6(pl.door) : pl.loot && pl.loot.trk ? "OPEN" : "SEARCH", b); }
     else if (b.id.startsWith("car") && G.players[b.id === "car1" ? 1 : 0].ownTr) { ctx.font = "bold 10px system-ui, sans-serif"; ctx.fillText("TRUNK", b.x, b.y); }
-    else if (b.id.startsWith("car")) { const pl = G.players[b.id === "car1" ? 1 : 0]; const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof; ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? (VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT") : nearCar ? (canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR") : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : kyLb9(G, pl) ? kyLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : hsLb9(G, pl) ? hsLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : opLb9(G, pl) ? opLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || "JUMP" : pl.id === 0 && G.fl9 ? fltV9(G) : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y); }
+    else if (b.id.startsWith("car")) { const pl = G.players[b.id === "car1" ? 1 : 0]; const nearCar = G.car && Math.hypot(pl.x - G.car.x, pl.y - G.car.y) < CAR.len / 2 + 50 && !pl.roof; ctx.fillText(G.put && pl.id === 0 ? "PLACE" : pl.cv9 ? "SHOOT" : pl.cvh9 && pl.cvh9.th && !pl.act && !pl.door && !pl.stab ? "COVER" : pl.inCar ? (VEH.heli && G.car && G.car.alt > 0.02 ? "LAND" : "EXIT") : nearCar ? (canDriveOut(G) && (G.survivors || []).some((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && Math.hypot(q.x - G.car.x, q.y - G.car.y) < 9 * T) && (G.survivors || []).filter((q) => q.incar && q.hp > 0).length < carSeats(G) ? "LOAD" : "CAR") : sgAct9(G, pl) ? sgAct9(G, pl) : flLb9(G, pl) ? flLb9(G, pl) : plkLb9(G, pl) ? plkLb9(G, pl) : c4Near9(G, pl) ? "C4" : wrLb9(G, pl) ? "CUT" : ladLb9(G, pl) ? ladLb9(G, pl) : scLb9(G, pl) ? scLb9(G, pl) : rnLb9(G, pl) ? rnLb9(G, pl) : kyLb9(G, pl) ? kyLb9(G, pl) : cfLb9(G, pl) ? cfLb9(G, pl) : lkLb9(G, pl) ? lkLb9(G, pl) : hsLb9(G, pl) ? hsLb9(G, pl) : sjLb9(G, pl) ? sjLb9(G, pl) : opLb9(G, pl) ? opLb9(G, pl) : tuLb9(G, pl) ? tuLb9(G, pl) : pl.fsh ? fshBtn9(pl) : pl.swm ? "GET OUT" : pl.act ? ACT_BTN[pl.act.kind] || ACTW6[pl.act.kind] || (HOOK_SAY[pl.act.kind] || "USE").split(" ")[0] : pl.id === 0 && pl.talk ? "TALK" : "USE", b.x, b.y); }
     else { const pl = G.players[b.id === "bomb1" ? 1 : 0]; if (copWheel(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = G.siren ? "#ff6a6a" : "#8fb8ff"; ctx.fillText("SIREN", b.x, b.y); } else if (carBtn(G, pl)) { ctx.font = "bold 11px system-ui, sans-serif"; ctx.fillStyle = "#7fd4ff"; ctx.fillText(carBtn(G, pl), b.x, b.y); } else { const im9 = ART.nd_nade && ART.nd_nade.width ? ART.nd_nade : ART.ic_grenade; if (im9 && im9.width) { const h9 = b.r * 1.15, w9 = h9 * im9.width / im9.height; ctx.globalAlpha = pl.bombs > 0 ? 1 : 0.35; ctx.drawImage(im9, b.x - w9 / 2, b.y - h9 / 2 - 3, w9, h9); ctx.globalAlpha = 1; } ctx.font = "bold 12px system-ui, sans-serif"; ctx.fillStyle = "rgba(10,10,14,0.85)"; ctx.beginPath(); ctx.arc(b.x + b.r * 0.62, b.y + b.r * 0.62, 10, 0, 6.283); ctx.fill(); ctx.fillStyle = pl.bombs > 0 ? "#ffd23f" : "#88888f"; ctx.fillText(String(pl.bombs || 0), b.x + b.r * 0.62, b.y + b.r * 0.62); } }
     ctx.textBaseline = "alphabetic";
   }
