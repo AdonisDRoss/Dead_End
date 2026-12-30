@@ -30188,8 +30188,8 @@
       sfx("heavy");
       return;
     }
-    G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(a + (Math.random() - 0.5) * 0.06) * 620, vy: Math.sin(a + (Math.random() - 0.5) * 0.06) * 620, life: 1.1, dmg: W.dmg, dmgK: 1, from: "p", order: true, roof: !!e.roof, r: 4, color: "#ffd27a", cls: W.cls, hitIds: null });
-    if (!shotSnd(G, d.gun, e.x, e.y, { key: "o", far: 1, k: 0.7 })) sfx("eshoot");
+    G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(a + (Math.random() - 0.5) * 0.06) * 620, vy: Math.sin(a + (Math.random() - 0.5) * 0.06) * 620, life: 1.1, dmg: W.beam ? 1.6 : W.dmg || 1, dmgK: 1, from: "p", order: true, roof: !!e.roof, r: 4, color: "#ffd27a", cls: W.cls, laser: W.laser || W.beam, ...lzGun9(d) ? { art: SHOT_FX.lpistol[0], len: SHOT_FX.lpistol[1] } : {}, hitIds: null });
+    if (!shotSnd(G, d.gun, e.x, e.y, { key: "o", far: 1, k: 0.7 })) sfx(lzGun9(d) ? "lshot" : "eshoot");
   }
   function orderFlame(G, e, tgt, td, calm) {
     const a = Math.atan2(tgt.y - e.y, tgt.x - e.x), reach = Math.min(td, 4.2 * T);
@@ -35551,7 +35551,7 @@
           shove(L, b, nx * push, ny * push);
         }
       }
-    for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].hp <= 0) killEnemy(G, G.enemies[i], i);
+    for (let i = G.enemies.length - 1; i >= 0; i--) if (!(G.enemies[i].hp > 0)) killEnemy(G, G.enemies[i], i);
     updateHazards(G, dt);
     if (G.qBanner && (!G.banner || G.banner.t < 0.4)) {
       G.banner = G.qBanner;
@@ -35709,7 +35709,7 @@
                 explode(G, b.x, b.y, b.boom * T, (b.boomDmg + b.dmg) * (b.dmgK || 1));
                 break;
               }
-              let bd = b.dmg;
+              let bd = b.dmg >= 0 ? b.dmg : 1;
               if (ENEMY[e.type].plate && !b.ap) {
                 bd *= ENEMY[e.type].plate;
                 if (Math.random() < 0.4) G.fx.push({ kind: "spark", x: b.x, y: b.y, t: 0, rot: Math.atan2(b.vy, b.vx), size: 20 });
@@ -165011,7 +165011,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9aedfa26", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d2313ca2", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();

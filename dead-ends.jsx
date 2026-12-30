@@ -6186,8 +6186,8 @@ function orderShoot(G, e, d, z, zd) { // they shoot the dead (and raiders) while
   const a = Math.atan2(z.y - e.y, z.x - e.x), W = WEAPONS[d.gun] || WEAPONS.assault;
   if (d.gun === "flamer") { orderFlame(G, e, z, zd, true); return; }
   if (d.gun === "rocket") { G.lobs = G.lobs || []; G.lobs.push({ x0: e.x, y0: e.y, x1: z.x, y1: z.y, t: 0, dur: 0.25 + zd / 900, L: G.L, boom: true, order: true }); sfx("heavy"); return; }
-  G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(a + (Math.random() - 0.5) * 0.06) * 620, vy: Math.sin(a + (Math.random() - 0.5) * 0.06) * 620, life: 1.1, dmg: W.dmg, dmgK: 1, from: "p", order: true, roof: !!e.roof, r: 4, color: "#ffd27a", cls: W.cls, hitIds: null });
-  if (!shotSnd(G, d.gun, e.x, e.y, { key: "o", far: 1, k: 0.7 })) sfx("eshoot");
+  G.bullets.push({ x: e.x + Math.cos(a) * e.r * 1.4, y: e.y + Math.sin(a) * e.r * 1.4, vx: Math.cos(a + (Math.random() - 0.5) * 0.06) * 620, vy: Math.sin(a + (Math.random() - 0.5) * 0.06) * 620, life: 1.1, dmg: W.beam ? 1.6 : W.dmg || 1, dmgK: 1, from: "p", order: true, roof: !!e.roof, r: 4, color: "#ffd27a", cls: W.cls, laser: W.laser || W.beam, ...(lzGun9(d) ? { art: SHOT_FX.lpistol[0], len: SHOT_FX.lpistol[1] } : {}), hitIds: null }); // a laser rifle is a beam: it has no damage per shot, and a zombie hit for "nothing at all" could never die
+  if (!shotSnd(G, d.gun, e.x, e.y, { key: "o", far: 1, k: 0.7 })) sfx(lzGun9(d) ? "lshot" : "eshoot");
 }
 function orderFlame(G, e, tgt, td, calm) { // a short tongue of fire that leaves the ground burning
   const a = Math.atan2(tgt.y - e.y, tgt.x - e.x), reach = Math.min(td, 4.2 * T);
@@ -8476,7 +8476,7 @@ function update(G, dt, inp) {
         shove(L, a, -nx * push, -ny * push); shove(L, b, nx * push, ny * push);
       }
     }
-  for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].hp <= 0) killEnemy(G, G.enemies[i], i);
+  for (let i = G.enemies.length - 1; i >= 0; i--) if (!(G.enemies[i].hp > 0)) killEnemy(G, G.enemies[i], i); // (not "<= 0": health that has stopped being a number has to count as dead too)
   updateHazards(G, dt);
   if (G.qBanner && (!G.banner || G.banner.t < 0.4)) { G.banner = G.qBanner; G.qBanner = null; }
   if (G.wantEnding > 0) { G.wantEnding -= dt; if (G.wantEnding <= 0) G.wantEnding = -1; }
@@ -8567,7 +8567,7 @@ function updateBullets(G, dt, edt) {
           if (G.w9f && G.w9f.truce && !e.zb9 && !b.src) { G.w9f.truce = 0; G.banner = { text: "SO MUCH FOR THAT", sub: "They've remembered they don't like you", t: 3 }; }
           if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r && !slideMiss(b, e)) {
             if (b.boom) { dead = true; explode(G, b.x, b.y, b.boom * T, (b.boomDmg + b.dmg) * (b.dmgK || 1)); break; }
-            let bd = b.dmg; if (ENEMY[e.type].plate && !b.ap) { bd *= ENEMY[e.type].plate; if (Math.random() < 0.4) G.fx.push({ kind: "spark", x: b.x, y: b.y, t: 0, rot: Math.atan2(b.vy, b.vx), size: 20 }); } // steel: small arms mostly ring off it
+            let bd = b.dmg >= 0 ? b.dmg : 1; if (ENEMY[e.type].plate && !b.ap) { bd *= ENEMY[e.type].plate; if (Math.random() < 0.4) G.fx.push({ kind: "spark", x: b.x, y: b.y, t: 0, rot: Math.atan2(b.vy, b.vx), size: 20 }); } // steel: small arms mostly ring off it
             if (ENEMY[e.type].raider || ENEMY[e.type].order) sndAt(G, "r", e.x, e.y, { key: "rh", gap: 0.22, rate: 0.92, vol: 0.55 }); else if (Math.random() < 0.5) deadSnd(G, e, "zhit", { key: "zh", gap: 0.3, vol: 0.4 });
             if (e.type === "riot") { // riot armour shrugs off shots from the front
               const sp = Math.hypot(b.vx, b.vy) || 1, front = (-b.vx / sp) * Math.cos(e.face) + (-b.vy / sp) * Math.sin(e.face);
