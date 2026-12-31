@@ -17152,6 +17152,7 @@
       const M9 = masked ? tintedMask("mask_top", MASK_TINT.troop) : null;
       if (M9) drawMaskOn(z, M9, c.width / 2, hy9 + hh * 0.5, hw * 0.95);
     });
+    c.lay9.up = 1;
     const TM = masked ? tintedMask("mask_top", MASK_TINT.troop) : null;
     if (!masked) {
     } else if (TM) drawMaskOn(x, TM, c.width / 2, Math.round(pad + neckY - fcy * hh) + hh * 0.5, hw * 0.95);
@@ -46910,7 +46911,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (isSw9(id)) return swMe9(id, { head: h, skin: sk, hair: hr }, ht9);
     const t = { body: "fit_" + id + wv, head: h, skin: sk, hair: hr }, S = troopSprite(t, false), hat = FIT[id][2], HT = hat && HATS[hat], im = HT && ART["fit_hat_" + (HT[2] || hat)];
     if (!S || hat && (!im || !im.width)) return null;
-    const H = TROOP_HEADS.get(troopKey(t)), pad = hat ? 26 : ht9 ? 40 : 0, c = document.createElement("canvas"), sx = f && !wv && !LADY9.has(id) ? 0.92 : 1;
+    const H0 = TROOP_HEADS.get(troopKey(t)), B0 = ART["troop_fit_" + id + wv], hw0 = H0 && B0 ? Math.min(H0.width, B0.width * 0.54 * HDK9.k) : 0, H = H0 && { width: hw0, height: H0.height * hw0 / H0.width }, hd0 = H0 ? (H0.height - H.height) * 0.62 : 0, pad = hat ? 26 : ht9 ? 40 : 0, c = document.createElement("canvas"), sx = f && !wv && !LADY9.has(id) ? 0.92 : 1;
     c.width = Math.round(S.width * sx);
     c.height = S.height + pad;
     const x = c.getContext("2d");
@@ -46919,22 +46920,34 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     layMv9(c, S, 0, pad, sx, 1, (z) => {
       if (hat && H) {
         const w = H.width * HT[0] * (LONG_HAIR.has(h) ? 0.92 : 1);
-        z.drawImage(im, c.width / 2 - w / 2, pad + 2 + H.height * HT[1], w, w * im.height / im.width);
-      } else if (ht9 && H) hatPut9(z, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
+        z.drawImage(im, c.width / 2 - w / 2, pad + 2 + hd0 + H.height * HT[1], w, w * im.height / im.width);
+      } else if (ht9 && H && !(id === "hj9" && ht9.startsWith("mk"))) hatPut9(z, c.width / 2, pad + 2 + hd0, H.width * sx, H.height, ht9);
+      if (id === "hj9") otMaskOn(z, c.width / 2, S.height - ART.troop_fit_hj9.height + 0.19 * ART.troop_fit_hj9.height, ART.troop_fit_hj9.width * 0.36 * sx, /^mkg/.test(ht9) ? +ht9[3] : 0);
     });
+    if (hat && H && H0.width > hw0 * 1.12 && /^(ash|choir|reaper)$/.test(hat) && c.lay9) {
+      const h9 = layMv9({}, S, 0, pad, sx, 1).lay9.h;
+      c.lay9.h = (z) => {
+        z.save();
+        z.beginPath();
+        z.ellipse(c.width / 2, pad + 2 + H0.height * 0.66, hw0 * 0.44, H0.height * 0.42, 0, 0, 6.283);
+        z.clip();
+        h9(z);
+        z.restore();
+        const w = H.width * HT[0];
+        z.drawImage(im, c.width / 2 - w / 2, pad + 2 + hd0 + H.height * HT[1], w, w * im.height / im.width);
+      };
+    }
     if (hat && H) {
       const w = H.width * HT[0] * (LONG_HAIR.has(h) ? 0.92 : 1), hh = w * im.height / im.width;
-      x.drawImage(im, c.width / 2 - w / 2, pad + 2 + H.height * HT[1], w, hh);
+      x.drawImage(im, c.width / 2 - w / 2, pad + 2 + hd0 + H.height * HT[1], w, hh);
     }
-    if (ht9 && !hat && H && !(id === "hj9" && ht9.startsWith("mk"))) hatPut9(x, c.width / 2, pad + 2, H.width * sx, H.height, ht9);
+    if (ht9 && !hat && H && !(id === "hj9" && ht9.startsWith("mk"))) hatPut9(x, c.width / 2, pad + 2 + hd0, H.width * sx, H.height, ht9);
     if (id === "hj9" && !otMaskOn(x, c.width / 2, S.height - ART.troop_fit_hj9.height + 0.19 * ART.troop_fit_hj9.height, ART.troop_fit_hj9.width * 0.36 * sx, /^mkg/.test(ht9) ? +ht9[3] : 0)) return null;
-    if (isTall9(id)) {
-      const t9 = hat8T9(tipW9(c), c, pad + 2, H ? H.width * sx : 0, H ? H.height : 0, ht9);
+    {
+      const t9 = hat8T9(tipW9(c), c, pad + 2 + hd0, H ? H.width * sx : 0, H ? H.height : 0, ht9);
       FIT_CACHE.set(key, t9);
       return t9;
     }
-    FIT_CACHE.set(key, c);
-    return c;
   }
   var suited = (G, p) => G.wear === "iron" && p === G.players[0];
   var helmPick = (G) => G.fits && G.fits.helm7 || 0;
@@ -128214,7 +128227,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (!S) return null;
     const H = TROOP_HEADS.get(troopKey({ ...t, body: "fit_hoodie" })), [, b, k] = /^sw9(\d)_(\d+)/.exec(id), B = swBod9(+b, 0, SKIN_TONES[t.skin] || SKIN_TONES[2], SWC9[+k]);
     if (!H || !B) return null;
-    const z = 1.5, W = B.width * z, h = B.height * z, hw = 330 * 0.36 / 0.95 * SWHK9, hh = hw * H.height / H.width, cy = h * SWHY9, pad = Math.max(0, Math.ceil(hh / 2 - cy)) + (ht ? 40 : 2), c = document.createElement("canvas");
+    const z = 1.5, W = B.width * z, h = B.height * z, big9 = ART.troop_fit_hoodie ? H.width / (ART.troop_fit_hoodie.width * 0.484 * HDK9.k) : 1, hw = 330 * 0.36 / 0.95 * SWHK9 * (big9 > 1.12 ? big9 : 1), hh = hw * H.height / H.width, cy = h * SWHY9, pad = Math.max(0, Math.ceil(hh / 2 - cy)) + (ht ? 40 : 2), c = document.createElement("canvas");
     c.width = Math.ceil(W);
     c.height = Math.ceil(h + pad);
     const x = c.getContext("2d");
@@ -128226,6 +128239,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       z2.drawImage(H, W / 2 - hw / 2, pad + cy - hh / 2, hw, hh);
       if (ht) hatPut9(z2, W / 2, pad + cy - hh / 2, hw, hh, ht);
     });
+    c.lay9.up = 1;
     const t9 = tipW9(c);
     SWME9.set(key, t9);
     return t9;
@@ -182458,7 +182472,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "41f24340", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "26a9432b", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -183870,6 +183884,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var TPA9 = { hs: [0, 0.42, 0.68, 1], hd: [0, 0.58, 0.83, 1], bs: [0, 0.16, 0.42, 0.62, 0.86, 1], bd: [0, 0.25, 0.56, 0.72, 0.9, 1], ww: [1.14, 1.16, 1.1, 1, 0.9], bh: 0.84, rd: 0.26, off: 0.37, hand: 0.68, leg: 0.63 };
   var TPK9 = { hs: [0, 0.5, 0.68, 1], hd: [0, 0.72, 0.87, 1], bs: [0, 0.14, 0.36, 0.5, 0.8, 1], bd: [0, 0.25, 0.56, 0.72, 0.9, 1], ww: [1.2, 1.24, 1.18, 1.04, 0.92], bh: 0.84, rd: 0.3, off: 0.42, hand: 0.7, leg: 0.7 };
   var TPX9 = [0, 0.2, 0.5, 0.8, 1];
+  var TPU9 = { ...TPA9, hs: [0, 1], hd: [0, 1], off: 0.4 };
   var med9 = (L) => {
     const a = L.slice().sort((p, q) => p - q);
     return a[a.length >> 1];
@@ -183895,7 +183910,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       return q;
     };
     const b = mk(Y.b), h = mk(Y.h);
-    return b && h ? { b, h } : null;
+    return b && h ? { b, h, up: Y.up } : null;
   }
   var layPut9 = (c, b, h) => {
     c.lay9 = { b, h };
@@ -183916,7 +183931,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       L.h(x);
       x.restore();
       if (ex) ex(x);
-    } };
+    }, up: L.up };
     return c;
   };
   var laySn9 = (c) => {
@@ -184130,7 +184145,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   function topDo9(img, kc) {
     const Q9 = img.lay9 ? topLay9(img) : null, M = Q9 ? topMeasL9(Q9) : topMeas9(img, kc);
     if (!M) return null;
-    const D9 = M.hd || M, bdI = Q9 ? Q9.b : img, { H, W, t, hw, nk, chin, brim, bw, cx, wd, lf, rg } = M, K = kc ? TPK9 : TPA9, f = img.height / H, n = chin - t, bn = H - nk + 2, hs = Math.min(kc ? 1.1 : 1.12, (kc ? 0.78 : 0.68) * bw * (kc ? 1.2 : 1.16) / hw * (brim ? 1.25 : 1)), Hh = Math.max(Math.min(n * hs * (kc ? 1.02 : 1.08), hw * hs * (kc ? 1.06 : 1.12)), hw * hs * 0.92), Bh = bw * K.bh, off = Hh * K.off, Tt = Math.max(off + Bh, Hh + 1), wAt = (v) => lkB9(TPX9, K.ww, v);
+    const D9 = M.hd || M, bdI = Q9 ? Q9.b : img, { H, W, t, hw, nk, chin, brim, bw, cx, wd, lf, rg } = M, K = kc ? TPK9 : Q9 && Q9.up ? TPU9 : TPA9, f = img.height / H, n = chin - t, bn = H - nk + 2, hs = Math.min(kc ? 1.1 : 1.12, (kc ? 0.78 : 0.68) * bw * (kc ? 1.2 : K === TPU9 ? 1.1 : 1.16) / hw * (brim ? 1.25 : 1)), Hh = Math.max(Math.min(n * hs * (kc ? 1.02 : K === TPU9 ? 1 : 1.08), hw * hs * (kc ? 1.06 : K === TPU9 ? 1.45 : 1.12)), hw * hs * (K === TPU9 ? 0.8 : 0.92)), Bh = bw * K.bh, off = Hh * K.off, Tt = Math.max(off + Bh, Hh + 1), wAt = (v) => lkB9(TPX9, K.ww, v);
     let ext = hw * hs * 0.56;
     for (let y = nk; y < H; y++) {
       const v = lkB9(K.bs, K.bd, (y - nk + 2) / bn);
@@ -184166,7 +184181,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     };
     const HN = hc.height;
     for (let y = 0; y < HN; y++) {
-      const v0 = y / HN, v1 = (y + 1) / HN, a = t + lkB9(K.hd, K.hs, v0) * n, b = t + lkB9(K.hd, K.hs, v1) * n, sw = D9.wd[Math.min(H - 1, Math.floor(a))] || 1, el = hw * 0.97 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, v0 / 0.5), 2))), rnd2 = v0 < 0.5 && el > sw ? 1 + (Math.min(1.7, el / sw) - 1) * clamp((sw / hw - 0.3) / 0.2, 0, 1) : 1, s = hs * (1.03 - 0.02 * v0) * rnd2;
+      const v0 = y / HN, v1 = (y + 1) / HN, a = t + lkB9(K.hd, K.hs, v0) * n, b = t + lkB9(K.hd, K.hs, v1) * n, sw = D9.wd[Math.min(H - 1, Math.floor(a))] || 1, el = hw * 0.97 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - Math.min(1, v0 / 0.5), 2))), rnd2 = K !== TPU9 && v0 < 0.5 && el > sw ? 1 + (Math.min(1.7, el / sw) - 1) * clamp((sw / hw - 0.3) / 0.2, 0, 1) : 1, s = hs * (1.03 - 0.02 * v0) * rnd2;
       let l = 0, r = W;
       if (!Q9 && a >= nk - 3) {
         const q = Math.min(1, (a - nk + 3) / Math.max(1, chin - nk + 3)), hf = hw * 0.5 * Math.sqrt(Math.max(0, 1 - q * q * 0.86));
