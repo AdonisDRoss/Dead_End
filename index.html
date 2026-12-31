@@ -61994,7 +61994,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }, 300);
   };
-  Object.assign(DEFAULT_ART, { end_dad_lake: "art/pro_car.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
+  Object.assign(DEFAULT_ART, { end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
     haulers: ["MILE 61", "The interstate has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
     mercy: ["THE LAST TENT", "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."],
@@ -65434,6 +65434,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function lnHome(G, id) {
     const m = id && id.slice(3);
+    if (m === "bd") {
+      G.wantBoard = 1;
+      return;
+    }
     if (m && m.startsWith("dig")) return digPage(G, +m.slice(3));
     if (m && m.startsWith("flag")) return flagBurn(G, m.slice(4));
     const side = lnSide(G), open = side === "indie" ? lnOpen(G, "indie").filter((i2) => !iL[i2].quiet) : dadOpen9(G);
@@ -65554,6 +65558,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         const m9 = ST(G).mb9 || [35, 39], x = m9[0] + 1.2, y = m9[1] + 0.9;
         L.talks = L.talks || [];
         if (G.indie || N.lock === "indie" || dadOn9(G)) lnTalk(G, "hm:ln", x, y, "MAILBOX");
+        {
+          const b9 = bdAt9(L);
+          if (b9) lnTalk(G, "hm:ln:bd", b9[0], b9[1], "THE BOARD", 1.2);
+        }
         L.lnT = L.talks;
         if (qState(G, "in8") === "active") digOut(G);
         if (["active"].includes(qState(G, "in15")) || qState(G, "in13") === "done" && N.lock !== "indie") flagsOut(G);
@@ -65572,6 +65580,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if ((G.lnC = (G.lnC || 0) - dt) > 0) return;
     G.lnC = 0.7;
     dadTk9(G);
+    bdTk9(G);
     const lc = G.lnN = G.lnN || {};
     for (const s of lnShown(G)) {
       const n = lnCount(G, s);
@@ -65627,6 +65636,22 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function drawLn(ctx, G) {
     const L = G.L;
     if (!L || !L.home) return;
+    {
+      const t = (L.talks || []).find((q) => q.id === "hm:ln:bd");
+      if (t) {
+        const im = bdPic9(), w = 78, h = 60;
+        ctx.save();
+        ctx.translate(t.x, t.y - 34);
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.fillRect(-w / 2 + 9, -h / 2 + 12, w, h);
+        ctx.fillStyle = "#17110c";
+        for (const a of [-1, 1]) ctx.fillRect(a * 27 - 4, h / 2 - 6, 8, 17);
+        ctx.fillStyle = "#7a5230";
+        for (const a of [-1, 1]) ctx.fillRect(a * 27 - 2, h / 2 - 6, 4, 15);
+        ctx.drawImage(im, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+    }
     const N = G.ln || {}, at = (n, x, y, w, ay = 1) => {
       const im = ART["ln_" + n];
       if (!im || !im.width) return;
@@ -65763,6 +65788,281 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         L.map((e, i) => lnDone(G, side, i) ? row(e, i) : null)
       ] })
     ] });
+  }
+  var bdQ = (G, ...k) => k.some((id) => qState(G, id) === "done");
+  var bdAld = (G) => Math.min(ALD.length, G.ald || 0);
+  var bdOpen = (G, f) => !LNS(G).lock && !cutOff(G, f);
+  var BDQ9 = [
+    // what you're asking, what it comes to (0: no idea, 1: half of it, 2: you know), and who might tell you
+    { k: "acc", q: "WAS IT AN ACCIDENT?", now: "IT WASN'T AN ACCIDENT", on: (G) => bdQ(G, "mq1", "ol10", "gf10", "gv10", "hu12", "mq5") ? 2 : 0, a: () => ["No. They planned it.", "It was a test, and it had a name. Lazarus. It had a phase three, so there was a one and a two. They were testing it on us."], h: (G) => LNS(G).lock === "order" ? "The Warden says there's a file" : bdOpen(G, "owls") ? "There's a man sleeping under Mama Hoot's record shelf, at Night Owl Tower. He was there" : "Whatever's left of the answer is in the Plant Core" },
+    { k: "hum", q: "WHAT ARE THEY LISTENING TO?", now: "YOU KNOW WHAT THEY'RE LISTENING TO", on: (G) => bdQ(G, "mq2", "ml9", "ml14", "ol7", "in11", "mq5") ? 2 : bdQ(G, "ml2", "hu3", "nw11", "nw13") ? 1 : 0, a: (G, n) => n > 1 ? ["Horns, at Middletown.", "The dead aren't wandering. They're listening. There are twelve horns at the plant" + (bdQ(G, "ml14") ? ", and Sam shut off six" : "") + ". Somebody's still turning the dial, and it gets a bit louder every week."] : ["Something at Middletown.", "It's a sound, and it's too low to hear. You don't know what's making it."], h: (G) => bdOpen(G, "owls") && bdQ(G, "mq1") ? "Walter's got a second tape. The Hollow Choir play it in church" : bdOpen(G, "owls") ? "Mama Hoot says there's something under the music" : lnMe(G) && !bdQ(G, "in11") ? "Your dad might have known. Keep checking the mailbox at your old house" : "It's coming from the Plant Core" },
+    { k: "road", q: "WHO SHUT THE ROAD?", now: "YOU KNOW ABOUT THE ROAD", on: (G) => bdQ(G, "hp10", "in19") || bdQ(G, "in10", "hp7") && bdQ(G, "in11", "hp12", "hp11") ? 2 : bdQ(G, "hp7", "in10", "in11", "hp12", "hp11") ? 1 : 0, a: (G, n) => n > 1 ? ["A phone call, at 8:31.", "An hour before anything happened, somebody rang the Highway Patrol and asked them to shut 61. He said please. Six hundred cars got turned round." + (bdQ(G, "hp12") ? " One got waved through, and it had golf clubs in it." : "")] : ["The Patrol did. Somebody asked them to.", "It was shut before the Blowdown, not after. You'd like to know who asked."], h: (G) => bdOpen(G, "patrol") ? "The Highway Patrol had it closed that night. Colonel Rusk's at the Weigh Station" : lnMe(G) ? "Your dad was in the room. Keep checking the mailbox at your old house" : "Nobody who's left is going to say" },
+    { k: "order", q: "WHO GAVE THE ORDER?", now: "YOU KNOW WHO GAVE THE ORDER", on: (G) => bdQ(G, "mq3", "ol11", "hp17", "gv17", "mq5") ? 2 : bdQ(G, "ol10") ? 1 : 0, a: (G, n) => n < 2 ? ["The High Marshal.", "His writing's on the bottom of the file. IT WORKED BETTER THAN WE HOPED."] : ["Thomas Kane.", "Colonel Thomas Kane. He calls himself the High Marshal now. " + (bdQ(G, "ol11", "gv17") ? "He says something's coming out of the west, and he wanted the dead for a wall. He'd tell you he was right." : "He did it on purpose, and he wrote it down.")], h: (G) => LNS(G).lock === "order" ? "The Marshal's upstairs, making tea" : bdOpen(G, "owls") ? "There's a third tape, with a name on it. The Marshal keeps it in the Arsenal" : "He'll be at the Plant Core" },
+    { k: "paid", q: "WHO PAID FOR IT?", now: "YOU KNOW WHO PAID FOR IT", on: (G) => bdQ(G, "mq6") || G.clubPick ? 2 : bdAld(G) > 2 || bdQ(G, "hu10", "hu13", "rv10", "rv12", "hp12", "ol12", "in10") ? 1 : 0, a: (G, n) => n > 1 ? ["Warren Aldrich.", "The Army paid him to get rid of sixty-eight barrels. Four of them were something else, so he changed four labels, and he waited. He wanted the land. It's cheap when everybody on it's dead."] : bdAld(G) > 2 || bdQ(G, "hu10", "rv10", "rv12", "hp12") ? ["Somebody called Aldrich.", "It's the same name on all of it. Aldrich Disposal. You don't know who he is, or what he wanted."] : ["Somebody at a golf club.", "Eagle Bluff Country Club. You didn't know there still was one."], h: (G) => qState(G, "mq6") ? "Eagle Bluff Country Club, up on the bluffs. Somebody should go and ask" : "Read what's printed on the boxes. It's always the same name" },
+    { k: "dad", me: 1, q: "WHAT DID YOUR DAD DO?", now: "YOU KNOW WHAT YOUR DAD DID", on: (G) => bdQ(G, "in19") ? 2 : bdQ(G, "in4") ? 1 : 0, a: (G, n) => n > 1 ? ["He got up.", "He turned the dial, and he didn't know what it was for, and then he did. He heard them ring about the road. He got up, and he ran four miles home. He told Sam where the switches were."] : ["He didn't sell insurance.", bdQ(G, "in11") ? "He ran the horns. He'd been unplugging them for a year, and he'd been fixing the car to get you all out." : "Signal systems, level four. He worked at the plant the whole time, in a tie."], h: (G) => bdQ(G, "in11") && !LNS(G).lock && lnSide(G) !== "indie" ? "His chair's still at the plant. You'll want somebody behind you before you go" : "Keep checking the mailbox at your old house" },
+    { k: "sign", q: "WHO ELSE SIGNED FOR IT?", now: "THEY ALL HAD A PIECE OF IT", hide: 1, on: (G) => {
+      const n = BDC9.filter((c) => c.q === "sign" && c.on(G)).length;
+      return n > 1 ? 2 : n;
+    }, a: (G, n) => n > 1 ? ["All of them. Nobody asked.", "They each had one small piece, and a signature, and they each thought it was a bit odd. Not one of them asked what it was for."] : ["One of the good ones.", "It wasn't only the people you'd expect. Somebody drove it, and somebody opened the gate."], h: () => "" }
+  ];
+  var bdc = (id, q, on, pic, t, by, x) => ({ id, q, on: typeof on === "function" ? on : (G) => bdQ(G, on), pic, t, by, x });
+  var BDC9 = [
+    bdc("news", "acc", () => 1, "ic_news", "WHAT THEY TOLD US", "The news, that week", "Sixty-eight barrels of old explosive. Too dangerous to move, so the Army blew them up where they were. It was the only safe option. They said so twice."),
+    bdc("tape1", "acc", "mq1", "ic_cassette", "TAPE ONE", "Walter Pruitt", `9:30 PM, shift log. "Test series Lazarus, phase three. Siren array online." You don't get to a phase three by accident.`),
+    bdc("file", "acc", "ol10", "ic_folder", "THE LAZARUS FILE", "The records bunker", "Nine square miles. Forty minutes. Recovery, full. It was meant to stop. At the bottom, in ink, it says IT WORKED BETTER THAN WE HOPED."),
+    bdc("flag", "acc", "gf10", "ic_note", "SPRAYED", "The Hendricks land", "It's a little metal flag, on a wire. SPRAYED, it says, and the date's a whole year before. They tried it on somebody's corn first."),
+    bdc("form", "acc", "gv10", "ic_note", "FORM 88-C", "Archive B, under water", "A permit for a temporary noise. Place, Middletown. Sirens, test. Forty minutes. WILL THE NOISE CAUSE A NUISANCE? Somebody's put a cross in NO."),
+    bdc("lock", "acc", "hu12", "hr_crate", "CRATE FORTY-ONE", "The Halvorsens' kitchen", "SAFETY INTERLOCK. INSTALL FIRST. It was late, so nobody did. It was the bit that would have stopped it, and they'd been eating supper off it."),
+    bdc("look", "hum", "ml2", "ic_map", "TEN PAST THREE", "The rise, off 61", "Fourteen dead people in a field, all looking the same way. Lay a ruler on the map and it goes through four fields and a creek and stops at Middletown."),
+    bdc("note", "hum", "ml9", "fx_horn", "ONE LOW NOTE", "Mama Hoot's tower", "It's under the music. It's too low to hear, it comes from Middletown, and it gets a bit louder every week."),
+    bdc("tape2", "hum", "mq2", "ic_cassette", "TAPE TWO", "The Choir had it", "There's a tone under the static, low and steady. The dead don't follow the bells. They follow that."),
+    bdc("six", "hum", "ml14", "pq_sam", "SIX OF TWELVE", "Sam Ortega, 9:41 PM", "Twelve horns. Sam shut off six of them, with a wrench, in four minutes. That's why there's a valley."),
+    bdc("line", "hum", "ol7", "me_line", "THE LINE", "Mr. Nye, for the Order", "The dead won't step over it. It's the same machine as Middletown, only it's telling them to stand still."),
+    bdc("truck", "hum", "hu3", "fx_horn", "THE TRAILER THAT HUMS", "The scales, at Mile 61", "There's a horn in it, on its side, on some blankets. It isn't plugged into anything. It's been humming since the Blowdown."),
+    bdc("tull", "hum", "nw11", "ic_diary", "LEN TULL'S LOG", "The Nightjar, 9:31 PM", "9:30, TONE ON ALL BANDS. 9:31, I THINK IT WANTS AN ANSWER. Then it's a wavy line, all the way across the page."),
+    bdc("fore", "hum", "nw13", "ic_cassette", '"FORE!"', "The middle of the river", `You sent the tone back, and something answered. It wasn't Middletown. A long way behind it, on a nice day, a man shouted "Fore!"`),
+    bdc("carbon", "road", "hp7", "ic_note", "CLOSE US-61", "Colonel Rusk's oven", "It's a carbon copy, and it's brown at one end. She put it in the oven, and then she took it out of the oven."),
+    bdc("book", "road", "hp10", "me_logbook", "THE LOGBOOK", "Post Nine", "8:31 PM. CLOSE US-61, BOTH WAYS. PER PHONE. The Blowdown was at 9:30. She'd turned six hundred cars round by then."),
+    bdc("lange", "road", "hp11", "portrait_surv_31", "HE SAID PLEASE", "Mrs. Lange, night desk", "She took the call. He was ever so polite. They got four hundred calls a day, and she could count the pleases on one hand."),
+    bdc("pass", "road", "hp12", "ic_badge", "ONE CAR'S PASS", "The gap in the line on 61", "LET THIS VEHICLE THROUGH. It's typed, and it's dated the week before. MR. AND MRS. W. ALDRICH, AND CLUBS."),
+    bdc("trace", "road", "hp18", "fl_phone", "THE HALL PHONE", "Mrs. Lange kept him talking", "He rang again, to have the road shut on a Saturday. They traced it. It's the phone in the hall at the golf club."),
+    bdc("tape3", "order", "mq3", "pq_marshal", "TAPE THREE", "The Arsenal", `"Lazarus dispersal confirmed. The dead will hold the valley for us." It's Colonel Thomas Kane. He calls himself the High Marshal now.`),
+    bdc("omaha", "order", "ol11", "me_omaha", "OMAHA", "On the Tuesday. Kane gave it to you", `There's a road, and a parking lot, and then there just isn't any more. It's coming nine miles a year. "It was a wall," says Kane. "It got away from me."`),
+    bdc("hat", "order", "hp17", "pq_marshal", "HIS HAT", "A ditch, off 61", "It's got gold on it. He was doing a hundred and ten, and then he got out and ran."),
+    bdc("trial", "order", "gv17", "pq_marshal", "KANE'S TRIAL", "Judge Abernathy's court", `They read out the names. It took three days. "I was right," said Kane. "About what's coming." "That wasn't the question," said the judge.`),
+    bdc("core", "order", "mq5", "me_chair", "UNDER THE HORNS", "The Plant Core", "You've stood under it now. There's a dial, and there's a row of switches, and it's still humming. Somebody built this, and somebody paid for it, and somebody told them to turn it on."),
+    bdc("name", "paid", (G) => bdAld(G) > 0, "ic_letter", "THE SAME NAME", "The bottoms of things", (G) => "Bits of paper with ALDRICH on them. You've got " + bdAld(G) + " of " + ALD.length + ". " + ALD.slice(0, bdAld(G)).map((q) => q[0].replace(/^(A|AN) /, "").toLowerCase().replace(/^./, (c) => c.toUpperCase())).join(". ") + "."),
+    bdc("photo", "paid", (G) => bdAld(G) >= ALD.length, "ic_photo", "CLOSING DAY", '"W., C. and T.K."', "Three men in front of sixty-eight barrels. One's a general, and one's in a white suit, and somebody's scratched the third one's face out."),
+    bdc("plan", "paid", "in10", "ic_papers", "PAID BY", "Your dad's locker", "It's typed along the bottom of the seating plan. EAGLE BLUFF COUNTRY CLUB. It's a funny thing for a golf club to pay for."),
+    bdc("pages", "paid", "hu10", "ic_notebook", "FORTY CRATES", "The pages somebody cut out", "Forty crates into Middletown, in one week, on Haulers trucks. ALDRICH DISPOSAL, PAID IN ADVANCE."),
+    bdc("addr", "paid", "hu13", "me_golf", "THE SECOND ADDRESS", "You went in the crate", "DELIVERIES ROUND THE BACK. They're still shipping, and it isn't to Middletown. It's to a golf club."),
+    bdc("lids", "paid", "rv10", "ln_barrels", "412 BARRELS", "Under Lock 18", `They're all on one chain, and they've all got ALDRICH DISPOSAL on the lid. "They said it was paint," says the River King.`),
+    bdc("tallow", "paid", "rv12", "pq_tallow", "MR. TALLOW", "Lady Luck, two decks down", "He's got a green hat with no top on it. He pays people for Aldrich, in cash, and then he plays cards with what's left."),
+    bdc("eight", "paid", "ol12", "fx_horn", "EIGHT NEW HORNS", "The golf club's shed", `They aren't the Order's. They're his. "He was never paying us to win," says Adler. "He was paying us to hold the door."`),
+    bdc("pres", "paid", (G) => bdQ(G, "mq6") || !!G.clubPick, "pq_pres", "WARREN ALDRICH", "Eagle Bluff, at lunch", `"Four of them had a very interesting smell," he said. "So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"`),
+    bdc("ticket", "dad", () => 1, "ic_photo", "ONE TICKET", "Burlington, the day before", "He bought one ticket, to your aunt's. He checked the window by your seat, and then he checked it again. He said it was for Thanksgiving."),
+    bdc("badge", "dad", "in4", "me_badge", "LEVEL FOUR", "The glovebox", "IOWA ARMY AMMUNITION PLANT. SIGNAL SYSTEMS. He's wearing the tie. You wonder if there ever was a Gary."),
+    bdc("slip", "dad", "in10", "ic_papers", "LEFT HIS POST", "Locker 114", "It's a seating plan for the control room, that night. He's in the middle, with a red line through him. 8:31 PM. SEE ME."),
+    bdc("tape4", "dad", "in11", "ic_cassette", "TAPE FOUR", "Nothing on the label", `"I run the horns. They told me it was to call the birds off the runway. It isn't for birds." He'd been unplugging things for a year. They kept plugging them back in.`),
+    bdc("man", "dad", "hp10", "me_logbook", "MAN ON FOOT", "Post Nine, ten to nine", "MAN ON FOOT, IN A TIE, RUNNING. TOLD HIM ROAD WAS CLOSED. SAID HE KNEW."),
+    bdc("sam", "dad", "probie", "pq_sam", "SAM ORTEGA", "White told you", "He went into your house three times. He came out with your mom, and he came out with your dad. The third time was for you."),
+    bdc("list", "dad", "in19", "me_chair", "HIS LIST", "The desk in the middle", "SHUT IT OFF. THEN GO HOME. He's only ticked the second one."),
+    bdc("lake", "dad", (G) => !!(G.hm && G.hm.car && G.hm.car.done && LNS(G).vents), "ic_map", "US, THEN THE LAKE", "Behind the door panel", "It's a map of every vent in the plant, and it's got an arrow on it. He'd worked out how to get everybody out."),
+    bdc("rusk", "sign", "hp7", "pf_ip_4", "COLONEL RUSK", "She shut the road", "Somebody rang up and asked her to close 61, so she closed it. She's kept the paper for five years."),
+    bdc("earl", "sign", "hu10", "pf_hl_4", "BIG EARL", "He drove it there", "There's a driver next to every crate, and the first name's his. He read it all the way down, to be fair to it."),
+    bdc("king", "sign", "rv10", "pf_rk_4", "THE RIVER KING", "He let the barges by", `A thousand dollars. "I said, 'That's a lot, for paint.' He laughed. So I laughed."`),
+    bdc("quill", "sign", "rv8", "pq_quill", "MR. QUILL", "He opened the lock", `It was barrels, all one night, one after another. The last lot wouldn't fit. "So I shut the door," he says. "Nobody ever told me I could stop."`),
+    bdc("hale", "sign", "gv11", "pf_gg_4", "GOVERNOR HALE", "She signed the permit", `"I said, 'What sort of noise?' And he said, 'Temporary.' And I laughed." She had forty of them to sign that day.`),
+    bdc("hend", "sign", "gf11", "pq_hend", "MR. HENDRICKS", "He lent them three fields", "Nine thousand dollars, three a field. They said it was for weeds. They were four months behind on the house."),
+    bdc("walter", "sign", (G) => !!(G.tapes && G.tapes.walter), "pq_plantman", "WALTER PRUITT", "He signed for the crates", "They were marked FERTILIZER. He'd lived in Iowa his whole life, and he knew it wasn't.")
+  ];
+  var bdQs9 = (G) => BDQ9.filter((q) => (!q.me || lnMe(G)) && !(q.hide && !q.on(G)));
+  var bdHas9 = (G, k) => BDC9.filter((c) => (!k || c.q === k) && (k || c.q !== "dad" || lnMe(G)) && c.on(G));
+  var bdDone9 = (G) => ["acc", "hum", "order", "paid", ...lnMe(G) ? ["road"] : []].every((k) => BDQ9.find((q) => q.k === k).on(G) > 1);
+  var bdTx9 = (c, G) => typeof c.x === "function" ? c.x(G) : c.x;
+  function bdTk9(G) {
+    const N = LNS(G), has = bdHas9(G).map((c) => c.id), qs = bdQs9(G).filter((q) => q.on(G) > 1).map((q) => q.k), fin = bdDone9(G) ? 1 : 0;
+    if (!N.bd9) {
+      N.bd9 = { c: has, q: qs, f: fin, nw: has };
+      if (has.length > 3 && !G.pro9) lnTell(G, "THE BOARD'S UP", "Everything you know about that night. It's at your old house, and in the menu under missions");
+      return;
+    }
+    const B = N.bd9;
+    if (G.sos || G.wev || G.siege || G.pro9) return;
+    const add = BDC9.filter((c) => has.includes(c.id) && !B.c.includes(c.id)), sol = BDQ9.filter((q) => qs.includes(q.k) && !B.q.includes(q.k));
+    if (!add.length && !sol.length && fin === B.f) return;
+    B.c = has;
+    B.q = qs;
+    B.nw = [.../* @__PURE__ */ new Set([...B.nw || [], ...add.map((c) => c.id)])];
+    if (fin && !B.f) {
+      B.f = 1;
+      lnTell(G, "YOU KNOW WHO DID IT", "All of it. It's on the board");
+    } else if (sol.length) lnTell(G, sol[0].now, "It's on the board");
+    else lnTell(G, "SOMETHING FOR THE BOARD", add.length > 1 ? add.length + " things to pin up" : add[0].t.replace(/^"|"$/g, ""));
+  }
+  var bdAt9 = (L) => {
+    const t = (L.talks || []).find((q) => q.id === "hm:stash") || (L.talks || []).find((q) => q.id === "hm:build");
+    return t ? [t.x / T + (t.id === "hm:stash" ? -3.2 : -4.6), t.y / T + (t.id === "hm:stash" ? 1 : 0.4)] : null;
+  };
+  function bdPic9() {
+    if (CODE9.bd) return CODE9.bd;
+    const c = document.createElement("canvas");
+    c.width = 120;
+    c.height = 92;
+    const x = c.getContext("2d");
+    x.fillStyle = "#17110c";
+    x.fillRect(0, 0, 120, 92);
+    x.fillStyle = "#6e4a28";
+    x.fillRect(3, 3, 114, 86);
+    x.fillStyle = "#17110c";
+    x.fillRect(9, 9, 102, 74);
+    x.fillStyle = "#b98b56";
+    x.fillRect(11, 11, 98, 70);
+    for (let k = 0; k < 220; k++) {
+      x.fillStyle = k % 2 ? "rgba(70,40,16,0.28)" : "rgba(240,205,150,0.3)";
+      x.fillRect(11 + strHash("ck" + k) % 97, 11 + strHash("cl" + k) % 69, 2, 1.6);
+    }
+    const P = [[18, 18, 24, 20, -0.08], [50, 14, 22, 26, 0.05], [80, 20, 22, 18, 0.1], [22, 50, 26, 20, 0.07], [58, 50, 20, 24, -0.06], [84, 50, 20, 20, 0.04]];
+    for (const [a, b, w, h, r] of P) {
+      x.save();
+      x.translate(a + w / 2, b + h / 2);
+      x.rotate(r);
+      x.fillStyle = "rgba(0,0,0,0.35)";
+      x.fillRect(-w / 2 + 2, -h / 2 + 2, w, h);
+      x.fillStyle = "#efe6cf";
+      x.fillRect(-w / 2, -h / 2, w, h);
+      x.fillStyle = "#6b6052";
+      for (let k = 0; k < 3; k++) x.fillRect(-w / 2 + 3, -h / 2 + 6 + k * 5, w - 7 - k * 3, 1.6);
+      x.restore();
+    }
+    x.strokeStyle = "#c8261c";
+    x.lineWidth = 2;
+    x.beginPath();
+    P.forEach(([a, b, w], i) => i ? x.lineTo(a + w / 2, b + 3) : x.moveTo(a + w / 2, b + 3));
+    x.stroke();
+    for (const [a, b, w] of P) {
+      x.fillStyle = "#17110c";
+      x.beginPath();
+      x.arc(a + w / 2, b + 3, 3.6, 0, 6.283);
+      x.fill();
+      x.fillStyle = "#e23a2c";
+      x.beginPath();
+      x.arc(a + w / 2, b + 3, 2.6, 0, 6.283);
+      x.fill();
+    }
+    return CODE9.bd = c;
+  }
+  function Board9({ G, close }) {
+    const N = LNS(G), B = N.bd9 = N.bd9 || { c: [], q: [], f: 0, nw: [] }, [nw] = (0, import_react.useState)(() => (B.nw || []).slice()), [sel, setSel] = (0, import_react.useState)(null), [sz, setSz] = (0, import_react.useState)(null), box = (0, import_react.useRef)(null), [, again] = (0, import_react.useState)(0);
+    (0, import_react.useEffect)(() => {
+      B.nw = [];
+      const f = () => {
+        const e = box.current;
+        if (e) setSz([e.clientWidth, e.clientHeight]);
+      };
+      f();
+      window.addEventListener("resize", f);
+      const t = setInterval(() => again((k) => k + 1), 500), u = setTimeout(() => clearInterval(t), 6e3);
+      return () => {
+        window.removeEventListener("resize", f);
+        clearInterval(t);
+        clearTimeout(u);
+      };
+    }, []);
+    const [W, H] = sz || [800, 340], CW = 92, CH = 104, top = 98, rows = Math.max(1, Math.floor((H - top - 14) / CH)), rot = (id) => (strHash(id) % 9 - 4) * 0.7, qs = bdQs9(G), fin = bdDone9(G), out = [], str = [];
+    let X = 22;
+    for (const q of qs) {
+      const n = q.on(G), cs = bdHas9(G, q.k), cols = Math.max(Math.min(2, cs.length), Math.ceil(cs.length / rows)), rw = Math.ceil(cs.length / cols), w = Math.max(rw ? 236 : 0, cols * CW, 236), x0 = X + (w - cols * CW) / 2, px = X + w / 2;
+      cs.forEach((c, i) => {
+        const r = Math.floor(i / cols), k = i % cols;
+        c = { ...c, x0: x0 + k * CW + (r % 2 ? 4 : -2), y0: top + r * CH };
+        out.push(c);
+        str.push([px, 14, c.x0 + CW / 2, c.y0 + 7, n > 1]);
+      });
+      out.push({ Q: q, n, x0: X, w });
+      X += w + 26;
+    }
+    const fx = X;
+    if (fin) {
+      for (const q of out) if (q.Q && q.n > 1 && q.Q.k !== "dad") str.push([q.x0 + q.w / 2, 14, fx + 130, 14, 1, 1]);
+    }
+    X += 286;
+    const tot = Math.max(X, W);
+    const pin = (c = "#d8342a") => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { position: "absolute", left: "50%", top: -5, width: 13, height: 13, marginLeft: -7, borderRadius: 7, background: "radial-gradient(circle at 35% 30%, #fff8, " + c + " 45%, #5a0f0a)", boxShadow: "1px 3px 3px rgba(0,0,0,0.5)", zIndex: 3 } }), img = (n, s) => {
+      const im = n && ART[n];
+      return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: s }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { ...s, display: "block", background: "#cdbf9f" } });
+    }, face = (n) => /^(pq_|pf_|portrait_)/.test(n || "");
+    const paper = { color: "#2a2118", background: "#efe6cf", boxShadow: "2px 4px 7px rgba(0,0,0,0.5)", border: 0, padding: 0, position: "absolute", textAlign: "center" }, pics = [["pq_pres", "WARREN ALDRICH", "wanted the land"], ["pq_veep", "THE VICE PRESIDENT", "looked at his shoes"], ["pq_marshal", "THOMAS KANE", "wanted a wall"]];
+    const show = sel && (sel.fin ? { t: "WHO DID IT", by: "All of it, in one go", pic: "", x: "Warren Aldrich wanted cheap land. Thomas Kane wanted a wall. So it was four wrong labels, twelve horns and a phone call." + (bdQs9(G).some((q) => q.k === "sign" && q.on(G) > 1) ? " Everybody else signed for a little bit of it, and nobody asked." : "") + (lnMe(G) && bdQ(G, "in11", "in19") ? " One man in the middle of the room got up and walked out." : "") + (qState(G, "mq5") === "done" ? "" : " It's still humming. It's at the Plant Core.") } : sel.Q ? (() => {
+      const n = sel.Q.on(G), a = n ? sel.Q.a(G, n) : null, h = n < 2 ? sel.Q.h(G) : "";
+      return { t: sel.Q.q, by: n > 1 ? "You know this one" : n ? "You've got some of it" : "Nobody's told you yet", x: (a ? a[0] + " " + a[1] : "There's nothing here but what they said on the news.").replace("There's nothing here but what they said on the news.", sel.Q.k === "acc" ? "All you've got is what they said on the news." : sel.Q.k === "dad" ? "All you've got is a bus ticket." : "It's a clean bit of cork."), h };
+    })() : { ...sel, x: bdTx9(sel, G) });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "absolute", inset: 0, zIndex: 32, background: "#3b2613", display: "flex", flexDirection: "column", padding: "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)", fontFamily: "system-ui, sans-serif" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "6px 12px", flex: "none", background: "linear-gradient(#7a5230,#5b3a1e)", borderBottom: "3px solid #1f130a" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { font: "400 20px 'Bungee', system-ui, sans-serif", color: "#f6e2be", textShadow: "0 2px 4px #000" }, children: "THE BOARD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 13, color: "#ead7b4", flex: 1, minWidth: 0 }, children: [
+          bdHas9(G).length,
+          " pinned up \xB7 ",
+          qs.filter((q) => !q.hide && q.on(G) > 1).length,
+          " of ",
+          qs.filter((q) => !q.hide).length,
+          " answered"
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-back": "1", onClick: close, style: { minHeight: 44, minWidth: 84, borderRadius: 9, border: "2px solid #e2b854", background: "#2a1b0c", color: "#ffe29a", font: "bold 15px system-ui, sans-serif" }, children: "Back" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: box, style: { flex: 1, minHeight: 0, overflowX: "auto", overflowY: "hidden", WebkitOverflowScrolling: "touch", position: "relative", backgroundColor: "#b2834e", backgroundImage: "url(" + bdCork9() + ")", boxShadow: "inset 0 0 40px rgba(30,14,4,0.75)" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "relative", width: tot, height: "100%", overflow: "hidden" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", { width: tot, height: H, style: { position: "absolute", left: 0, top: 0, pointerEvents: "none" }, children: str.map(([a, b, c, d, on, far], i) => {
+          const sag = far ? 0 : 5;
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { fill: "none", strokeLinecap: "round", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M" + a + " " + (b + 2) + "Q" + (a + c) / 2 + " " + ((b + d) / 2 + sag + 3) + " " + c + " " + (d + 2), stroke: "rgba(0,0,0,0.35)", strokeWidth: "3" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M" + a + " " + b + "Q" + (a + c) / 2 + " " + ((b + d) / 2 + sag) + " " + c + " " + d, stroke: on ? "#c8261c" : "#8d7a5c", strokeWidth: on ? 2.2 : 1.6 })
+          ] }, i);
+        }) }),
+        out.map((c) => c.Q ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+          setSel(c);
+          sfx("pick");
+        }, style: { ...paper, left: c.x0, top: 12, width: c.w, minHeight: 66, padding: "10px 8px 6px", background: c.n > 1 ? "#f3df8e" : "#efe6cf", transform: "rotate(" + rot(c.Q.k) * 0.35 + "deg)", zIndex: 2 }, children: [
+          pin(c.n > 1 ? "#2f9a4a" : "#d8342a"),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", font: "800 14px 'Courier New', monospace", letterSpacing: -0.2 }, children: c.Q.q }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", marginTop: 3, fontSize: 13, fontWeight: 700, color: c.n > 1 ? "#1f5a2c" : c.n ? "#7a4a12" : "#8a7d68" }, children: c.n ? c.Q.a(G, c.n)[0] : "?" })
+        ] }, "q" + c.Q.k) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+          setSel(c);
+          sfx("pick");
+        }, style: { ...paper, left: c.x0 + 5, top: c.y0 + 6, width: CW - 10, height: CH - 12, transform: "rotate(" + rot(c.id) + "deg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: "7px 3px 4px", boxSizing: "border-box", zIndex: 1, outline: nw.includes(c.id) ? "2px solid #ffd23f" : "none" }, children: [
+          pin(),
+          img(c.pic, { width: face(c.pic) ? 48 : 62, height: 48, objectFit: face(c.pic) ? "cover" : "contain", objectPosition: "top" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { fontSize: 10.5, lineHeight: 1.08, height: 23, overflow: "hidden", display: "flex", alignItems: "center" }, children: c.t })
+        ] }, c.id)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+          if (fin) {
+            setSel({ fin: 1 });
+            sfx("pick");
+          } else setSel({ Q: { q: "WHO DID IT?", k: "fin", on: () => 0, h: () => {
+            const l = qs.filter((q) => ["acc", "hum", "road", "order", "paid"].includes(q.k) && q.on(G) < 2).length;
+            return l + (l === 1 ? " more question" : " more questions") + " to answer first";
+          } } });
+        }, style: { ...paper, left: fx, top: 12, width: 260, minHeight: 150, padding: "12px 8px 8px", background: fin ? "#f3df8e" : "#e3d8bd", transform: "rotate(0.6deg)" }, children: [
+          pin(fin ? "#2f9a4a" : "#d8342a"),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", font: "800 17px 'Courier New', monospace", marginBottom: 8 }, children: "WHO DID IT?" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "flex", justifyContent: "center", gap: 8 }, children: pics.map(([p, nm, wt], i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { width: 76 }, children: [
+            (i < 2 ? BDQ9[4].on(G) > 1 : BDQ9[3].on(G) > 1) ? img(p, { width: 72, height: 80, objectFit: "cover", objectPosition: "top", border: "3px solid #fff" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "flex", width: 72, height: 80, alignItems: "center", justifyContent: "center", background: "#3a3128", border: "3px solid #fff", color: "#cdbf9f", font: "800 34px 'Courier New', monospace" }, children: "?" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 10, lineHeight: 1.1, marginTop: 3 }, children: fin ? nm : " " }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontSize: 10.5, lineHeight: 1.1, color: "#7a2016" }, children: fin ? wt : "" })
+          ] }, p)) })
+        ] })
+      ] }) }),
+      show && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { onClick: () => setSel(null), style: { position: "absolute", inset: 0, zIndex: 6, background: "rgba(12,6,2,0.62)", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...paper, position: "relative", width: "min(520px, 94vw)", maxHeight: "88vh", overflowY: "auto", padding: "20px 18px 14px", textAlign: "left", display: "flex", gap: 14, boxSizing: "border-box" }, children: [
+        show.pic ? img(show.pic, { width: 104, height: 104, objectFit: face(show.pic) ? "cover" : "contain", objectPosition: "top", flex: "none" }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { minWidth: 0, flex: 1 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", font: "800 18px 'Courier New', monospace", lineHeight: 1.1 }, children: show.t }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontSize: 13, color: "#7d6b50", margin: "2px 0 8px" }, children: show.by }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", fontSize: 16, lineHeight: 1.42 }, children: show.x }),
+          show.h ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "block", fontSize: 14.5, lineHeight: 1.35, marginTop: 10, color: "#8a2c1a", fontWeight: 700 }, children: [
+            "\u27A4 ",
+            show.h,
+            "."
+          ] }) : null,
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "data-back": "1", onClick: () => setSel(null), style: { marginTop: 12, minHeight: 44, padding: "0 18px", borderRadius: 8, border: "1px solid #a68f68", background: "#dccda8", color: "#2a2118", font: "bold 14px system-ui, sans-serif" }, children: "Close" })
+        ] })
+      ] }) })
+    ] });
+  }
+  var BDCK9 = "";
+  function bdCork9() {
+    if (BDCK9) return BDCK9;
+    const c = document.createElement("canvas");
+    c.width = c.height = 180;
+    const x = c.getContext("2d");
+    x.fillStyle = "#b2834e";
+    x.fillRect(0, 0, 180, 180);
+    for (let k = 0; k < 1500; k++) {
+      const a = strHash("ca" + k) % 180, b = strHash("cb" + k) % 180, r = 0.6 + strHash("cc" + k) % 20 / 11;
+      x.fillStyle = ["rgba(74,42,16,0.3)", "rgba(238,200,146,0.3)", "rgba(120,74,34,0.34)"][k % 3];
+      x.beginPath();
+      x.ellipse(a, b, r * 1.5, r, k % 7 * 0.5, 0, 6.283);
+      x.fill();
+    }
+    return BDCK9 = c.toDataURL();
   }
   Object.assign(LSIDE, {
     patrol: { name: "THE HIGHWAY PATROL", from: "at the Weigh Station", col: "#e2b854", end: "patrol", lockT: "YOU'VE GOT A BADGE", who: "COLONEL RUSK", pic: "pf_ip_4", at: "Colonel Rusk has something, at the Weigh Station" },
@@ -128470,6 +128770,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function fltIm9(G, t) {
     if (t.fi9 && t.fi9[0] === G.L) return t.fi9[1];
     let n = "";
+    if (t.id === "hm:ln:bd") return hasArt("fl_board") ? "fl_board" : "@board";
+    if (t.id.startsWith("hm:ln:dig")) return "w_shovel";
+    if (t.id.startsWith("hm:ln:flag")) return "fx_fire";
     if (t.id.startsWith("hm:")) {
       const r = t.id.slice(3), k = r.split(":")[0];
       if (k === "tb") {
@@ -128600,6 +128903,47 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         x.fill();
         x.stroke();
       }
+    } else if (n === "@board") {
+      x.save();
+      x.translate(48, 60);
+      x.rotate(-0.12);
+      x.fillStyle = "#efe6cf";
+      x.fillRect(-30, -26, 60, 62);
+      x.lineWidth = 4;
+      x.strokeRect(-30, -26, 60, 62);
+      x.fillStyle = "#8d7f68";
+      for (let k = 0; k < 4; k++) x.fillRect(-21, -4 + k * 9, 42 - k * 6, 3.4);
+      x.restore();
+      x.strokeStyle = "#17110c";
+      x.lineWidth = 8;
+      for (const z of [0, 1]) {
+        x.beginPath();
+        x.moveTo(4, 40);
+        x.quadraticCurveTo(26, 46, 46, 34);
+        x.quadraticCurveTo(70, 44, 93, 28);
+        x.stroke();
+        x.strokeStyle = "#d8342a";
+        x.lineWidth = 3.6;
+      }
+      x.strokeStyle = "#17110c";
+      x.lineWidth = 4;
+      x.fillStyle = "#c8cdd2";
+      x.beginPath();
+      x.moveTo(44, 28);
+      x.lineTo(50, 28);
+      x.lineTo(47, 48);
+      x.closePath();
+      x.fill();
+      x.stroke();
+      const g = x.createRadialGradient(42, 13, 2, 48, 18, 17);
+      g.addColorStop(0, "#ff9a8c");
+      g.addColorStop(0.5, "#e23a2c");
+      g.addColorStop(1, "#8a1a12");
+      x.fillStyle = g;
+      x.beginPath();
+      x.arc(47, 18, 14, 0, 6.283);
+      x.fill();
+      x.stroke();
     } else if (n.startsWith("@bulb")) {
       const c2 = n.slice(5);
       const g = x.createRadialGradient(40, 32, 3, 48, 42, 36);
@@ -146341,6 +146685,20 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
         " ",
         k === "ALL" ? all.length : all.filter((q) => q.k === k).length
       ] }, k)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
+        sfx("pick");
+        go("board");
+      }, style: { ...bt(0), width: "100%", minHeight: 58, marginBottom: 8, display: "flex", alignItems: "center", gap: 12, textAlign: "left" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(bdPic9()), style: { width: 58, height: 44, flex: "none" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 15 }, children: "THE BOARD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontWeight: 400, fontSize: 12.5, color: "#e4dccd" }, children: [
+            "What really happened, as far as you know. ",
+            bdHas9(G).length,
+            " things pinned up"
+          ] })
+        ] })
+      ] }),
       L.map(row),
       G.pit ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "700 12px system-ui, sans-serif", letterSpacing: 0.8, color: "#9a9184", margin: "14px 2px 6px" }, children: "THE BIG STORIES" }),
@@ -180907,7 +181265,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "313546e6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "77850e55", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -195072,6 +195430,12 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             S.current.sticks = { L: null, R: null };
             setUi("door");
           }
+          if (g.wantBoard) {
+            g.wantBoard = 0;
+            facBack.current = "play";
+            S.current.sticks = { L: null, R: null };
+            setUi("board");
+          }
           if (g.wantMaker) {
             g.wantMaker = false;
             g.makerEdit = true;
@@ -196038,6 +196402,12 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           ] })
         ] });
       })(),
+      ui === "board" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Board9, { G: G.current, close: () => {
+        S.current.sticks = { L: null, R: null };
+        const b = facBack.current;
+        facBack.current = "world";
+        setUi(b);
+      } }),
       ui === "factions" && G.current && (() => {
         const g = G.current, close = () => {
           S.current.sticks = { L: null, R: null };
@@ -197003,7 +197373,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       } }),
       ui === "pause" && G.current && !G.current.sim9 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StartMenu, { G: G.current, redo: () => setEncTick((t) => t + 1), go: (to) => {
         S.current.sticks = { L: null, R: null };
-        if (to === "factions") facBack.current = "pause";
+        if (to === "factions" || to === "board") facBack.current = "pause";
         setUi(to === "play" ? MENU_BACK.v : to);
       }, settings: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 520 }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { style: btnAlt, onClick: async () => {
