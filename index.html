@@ -96491,6 +96491,64 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     left: { yr: "1977", warm: 1, tune: "race", shots: [["me_race1", 3.8, "Saturday night. Four hundred laps.", { sh: 1, z: [0.4, 0.55, 1.1, 0.55, 0.6, 1.5] }], ["@pq_birdie", 2.6, "When do I turn right?"], ["@portrait_surv_12", 2, "You don't."], ["me_race1", 2.4, "LEFT!", { sh: 4, z: [0.3, 0.65, 1.8, 0.7, 0.65, 1.9], s: "alarm" }], ["me_race2", 2.4, "LEFT! LEFT!", { sh: 5, z: [0.7, 0.6, 1.8, 0.35, 0.6, 1.8], s: "bigboom" }], ["@pq_birdie", 3, "What if there's somebody IN the left?"], ["@portrait_surv_12", 2.2, "Go MORE left."], ["me_race2", 3, "[A LOT OF NOISES]", { sh: 6, z: [0.5, 0.5, 1.1, 0.5, 0.55, 1.5], s: "bigboom" }], ["", 1.4, "..."], ["me_startline", 3.6, "One car was still running. It was parked."], ["@portrait_surv_35", 3.4, "I only came in for directions."], ["#WINNER: MRS. ODUM|SHE TURNED RIGHT", 3.2], ["#THE END", 2.6]] },
     foot: { yr: "1964", tint: "#93c2b4", tune: "deep", shots: [["me_os8", 4, "Ninety feet down. Lock 18.", { z: [0.4, 0.5, 1, 0.35, 0.5, 1.5] }], ["@pq_quill", 2.6, "What can you see?"], ["me_drums", 4, "Barrels. Mud. A boot.", { z: [0.6, 0.4, 1.7, 0.4, 0.6, 1.3] }], ["@pq_cliff", 2.8, "Something touched my foot."], ["@pq_quill", 2.4, "Which foot?"], ["!eyes", 4.2, "The other one."], ["@pq_cliff", 2.8, "It's doing it AGAIN."], ["@pq_quill", 2.6, "Is it cold?"], ["@pq_cliff", 3.4, "It's sort of... holding hands. With my foot."], ["me_os8", 4.6, "It was his other foot.", { z: [0.4, 0.4, 1.2, 0.36, 0.86, 2.6] }], ["@pq_quill", 2.6, "Have you two never MET?"], ["#THE END|NO FEET WERE HURT", 3.4]] }
   };
+  for (const n of ["spoon_0", "spoon_1", "spoon_2", "spoon_3", "spoon_p", "left_0", "left_1", "left_2", "left_3", "left_p", "foot_0", "foot_1", "foot_2", "foot_3", "foot_4", "foot_p", "dog_0", "dog_1", "dog_2", "dog_3", "dog_p", "s_chicken", "s_kiss", "s_wagon", "s_dogw"]) DEFAULT_ART["mf_" + n] = "art/mf_" + n + ".webp";
+  for (const k of ["chicken", "kiss", "wagon", "dog", "spoon", "left", "foot"]) DEFAULT_ART["mvp_" + k] = "art/mvp_" + k + ".webp";
+  {
+    const cut = (k, at, n, ...add) => {
+      const L = FIL9[k].shots, i = typeof at === "number" ? at : L.findIndex((s) => s[2] === at || s[0] === at);
+      if (i >= 0) L.splice(i, n, ...add);
+    }, fl = (d, say2, f, o) => ["~", d, say2, { f, ...o }], st = (d, say2, im, a, b, o) => ["=", d, say2, { im: "mf_s_" + im, a, b, ...o }], her = [0.73, 0.52, 2, 0.73, 0.52, 2.2], him = [0.27, 0.49, 2, 0.27, 0.49, 2.2], C = FIL9;
+    cut("chicken", "!hen", 1, st(5.6, "", "chicken", 0, 55, { s: "door" }));
+    cut("kiss", "Kiss me, Walter.", 2, st(3, "Kiss me, Walter.", "kiss", 0, 32), st(2.8, "My name's Gerald.", "kiss", 32, 55));
+    cut("kiss", "Oh, WALTER.", 2, ["me_potato", 2.6, "Oh, WALTER.", { z: her }], ["me_potato", 3, "It's Gerald. It's on the BOAT.", { z: him }]);
+    cut("kiss", "Is HE Walter?", 1, ["me_potato", 2.6, "Is HE Walter?", { z: him }]);
+    cut("wagon", 0, 1, st(4.8, "Two thousand miles. The wagons were mostly for the pianos.", "wagon", 0, 26, { tint: 1 }));
+    cut("wagon", "...", 1, C.wagon.shots.find((s) => s[2] === "..."), st(3.4, "", "wagon", 26, 55, { tint: 1 }));
+    cut("dog", 0, 1, st(5, "He was only a dog.", "dogw", 0, 55));
+    {
+      const i = C.dog.shots.findIndex((s) => s[0] === "ev_family");
+      C.dog.shots.splice(i, 2, fl(2.6, "", [["dog_0", 2.6]], { z: [0.5, 0.5, 1.04, 0.52, 0.48, 1.16] }), fl(5.4, "He ran after them for nine miles.", [["dog_1", 0.5], ["dog_2", 0.42], ["dog_3", 0.36], ["dog_2", 0.36], ["dog_3", 0.36], ["dog_2", 0.36], ["dog_3", 0.36], ["dog_p", 9]], { sh: 0.7 }));
+    }
+    cut("spoon", "With THIS.", 1, fl(3, "With THIS.", [["spoon_0", 9]], { z: [0.6, 0.4, 1.5, 0.5, 0.5, 1.04] }));
+    {
+      const i = C.spoon.shots.findIndex((s) => s[0] === "#NINETEEN YEARS LATER");
+      C.spoon.shots.splice(i + 1, 0, fl(3.6, "", [["spoon_0", 0.9], ["spoon_1", 0.9, "bigboom"], ["spoon_2", 9, "open"]], { sh: 0.8 }));
+    }
+    cut("spoon", "I put it back.", 1, ["@portrait_surv_24", 2.8, "I wore it out."], fl(4.6, "Here. Have mine.", [["spoon_3", 1.2, "door"], ["spoon_p", 9]], { z: [0.5, 0.5, 1.03, 0.62, 0.45, 1.25] }));
+    cut("left", "LEFT! LEFT!", 1, fl(2.8, "LEFT! LEFT!", [["left_0", 0.8], ["left_1", 0.7, "bigboom"], ["left_2", 9]], { sh: 3 }));
+    cut("left", "One car was still running. It was parked.", 1, fl(4.4, "One car was still going. It was lost.", [["left_3", 1.6, "pick"], ["left_p", 9]], { z: [0.5, 0.5, 1.02, 0.8, 0.8, 1.5] }));
+    cut("foot", 0, 1, fl(4.2, "Ninety feet down. Lock 18.", [["foot_0", 0.75], ["foot_1", 0.75], ["foot_0", 0.75], ["foot_1", 0.75], ["foot_0", 9]]));
+    cut("foot", "It was his other foot.", 1, fl(2, "", [["foot_2", 9]], { z: [0.5, 0.3, 1.05, 0.45, 0.8, 1.5] }), fl(4.4, "It was his other foot.", [["foot_p", 1.3], ["foot_3", 0.8, "hum"], ["foot_4", 0.3], ["foot_3", 0.3], ["foot_4", 0.3], ["foot_3", 9]]));
+  }
+  var flpAt9 = (S, u) => {
+    const F = S[3].f;
+    let a = 0;
+    for (let i = 0; i < F.length; i++) {
+      a += F[i][1];
+      if (u < a || i === F.length - 1) return i;
+    }
+    return 0;
+  };
+  function flip9(x, S, u) {
+    const o = S[3];
+    if (S[0] === "~") {
+      const i = flpAt9(S, u);
+      cineIm9(x, ART["mf_" + o.f[i][0]], 640, 360, o.z || [0.5, 0.5, 1.03, 0.5, 0.5, 1.12], clamp(u / S[1], 0, 1));
+      return;
+    }
+    const im = ART[o.im];
+    if (!im || !im.width) {
+      x.fillStyle = "#0b0a0c";
+      x.fillRect(-9, -9, 660, 380);
+      return;
+    }
+    const n = Math.round(o.a + (o.b - o.a) * clamp(u / (S[1] * 0.92), 0, 1)), k = 1.015 + 0.03 * u / S[1];
+    x.save();
+    x.translate(320, 180);
+    x.scale(k, k);
+    x.drawImage(im, n % 8 * 480 + 1, Math.floor(n / 8) * 270 + 1, 478, 268, -320, -180, 640, 360);
+    x.restore();
+  }
   var VID9 = { corn: 1, duel: 1, rocket: 1 };
   for (const k in VID9) DEFAULT_ART["mvp_" + k] = "art/mvp_" + k + ".webp";
   {
@@ -96670,6 +96728,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const s of (FIL9[k] || FIL9.corn).shots) {
       const n = s[0][0] === "@" ? s[0].slice(1) : /^[a-z]/.test(s[0]) ? s[0] : null;
       if (n) fn(n);
+      if (s[3] && s[3].f) for (const q of s[3].f) fn("mf_" + q[0]);
+      if (s[3] && s[3].im) fn(s[3].im);
       if (s[3] && s[3].bg && s[3].bg !== "wt") fn(s[3].bg);
     }
   }
@@ -97658,7 +97718,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (w === "") {
       x.fillStyle = "#060607";
       x.fillRect(-9, -9, 660, 380);
-    } else if (w === "%") {
+    } else if (w === "~" || w === "=") flip9(x, S, u);
+    else if (w === "%") {
       if (VD9.c && VD9.c.width === 960) x.drawImage(VD9.c, 0, 0, 640, 360);
       else {
         x.fillStyle = "#060607";
@@ -97677,7 +97738,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     x.restore();
     const tint = nw ? "#cfcdc4" : F.tint;
-    if (tint && w && w !== "%") {
+    if (tint && w && w !== "%" && (w !== "~" && w !== "=" || o.tint)) {
       x.globalCompositeOperation = "color";
       x.fillStyle = tint;
       x.fillRect(0, 0, 640, 360);
@@ -97795,6 +97856,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const i0 = inp && inp[0] || {}, out = M.t > 1.2 && (i0.use && !M.u0 || cineTp9 > 0);
     M.u0 = i0.use;
     const T9 = TUN9[M.t < M.news.reduce((a, s) => a + s[1], 0) ? "march" : (FIL9[M.k] || FIL9.corn).tune], [S, u, n] = cineShot9(M.k, M.t, M.news);
+    if (S && S[0] === "~") {
+      const i = flpAt9(S, u), q = S[3].f[i][2];
+      if (M.fi !== n * 40 + i) {
+        M.fi = n * 40 + i;
+        if (q) sfx(q);
+      }
+    }
     if (S && n !== M.sh) {
       M.sh = n;
       const s = S[3] && S[3].s;
@@ -97921,7 +97989,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (let q = 0; q < i; q++) a += L[q][1];
       const go = () => {
         if (!on || !ref.current) return;
-        const vp = VID9[k] && ART["mvp_" + k];
+        const vp = hasArt("mvp_" + k) && ART["mvp_" + k];
         if (vp && vp.width) {
           ref.current.width = 640;
           ref.current.height = 360;
@@ -97935,6 +98003,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         }
         if (n++ < 9) tm = setTimeout(go, 350);
       };
+      void ART["mvp_" + k];
       go();
       return () => {
         on = 0;
@@ -180832,7 +180901,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "84b7f068", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "96522922", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
