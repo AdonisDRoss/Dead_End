@@ -16134,7 +16134,9 @@
       name = "CHIEF BRANNIGAN";
       color = "#ff9a7a";
     }
+    if (G.sos && VCR9.has(G.sos.kind) && SOS[G.sos.kind].voice === name && !/[,·]/.test(name)) name += " \xB7 ON THE RADIO";
     G.talk = { pic, name, text, color: color || "#ffffff", t: 4.2 };
+    if (G.sos) vcSay9(G, pic, name);
     noteDown(G, name, text, { pic });
   }
   function portraitOf(pic) {
@@ -26464,6 +26466,7 @@
       opStart(G);
     }
     sosPrep(G);
+    if (S.op) vcPrep9(G);
     if (trap && j.known) sosSpring(G, true);
     if (S.op && S.steps[0].say) say(G, S.pic, S.voice, S.steps[0].say, "#ffd23f");
     G.banner = trap && j.known ? { text: "THEY'RE HIDING", sub: "They think you don't know. Hit them first", t: 3.4 } : { text: S.who.toUpperCase(), sub: (dead ? "You're late. One of them didn't make it. " : "") + S.steps[0].text, t: 3.6 };
@@ -26564,6 +26567,7 @@
     } else if (S.say || N.say) say(G, q.ppl[0] ? survPortrait(q.ppl[0]) : "pf_no_0", q.ppl[0] ? q.ppl[0].name : "RADIO", N.say || S.say, "#ffd23f");
     G.banner = { text: "NEXT", sub: N.text, t: 3 };
     sosPrep(G);
+    vcPrep9(G);
   }
   function sosDone(G) {
     const q = G.sos, D = SOS[q.kind];
@@ -74119,6 +74123,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     QUESTS[e.id] = { giver: "ln", ln: 1, auto: 1, part: 1, who: COMP[id].name, pic: "pq_co_" + id, pic0: "pq_co_" + id, title: e.t, goal: e.goal, back: "Have a word with " + COMP[id].name, intro: "", done: "", reward: { cash: 0 }, op: e.op };
   };
   var withHim = (who, x, y) => (G) => {
+    if ((!hasComp(G, who) || compHurt(G, who)) && !G.survivors.some((v) => v.actor && v.spr === "co_" + who)) {
+      const v = vcAdd9(G, "pq_co_" + who, COMP[who].name);
+      if (v) v.qLine = COMP[who].lines[0];
+    }
+  };
+  var putHim = (who, x, y) => (G) => {
     if (!hasComp(G, who) || compHurt(G, who)) opActor(G, ["co_" + who, COMP[who].name, COMP[who].lines[0], "pq_co_" + who], x * T, y * T);
   };
   function cqPage(G, id) {
@@ -75630,7 +75640,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   PROPS.car_roadster = PROPS.car_roadster || [4, 2, 1, 4, 1.9];
   for (const k of ["dn_hand", "dn_beans", "bz_racer", "bz_rotor", "bz_nac", "bz_horn", "bz_balloon", "bz_tuba", "bz_mule", ...Array.from({ length: 12 }, (_, n) => "sho_" + n), ...Array.from({ length: 10 }, (_, n) => "tol_" + n)]) DEFAULT_ART[k] = "art/" + k + ".png";
   var palHere = (G, who, x, y) => {
-    withHim(who, x, y)(G);
+    putHim(who, x, y)(G);
     if (hasComp(G, who) && !compHurt(G, who)) (G.L.stay6 = G.L.stay6 || {})[who] = [x * T, y * T];
   };
   var LAP6 = [[14, 27], [24, 29.4], [38, 28.6], [52, 29.6], [64, 27.4], [69, 21], [66, 13.6], [57, 9.4], [49, 13], [40, 14.6], [31, 9.6], [19, 8], [10.6, 13], [9.6, 21]];
@@ -79110,7 +79120,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   LNK.rico7 = (G, dt, q, S) => {
     const L = G.L, p = G.players[0], K = q.rc7 = q.rc7 || { l: LAMP7.map(() => 0), b: [], t: 1.6, n: 0 };
     q.t += dt;
-    if (!K.v) {
+    if (!K.v && Math.hypot(p.x - 38.5 * T, p.y - 17.4 * T) < 5 * T) {
       K.v = 1;
       if (!hasComp(G, "champ")) {
         const v = G.survivors.find((o) => o.nameSet === "GUS");
@@ -81808,6 +81818,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var palWk = (G, who, x, y, dt, sp) => {
     const v = G.survivors.find((o) => o.actor && o.spr === "co_" + who);
     if (v) {
+      if (!v.pin) v.pin = [v.x, v.y];
       const d = Math.hypot(x * T - v.pin[0], y * T - v.pin[1]);
       if (d > 5) kinder(G, v, Math.atan2(y * T - v.pin[1], x * T - v.pin[0]), Math.min(sp * T * 1.15, d / dt), dt);
       else v.pace = 0;
@@ -103429,6 +103440,124 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const W = clamp(w * 0.19, 128, 170), H = W * 33 / 41;
     gdnPic9(ctx, G, K, at, P, w * 0.5 - W / 2, h - H - 20, W, H, 0);
   }
+  var VCR9 = new Set("rig thunder barrage fogfires ml4 ks3 os1 os2 os3 os5 os15 os16 os18 os19 os21 os23 os25 nw3 my19x".split(" "));
+  var VCX9 = new Set("ml14 hp6 hp8 hu5 hu6 hu8 hu9 hu18 nw6 nw8 gv3 gv5 os13 os22 rv16".split(" "));
+  var VCV9 = new Set("drive ride row ice pirate post furrow dive7 rail7 brake7 canoe6 ferry7 tug7 wave7 catch race6 sling6".split(" "));
+  var VCS9 = { pf_gg_1: "gg_clerk", pf_gg_4: "sq_hale", pf_gr_1: "gr_farmer", pf_gr_4: "sq_june", pf_hl_0: "hl_rider", pf_hl_2: "hl_mech", pf_hl_4: "hl_boss", pf_ip_0: "ip_trooper", pf_ip_1: "ip_sergeant", pf_ip_3: "ip_rifle", pf_ip_4: "ip_longcoat", pf_mc_0: "mc_doctor", pf_mc_1: "mc_nurse", pf_no_0: "no_lookout", pf_no_1: "no_tech", pf_no_4: "sq_hoot", pf_rk_2: "rk_gunner", pf_rk_4: "sq_king", pq_clerk6: "sq_clerk6", portrait_red: "p1_full" };
+  var vcNm9 = (s) => String(s || "").replace(/\s*[,·].*$/, "").replace(/^(SGT\.|DR\.|MR\.|MRS\.|MISS|CORPORAL|THE)\s+/, "").trim();
+  var vcFar9 = /RADIO|ON THE AIR|LOUDSPEAKER|VOICE|MEGAPHONE|ON PAPER|PHONE|ON THE HORN|IN THE CAB|NOTE|SOMEBODY|A DOOR|ON THE BODY|READER|WHOEVER|^YOU$|^$|ON THE LINE/;
+  function vcSpr9(pic) {
+    if (typeof pic !== "string") return null;
+    if (VCS9[pic]) return hasArt(VCS9[pic]) ? VCS9[pic] : null;
+    let m;
+    if (m = /^pq_co_(.+)/.exec(pic)) return "co_" + m[1];
+    if (m = /^portrait_(surv_\d+)$/.exec(pic)) return m[1];
+    if (m = /^portrait_(red|blue|white|yellow|green|black)$/.exec(pic)) return hasArt("agent_" + m[1] + "_top") ? "agent_" + m[1] + "_top" : null;
+    if (pic === "portrait_warden") return hasArt("o_warden") ? "o_warden" : "o_talon";
+    const q = pic.replace(/^pq_/, "sq_");
+    return q !== pic && hasArt(q) ? q : null;
+  }
+  function vcBody9(G, pic, name) {
+    const id = typeof pic === "string" && pic.startsWith("pq_co_") ? pic.slice(6) : null, ag = typeof pic === "string" && /^portrait_[a-z]+$/.test(pic) ? pic.slice(9) : null, n = vcNm9(name);
+    if (ag) {
+      const p = G.players.find((q) => !q.away && q.agent === ag);
+      if (p) return p;
+    }
+    const ok = (v) => v.hp > 0 && !v.gone && !v.gated;
+    return G.survivors.find((v) => ok(v) && id && (v.comp === id || v.spr === "co_" + id)) || G.survivors.find((v) => ok(v) && vcNm9(v.nameSet) === n) || G.survivors.find((v) => ok(v) && !v.comp && v.qPic === pic && !/_surv_/.test(pic)) || G.enemies.find((e) => e.hp > 0 && vcNm9(e.who || e.nm || "") === n && n) || null;
+  }
+  var vcOn9 = (G) => {
+    const q = G.sos, D = q && SOS[q.kind];
+    return D && D.op && !D.gas && !q.failed && G.L && G.L.sos && G.players[0] && !VCX9.has(q.kind) ? D : null;
+  };
+  var vcStep9 = (G) => {
+    const S = sosStep(G);
+    return S ? S.k : "";
+  };
+  function vcAdd9(G, pic, name, x, y) {
+    const spr = vcSpr9(pic);
+    if (!spr) return null;
+    void ART[spr];
+    const p = G.players[0], n = G.survivors.filter((v2) => v2.vc9).length, a = x == null ? besideYou(G, p, n % 2) : putNear(G.L, x, y, 13), nm = String(name).replace(/\s*[,·].*$/, ""), id = pic.startsWith("pq_co_") ? pic.slice(6) : null, C = id && COMP[id], v = opActor(G, [spr, nm, "", pic], a[0], a[1]);
+    Object.assign(v, { sos: 0, guest: 1, vc9: 1, seq: 420 + n, hp: 900, max: 900, kid: false, gun: C && C.gun ? { w: C.gun, ammo: 9999 } : null });
+    if (x == null) v.pin = null;
+    return v;
+  }
+  function vcSay9(G, pic, name) {
+    const D = vcOn9(G);
+    if (!D) return;
+    const q = G.sos, S = vcStep9(G), far = vcFar9.test(name) || VCR9.has(q.kind) && vcNm9(name) === vcNm9(D.voice);
+    if (far) return;
+    let v = vcBody9(G, pic, name);
+    const own = vcNm9(name) === vcNm9(D.voice) || typeof pic === "string" && pic.startsWith("pq_co_");
+    if (!v) {
+      if (!own || VCV9.has(S) || G.players[0].inCar) return;
+      v = vcAdd9(G, pic, name);
+      if (!v) return;
+    }
+    G.talk.by9 = v;
+    if (own && v.pin && v.actor && !v.still && !v.sits && v !== q.runner && !LNK[S] && !["talk", "ask", "chase"].includes(S) && Math.hypot(v.x - G.players[0].x, v.y - G.players[0].y) > 6.5 * T) {
+      v.pin = null;
+      v.vc9 = 1;
+      v.sos = 0;
+      v.guest = 1;
+      v.seq = 420 + G.survivors.filter((o) => o.vc9).length;
+    }
+  }
+  function vcPrep9(G) {
+    const D = vcOn9(G), S = D && sosStep(G);
+    if (!S) return;
+    if (VCV9.has(S.k) || LNK[S.k] && S.k !== "sit6" && S.k !== "still6" && S.k !== "haul6" && S.k !== "walk6" && S.k !== "sig6") {
+      if (VCV9.has(S.k)) G.survivors = G.survivors.filter((v) => !v.vc9 || v.pin);
+    }
+    if (S.cast && !Array.isArray(S.cast) && typeof S.cast === "object") {
+      const at = G.L.spots[S.to || S.at] || G.L.spots.mid, c = at && at[0];
+      let k = 0;
+      if (c) for (const w of Object.values(S.cast)) {
+        if (!Array.isArray(w) || !w[1] || vcFar9.test(w[1]) || vcBody9(G, w[0], w[1])) continue;
+        const a = 0.5 + k++ * 1.9;
+        vcAdd9(G, w[0], w[1], (c[0] + Math.cos(a) * 1.9) * T, (c[1] + Math.sin(a) * 1.5) * T);
+      }
+    }
+    if (D.steps.some((s) => s.say || s.lines) && !VCV9.has(S.k) && !VCR9.has(G.sos.kind) && !vcFar9.test(D.voice) && !G.players[0].inCar && !vcBody9(G, D.pic, D.voice)) {
+      const later = D.steps.slice(G.sos.s).some((s) => s.say || s.lines);
+      if (later) vcAdd9(G, D.pic, D.voice);
+    }
+  }
+  function vcTk9(G, dt) {
+    const tk = G.talk, v = tk && tk.t > 0 && tk.by9;
+    if (!v || G.players.includes(v) || !(v.hp > 0)) return;
+    const p = G.players[0];
+    if (Math.hypot(v.x - p.x, v.y - p.y) < 9 * T && !v.still && !((v.walkAmt || 0) > 0.3) && !v.a6) v.face = v.ang = Math.atan2(p.y - v.y, p.x - v.x);
+  }
+  function vcDraw9(ctx, G) {
+    const tk = G.talk, v = tk && tk.t > 0 && tk.by9;
+    if (!v || !G.sos || v.riding || v.incar || v.hid8) return;
+    const cx = G.cam.x, cy = G.cam.y, [x, y, k] = u9(cx, cy, v.x / T, v.y / T, 1.05), a = Math.min(1, tk.t * 3), s = k || 1;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.translate(x, y - 34 * s);
+    ctx.scale(s, s);
+    ctx.fillStyle = "rgba(12,12,18,0.9)";
+    ctx.strokeStyle = tk.color || "#ffd23f";
+    ctx.lineWidth = 2;
+    rr(ctx, -17, -11, 34, 20, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-5, 8.5);
+    ctx.lineTo(0, 16);
+    ctx.lineTo(5, 8.5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(-8 + i * 8, -1 + Math.sin(G.time * 9 - i * 0.9) * 2.4, 2.5, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   for (let i = 0; i < 4; i++) {
     DEFAULT_ART["bx_dust" + i] = "art/bx_dust" + i + ".webp";
     DEFAULT_ART["bx_dirt" + i] = "art/bx_dirt" + i + ".webp";
@@ -106096,6 +106225,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     pondSnd9(G, dt);
     wetT9(G, dt);
     bxTk9(G, dt);
+    vcTk9(G, dt);
   }
   function wxSky9(ctx, G) {
     if (!wxOut9(G)) return;
@@ -179482,7 +179612,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "601d07a2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "618b2913", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -190400,6 +190530,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     actDraw(ctx, G);
     umbDraw9(ctx, G);
     bxHi9(ctx, G);
+    vcDraw9(ctx, G);
     denUp9(ctx, G);
     lvDraw(ctx, G);
     if (L.field) for (const pr of L.props) {
