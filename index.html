@@ -65560,7 +65560,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         if (G.indie || N.lock === "indie" || dadOn9(G)) lnTalk(G, "hm:ln", x, y, "MAILBOX");
         {
           const b9 = bdAt9(L);
-          if (b9) lnTalk(G, "hm:ln:bd", b9[0], b9[1], "THE BOARD", 1.2);
+          if (b9) {
+            if (L.bd9p) lnTalk(G, "hm:ln:bd", L.bd9p[0], L.bd9p[1] + 0.62, "THE BOARD", 1.2);
+            else ckPut9(G, L, ...b9);
+          }
         }
         L.lnT = L.talks;
         if (qState(G, "in8") === "active") digOut(G);
@@ -65636,22 +65639,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function drawLn(ctx, G) {
     const L = G.L;
     if (!L || !L.home) return;
-    {
-      const t = (L.talks || []).find((q) => q.id === "hm:ln:bd");
-      if (t) {
-        const im = bdPic9(), w = 78, h = 60;
-        ctx.save();
-        ctx.translate(t.x, t.y - 34);
-        ctx.fillStyle = "rgba(0,0,0,0.32)";
-        ctx.fillRect(-w / 2 + 9, -h / 2 + 12, w, h);
-        ctx.fillStyle = "#17110c";
-        for (const a of [-1, 1]) ctx.fillRect(a * 27 - 4, h / 2 - 6, 8, 17);
-        ctx.fillStyle = "#7a5230";
-        for (const a of [-1, 1]) ctx.fillRect(a * 27 - 2, h / 2 - 6, 4, 15);
-        ctx.drawImage(im, -w / 2, -h / 2, w, h);
-        ctx.restore();
-      }
-    }
+    ckDraw9(ctx, G);
     const N = G.ln || {}, at = (n, x, y, w, ay = 1) => {
       const im = ART["ln_" + n];
       if (!im || !im.width) return;
@@ -65882,55 +65870,72 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var bdAt9 = (L) => {
     const t = (L.talks || []).find((q) => q.id === "hm:stash") || (L.talks || []).find((q) => q.id === "hm:build");
-    return t ? [t.x / T + (t.id === "hm:stash" ? -3.2 : -4.6), t.y / T + (t.id === "hm:stash" ? 1 : 0.4)] : null;
+    return t ? [t.x / T + (t.id === "hm:stash" ? -4.7 : -4.6), t.y / T + (t.id === "hm:stash" ? 1 : 0.4)] : null;
   };
-  function bdPic9() {
-    if (CODE9.bd) return CODE9.bd;
-    const c = document.createElement("canvas");
-    c.width = 120;
-    c.height = 92;
-    const x = c.getContext("2d");
-    x.fillStyle = "#17110c";
-    x.fillRect(0, 0, 120, 92);
-    x.fillStyle = "#6e4a28";
-    x.fillRect(3, 3, 114, 86);
-    x.fillStyle = "#17110c";
-    x.fillRect(9, 9, 102, 74);
-    x.fillStyle = "#b98b56";
-    x.fillRect(11, 11, 98, 70);
-    for (let k = 0; k < 220; k++) {
-      x.fillStyle = k % 2 ? "rgba(70,40,16,0.28)" : "rgba(240,205,150,0.3)";
-      x.fillRect(11 + strHash("ck" + k) % 97, 11 + strHash("cl" + k) % 69, 2, 1.6);
+  DEFAULT_ART.bd_face = "art/bd_face.webp";
+  DEFAULT_ART.bd_stand = "art/bd_stand.webp";
+  DEFAULT_ART.fl_board = "art/fl_board.webp";
+  var BDW9 = 1.04;
+  function ckDraw9(ctx, G) {
+    const L = G.L, B = L.bd9p;
+    if (!B || L.inside) return;
+    const im = ART.bd_face, [bx, by] = B;
+    if (Math.abs(bx * T - G.cam.x) > 1e3 || Math.abs(by * T - G.cam.y) > 700) return;
+    const c = G.cam, P = (x, y, z) => u9(c.x, c.y, x, y, z), z0 = 0.2, z1 = 1.1, d = 1.15, at = (f, e = 0) => [by - d * f - e * 0.5, z0 + (z1 - z0) * f - e], poly = (pts, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+      ctx.closePath();
+      ctx.fill();
+    }, bar = (a, b, w) => {
+      ctx.lineCap = "round";
+      for (const [col, q] of [["#17110c", w + 3.5], ["#7d5934", w], ["#a57c4c", w * 0.35]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = q;
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.stroke();
+      }
+    };
+    ctx.save();
+    poly([[(bx - BDW9) * T + 6, by * T + 6], [(bx + BDW9) * T + 14, by * T + 6], [(bx + BDW9) * T + 24, (by - d) * T + 14], [(bx - BDW9) * T + 16, (by - d) * T + 14]], "rgba(6,5,8,0.36)");
+    for (const s of [-1, 1]) {
+      const x = bx + s * BDW9 * 0.8;
+      bar(P(x, by - d - 0.42, 0), P(x, by - d, z1 - 0.06), 5);
+      bar(P(x, by + 0.12, 0), P(x, by - 0.04, z0 + 0.1), 6.5);
     }
-    const P = [[18, 18, 24, 20, -0.08], [50, 14, 22, 26, 0.05], [80, 20, 22, 18, 0.1], [22, 50, 26, 20, 0.07], [58, 50, 20, 24, -0.06], [84, 50, 20, 20, 0.04]];
-    for (const [a, b, w, h, r] of P) {
-      x.save();
-      x.translate(a + w / 2, b + h / 2);
-      x.rotate(r);
-      x.fillStyle = "rgba(0,0,0,0.35)";
-      x.fillRect(-w / 2 + 2, -h / 2 + 2, w, h);
-      x.fillStyle = "#efe6cf";
-      x.fillRect(-w / 2, -h / 2, w, h);
-      x.fillStyle = "#6b6052";
-      for (let k = 0; k < 3; k++) x.fillRect(-w / 2 + 3, -h / 2 + 6 + k * 5, w - 7 - k * 3, 1.6);
-      x.restore();
+    const cn = (f, s, e) => {
+      const [y, z] = at(f, e);
+      return P(bx + s * BDW9, y, z);
+    };
+    poly([cn(0, -1, 0.09), cn(0, 1, 0.09), cn(1, 1, 0.09), cn(1, -1, 0.09)], "#17110c");
+    poly([cn(1, -1, 0.07), cn(1, 1, 0.07), cn(1, 1, 0), cn(1, -1, 0)], "#5d4023");
+    for (const s of [-1, 1]) poly([cn(0, s, 0.07), cn(1, s, 0.07), cn(1, s, 0), cn(0, s, 0)], "#4a321b");
+    poly([cn(0, -1, 0.07), cn(0, 1, 0.07), cn(0, 1, 0), cn(0, -1, 0)], "#8a643b");
+    const N = 18;
+    for (let k = 0; k < N; k++) {
+      const a = cn(1 - k / N, -1, 0), b = cn(1 - k / N, 1, 0), e = cn(1 - (k + 1) / N, -1, 0), f = cn(1 - (k + 1) / N, 1, 0);
+      if (im && im.width) ctx.drawImage(im, 0, k * im.height / N, im.width, im.height / N, (a[0] + e[0]) / 2, a[1], (b[0] - a[0] + (f[0] - e[0])) / 2, e[1] - a[1] + 0.8);
+      else poly([a, b, f, e], "#b98b56");
     }
-    x.strokeStyle = "#c8261c";
-    x.lineWidth = 2;
-    x.beginPath();
-    P.forEach(([a, b, w], i) => i ? x.lineTo(a + w / 2, b + 3) : x.moveTo(a + w / 2, b + 3));
-    x.stroke();
-    for (const [a, b, w] of P) {
-      x.fillStyle = "#17110c";
-      x.beginPath();
-      x.arc(a + w / 2, b + 3, 3.6, 0, 6.283);
-      x.fill();
-      x.fillStyle = "#e23a2c";
-      x.beginPath();
-      x.arc(a + w / 2, b + 3, 2.6, 0, 6.283);
-      x.fill();
+    const g = ctx.createLinearGradient(0, cn(1, 0, 0)[1], 0, cn(0, 0, 0)[1]);
+    g.addColorStop(0, "rgba(255,240,205,0.16)");
+    g.addColorStop(1, "rgba(20,10,4,0.22)");
+    poly([cn(0, -1, 0), cn(0, 1, 0), cn(1, 1, 0), cn(1, -1, 0)], g);
+    ctx.restore();
+  }
+  function ckPut9(G, L, x, y) {
+    const [px, py] = putNear(L, x * T, y * T, 14), bx = px / T, by = py / T;
+    L.bd9p = [bx, by];
+    for (let u = Math.floor(bx - 0.9); u <= Math.floor(bx + 0.9); u++) {
+      const v = Math.floor(by - 0.5), i = v * L.W + u;
+      if (L.g[i] === FLOOR) L.g[i] = WALL;
     }
-    return CODE9.bd = c;
+    for (const o of [...G.players, ...G.survivors || []]) if (Math.abs(o.x - px) < 1.3 * T && Math.abs(o.y - py + 0.5 * T) < T) o.y = py + 0.9 * T;
+    L.low = null;
+    L.nav = {};
+    lnTalk(G, "hm:ln:bd", bx, by + 0.62, "THE BOARD", 1.2);
   }
   function Board9({ G, close }) {
     const N = LNS(G), B = N.bd9 = N.bd9 || { c: [], q: [], f: 0, nw: [] }, [nw] = (0, import_react.useState)(() => (B.nw || []).slice()), [sel, setSel] = (0, import_react.useState)(null), [sz, setSz] = (0, import_react.useState)(null), box = (0, import_react.useRef)(null), [, again] = (0, import_react.useState)(0);
@@ -128770,7 +128775,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function fltIm9(G, t) {
     if (t.fi9 && t.fi9[0] === G.L) return t.fi9[1];
     let n = "";
-    if (t.id === "hm:ln:bd") return hasArt("fl_board") ? "fl_board" : "@board";
+    if (t.id === "hm:ln:bd") return "fl_board";
     if (t.id.startsWith("hm:ln:dig")) return "w_shovel";
     if (t.id.startsWith("hm:ln:flag")) return "fx_fire";
     if (t.id.startsWith("hm:")) {
@@ -128903,47 +128908,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         x.fill();
         x.stroke();
       }
-    } else if (n === "@board") {
-      x.save();
-      x.translate(48, 60);
-      x.rotate(-0.12);
-      x.fillStyle = "#efe6cf";
-      x.fillRect(-30, -26, 60, 62);
-      x.lineWidth = 4;
-      x.strokeRect(-30, -26, 60, 62);
-      x.fillStyle = "#8d7f68";
-      for (let k = 0; k < 4; k++) x.fillRect(-21, -4 + k * 9, 42 - k * 6, 3.4);
-      x.restore();
-      x.strokeStyle = "#17110c";
-      x.lineWidth = 8;
-      for (const z of [0, 1]) {
-        x.beginPath();
-        x.moveTo(4, 40);
-        x.quadraticCurveTo(26, 46, 46, 34);
-        x.quadraticCurveTo(70, 44, 93, 28);
-        x.stroke();
-        x.strokeStyle = "#d8342a";
-        x.lineWidth = 3.6;
-      }
-      x.strokeStyle = "#17110c";
-      x.lineWidth = 4;
-      x.fillStyle = "#c8cdd2";
-      x.beginPath();
-      x.moveTo(44, 28);
-      x.lineTo(50, 28);
-      x.lineTo(47, 48);
-      x.closePath();
-      x.fill();
-      x.stroke();
-      const g = x.createRadialGradient(42, 13, 2, 48, 18, 17);
-      g.addColorStop(0, "#ff9a8c");
-      g.addColorStop(0.5, "#e23a2c");
-      g.addColorStop(1, "#8a1a12");
-      x.fillStyle = g;
-      x.beginPath();
-      x.arc(47, 18, 14, 0, 6.283);
-      x.fill();
-      x.stroke();
     } else if (n.startsWith("@bulb")) {
       const c2 = n.slice(5);
       const g = x.createRadialGradient(40, 32, 3, 48, 42, 36);
@@ -146259,10 +146223,35 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (id === "rmx") return qPlace9(G, OLD);
     if (CQE[id]) return null;
     const e = lnE(id);
-    if (e) return qPlace9(G, e[0] === "indie" ? OLD : giverHome(e[0]));
+    if (e && Q.giver === "ln") return qPlace9(G, e[0] === "indie" ? OLD : giverHome(e[0]));
     return Q.giver === "ln" ? null : qPlace9(G, giverHome(Q.giver));
   }
-  var QKO9 = ["RIGHT NOW", "THE SHERIFF", "THE HUNTERS", "THE STORY", "ASKED FOR A HAND", "YOUR PEOPLE", "THE OUTSIDERS", "LANTERN HILL", "WORK", "CITIES", "ON THE RADIO", "AT HOME"];
+  var QKO9 = ["RIGHT NOW", "THE STORY", "YOUR DAD", "MIDDLETOWN", "THE SHERIFF", "THE HUNTERS", "THE OTHER SIDES", "ASKED FOR A HAND", "YOUR PEOPLE", "THE OUTSIDERS", "LANTERN HILL", "WORK", "CITIES", "ON THE RADIO", "AT HOME"];
+  function stNext9(G) {
+    const N = LNS(G);
+    if (G.pit) return null;
+    if (osOpen(G)) {
+      const e2 = osNow(G);
+      if (!e2) return null;
+      const s2 = qState(G, e2.id);
+      return { nm: "THE OTHER SIXTY-FOUR", col: "#cfe0ff", n: osDone(G), of: OS_N, id: e2.id, t: e2.t, g: s2 === "active" ? e2.goal : "Mama Hoot will be on the radio. She'll find you", w: s2 === "active" ? qWhere9(G, e2.id, QUESTS[e2.id], s2) : null, pic: e2.pic || HOOTP };
+    }
+    const side = N.lock || (G.join && LINE[G.join] && !cutOff(G, G.join) ? G.join : lnSide(G)), S = LSIDE[side], L = LINE[side];
+    if (!S || !L) return null;
+    const of = L.length, n = L.filter((e2, i2) => lnDone(G, side, i2)).length, base = { nm: S.name, col: S.col, n, of, side };
+    if (qState(G, "mq5") === "done" && qState(G, "mq6") === "active") return { ...base, id: "mq6", t: QUESTS.mq6.title || "Eagle Bluff", g: "Eagle Bluff Country Club: find out who paid for it", w: qPlace9(G, CLUB) };
+    const i = lnOpen(G, side)[0], e = i != null && L[i];
+    if (!e) return qState(G, "mq5") !== "done" ? null : { ...base, id: "story", t: qState(G, "mq6") === "done" ? "It's over" : "Somebody paid for it", g: qState(G, "mq6") === "done" ? "Go home for a bit. Everybody else still needs a hand" : "It's over, and you still don't know who paid. Read what's printed on the boxes. It's always the same name", w: null };
+    const s = qState(G, e.id), Q = QUESTS[e.id], own = side === "indie", home = own ? OLD : giverHome(side), pic = e.pic || S.pic || (side === "militia" ? "portrait_" + lnGiver(G, e) : null);
+    if (own && (e.id === "in2" || e.id === "@house" || (e.id === "in4" || e.id === "in16") && s === "active")) return { ...base, id: e.id === "in4" ? "in4" : "dad", t: e.t, g: e.id === "in4" || e.id === "in16" ? e.goal : dadNext(G).replace(/^Next(:|,) /, "").replace(/^./, (c) => c.toUpperCase()), w: qPlace9(G, OLD), pic: "ic_carkey", at9: e.id === "@house" ? "" : "hm:car" };
+    if (e.id === "mq1" && e.gone && e.gone(G)) {
+      const m = QUESTS.mq1, z = qState(G, "mq1");
+      return { ...base, id: "mq1", t: e.t, g: z === "active" ? m.goal : z === "return" ? m.back : z ? e.goal : "It's a bit soon for that. Keep busy, and he'll turn up", w: z === "active" ? qWhere9(G, "mq1", m, z) : z ? qPlace9(G, giverHome("owls")) : null, pic: m.pic, back: z === "return" };
+    }
+    if (s === "active") return { ...base, id: e.id, t: e.t, g: Q && Q.goal || e.goal, w: Q && qWhere9(G, e.id, Q, s) || (e.op ? null : qPlace9(G, home)), pic };
+    const g = s === "return" ? own ? "Back to the mailbox" : Q && Q.back || e.back || "Go back and tell them" : e.quiet ? e.goal : own ? "There's something in the mailbox at your old house" : S.at || agentBy(lnGiver(G, e)).name.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + " wants you, at the Firehouse";
+    return { ...base, id: e.id, t: e.t, g, w: s === "return" && Q && Q.giver !== "ln" ? qWhere9(G, e.id, Q, s) : qPlace9(G, home), pic, back: s === "return", who: own ? "" : S.who || "", at9: own ? "hm:ln" : "" };
+  }
   function qAll9(G) {
     const out = [], add = (e) => {
       if (e && e.t) out.push(e);
@@ -146288,7 +146277,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       if (!Q || s !== "active" && s !== "return" || !Q.title || id === "gas7") return;
       const mh = /^mh[c123]$/.test(id);
       if (mh && !cur) return;
-      const e = lnE(id), g0 = s === "return" ? Q.back || Q.goal : Q.goal || Q.back || "They're waiting on an answer from you", k = mh ? dep(cur) : CQE[id] || id === "rmx" ? "YOUR PEOPLE" : Q.who === "LLOYD" || id === "vlx" ? "WORK" : e || Q.main || OS.some((o) => o.id === id) ? "THE STORY" : "ASKED FOR A HAND";
+      const e = lnE(id), g0 = s === "return" ? Q.back || Q.goal : Q.goal || Q.back || "They're waiting on an answer from you", k = mh ? dep(cur) : CQE[id] || id === "rmx" ? "YOUR PEOPLE" : Q.who === "LLOYD" || id === "vlx" ? "WORK" : e && e[0] === "indie" ? "YOUR DAD" : e && !Q.main ? "THE OTHER SIDES" : e || Q.main || OS.some((o) => o.id === id) ? "MIDDLETOWN" : "ASKED FOR A HAND";
       add({ id, fam: mh ? "mh" : "", k, gs: mh && id !== "mhc" ? "Clue: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : "", t: mh ? id === "mhc" ? nm(cur) : nm(cur) + ", maybe: " + low8(Q.title.toLowerCase()) : Q.title, who: mh ? "" : Q.who, g: mh && id !== "mhc" ? "They're in one of three places. The clue was: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : g0, w: qWhere9(G, id, Q, s), pic: mh ? cur.pic : Q.pic, back: s === "return", pay: mh ? cur.pay : 0, fr: s === "return" && giverHome(Q.giver) ? 1 : 0 });
     });
     go(() => {
@@ -146309,11 +146298,11 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       }
     });
     go(() => {
-      if (G.hm && G.hm.dee9 && dayNo(G) >= (G.hm.dd9 || 0)) add({ id: "dee9", k: "THE STORY", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
+      if (G.hm && G.hm.dee9 && dayNo(G) >= (G.hm.dd9 || 0)) add({ id: "dee9", k: "YOUR PEOPLE", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
     });
     go(() => {
       const i = dadOpen9(G)[0], e = i != null && iL[i];
-      if (e && !qState(G, e.id)) add({ id: "dadm", k: "THE STORY", t: "Your dad", g: "There's something about him in the mailbox at your old house", w: qPlace9(G, OLD) });
+      if (e && !qState(G, e.id)) add({ id: "dadm", at9: "hm:ln", k: "YOUR DAD", t: iL[i].t, g: "There's something about him in the mailbox at your old house", w: qPlace9(G, OLD) });
     });
     go(() => {
       if (G.hm && HM(G).car && !HM(G).car.done) add({ id: "dad", k: "AT HOME", t: "Dad's car", g: dadNext(G), w: qPlace9(G, OLD) });
@@ -146333,6 +146322,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       if (!S || !(S.s > 0) || S.s >= 9) return;
       const T9 = [["", LHN], ["Rope some steers with Jo Holland. She's by the corral", LHN, "JO"], ["There's one steer left, and he's called the Senator. See Jo", LHN, "JO"], S.h0 != null ? ["Somebody's selling beef in Bloomfield for a dollar a pound. Buy some, and see", TBP] : ["Amos wants a word about the price of beef", LHN, "AMOS"], ["There's a meat wagon. Talk to Amos", LHN, "AMOS"], S.told ? ["Bloomfield, in the daylight, with your hats on", TBP] : ["Tell Amos what you found", LHN, "AMOS"], ["Villisca, on the night of the supper. It's " + tbIn(G), AXP], ["Something's wrong with the cows. Talk to Amos", LHN, "AMOS"], ["Go and see Amos", LHN, "AMOS"]][S.s];
       if (T9) add({ id: "lr", k: "LANTERN HILL", t: S.s < 3 ? "The Hollands" : S.s === 7 ? "Purple cows" : "The price of beef", who: T9[2] === "JO" ? "JO HOLLAND" : "AMOS HOLLAND", g: T9[0], w: qPlace9(G, T9[1]) });
+    });
+    go(() => {
+      const m = stNext9(G);
+      if (!m) return;
+      let e = out.find((q) => q.id === m.id);
+      if (!e) out.push(e = { id: "story", pic: m.pic, who: m.who || "", back: m.back });
+      Object.assign(e, { k: "THE STORY", t: m.t, g: m.g, main: m, at9: m.at9 || e.at9 });
+      if (!e.w || m.w) e.w = m.w || e.w;
     });
     return out.sort((a, b) => QKO9.indexOf(a.k) - QKO9.indexOf(b.k));
   }
@@ -146360,14 +146357,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     TRKC9.G = G;
     TRKC9.e = null;
     if (!G.wstate || !G.worldMap) return null;
-    const L = TRKC9.L = qAll9(G), S = G.trk9 = G.trk9 || { id: "", man: 0, off: 0, seen: null, fam: "" }, ids = L.map((q) => q.id), fresh = S.seen ? L.filter((q) => !S.seen.includes(q.id) && q.id !== "sos") : [];
+    const L = TRKC9.L = qAll9(G), S = G.trk9 = G.trk9 || { id: "", man: 0, off: 0, seen: null, fam: "" }, ids = L.map((q) => q.id), fresh = S.seen ? L.filter((q) => !S.seen.includes(q.id) && q.id !== "sos" && q.id !== "story" && q.id !== "dadm" && !/^(job|city):/.test(q.id)) : [];
     S.seen = ids;
     if (S.off) return null;
     let e = L.find((q) => q.id === S.id);
     if (!e && S.fam) e = L.filter((q) => q.fam === S.fam).sort((a, b) => (qDist9(G, a.w) || { d: 1e9 }).d - (qDist9(G, b.w) || { d: 1e9 }).d)[0];
     if (!e) S.man = 0;
     if (fresh.length && !S.man) e = fresh.slice().sort((a, b) => (qDist9(G, a.w) || { d: 1e9 }).d - (qDist9(G, b.w) || { d: 1e9 }).d)[0];
-    if (!e) e = L.find((q) => q.w && q.id !== "sos") || null;
+    if (!e || e.id === "dad" && !S.man && !e.main) e = L.find((q) => q.main && q.w) || L.find((q) => q.main) || L.find((q) => q.w && q.id !== "sos") || null;
     if (e && e.id !== S.id) {
       S.id = e.id;
       S.fam = e.fam || "";
@@ -146408,6 +146405,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function trkHere9(G, e) {
     const L = G.L;
     if (!L || !e.w) return null;
+    if (e.at9 && L.home) {
+      const t2 = (L.talks || []).find((q) => q.id === e.at9);
+      if (t2) return [t2.x, t2.y, e.at9 === "hm:car" ? "DAD'S CAR" : "MAILBOX"];
+    }
     if (e.id === "dee9") {
       const s2 = (G.survivors || []).find((q) => q.dee9);
       return s2 ? [s2.x, s2.y, "HER"] : null;
@@ -146634,62 +146635,99 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     sfx("pick");
   }
   function QLog9({ G, redo, go }) {
-    const [f, setF] = (0, import_react.useState)("ALL"), cur = trk9(G, 1), [top] = (0, import_react.useState)(() => cur && cur.id), all = TRKC9.L.slice().sort((a, b) => (b.id === top) - (a.id === top)), ks = QKO9.filter((k) => all.some((q) => q.k === k)), L = f === "ALL" || !ks.includes(f) ? all : all.filter((q) => q.k === f), done = Object.values(G.quests || {}).filter((v) => v === "done").length, bt = (on) => ({ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (on ? "#ffd23f" : "#6a5b40"), background: on ? "#ffd23f" : "rgba(30,24,14,0.95)", color: on ? "#231a08" : "#ffe29a", font: "bold 13.5px system-ui, sans-serif", cursor: "pointer", flex: "none" });
+    const [f, setF] = (0, import_react.useState)("ALL"), [op, setOp] = (0, import_react.useState)(""), cur = trk9(G, 1), all0 = TRKC9.L.slice(), main = all0.find((q) => q.main), now = all0.find((q) => q.now), dad = all0.filter((q) => q.k === "YOUR DAD" && !q.main), all = all0.filter((q) => q !== main && q !== now && !dad.includes(q)), ks = QKO9.filter((k) => all.some((q) => q.k === k)), L = f === "ALL" || !ks.includes(f) ? all : all.filter((q) => q.k === f), done = Object.values(G.quests || {}).filter((v) => v === "done").length, bt = (on) => ({ minHeight: 44, padding: "0 14px", borderRadius: 9, border: "2px solid " + (on ? "#ffd23f" : "#6a5b40"), background: on ? "#ffd23f" : "rgba(30,24,14,0.95)", color: on ? "#231a08" : "#ffe29a", font: "bold 13.5px system-ui, sans-serif", cursor: "pointer", flex: "none" });
+    const head = (t, r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "baseline", gap: 8, font: "700 12px system-ui, sans-serif", letterSpacing: 0.8, color: "#c8b48c", margin: "14px 2px 6px" }, children: [
+      t,
+      r ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { marginLeft: "auto", fontWeight: 400, letterSpacing: 0, color: "#9a9184" }, children: r }) : null
+    ] }), pic = (e, z) => {
+      const im = e.pic && ART[e.pic];
+      return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(im), alt: "", style: { width: z, height: z, borderRadius: 7, objectFit: /^(ic_|fx_|fl_)/.test(e.pic) ? "contain" : "cover", objectPosition: "top", border: "1px solid #6a5b40", background: "#17120d", flex: "none", boxSizing: "border-box" } }) : null;
+    };
+    const acts = (e) => {
+      const on = cur && cur.id === e.id;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-pressed": !!on, style: bt(on), onClick: () => {
+          trkSet9(G, on ? null : e);
+          sfx("pick");
+          redo();
+        }, children: on ? "\u2605 Following" : "Follow this one" }),
+        G.area === "world" && e.w && qDist9(G, e.w).d > 1.6 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: bt(0), onClick: () => {
+          trkSet9(G, e);
+          trkGo9(G);
+          go("play");
+        }, children: G.onFoot ? "Walk there" : "Drive there" }) : null
+      ] });
+    };
     const row = (e) => {
-      const on = cur && cur.id === e.id, im = e.pic && ART[e.pic];
-      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, padding: 10, border: on ? "2px solid #ffd23f" : menuRow.border, background: on ? "rgba(60,46,8,0.6)" : menuRow.background }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10 }, children: [
-          im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { src: artSrc(im), alt: "", style: { width: 46, height: 46, borderRadius: 7, objectFit: "cover", objectPosition: "top", border: "1px solid #6a5b40", flex: "none" } }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 11, letterSpacing: 0.6, fontWeight: 700, color: "#9a9184" }, children: [
-              e.k,
-              e.who ? " \xB7 " + e.who : "",
-              e.pay ? " \xB7 $" + e.pay : ""
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { color: "#ffd58a", fontSize: 15 }, children: [
+      const on = cur && cur.id === e.id, o = op === e.id, way = qWayTxt9(G, e);
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, padding: 0, border: on ? "2px solid #ffd23f" : menuRow.border, background: on ? "rgba(60,46,8,0.6)" : menuRow.background }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-expanded": o, onClick: () => {
+          setOp(o ? "" : e.id);
+          sfx("pick");
+        }, style: { display: "flex", gap: 10, alignItems: "center", width: "100%", minHeight: 52, padding: "6px 10px", border: 0, background: "none", color: "#e4dccd", textAlign: "left", font: "13px system-ui, sans-serif", cursor: "pointer" }, children: [
+          pic(e, 40),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { display: "block", color: "#ffd58a", fontSize: 14.5, lineHeight: 1.2 }, children: [
               e.back ? "\u2713 " : "",
-              e.t
+              e.t,
+              e.pay ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#9dffb0" }, children: [
+                " \xB7 $",
+                e.pay
+              ] }) : null
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { margin: "2px 0" }, children: e.g }),
-            qWayTxt9(G, e) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { color: "#ffe29a", fontWeight: 600 }, children: [
-              "\u27A4 ",
-              qWayTxt9(G, e)
-            ] }) : null
-          ] })
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { display: "block", fontSize: 12, color: "#a89e8c", ...o ? {} : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, children: [
+              e.who && !o ? low8(String(e.who).toLowerCase()) + " \xB7 " : "",
+              way || e.g
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#9a9184", flex: "none" }, children: on ? "\u2605" : o ? "\u25B4" : "\u25BE" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { "aria-pressed": !!on, style: bt(on), onClick: () => {
-            trkSet9(G, on ? null : e);
-            sfx("pick");
-            redo();
-          }, children: on ? "\u2605 Following" : "Follow this one" }),
-          G.area === "world" && e.w && qDist9(G, e.w).d > 1.6 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: bt(0), onClick: () => {
-            trkSet9(G, e);
-            trkGo9(G);
-            go("play");
-          }, children: G.onFoot ? "Walk there" : "Drive there" }) : null
-        ] })
+        o ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { padding: "0 10px 10px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13.5, lineHeight: 1.4 }, children: e.g }),
+          e.who ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, color: "#9a9184", marginTop: 2 }, children: e.who }) : null,
+          acts(e)
+        ] }) : null
       ] }, e.id);
     };
-    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 13, color: "#cfc6b6", margin: "0 2px 8px" }, children: [
-        all.length ? cur ? "You're following " : "You're not following anything. " : "Nobody's waiting on you. Drive somewhere, and somebody will be.",
-        all.length && cur ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: "#ffd23f" }, children: cur.t }) : null,
-        all.length && cur ? ". The gold arrow points at it, here and on the map." : all.length ? "Pick one, and a gold arrow points the way." : ""
+    const M = main && main.main, big2 = (e, m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...menuRow, padding: 12, border: "2px solid " + (m ? m.col : "#ff8c6a"), background: "rgba(30,22,8,0.72)" }, children: [
+      m ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { color: m.col, font: "400 14px 'Bungee', system-ui, sans-serif" }, children: m.nm }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: 1, height: 7, borderRadius: 4, background: "#34302b", overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { width: m.n / m.of * 100 + "%", height: 7, background: m.col } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontSize: 12, color: "#cfc6b6" }, children: [
+          m.n,
+          " of ",
+          m.of
+        ] })
+      ] }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12 }, children: [
+        pic(e, 62),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 11.5, fontWeight: 700, letterSpacing: 0.6, color: "#c8b48c" }, children: m ? "NEXT" : "RIGHT NOW" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("b", { style: { display: "block", color: "#ffe29a", fontSize: 19, lineHeight: 1.15 }, children: [
+            e.back ? "\u2713 " : "",
+            e.t
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 14.5, lineHeight: 1.38, margin: "3px 0" }, children: /[.?!"]$/.test(e.g) ? e.g : e.g + "." }),
+          !e.now && qWayTxt9(G, e) ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { color: "#ffe29a", fontWeight: 600, fontSize: 13 }, children: [
+            "\u27A4 ",
+            qWayTxt9(G, e)
+          ] }) : null
+        ] })
       ] }),
-      ks.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: ["ALL", ...ks].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": f === k, onClick: () => {
-        setF(k);
-        sfx("pick");
-      }, style: { minHeight: 38, padding: "0 11px", borderRadius: 19, border: "1px solid " + (f === k ? "#ffd23f" : "#5a4e3a"), background: f === k ? "rgba(90,70,14,0.95)" : "rgba(0,0,0,0.5)", color: f === k ? "#ffe29a" : "#cfc6b6", font: "bold 11.5px system-ui, sans-serif", cursor: "pointer" }, children: [
-        k,
-        " ",
-        k === "ALL" ? all.length : all.filter((q) => q.k === k).length
-      ] }, k)) }),
+      e.now ? null : acts(e)
+    ] });
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+      now ? big2(now, null) : null,
+      main ? big2(main, M) : null,
+      dad.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        head("YOUR DAD"),
+        dad.map(row)
+      ] }) : null,
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => {
         sfx("pick");
         go("board");
-      }, style: { ...bt(0), width: "100%", minHeight: 58, marginBottom: 8, display: "flex", alignItems: "center", gap: 12, textAlign: "left" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(bdPic9()), style: { width: 58, height: 44, flex: "none" } }),
+      }, style: { ...bt(0), width: "100%", minHeight: 58, marginTop: 6, display: "flex", alignItems: "center", gap: 12, textAlign: "left" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: "art/bd_stand.webp", style: { width: 62, height: 58, objectFit: "contain", flex: "none" } }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { display: "block", fontSize: 15 }, children: "THE BOARD" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontWeight: 400, fontSize: 12.5, color: "#e4dccd" }, children: [
@@ -146699,14 +146737,25 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
           ] })
         ] })
       ] }),
-      L.map(row),
-      G.pit ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "700 12px system-ui, sans-serif", letterSpacing: 0.8, color: "#9a9184", margin: "14px 2px 6px" }, children: "THE BIG STORIES" }),
+      all.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        head("EVERYBODY ELSE WHO NEEDS SOMETHING", all.length + (all.length === 1 ? " job" : " jobs")),
+        ks.length > 1 && all.length > 5 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }, children: ["ALL", ...ks].map((k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "aria-pressed": f === k, onClick: () => {
+          setF(k);
+          sfx("pick");
+        }, style: { minHeight: 38, padding: "0 11px", borderRadius: 19, border: "1px solid " + (f === k ? "#ffd23f" : "#5a4e3a"), background: f === k ? "rgba(90,70,14,0.95)" : "rgba(0,0,0,0.5)", color: f === k ? "#ffe29a" : "#cfc6b6", font: "bold 11.5px system-ui, sans-serif", cursor: "pointer" }, children: [
+          k,
+          " ",
+          k === "ALL" ? all.length : all.filter((q) => q.k === k).length
+        ] }, k)) }),
+        L.map(row)
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, color: "#a89e8c", margin: "12px 2px" }, children: "Nobody else is waiting on you. Drive somewhere, and somebody will be." }),
+      G.pit ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("details", { style: { marginTop: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("summary", { style: { font: "700 12px system-ui, sans-serif", letterSpacing: 0.8, color: "#c8b48c", minHeight: 40, display: "flex", alignItems: "center", cursor: "pointer" }, children: "\u25B8 HOW FAR YOU'VE GOT WITH EVERYBODY" }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LineView, { G })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 12, color: "#9a9184" }, children: [
         done,
-        " finished so far."
+        " finished so far. The gold arrow points at whatever you're following, here and on the map."
       ] })
     ] });
   }
@@ -181265,7 +181314,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "77850e55", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "62df8f64", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
