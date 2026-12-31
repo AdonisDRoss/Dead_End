@@ -15586,6 +15586,7 @@
       stash: G.stash || [],
       dug9: G.dug9 || {},
       trk9: G.trk9 || null,
+      xt9: G.xt9 || null,
       war9: G.war9 || null,
       cb9: G.cb9 || null,
       top9: G.top9 || 0,
@@ -16003,7 +16004,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, news6: d.news6 || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, xt9: d.xt9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, news6: d.news6 || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -16044,6 +16045,7 @@
   function newGame(mode, hero) {
     const G = {
       mode,
+      xt9: {},
       level: 1,
       score: 0,
       time: 0,
@@ -19998,6 +20000,7 @@
     const ws = G.wstate;
     let best = null, bd = 2.2;
     for (const L0 of G.worldMap.locs) {
+      if (L0.xh9) continue;
       const d = Math.hypot(L0.x + 0.5 - ws.x, L0.y + 0.5 - ws.y);
       if (d < bd) {
         bd = d;
@@ -23142,7 +23145,7 @@
     }
     if (radioOk(G)) btn2("wade", w - 232, h - 66, 54, 46, "WADE", "#7dff8f");
     btn2("facs", 10, h - 56, 104, 44, "FACTIONS", "#e2b854");
-    btn2("war9", 10, h - 156, 104, 44, whDot9(G) ? "THE WAR \u25CF" : "THE WAR", whDot9(G) ? "#ff4d3a" : "#ff7a5a");
+    if (!(G.war9 && G.war9.hold)) btn2("war9", 10, h - 156, 104, 44, whDot9(G) ? "THE WAR \u25CF" : "THE WAR", whDot9(G) ? "#ff4d3a" : "#ff7a5a");
     btn2("menu", 10, h - 106, 104, 44, perksOpen(G) ? "MENU \u25CF" : "MENU", perksOpen(G) ? "#7dff8f" : "#e2b854");
     btn2("camp", w - 172, h - 120, 52, 46, "CAMP", tiredLv(G) ? "#ffd23f" : "#b8a8ff");
     {
@@ -48011,6 +48014,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function standTick(G) {
     denTick9(G);
     try {
+      xtTk9(G);
       wTick9(G);
       wFld9(G);
       sgTick9(G);
@@ -48045,6 +48049,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function standWorld(G) {
     denTick9(G);
     try {
+      xtTk9(G);
       wTick9(G);
       sgTick9(G);
     } catch (e) {
@@ -48056,6 +48061,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       G.witL = null;
     }
     repFlush(G);
+    if (G.banner && (G.banner.t = (G.banner.t || 0) - 1 / 60) <= 0) G.banner = null;
     if (!(G.wstate.msg && G.wstate.msg.t > 0.3)) newsTick(G);
     trouble(G);
     arrestTick(G);
@@ -51623,7 +51629,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     G.hl9 = null;
     const till0 = S.till || 0;
     S.day = dayNo(G);
-    if (HM(G).st < 1) {
+    if (HM(G).st < 1 || !xtOn9(G, "town")) {
       S.raid = S.day;
       return;
     }
@@ -51808,7 +51814,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function folkStay(G) {
     const S = ST(G), go = (G.convoy || []).filter((q) => !q.recruit && !q.comp && !q.vip && !q.story), open9 = !S.fence;
     if (!go.length) return;
-    const nm = (q) => q.name || "Somebody", why = HM(G).st < 1 ? "It's a burned house. Haul the wreck off, put up a fence, and put a bed down" : open9 && S.folk.length >= 3 ? "Three's as many as'll sleep out here without a fence. Put one up, and there's room for the rest" : "";
+    const nm = (q) => q.name || "Somebody", why = HM(G).st < 1 ? "It's a burned house. Haul the wreck off, put up a fence, and put a bed down" : !xtOn9(G, "town") ? "There isn't a roof yet. Finish the house, and they'll come and live by it" : open9 && S.folk.length >= 3 ? "Three's as many as'll sleep out here without a fence. Put one up, and there's room for the rest" : "";
     if (why) {
       G.news = [...G.news || [], { text: go.length > 1 ? "THEY CAN'T STAY YET" : nm(go[0]) + " CAN'T STAY YET", sub: why, snd: "nope" }];
       return;
@@ -51979,6 +51985,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     thTapes(G);
     thBases(G);
     if (d - V.d > 21) V.d = d - 21;
+    if (!xtOn9(G, "town")) V.d = d;
     while (V.d < d) {
       V.d++;
       thDay(G, V.d);
@@ -55431,7 +55438,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   };
   function ltr9(G) {
     const S = ST(G), W = G.war9;
-    if (!W || S.ltr || (S.tw || 0) < 5 || W.me && W.me.on || G.wev || G.wantWev || dayNo(G) < (S.twD ?? 0) + 1 || G.compT < 5) return false;
+    if (!W || W.hold || S.ltr || (S.tw || 0) < 5 || W.me && W.me.on || G.wev || G.wantWev || dayNo(G) < (S.twD ?? 0) + 1 || G.compT < 5) return false;
     S.ltr = 1;
     sfx("open");
     mePage(G, { pic: "ic_letter", title: "A LETTER, WITH A SEAL ON IT", text: '"To whoever runs ' + (townNm(G) || "the place with the well") + `. You've got a town now, so you've got neighbors. There's a war on. The rest of us have been in it for some time. You're invited, if that's the word. You'd need a flag, an army, and somebody to answer letters. If you'd rather not, keep your lights off." Six people have signed it. Four of them are at war with the other two.`, opts: [["Put a flag up", "Build an army, make friends, take places", (g) => wTo9(g, wRaise9(g))], ["Not yet", "It'll still be there, under THE WAR on the map", () => ({ go: "play" })]] });
@@ -58558,7 +58565,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function ownTick(G) {
     const L = G.L, S = ST(G);
-    if (!L || !L.home || G.raid || G.siege || HM(G).st < 1) return;
+    if (!L || !L.home || G.raid || G.siege || HM(G).st < 1 || !xtOn9(G, "town")) return;
     const d = dayNo(G), O = S.ow = S.ow || { on: null, next: d }, h = wNow(G) / 60 % 24;
     if (O.on && (!OWN9[O.on] || ownIn(G, O.on) || O.d < d - 1 || O.d < d && h >= 10)) {
       if (OWN9[O.on] && !ownIn(G, O.on)) {
@@ -91333,7 +91340,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     mePage(G, { pic: win ? "rt_cup" : "pq_trackboss", node: body(), title: win ? "YOU WON" : r.dnf && !derby ? "DID NOT FINISH" : ORD8(place) + " OF " + of, text: who + " It goes " + order + "." + end + (say2.length ? " " + say2.join(" ") : "") + (gift || "") + (first ? " There's a cup. There's $150 rolled up in it." : "") + (lost ? " " + SPON8[lost][0] + " peels its sticker off your car on the way out." : ""), opts: [["Go on", withYou(G).length ? "They're coming down out of the stands" : offer8(G) ? "Somebody's waiting to talk to you" : "", go]] });
   }
   function champTick(G) {
-    if (G.area === "base" && G.saveOn && G.wstate && G.worldMap && G.time > 8 && dayNo(G) >= 1 && !(G.tips = G.tips || {}).rc8 && !G.siege && !G.talk && !G.wev) {
+    if (G.area === "base" && G.saveOn && G.wstate && G.worldMap && G.time > 8 && dayNo(G) >= 1 && !G.xt9 && !(G.tips = G.tips || {}).rc8 && !G.siege && !G.talk && !G.wev) {
       G.tips.rc8 = 1;
       for (const n of [RACEWAY, HLOT, HFORT, VALET, MOON9]) {
         const l = G.worldMap.locs.find((q) => q.name === n);
@@ -117692,7 +117699,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   ENEMY.ot_kid = { r: 13, hp: 7, spd: 142, dmg: 12, color: "#4a5a70", score: 260, spr: "sq_ot_swit", H: 58, raider: true, melee: true, gun: "bat", port: "pq_ot_swit", pi: "", title: "SWITCHBLADE KID" };
   ENEMY.ot_bruiser = { r: 16, hp: 17, spd: 100, dmg: 20, color: "#3a3a3e", score: 420, spr: "sq_ot_brick", H: 64, raider: true, melee: true, gun: "bat", port: "pq_ot_brick", pi: "", title: "CHAIN MAN" };
   FAC_PRE.push([/^ot_/, "outsiders"]);
-  PFAC.outsiders = { name: "THE OUTSIDERS", one: "OUTSIDER CREW", col: "#ff7a5a", mph: 50, off: 1.4, sight: 9, unit: 1.4, size: [3, 5], units: ["ot_racer", "ot_kid", "ot_bruiser", "ot_racer"], boss: "ot_boss", icon: "tk_outsiders", hunt: true, pay: true, logo: "lg_outsiders", want: (G) => (G.day || 0) >= 1 ? 2 : 0, pics: ["pq_ot_swit", "pq_ot_betty", "pq_ot_brick"], hello: ["Nice wheels, daddy-o. You steal those? No? What a drag.", "You with a track? No? Crazy. Fences are for cows.", "We're not lost, Jack. We're early.", "Cool it, square. We only want to look at your engine."] };
+  PFAC.outsiders = { name: "THE OUTSIDERS", one: "OUTSIDER CREW", col: "#ff7a5a", mph: 50, off: 1.4, sight: 9, unit: 1.4, size: [3, 5], units: ["ot_racer", "ot_kid", "ot_bruiser", "ot_racer"], boss: "ot_boss", icon: "tk_outsiders", hunt: true, pay: true, logo: "lg_outsiders", want: (G) => (G.day || 0) >= 1 && xtOn9(G, "ot") ? 2 : 0, pics: ["pq_ot_swit", "pq_ot_betty", "pq_ot_brick"], hello: ["Nice wheels, daddy-o. You steal those? No? What a drag.", "You with a track? No? Crazy. Fences are for cows.", "We're not lost, Jack. We're early.", "Cool it, square. We only want to look at your engine."] };
   RIDES.outsiders = [["tk_outsiders", 1]];
   FACTS.outsiders0 = ["They'll race anybody, and if they like you they'll ride with you on a hijack. Friends find things by the gate", "Anything on the road is theirs if they can catch it. If you're hauling and they don't know you, that's you"];
   var otOf = (G) => G.ot9 = G.ot9 || { n: 0, w: 0, j: 0, jl: 0, z: 0, met: 0 };
@@ -122527,8 +122534,74 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var syDue = (G) => !!(!G.over && G.saveOn && G.wstate && G.worldMap && !syOf(G).s && syDrv(G) >= 2);
   var syCalm = (G) => !(G.combatT > 0) && !G.enemies.some((e) => e.awake && e.hp > 0 && G.players.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 9 * T));
+  var XGAP9 = { race: 0, hunt: 1, ot: 1, lr: 2, tb: 3 };
+  var XHID9 = () => [["race", RACEWAY], ["hunt", HFORT], ["ot", OTP], ["lr", LHN], ["tb", TBP], ["tb", AXP]];
+  var xtOn9 = (G, k) => {
+    const X = G.xt9;
+    if (!X || G.sim9) return true;
+    if (k === "town") return !!X.town;
+    if (k === "war") return !!X.war;
+    return X.fun != null && dayNo(G) >= X.fun + (XGAP9[k] || 0);
+  };
+  var xtN9 = (G) => {
+    const M = /* @__PURE__ */ new Set();
+    for (const s in LINE) for (const e of LINE[s]) if (e.id[0] !== "@") M.add(e.id);
+    let n = 0;
+    for (const id in G.quests || {}) if (qState(G, id) === "done") n += M.has(id) ? 1 : QUESTS[id] && QUESTS[id].title ? 0.5 : 0;
+    return n;
+  };
+  function xtTk9(G) {
+    const X = G.xt9;
+    if (!X || G.sim9 || G.pro9 || !G.worldMap || !G.wstate || X.at > performance.now() && X.at < performance.now() + 2e3) return;
+    Object.defineProperty(X, "at", { value: performance.now() + 900, enumerable: false, configurable: true, writable: true });
+    const n92 = xtN9(G);
+    if (X.fun == null && n92 >= 5) X.fun = dayNo(G);
+    if (!X.war && n92 >= 10) X.war = 1;
+    for (const [k, n] of XHID9()) {
+      const l = G.worldMap.locs.find((q) => q.name === n);
+      if (!l) continue;
+      const h = !xtOn9(G, k);
+      if (h) {
+        l.off = l.xh9 = 1;
+        l.known = false;
+      } else if (l.xh9) {
+        l.off = l.xh9 = 0;
+      }
+    }
+    if (G.sos || G.pit || G.over || G.wev || G.enc || G.o9) return;
+    const W0 = G.area === "world";
+    if (!W0 && (G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wantWev || G.banner || G.L && G.L.field)) return;
+    const news = (text, sub) => (G.news = G.news || []).push({ text, sub, snd: "open" }), show = (n) => {
+      const l = G.worldMap.locs.find((q) => q.name === n);
+      if (l) {
+        l.off = l.xh9 = 0;
+        if (!l.known) {
+          l.known = true;
+          worldReveal(G, l.x, l.y, 4);
+        }
+      }
+    };
+    if (!X.town && HM(G).st >= 4) {
+      X.town = 1;
+      const S = ST(G);
+      S.day = Math.max(S.day || 0, dayNo(G));
+      news("THERE'S A LIGHT ON IN YOUR HOUSE", "You can see it from the road. " + (S.fence ? "People are going to come and ask" : "Put up a fence and some beds, and people'll come"));
+    }
+    if (!X.rc && xtOn9(G, "race")) {
+      X.rc = 1;
+      (G.tips = G.tips || {}).rc8 = 1;
+      for (const q of [RACEWAY, HLOT, VALET, MOON9]) show(q);
+      news("RACE TONIGHT", "Somebody stapled a poster to the " + (G.indie ? "mailbox" : "gate") + ". Dead End Raceway, south of Red Rock. It's on your map");
+      return;
+    }
+    if (!X.hu && xtOn9(G, "hunt")) {
+      X.hu = 1;
+      show(HFORT);
+      news("WANTED: PEOPLE WHO CAN FIND PEOPLE", "A flyer from the Hunters' Fort, up by Fort Dodge. They pay by the head, and they'd like it still attached. It's on your map");
+    }
+  }
   function syTick0(G) {
-    if (!syDue(G) || !(G.time > 3) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.sos || G.pit || G.o9 || G.area === "world" || G.area === "dungeon" || !G.L || G.L.inside || G.L.yard8 || !(G.area === "base" || G.L.home || G.L.town || G.L.settle) || !syCalm(G)) return;
+    if (!syDue(G) || !xtOn9(G, "ot") || !(G.time > 3) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.sos || G.pit || G.o9 || G.area === "world" || G.area === "dungeon" || !G.L || G.L.inside || G.L.yard8 || !(G.area === "base" || G.L.home || G.L.town || G.L.settle) || !syCalm(G)) return;
     syLetter(G);
   }
   function syRoad(G) {
@@ -124048,7 +124121,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const S = G.ot9 && G.ot9.tb;
     if (G.wstate && G.worldMap && G.saveOn) {
       const d = dayNo(G);
-      if (tbS(G).dd !== d) {
+      if (tbS(G).dd !== d && xtOn9(G, "tb")) {
         tbS(G).dd = d;
         tbDaily(G);
       }
@@ -124061,6 +124134,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var tbShow = (G, n) => {
     const l = G.worldMap && G.worldMap.locs.find((q) => q.name === n);
     if (l && !l.known) {
+      l.off = l.xh9 = 0;
       l.known = true;
       worldReveal(G, l.x, l.y, 4);
     }
@@ -130544,6 +130618,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if ((S.s === 3 || S.s === 4) && G.ot9.tb && G.ot9.tb.done) S.s = 7;
     if (S.s === 7 && ((G.ot9.star || {}).hv || {}).n9 > (S.h0 || 0)) S.s = 8;
     if (!G.wstate || !G.worldMap || !G.saveOn || !(G.time > 14) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.wantWev || G.sos || G.pit || G.over || G.rd9 || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || !syCalm(G)) return;
+    if (!xtOn9(G, "lr")) return;
     if (!S.s && !S.inv && dayNo(G) >= 2) {
       S.inv = dayNo(G);
       tbShow(G, LHN);
@@ -131962,10 +132037,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var bugTk9 = (G, id) => id === "bug" ? (bugPage9(G), true) : false;
   var LRW9 = 0;
-  PFAC.table = { name: "THE TABLE", one: "BLACK BUGGY", col: "#cfc4a2", mph: 15, off: 0.8, sight: 6, unit: 1.25, size: [2, 4], units: ["tb_6", "tb_7", "tb_8", "tb_9", "tb_10"], icon: "tb_bug", hunt: true, quiet: true, want: (G) => tbS(G).done ? 0 : (G.day || 0) >= 1 ? 2 : 0, pics: ["pq_tb_5", "pq_tb_1", "pq_tb_3"], hello: ["Good evening! You look well. Doesn't he look well?", "We were just going your way. We're always just going your way.", "No, no. No hurry. We like a slow road.", "We've got room for one more. We've always got room for one more."] };
+  PFAC.table = { name: "THE TABLE", one: "BLACK BUGGY", col: "#cfc4a2", mph: 15, off: 0.8, sight: 6, unit: 1.25, size: [2, 4], units: ["tb_6", "tb_7", "tb_8", "tb_9", "tb_10"], icon: "tb_bug", hunt: true, quiet: true, want: (G) => tbS(G).done || !xtOn9(G, "tb") ? 0 : (G.day || 0) >= 1 ? 2 : 0, pics: ["pq_tb_5", "pq_tb_1", "pq_tb_3"], hello: ["Good evening! You look well. Doesn't he look well?", "We were just going your way. We're always just going your way.", "No, no. No hurry. We like a slow road.", "We've got room for one more. We've always got room for one more."] };
   RIDES.table = [["tb_bug", 1]];
   FACTS.table = ["They'll stop for anybody, and there's always a pie", "Nobody's ever seen what's in the back"];
-  PFAC.lantern = { name: "LANTERN HILL", one: "LANTERN HILL RIDERS", col: "#e0a55a", mph: 34, off: 1.7, sight: 8, unit: 1.3, size: [2, 4], units: ["r_gunner"], icon: "hrs_br", quiet: true, want: (G) => (G.day || 0) >= 1 ? 2 : 0, pics: ["pq_lr_hand", "pq_lr_wren", "pq_lr_trk", "pq_lr_hand", "pq_lr_kid"], hello: ["You seen a cow? Brown. Looks surprised.", "Mind the horse. He's got opinions about cars.", "Grass is good, down this way. That's about all that is.", "Fair weight, fair price. Tell your friends."] };
+  PFAC.lantern = { name: "LANTERN HILL", one: "LANTERN HILL RIDERS", col: "#e0a55a", mph: 34, off: 1.7, sight: 8, unit: 1.3, size: [2, 4], units: ["r_gunner"], icon: "hrs_br", quiet: true, want: (G) => (G.day || 0) >= 1 && xtOn9(G, "lr") ? 2 : 0, pics: ["pq_lr_hand", "pq_lr_wren", "pq_lr_trk", "pq_lr_hand", "pq_lr_kid"], hello: ["You seen a cow? Brown. Looks surprised.", "Mind the horse. He's got opinions about cars.", "Grass is good, down this way. That's about all that is.", "Fair weight, fair price. Tell your friends."] };
   RIDES.lantern = [["hrs_br", 1]];
   FACTS.lantern = ["They sell beef off the horse, at a fair price, and they'll give you work roping", "They're slow to trust anybody, and they can't stand the Table"];
   var mapSt9 = (g, f) => f === "table" ? tbS(g).done ? "GONE" : tbS(g).kn ? "HOSTILE" : "SO NICE" : f === "lantern" ? lrS(g).s >= 9 ? "FRIENDS" : lrS(g).s ? "NEIGHBORLY" : "UNKNOWN" : null;
@@ -148017,10 +148092,16 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     }
     for (const g of L) if (g.kind === "gas" && Math.hypot(g.x - L[0].x, g.y - L[0].y) < 95) g.known = true;
     rsInit9(G);
+    if (xtOn9(G, "war")) wOpen9(G);
+    else W.hold = 1;
+    return W;
+  }
+  function wOpen9(G) {
+    const W = G.war9;
+    delete W.hold;
     for (const [a, b] of [["order", "guard"], ["river", "haulers"], ["patrol", "saints"]]) wDecl9(G, a, b, 1);
     wFight9(G, wLoc9(G, "CEDAR RAPIDS"), "order", "guard", 34, 30, "take");
     wFight9(G, wLoc9(G, "WAPELLO"), "river", "haulers", 24, 22, "take");
-    return W;
   }
   function wDecl9(G, a, b, quiet) {
     const W = G.war9;
@@ -148367,6 +148448,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   }
   function wTick9(G) {
     const r = wTk09(G);
+    if (G.war9 && G.war9.hold) return r;
     knHr9(G);
     hsTk9(G);
     if (G.area !== "world") esTk9(G);
@@ -148375,6 +148457,13 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function wTk09(G) {
     if (!G.worldMap || !G.wstate) return;
     const W = wInit9(G);
+    if (W.hold) {
+      W.t = wNow(G);
+      W.day = dayNo(G);
+      if (G.sim9 || !xtOn9(G, "war")) return;
+      wOpen9(G);
+      (G.news = G.news || []).push({ text: "IT'S A WAR NOW", sub: "The Order's marched on Cedar Rapids, and the River King's after the Haulers. There's a new button on your map", snd: "alarm" });
+    }
     if (W.fo || G.area === "world") {
       const t = performance.now();
       if (!(W.fsT > t)) {
@@ -163327,6 +163416,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     G.news = [];
     G.sim9 = { ...JSON.parse(JSON.stringify(C)), md };
     const W = wInit9(G);
+    delete W.hold;
     G.day = 20;
     W.w = [];
     W.ar = [];
@@ -181314,7 +181404,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "62df8f64", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "f9f918ed", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
