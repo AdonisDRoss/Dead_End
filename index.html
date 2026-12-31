@@ -96495,7 +96495,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   for (const k in VID9) DEFAULT_ART["mvp_" + k] = "art/mvp_" + k + ".webp";
   {
     const S = (k, w) => FIL9[k].shots.find((s) => s[0] === w || s[2] === w), C = FIL9.corn.shots, D = FIL9.duel.shots, R = FIL9.rocket.shots;
-    FIL9["corn*"] = { ...FIL9.corn, d: 0, shots: [C[0], C[1], C[2], C[3], ["%", 4.4, "", { a: 0, b: 3.93 }], S("corn", "It's the size of a BANK!"), ["%", 3.1, "", { a: 4.02, b: 6.88 }], S("corn", "RUN! No! The OTHER way!"), ["%", 3.9, "I ONLY WANTED A FRIEND.", { a: 7, b: 9.8 }], S("corn", "He's CRYING. Stop! He's CRYING!"), ...C.slice(9)] };
+    FIL9["corn*"] = { ...FIL9.corn, d: 0, shots: [C[0], C[1], C[2], C[3], ["%", 4.4, "", { a: 0, b: 3.93 }], S("corn", "It's the size of a BANK!"), ["%", 3.1, "", { a: 4.02, b: 6.88 }], S("corn", "RUN! No! The OTHER way!"), ["%", 3.9, "I ONLY WANTED A FRIEND.", { a: 7, b: 9.8 }], S("corn", "He's CRYING. Stop! He's CRYING!"), ["%", 3.6, "But somebody'd already lit the field.", { a: 9.95, b: 12.84 }], ["%", 1.1, "[POP.]", { a: 12.96, b: 13.64, sh: 2 }], ["%", 3.4, "He'd have wanted it this way.", { a: 13.74, b: 15.2, tn: 1 }], ["%", 3.4, "Is there any butter?", { a: 15.25, b: 16.32, tn: 1 }], C[C.length - 1]] };
     FIL9["duel*"] = { ...FIL9.duel, d: 0, shots: [D[0], D[1], ["%", 3, "This town ain't big enough.", { a: 0, b: 1.4 }], D[3], D[4], ["%", 3.2, "An hour and ten minutes went by.", { a: 1.5, b: 3.44 }], ["%", 2.1, "", { a: 3.54, b: 5.35 }], ["%", 2.4, "", { a: 5.46, b: 7.35 }], S("duel", "Bless you."), S("duel", "...Thanks. It's the horse."), ["%", 4.2, "They had soup. It was all right.", { a: 7.46, b: 9.94 }], D[D.length - 1]] };
     FIL9["rocket*"] = { ...FIL9.rocket, d: 0, shots: [R[0], R[1], ["%", 2.8, "I've packed a sandwich, sir.", { a: 0, b: 1.23 }], R[3], ["%", 2.1, "", { a: 1.34, b: 2.78, sh: 1 }], ["%", 4, "Eleven days. He ate the sandwich on the first one.", { a: 2.88, b: 4.44 }], ["%", 3, "The MOON! It's so... flat.", { a: 4.55, b: 5.94 }], ["%", 2.8, "A moon cow.", { a: 6.05, b: 7.23 }], S("rocket", "I come in PEACE."), ["%", 4.2, "You come in my BEANS.", { a: 7.34, b: 9.94 }], ...R.slice(-3)] };
   }
@@ -96528,7 +96528,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       VD9.c = null;
       if (VD9.g) VD9.g.gain.value = 0;
       v.muted = !!sfx.q;
-      v.src = "art/mv_" + k + ".mp4";
+      v.src = "art/mv_" + k + ".mp4?2";
       v.load();
       const p = v.play();
       if (p && p.then) p.then(() => {
@@ -97815,7 +97815,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         note7(50 + strHash(S[0]) % 17 + Math.floor(Math.random() * 5), 0.07, 0.035, "square");
       }
     }
-    if (S && S[0] !== "" && S[0] !== "%" && !(S[3] && S[3].eye)) {
+    if (S && S[0] !== "" && (S[0] !== "%" || S[3].tn) && !(S[3] && S[3].eye)) {
       M.st -= dt;
       if (M.st <= 0) {
         M.st = T9[0];
@@ -180832,7 +180832,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "0f8abb60", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "84b7f068", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
