@@ -17936,7 +17936,7 @@
       intro: "Name's Walter Pruitt. Shift engineer at Middletown, the night of the Blowdown. It wasn't an accident. I recorded everything on the plant's black-box decks. Three tapes. The Order kept one in their outpost at the plant. Get it before they find me here.",
       goal: "The Ammo Plant: steal the first tape from the Order outpost",
       back: "Bring tape one to Walter at Night Owl Tower",
-      done: "Tape one. Listen. 9:30 PM shift log: 'Test series Lazarus, phase three. Siren array online.' They were testing something, and they were testing it on us.",
+      done: "Tape one. Listen. 9:30 PM shift log: 'Test series Lazarus, phase three. Siren array online.' They were testing something, and they were testing it on us. There was a fella ran the dial. He got up at half past eight and walked out in his tie, and he didn't take his coat. I thought he was sick.",
       reward: { cash: 200, rep: { owls: 10 } }
     },
     mq2: {
@@ -18047,14 +18047,28 @@
       const w = G.web;
       if (w && w.met) ENDING_TXT.neighbors = nbBad(w.mob) ? ["THE SCORCHED DOORS", "Somebody repaints the cellar doors on Third Street every spring. Nobody in Burlington will say who does it. There's always bread on the step."] : pick2 === "down" ? ["THE NEIGHBORS", 'When the siren stops, everyone under Burlington lets go of the wall. It takes a while. Some of them have been holding on for five years. Then Pip says, "Is it always this quiet?" and nobody can answer him.'] : ["THE NEIGHBORS", "The horns still hum, a long way off. Under Burlington they've strung a rope along the walls, at two heights, so there's always something to hold. They've put bells on the short one, for Pip."];
     }
-    if (pick2 === "choir") return ["choir"];
+    const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
+    if (pick2 === "choir") return ["choir", ...dc];
     if (pick2 === "down") c.push("deadstop");
     c.push(side === "order" ? "order" : side === "guard" || LNS(G).lock === "guard" ? "governor" : endSide(G, "free"));
     if (side !== "order" && all5) c.push("porch");
     if (G.web && G.web.met) c.push("neighbors");
     if (G.clubPick) c.push(clubCard(G));
-    return c;
+    return [...c, ...dc];
   }
+  function dadEnd9(G, pick2) {
+    if (!G.hm || !lnMe(G)) return "";
+    const at = qState(G, "in19") === "done";
+    return pick2 === "choir" ? "dad_dial" : LNS(G).lock === "order" && pick2 !== "down" ? "dad_chair" : !at ? "dad_left" : pick2 === "keep" ? "dad_half" : CAR0(G).done ? "dad_lake" : "dad_tick";
+  }
+  Object.assign(ENDING_TXT, {
+    dad_lake: ["THEN THE LAKE", "You tick the first one for him. In the spring you drive his car to Minnesota. It takes four days, and it only coughs once. There's a lake, and there's a spot by it with room for three sleeping bags. You put his list on the dash, with both lines ticked, and you stay till it gets dark."],
+    dad_tick: ["BOTH OF THEM", "His list's on your kitchen wall. SHUT IT OFF. THEN GO HOME. He ticked the second one five years ago, in his work shoes. You did the first one. It's in a different pen."],
+    dad_half: ["ONE OF THEM", "His list's on your kitchen wall. SHUT IT OFF, it says. You kept it. You've got good reasons, and you've said them out loud a few times, in the kitchen. The list doesn't say anything."],
+    dad_left: ["THE MAN WHO GOT UP", "Somebody sat in the middle of that room and turned a dial, and one night he got up and walked out. You never did find out all of it. There's still mail in the box at your old house, and it's got your name on it."],
+    dad_chair: ["HIS CHAIR", "They give you an office at the plant, and it's got his chair in it. It goes down a bit when you sit. There's a dial, and you turn it when they ring. When people ask what you do, you tell them you're in insurance."],
+    dad_dial: ["NOT THIS ONE", "There's a bit of tape on the dial, in his writing. NOT THIS ONE, it says. You peel it off, and you put it in your pocket, and you turn it all the way."]
+  });
   var qState = (G, id) => (G.quests || {})[id];
   var qPic = (Q) => hasArt(Q.pic) ? Q.pic : Q.pic0;
   function qSet(G, id, st) {
@@ -41994,8 +42008,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       sfx("levelup" in SFX_REAL ? "levelup" : "pick");
       return `It smells like soap. There's half a roll of mints in the left pocket, and a list in somebody else's handwriting that says EGGS, WIRE, CALL MOM. "Orange," White says. "There's a phone ringing. Go and see who it is."`;
     };
-    mePage(G, { pic: "portrait_white", title: "WHITE", text: `She reads it off your face before you've got the door shut. "His name was Sam Ortega," she says. "He was the seventh. He went into your house three times. He came out with your mom, and he came out with your dad. The third time was for you." She looks at her hands. "I was driving. I kept the engine on for an hour." You were in Minnesota. You were having pie.`, opts: [["Why didn't anybody tell me?", "", (g) => {
-      mePage(g, { pic: "me_6", title: "THE COAT", text: (LNS(g).dr === 2 ? `"You did ask," says White. "The first night. I gave you a potato." She's still looking at her hands. ` : "") + `"You'd have thought you owed us something. You didn't know. He didn't know. Your dad's the only one who knew, and he hadn't told anybody." She takes it off the hook and holds it open for you, the way you would for a kid. The sleeves are too long. Red says they'll do. Blue says nothing. Yellow's looking at his boots, and there's dandelion on them.`, opts: [["Put it on", "", put]] });
+    mePage(G, { pic: "portrait_white", title: "WHITE", text: `She reads it off your face before you've got the door shut. "His name was Sam Ortega," she says. "He was the seventh. He went into your house three times. He came out with your mom, and he came out with your dad. Your dad still had his tie on. He'd run home from somewhere, and he kept telling Sam about some switches. The third time was for you." She looks at her hands. "I was driving. I kept the engine on for an hour." You were in Minnesota. You were having pie.`, opts: [["Why didn't anybody tell me?", "", (g) => {
+      mePage(g, { pic: "me_6", title: "THE COAT", text: (LNS(g).dr === 2 ? `"You did ask," says White. "The first night. I gave you a potato." She's still looking at her hands. ` : "") + `"You'd have thought you owed us something. You didn't know. He didn't know. Your dad's the only one who knew, and he only got as far as the switches." She takes it off the hook and holds it open for you, the way you would for a kid. The sleeves are too long. Red says they'll do. Blue says nothing. Yellow's looking at his boots, and there's dandelion on them.`, opts: [["Put it on", "", put]] });
       g.wantWev = false;
       return { again: true };
     }]] });
@@ -49418,9 +49432,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const e of G.enemies) e.nbh = 1;
   }
   function dadPage(G) {
+    if (qState(G, "in4") === "active" && lnSide(G) !== "indie") return gloveB9(G);
     const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]), m = mechLv(G), stay = () => ({ go: "play" });
     if (miss.length) return mePage(G, { pic: DAD_NEED[miss[0]][1], title: "DAD'S CAR", text: "It's up on bricks with the hood open, the way he left it. There's a list taped to the air cleaner, in his writing. " + miss.map((k) => DAD_NEED[k][0].charAt(0) + DAD_NEED[k][0].slice(1).toLowerCase()).join(", ") + ". " + DAD_NEED[miss[0]][2] + ".", opts: [["Close the hood", miss.length + (miss.length === 1 ? " thing" : " things") + " to find on this street", stay], ...opSlp9(G)] });
-    if (G.indie && !c.done) return lnDad(G);
+    if (lnSide(G) === "indie" && !c.done) return lnDad(G);
+    const br = LNS(G).brass;
     const fix = (g, say0) => {
       c.done = 1;
       (g.garage = g.garage || {}).dads = null;
@@ -49429,10 +49445,20 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       g.paintNext = 1;
       homeRedraw(g);
       (g.news = g.news || []).push({ text: "DAD'S CAR IS YOURS", sub: G.indie ? "It runs. He always said it would" : "It's in the garage at the Firehouse with your other rides", snd: "open" });
-      return say0;
+      LNS(g).vents = 1;
+      if (g.indie) {
+        g.onFoot = false;
+        g.vehicle = "dads";
+        g.ridePaint = null;
+        useVehicle("dads");
+        g.car = null;
+        g.townCar = null;
+        parkCar(g);
+      }
+      return say0 + " The door panel on your side rattles, and it comes off in your hand, and there's paper behind it. It's a map, in his writing. It's every vent in the plant at Middletown, and there's an arrow, and it says US, THEN THE LAKE.";
     };
     mePage(G, { pic: "ic_carkey", title: "DAD'S CAR", text: "Plug, pump, gas. It's all on the fender in a row, the way he used to lay it out. All it needs now is somebody who knows which way is tight.", opts: [
-      ["Fix it yourself", m >= 5 ? "Mechanic " + m : "Needs Mechanic 5. You're at " + m + ". Building and car upgrades teach you", (g) => m < 5 ? "You put the plug in the pump. You take the plug out of the pump. You sit on the bricks for a bit." : fix(g, "It coughs, and it coughs, and then it does the other thing. The radio comes on. It's still on his station, and his station isn't there.")],
+      ["Fix it yourself", br ? "You've got the brass bit. He put it somewhere safe" : m >= 5 ? "Mechanic " + m : "Needs Mechanic 5. You're at " + m + ". Building and car upgrades teach you", (g) => br ? fix(g, "The brass thing goes in behind the distributor, where there's been a hole the whole time. It doesn't cough. It just starts, as if it had been waiting for you to stop being so careful.") : m < 5 ? "You put the plug in the pump. You take the plug out of the pump. You sit on the bricks for a bit." : fix(g, "It coughs, and it coughs, and then it does the other thing. The radio comes on. It's still on his station, and his station isn't there.")],
       ...hasComp(G, "dee") ? [["Ask D", "She's already looking at it", (g) => fix(g, '"Hold my boots," says D, and hands you her boots, and does the whole thing in clean socks. It takes her forty minutes. "My t\xEDa had one of these," she says. She turns the key. "Hers was uglier."')]] : [],
       ...hasComp(G, "mechanic") ? [["Ask Rena", "She's holding out her hand for the wrench", (g) => fix(g, `Rena doesn't say anything until it's running. "Your dad did good work," she says. "He put this in crooked. But he did it careful."`)]] : [],
       ...hasComp(G, "basil") ? [["Ask Basil", "He has thoughts about it", (g) => fix(g, "Basil gets it running, and also now the headlights play a note. He says that's a feature. You can't make it stop.")]] : [],
@@ -61968,7 +61994,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }, 300);
   };
-  Object.assign(DEFAULT_ART, { end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
+  Object.assign(DEFAULT_ART, { end_dad_lake: "art/pro_car.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
     haulers: ["MILE 61", "The interstate has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
     mercy: ["THE LAST TENT", "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."],
@@ -64396,7 +64422,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, got: (G) => {
       LNS(G).capt = null;
     }, pay: { cash: 200, meds: 3 } },
-    { id: "ml14", t: "What Orange did", by: "white", goal: "Read the last page of the plant's log", yesL: "Read it", op: { k: "ml14", at: "THE AMMO PLANT", r: [3, 8] }, ask: `The book's wet and it's been burned at one end. White got it from Walter, and she's had it a week. "Shift log," she says. "From that night. It's Sam's writing, at the back. Sam didn't work there." She turns it round so you can see. She keeps one finger on the page. "I drove him there. He told me he was going in for people."`, yes: `"It's all there," she says. "Every switch." She gives you the page. It's on your map, where he stood. Go and stand there.`, back: "Take the page back to White", after: `"Six," she says. "There were twelve horns and he turned off six. That's why there's a valley." She's quiet for a bit. "That's why it only got half of us." She shuts the book and puts it on the shelf, with the cookbooks, where she'll see it. "The Chief's asking for you," she says. "All of us. I think I know what it is."`, got: (G) => {
+    { id: "ml14", t: "What Orange did", by: "white", goal: "Read the last page of the plant's log", yesL: "Read it", op: { k: "ml14", at: "THE AMMO PLANT", r: [3, 8] }, ask: `The book's wet and it's been burned at one end. White got it from Walter, and she's had it a week. "Shift log," she says. "From that night. It's Sam's writing, at the back. Sam didn't work there." She turns it round so you can see. She keeps one finger on the page. "I drove him there. He told me he was going in for people."`, yes: `"It's all there," she says. "Every switch." She gives you the page. It's on your map, where he stood. Go and stand there.`, back: "Take the page back to White", after: (G) => `"Six," she says. "There were twelve horns and he turned off six. That's why there's a valley." She's quiet for a bit. "That's why it only got half of us." ` + (lnMe(G) ? `She's still got her finger on the page. "I never could work out how he knew where the switches were," she says. "Then I thought about who we'd just carried out of your house." ` : "") + `She shuts the book and puts it on the shelf, with the cookbooks, where she'll see it. "The Chief's asking for you," she says. "All of us. I think I know what it is."`, got: (G) => {
       if (!LNS(G).chf) lnTell(G, "THE CHIEF WANTS YOU", "She's at the phones, in the command center");
     }, pay: { cash: 100 } },
     { id: "ml15", t: "Your name on the wall", big: "wall", by: "white", goal: "Write your name down", yesL: "Write it", start: (G) => {
@@ -64809,7 +64835,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       streetStart(G);
       return "You know where they all live. They're not far from it.";
     }, ask: "There's a street party flyer in the box. SATURDAY, 2 PM. BRING A CHAIR. It's five years old. When you look up, Mr. Dietz is standing in the road with his hand half up. He always waved. He isn't waving.", after: "", pay: { scrap: 12 } },
-    { id: "in4", t: "The glovebox", goal: "Look in the glovebox of Dad's car", yesL: "Go and look", yes: "The glovebox always stuck. You had to hit it.", still: "Dad's car is right there. The glovebox sticks. Hit it.", ask: "It's a letter from Hawkeye Mutual Life. It got here five years late. DEAR SIR OR MADAM, it says. WE HAVE NO RECORD OF AN AGENT BY THAT NAME. He sold insurance. He went to work every day in a tie, with a box of pens. You check the envelope. It's the right name.", after: "", pay: {} },
+    { id: "in4", t: "The glovebox", goal: "Look in the glovebox of Dad's car", yesL: "Go and look", yes: "The glovebox always stuck. You had to hit it.", start: (G) => {
+      lnGo(G, iL[3]);
+      if (CAR0(G).done && lnSide(G) !== "indie") {
+        gloveB9(G);
+        return lnAgain(G);
+      }
+      return "";
+    }, still: "Dad's car is right there. The glovebox sticks. Hit it.", ask: "It's a letter from Hawkeye Mutual Life. It got here five years late. DEAR SIR OR MADAM, it says. WE HAVE NO RECORD OF AN AGENT BY THAT NAME. He sold insurance. He went to work every day in a tie, with a box of pens. You check the envelope. It's the right name.", after: "", pay: {} },
     { id: "@house", t: "Four walls", goal: "Put the house back up. Every bit takes scrap", quiet: 1, soft: 8, fin: (G) => HM(G).st >= 4 },
     { id: "in6", t: "The first stranger", goal: "There's a man asleep against your mailbox", yesL: "Wake him up", start: (G) => {
       qSet(G, "in6", "active");
@@ -64829,7 +64862,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       meetPick(G, []);
       return lnAgain(G);
     }, ask: "Your well's the only clean one for nine miles. Everybody's noticed. There are two notes in the box, from two lots of people who can't stand each other, and they've both asked for Tuesday.", back: "It's settled, more or less", after: (G) => qPicked(G, "in9") === "alt" ? "They come on different days, and they each tell you the other lot left it in a state. It's the most peaceful week the valley's had since the Blowdown." : qPicked(G, "in9") === "same" ? "They come on the same day. They don't talk, for three weeks. Then somebody drops a bucket, and somebody else laughs, and that's that." : "You charge a dollar a bucket. They both complain. They complain to each other. It's a start.", pay: { food: 8 } },
-    { id: "in10", t: "His locker", goal: "Get into your dad's locker at the plant", op: { k: "in10", at: "THE AMMO PLANT", r: [3, 9] }, ask: "You've had the badge on the kitchen table for a week, face up, so you'd get used to it. He looks tired. Under LEVEL FOUR there's a number, 114, and in his writing: KEY'S IN MY OTHER COAT. You've been through every coat you've got. This would be a coat he kept at work.", back: "Take the key home and try it", after: "It wasn't a locker full of anything. There was a tie, and a box of pens, and a list. It's a seating plan. It's who sat where, that night, in the control room. His name's in the middle. Somebody's typed, along the bottom, PAID BY: EAGLE BLUFF COUNTRY CLUB. (It's on your map)", got: (G) => {
+    { id: "in10", t: "His locker", goal: "Get into your dad's locker at the plant", op: { k: "in10", at: "THE AMMO PLANT", r: [3, 9] }, start: (G) => {
+      if (LNS(G).lock !== "order" && G.join !== "order") {
+        lnGo(G, iL[9]);
+        return "";
+      }
+      qSet(G, "in10", "return");
+      return `It's the Order's plant, and you're in the Order. You ask at the gate. A boy goes off and comes back with your dad's coat over his arm, and he holds it out with both hands. "It's been on the hook the whole time," he says. "Nobody liked to move it." It was November. He'd gone home without it. The key's in the pocket. (Back to the mailbox)`;
+    }, ask: "You've had the badge on the kitchen table for a week, face up, so you'd get used to it. He looks tired. Under LEVEL FOUR there's a number, 114, and in his writing: KEY'S IN MY OTHER COAT. You've been through every coat you've got. This would be a coat he kept at work.", back: "Take the key home and try it", after: "It wasn't a locker full of anything. There was a tie, and a box of pens, and a piece of paper. It's a seating plan. It's who sat where, that night, in the control room. His name's in the middle, and there's a red line through it. Somebody's pushed it in through the slots and written LEFT HIS POST, 8:31 PM. SEE ME. It's typed, along the bottom: PAID BY EAGLE BLUFF COUNTRY CLUB. (It's on your map)", got: (G) => {
       lnMark(G, CLUB);
       if (!qState(G, "mq6")) qSet(G, "mq6", "active");
     }, pay: { cash: 40 } },
@@ -64837,7 +64877,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       qSet(G, "in11", "active");
       lnFinish(G, "in11");
       tapeGive(G, "dad4");
-      return "The key turns like it was yesterday. There's a cassette in there, tied up in a bread bag. There's nothing on the label. You know whose it is.";
+      if (lnSide(G) !== "indie") LNS(G).brass = 1;
+      return "The key turns like it was yesterday. There's a cassette in there, tied up in a bread bag. There's nothing on the label. You know whose it is." + (lnSide(G) === "indie" ? "" : " Under it there's a little brass thing with a part number on, and the part number's on the list in his car." + (CAR0(G).done ? " It's been running without it all this time. You put it in, and it stops coughing." : " It's the bit that somebody tore off."));
     }, ask: "You put the box on the front step, and the key next to the box. Then you sweep the step. Then you check the mail again. There isn't any.", pay: {} },
     { id: "in12", t: "A town, apparently", goal: "Somebody's painted a sign", yesL: "Go and look at it", start: (G) => {
       qSet(G, "in12", "active");
@@ -64870,7 +64911,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return lnAgain(G);
     }, ask: "It's a big plant and there's one of you. You've got a map, and a car, and not much to say about it. There's no money. It isn't safe. It isn't anybody's job. You could just go. He'd have just gone.", after: "", pay: {} },
     { id: "in18", t: "Everybody hates you equally", goal: "Two armies on the road. Get them looking at each other", op: { k: "in18", at: "THE AMMO PLANT", r: [5, 13] }, ask: "It's the first letter you've ever had from the Order and the State of Iowa, both. They've each got two hundred people on the plant road, facing each other, and they'd each like you to know that if you come near it they'll shoot. You think about that. They're both very nervous.", back: "You're through. Go home and get some sleep", after: "You can still hear it from the porch, at midnight, and it's eleven miles off. Nobody won. They're both writing to say it was your fault, and they've never agreed on anything before.", pay: { scrap: 25 } },
-    { id: "in19", t: "His chair", bigA: "chair", goal: "Find where he sat", op: { k: "in19", at: "THE AMMO PLANT", r: [2, 7] }, ask: "You've got the vents, off the back of the door panel, in his handwriting. You've got the seating plan. You sit in the car for a while with the engine running, because you can.", back: "One more thing on the list", after: "You've still got the drawing. It's the car. It's red, because you were six and that was the crayon you had, and there's a sun, because there always was. He'd taped down all four corners so they wouldn't curl. Under it, on the desk, in pen, he's written the last thing on his list. It says SHUT IT OFF. THEN GO HOME.", got: (G) => {
+    { id: "in19", t: "His chair", bigA: "chair", goal: "Find where he sat", op: { k: "in19", at: "THE AMMO PLANT", r: [2, 7] }, ask: (G) => (LNS(G).vents || CAR0(G).done && lnSide(G) !== "indie" || lnSide(G) === "indie" ? "You've got the vents, off the back of the door panel, in his handwriting." : "You've still got his badge, and it still opens one door.") + " You've got the seating plan, with the red line through it. You sit in his car for a while with your hands on the wheel, because you can.", back: "One more thing on the list", after: "You've still got the drawing. It's the car. It's red, because you were six and that was the crayon you had, and there's a sun, because there always was. He'd taped down all four corners so they wouldn't curl. Under it, on the desk, in pen, he's written the last thing on his list. SHUT IT OFF. THEN GO HOME. There's a sign-out sheet by the door with one name on it, 8:31. He heard them ring about the road, and he got up, and he ran four miles home to your mom in his work shoes. He's only ticked the second one.", got: (G) => {
       LNS(G).vents = 1;
       lnTell(G, "THE VENTS", "You know a way in he drew. There'll be a lot fewer people in it");
     }, pay: { cash: 0 } },
@@ -64879,7 +64920,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (G.campsDone) delete G.campsDone["THE PLANT CORE"];
       qSet(G, "mq5", "active");
       lnMark(G, "THE PLANT CORE");
-    }, yes: "It starts first time.", fin: (G) => qState(G, "mq5") === "done", ask: "There's nothing in the mailbox. You shut it. You've crossed everything else off: plug, pump, gas, the brass thing. There's one line left, and it's in his writing, and it's the only one he didn't write like a joke." }
+    }, yes: "It starts first time.", fin: (G) => qState(G, "mq5") === "done", ask: "There's nothing in the mailbox. You shut it. You've crossed everything else off: plug, pump, gas, the brass thing. There's one line left without a tick on it, and it's in his writing, and it's the only one he didn't write like a joke." }
   ];
   for (const e of iL) if (/^in/.test(e.id)) mOp(e.id, {});
   Object.assign(SOS, {
@@ -64916,7 +64957,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       bonus: 80,
       land: "Gate Two. The sign still says 1,826 DAYS WITHOUT AN ACCIDENT, and somebody's keeping it up to date. There's a changing room, with the wall off, and some very bored people guarding it.",
       steps: [{ k: "look", at: "coat", n: 3, sec: 1.6, label: "COATS", found: "HIS OTHER COAT", quiet: 1, miss: ["Not his. He'd never have worn plaid.", "There's half a sandwich in this one. It's older than you'd think."], text: "Find his other coat. Keep low" }, { k: "look", at: "locker", n: 4, sec: 1.6, label: "LOCKER", found: "LOCKER 114", quiet: 1, miss: ["112. Somebody's bowling shoes.", "141. You always did that with numbers. So did he.", "Locked, and somebody's knocking on it from inside. No."], text: "Find locker 114" }],
-      done: "The coat still smells of the car. You'd forgotten it smelled of anything."
+      done: "The coat still smells of the car. You'd forgotten it smelled of anything. He'd gone home without it. It was November."
     }),
     in18: opp({
       who: "The plant road",
@@ -64933,8 +64974,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "me_road",
       voice: "SOMEBODY",
       land: "The vent comes out behind a filing cabinet. It's a long room full of desks, with the ceiling gone and the snow coming in. All the chairs are pushed back from the desks, as if everybody had stood up at once.",
-      steps: [{ k: "look", at: "desk", n: 5, sec: 1.8, label: "DESK", found: "HIS CHAIR", every: 15, wave: ["grunt", "grunt", "runner"], miss: ["A name plate. MR. PELL. The plant's cat's in the photo.", "Four phones. One's still off the hook.", "Somebody's birthday cake. Nobody'd cut it yet.", "A coffee cup, with a ring under it, and a ring next to the ring."], text: "Middle of the plan. Middle of the room. Find where he sat" }, { k: "use", at: "vent", n: 3, sec: 2.2, every: 12, wave: 4, label: "VENT", text: "Open the three vents he drew. That's the way in" }],
-      done: "There's a coffee cup, and a drawing, and a chair that goes down a bit when you sit in it. You sit in it."
+      steps: [{ k: "look", at: "desk", n: 5, sec: 1.8, label: "DESK", found: "HIS CHAIR", every: 15, wave: ["grunt", "grunt", "runner"], miss: ["A name plate. MR. PELL. The plant's cat's in the photo.", "Four phones. One's still off the hook. There's a number next to it, for the Highway Patrol.", "Somebody's birthday cake. Nobody'd cut it yet.", "A coffee cup, with a ring under it, and a ring next to the ring."], text: "Middle of the plan. Middle of the room. Find where he sat" }, { k: "use", at: "vent", n: 3, sec: 2.2, every: 12, wave: 4, label: "VENT", text: "Open the three vents he drew. That's the way in" }],
+      done: "There's a coffee cup, and a drawing, and a chair that goes down a bit when you sit in it. You sit in it. You can see all four phones from here. You'd have heard every word."
     })
   });
   Object.assign(OP_LAY, {
@@ -65057,7 +65098,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     bxGo9(G, x, y, R, 1);
   }
   var lnWorn = (G, p) => p.id === 0 && G.sos && G.sos.kind === "ml14" && G.L && G.L.sos && ART.sq_sam && ART.sq_sam.width ? ART.sq_sam : null;
-  TAPES.dad4 = ["YOUR DAD", "NOTHING ON THE LABEL", ["Is it on? It's on. There's a light. Hello.", "I don't sell insurance. I'd like to start with that. I'm sorry about the pens.", "I run the horns. I sit in the middle and I turn a dial. They told me it was to call the birds off the runway.", "It isn't for birds. I've been unplugging things for a year. They plug them back in.", "So I'm fixing the car. When it's done we're all getting in it.", "I'm going to tell you I got a new job. Somewhere with a lake.", "It's nearly done. I know I always say that.", "If I'm not there and it won't start, it's the brass bit. I put it somewhere safe.", "Your drawing's up over my desk. Everybody asks who did it."], null, "dad"];
+  TAPES.dad4 = ["YOUR DAD", "NOTHING ON THE LABEL", ["Is it on? It's on. There's a light. Hello.", "I don't sell insurance. I'd like to start with that. I'm sorry about the pens.", "I run the horns. I sit in the middle and I turn a dial. They told me it was to call the birds off the runway.", "It isn't for birds. I've been unplugging things for a year. They plug them back in.", "There's a list for the night they do it. The first thing on it is somebody rings the Patrol, and they shut 61.", "If I ever hear them make that call, I'm getting up and I'm walking out.", "So I'm fixing the car. When it's done we're all getting in it.", "I'm going to tell you I got a new job. Somewhere with a lake.", "It's nearly done. I know I always say that.", "If I'm not there and it won't start, it's the brass bit. I put it somewhere safe.", "Your drawing's up over my desk. Everybody asks who did it."], null, "dad"];
   var lnProp = (G) => G.area === "settle" && G.L && G.L.home;
   var lnTalk = (G, id, x, y, label, r = 1.1) => {
     G.L.talks = (G.L.talks || []).filter((t) => t.id !== id);
@@ -65125,6 +65166,39 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return fin(g, "burn", `It doesn't take long. You say all their names first. For the one in the suit, you say "sir."`);
     }], ["Leave it for today", "You've done enough", (g) => fin(g, "leave", "You go in and shut the door. In the morning somebody's covered them with a tarp. You never find out who.")]] });
   }
+  function gloveB9(G) {
+    mePage(G, { pic: "ic_carkey", title: "THE GLOVEBOX", text: "It sticks. You hit it, in the place where the paint's worn off from him hitting it.", opts: [["Look inside", "", (g) => {
+      mePage(g, { ...big("badge"), title: "THE BADGE", text: "A road map. Eleven pens. And under the pens there's a badge, with a clip on it. The sun's got at the photo, but it's your dad. He's wearing the tie. You turn it over. IOWA ARMY AMMUNITION PLANT, it says on the back. SIGNAL SYSTEMS. LEVEL FOUR.", opts: [["Put it in your pocket", "", (h) => {
+        const p = lnFinish(h, "in4");
+        return "You go and sit on the bricks for a bit. He told you about the policies. He told you about a man named Gary who sold more policies than anybody. You wonder if there was a Gary." + p;
+      }]] });
+      return lnAgain(g);
+    }]] });
+  }
+  var DAD9 = ["in4", "in8", "in10", "in11", "in19"];
+  var dadOn9 = (G) => !!G.hm && lnMe(G) && lnSide(G) !== "indie";
+  function dadOpen9(G) {
+    if (!dadOn9(G)) return [];
+    const i = iL.findIndex((e) => DAD9.includes(e.id) && qState(G, e.id) !== "done"), N = LNS(G);
+    if (i < 0) return [];
+    const id = iL[i].id;
+    if (qState(G, id)) return [i];
+    if (id === "in19" && !N.lock) return [];
+    return dayNo(G) >= (N.d9d || 0) ? [i] : [];
+  }
+  function dadTk9(G) {
+    const N = LNS(G), n = DAD9.filter((k) => qState(G, k) === "done").length;
+    if (N.d9k == null) N.d9k = n;
+    if (n !== N.d9k) {
+      N.d9k = n;
+      N.d9d = dayNo(G) + 1;
+    }
+    const i = dadOpen9(G)[0], id = i != null && iL[i].id;
+    if (id && !qState(G, id) && N.d9s !== id && !G.sos && !G.wev && !G.siege) {
+      N.d9s = id;
+      lnTell(G, "THERE'S MAIL AT YOUR OLD HOUSE", i === 3 ? "It's about your dad" : "It's about your dad again");
+    }
+  }
   function lnDad(G) {
     const c = CAR0(G), P = { pic: "ic_carkey", title: "DAD'S CAR" };
     if (!c.tried) return mePage(G, { ...P, text: "Plug, pump, gas. It's all on the fender in a row, the way he used to lay it out. You put it in the way he showed you, and you hold the light for yourself.", opts: [["Turn the key", "", (g) => {
@@ -65135,13 +65209,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       lnTell(g, "TRUST " + lnTrust(g, "indie") + " / 100", "You're starting to trust yourself. It's something");
       return "It coughs, and it coughs, and it stops. You take it all apart and do it again, and it coughs, and it stops. You look at his list. There's a line missing off the bottom. You can see where it's torn. It was nearly done. It still is.";
     }], ["Not yet", "", lnStay]] });
-    if (qState(G, "in4") === "active") return mePage(G, { ...P, title: "THE GLOVEBOX", text: "It sticks. You hit it, in the place where the paint's worn off from him hitting it.", opts: [["Look inside", "", (g) => {
-      mePage(g, { ...big("badge"), title: "THE BADGE", text: "A road map. Eleven pens. And under the pens there's a badge, with a clip on it. The sun's got at the photo, but it's your dad. He's wearing the tie. You turn it over. IOWA ARMY AMMUNITION PLANT, it says on the back. SIGNAL SYSTEMS. LEVEL FOUR.", opts: [["Put it in your pocket", "", (h) => {
-        const p = lnFinish(h, "in4");
-        return "You go and sit on the bricks for a bit. He told you about the policies. He told you about a man named Gary who sold more policies than anybody. You wonder if there was a Gary." + p;
-      }]] });
-      return lnAgain(g);
-    }]] });
+    if (qState(G, "in4") === "active") return gloveB9(G);
     if (qState(G, "in16") === "active") return mePage(G, { ...P, title: "IT STARTS", text: "The brass thing goes in behind the distributor, where there's been a hole the whole time. You'd thought it was just a hole. You sit down. The seat's still where he had it.", opts: [["Turn the key", "", (g) => {
       c.done = 1;
       (g.garage = g.garage || {}).dads = null;
@@ -65368,14 +65436,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const m = id && id.slice(3);
     if (m && m.startsWith("dig")) return digPage(G, +m.slice(3));
     if (m && m.startsWith("flag")) return flagBurn(G, m.slice(4));
-    const side = lnSide(G), open = side === "indie" ? lnOpen(G, "indie").filter((i2) => !iL[i2].quiet) : [];
+    const side = lnSide(G), open = side === "indie" ? lnOpen(G, "indie").filter((i2) => !iL[i2].quiet) : dadOpen9(G);
     if (!open.length) {
       const q = side === "indie" ? lnOpen(G, "indie")[0] : null, e2 = q != null ? iL[q] : null;
       return mePage(G, { ...big("mail"), title: "THE MAILBOX", text: e2 ? "A seed catalog, for a year that's already happened. There's nothing you have to do but what's in front of you." : "A seed catalog, and a spider. You leave them to it.", opts: [["Shut it", e2 ? "Next: " + e2.goal.charAt(0).toLowerCase() + e2.goal.slice(1) : "", lnStay]] });
     }
     const i = open[0], e = iL[i], s = qState(G, e.id);
-    if (!s || s === "active" && e.redo) return lnAsk(G, e, i);
-    const row = lnRow(G, i);
+    if (!s || s === "active" && e.redo) return lnAsk(G, e, i, "indie");
+    if (side !== "indie" && e.id === "in4" && CAR0(G).done) return gloveB9(G);
+    const row = lnRow(G, i, "indie");
     if (s === "return") {
       row[2](G);
       return;
@@ -65383,8 +65452,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     mePage(G, { ...big("mail"), title: e.t.toUpperCase(), text: e.still || e.goal + ".", opts: [["Shut it", "", lnStay]] });
   }
   var lnHint = (G) => {
-    if (!lnProp(G) || G.enemies.length || !CAR0(G).tried) return null;
-    const i = lnOpen(G, "indie")[0];
+    const dd = dadOn9(G);
+    if (!lnProp(G) || G.enemies.length || !(dd || CAR0(G).tried)) return null;
+    const i = (dd ? dadOpen9(G) : lnOpen(G, "indie"))[0];
     if (i == null) return null;
     const e = iL[i], s = qState(G, e.id);
     return s === "active" && !(e.op && G.jobs) ? e.goal : e.quiet ? null : s === "active" ? e.t + ": it's on your map" : "There's something in the mailbox";
@@ -65483,15 +65553,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (!L.lnT || L.lnT !== L.talks) {
         const m9 = ST(G).mb9 || [35, 39], x = m9[0] + 1.2, y = m9[1] + 0.9;
         L.talks = L.talks || [];
-        if (G.indie || N.lock === "indie") lnTalk(G, "hm:ln", x, y, "MAILBOX");
+        if (G.indie || N.lock === "indie" || dadOn9(G)) lnTalk(G, "hm:ln", x, y, "MAILBOX");
         L.lnT = L.talks;
         if (qState(G, "in8") === "active") digOut(G);
         if (["active"].includes(qState(G, "in15")) || qState(G, "in13") === "done" && N.lock !== "indie") flagsOut(G);
         L.lnT = L.talks;
       }
       const t = L.talks.find((q) => q.id === "hm:ln");
-      if (t && G.indie) {
-        const i = lnOpen(G, "indie")[0], e = i != null && iL[i], s = e && qState(G, e.id);
+      if (t && (G.indie || dadOn9(G))) {
+        const i = (lnSide(G) === "indie" ? lnOpen(G, "indie") : dadOpen9(G))[0], e = i != null && iL[i], s = e && qState(G, e.id);
         t.label = e && !e.quiet && (!s || s === "return") ? "\u2605 MAILBOX" : "MAILBOX";
       }
       streetTick(G);
@@ -65501,6 +65571,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (G.sos && SOS[G.sos.kind] && /^(ml|in|hp|ol)\d/.test(G.sos.kind)) lnOpProps(G);
     if ((G.lnC = (G.lnC || 0) - dt) > 0) return;
     G.lnC = 0.7;
+    dadTk9(G);
     const lc = G.lnN = G.lnN || {};
     for (const s of lnShown(G)) {
       const n = lnCount(G, s);
@@ -65711,7 +65782,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     { id: "hp7", t: "Evidence room", goal: "Something's missing from the evidence trailers", op: { k: "hp7", at: "THE WEIGH STATION", r: [3, 9] }, ask: `"Somebody's been in the evidence," says Rusk. "It's six trailers in a field. The lock's fine. So it was somebody with a key." She gives you the list of who's had one. It's four names. One of them's hers, and she lets you read it. "Tell me what's gone," she says. "I'd like to hear it from somebody else."`, back: "Ask Colonel Rusk about the card", after: `"I signed it out," says Rusk. "I took it home, and I read it once, and I put it in the oven. Then I took it out of the oven." She unlocks a drawer. It's a carbon copy, and it's brown at one end. CLOSE US-61. "There's a time on it," she says. "I've never had the nerve to check it against the book."`, afterBy: { ask: `"You could have just handed it to me," says Rusk. "You asked. I'd have hated it if you hadn't asked." She unlocks a drawer. It's a carbon copy, brown at one end, like something that's been in an oven. CLOSE US-61. "There's a time on it. I've never had the nerve to check it against the book."` }, pay: { cash: 80, rep: { patrol: 6 } } },
     { id: "hp8", t: "Escort", goal: "Get a very small wedding across a very long county", op: { k: "hp8", at: "MOUNT PLEASANT", r: [5, 14] }, ask: `"It isn't a priority," says Rusk. She's been moving the same piece of paper around for a while. "It's four people and a cake. They wrote in and asked if the road was safe. I wrote back that it was." She gives you the paper. It's an invitation. "So go and make it safe."`, back: "Tell Colonel Rusk they made it", after: `They've sent her a slice, in a napkin. Rusk eats it standing up at the window. "Somebody's sat on this," she says. She finishes it, though.`, pay: { cash: 80, rep: { patrol: 5, grange: 4 } } },
     { id: "hp9", t: "Impound", goal: "Nine trucks in the pound, and Big Earl at the gate", op: { k: "hp9", at: "MILE 61 TRUCK STOP", r: [6, 14] }, ask: `"Nine rigs," says Rusk. "Eleven months of road tax. It's perfectly legal. I looked it up, and then I wrote it down, so it would be." You can hear a horn from here. It's been going since breakfast. "Earl's outside. Hold the gate, or be bad at holding it. I'm going to be in a meeting."`, back: "Colonel Rusk's out of her meeting", after: '"How did it go?" says Rusk.', afterBy: { hold: `"You held it," says Rusk. She doesn't sound as pleased as she thought she would. "I'll give him the trucks back Friday. I want him to have asked."`, coffee: '"Nine trucks," says Rusk. "They just drove out." You were getting a coffee, you tell her. "For how long?" About nine trucks, you tell her. She writes that down.', pay: '"Paid in full," says Rusk. "In ones." She counts it. She counts it again, and then she looks at you. "This is your money," she says. She keeps it.' }, pay: { cash: 100, rep: { patrol: 6 } } },
-    { id: "hp10", t: "The logbook", bigA: "logbook", goal: "Find the book from Post Nine, and read the time", op: { k: "hp10", at: "THE AMMO PLANT", r: [5, 12] }, ask: `"Post Nine had the 61 desk that night," says Rusk. "It burned. The books were in steel drawers." She's got the brown carbon flat on the table, under her hand. "This says 8:31. If the book says 8:31, I closed a road an hour before anything happened to it, because somebody rang up and asked me to."`, back: "Take the book to Colonel Rusk", after: 'She puts the carbon on the page. They match. They even have the same smudge. 8:31 PM. CLOSE US-61, BOTH WAYS. PER PHONE. "The Blowdown was at 9:30," says Rusk. She says it to the window. "I had six hundred cars on that road. I turned every one of them round."', pay: { cash: 110, rep: { patrol: 6 } } },
+    { id: "hp10", t: "The logbook", bigA: "logbook", goal: "Find the book from Post Nine, and read the time", op: { k: "hp10", at: "THE AMMO PLANT", r: [5, 12] }, ask: `"Post Nine had the 61 desk that night," says Rusk. "It burned. The books were in steel drawers." She's got the brown carbon flat on the table, under her hand. "This says 8:31. If the book says 8:31, I closed a road an hour before anything happened to it, because somebody rang up and asked me to."`, back: "Take the book to Colonel Rusk", after: `She puts the carbon on the page. They match. They even have the same smudge. 8:31 PM. CLOSE US-61, BOTH WAYS. PER PHONE. There's one more line under it, at ten to nine, from the trooper at the Middletown turn. MAN ON FOOT, IN A TIE, RUNNING. TOLD HIM ROAD WAS CLOSED. SAID HE KNEW. "The Blowdown was at 9:30," says Rusk. She says it to the window. "I had six hundred cars on that road. I turned every one of them round."`, pay: { cash: 110, rep: { patrol: 6 } } },
     { id: "hp11", t: "The dispatcher", goal: "Find the woman who took the call", op: { k: "hp11", at: "BURLINGTON", r: [4, 10] }, ask: `"Evelyn Lange," says Rusk. "Night desk. I put her down as missing." She's got a county phone book open. It's the only one left in Iowa, and it's got a ring from a cup on it. "There's a line on 61 that still rings if you ring it. I've rung it. Somebody picks up. They say, "Hold, please.""`, back: "Tell Colonel Rusk what she said", after: '"He said please," you tell her. Rusk writes it down. She underlines please. "We get about four hundred calls a day," she says. "I could count on one hand."', pay: { cash: 90, rep: { patrol: 6 } } },
     { id: "hp12", t: "Six hundred cars", goal: "Walk the line on 61. Find out who got through", op: { k: "hp12", at: "THE AMMO PLANT", r: [8, 18] }, ask: `"They're still there," says Rusk. "The ones we turned round. They turned round, and then there was nowhere to go, so they stopped." She's never been to look. She tells you that. "There's a gap. You can see it from the air. One car's missing out of the line. Somebody let one car through."`, back: "Tell Colonel Rusk whose car it was", after: `"Aldrich," says Rusk. "Aldrich Disposal. I've got a mug from them." She has. It's on the desk, with pens in it. She takes the pens out, one at a time, and puts the mug in the bin. Then she gets it out again. "That's evidence," she says. (There's a club on your map now)`, got: (G) => {
       lnMark(G, CLUB);
@@ -65758,7 +65829,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       listPage(G);
       return lnAgain(G);
     }, ask: `It's typed. There are eleven names on it, and next to each one there's a word, and it's the same word. ASSISTING. "The Marshal would like them brought in for a talk," says Adler. "Six of them have already left, somehow. That leaves five." She doesn't let go of the paper right away. "Read all of it. Right to the bottom. People don't."`, after: "", pay: { cash: 100, rep: { order: 7 } } },
-    { id: "ol10", t: "Lazarus", goal: "Get the Lazarus file out of the records bunker", op: { k: "ol10", at: "ROCK ISLAND ARSENAL", r: [8, 20] }, ask: `"There's a file," says Adler. "I've been told I don't need to read it. I've been told four times, by different people, and I hadn't asked." She draws you a map on the back of an envelope. "It's in the old records bunker. The dead got in last winter and nobody's gone back for the paperwork."`, back: "Take the file to the Warden", after: `You read it together, standing up. LAZARUS. PHASE THREE. NINE SQUARE MILES. DURATION: FORTY MINUTES. RECOVERY: FULL. "It was meant to stop," says Adler. "It was nine square miles, and then it was meant to stop." There's a line at the bottom, in ink, in the Marshal's writing. IT WORKED BETTER THAN WE HOPED. She reads that part twice, to see if it sounds different.`, pay: { cash: 120, rep: { order: 7 } } },
+    { id: "ol10", t: "Lazarus", goal: "Get the Lazarus file out of the records bunker", op: { k: "ol10", at: "ROCK ISLAND ARSENAL", r: [8, 20] }, ask: `"There's a file," says Adler. "I've been told I don't need to read it. I've been told four times, by different people, and I hadn't asked." She draws you a map on the back of an envelope. "It's in the old records bunker. The dead got in last winter and nobody's gone back for the paperwork."`, back: "Take the file to the Warden", after: `You read it together, standing up. LAZARUS. PHASE THREE. NINE SQUARE MILES. DURATION: FORTY MINUTES. RECOVERY: FULL. There's a slip pinned to it. OPERATOR LEFT HIS POST, 8:31 PM. NO ONE ELSE KNOWS THE DIAL. "It was meant to stop," says Adler. "It was nine square miles, and then it was meant to stop." There's a line at the bottom, in ink, in the Marshal's writing. IT WORKED BETTER THAN WE HOPED. She reads that part twice, to see if it sounds different.`, pay: { cash: 120, rep: { order: 7 } } },
     { id: "ol11", t: "What's in the west", goal: "The Marshal would like to show you something", redo: 1, yesL: "Go up and see him", start: (G) => {
       qSet(G, "ol11", "active");
       kanePage(G);
@@ -98314,7 +98385,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]);
     if (c.done) return "Dad's car runs";
     if (miss.length) return "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ");
-    if (!G.indie) return mechLv(G) >= 5 || dadFixers(G).length ? "You've got the parts. Go fix Dad's car" : "Dad's car needs a mechanic: bring D, Rena or Basil, or get to Mechanic 5";
+    if (lnSide(G) !== "indie") return LNS(G).brass ? "You've got the brass bit. Go turn the key in Dad's car" : mechLv(G) >= 5 || dadFixers(G).length ? "You've got the parts. Go fix Dad's car" : "Dad's car needs a mechanic: bring D, Rena or Basil, or get to Mechanic 5";
     if (!c.tried) return "You've got the parts. Go turn the key in Dad's car";
     const i = lnOpen(G, "indie")[0], e = i != null && iL[i];
     if (!e) return "Check the mailbox";
@@ -145897,6 +145968,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       if (G.hm && G.hm.dee9 && dayNo(G) >= (G.hm.dd9 || 0)) add({ id: "dee9", k: "THE STORY", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
     });
     go(() => {
+      const i = dadOpen9(G)[0], e = i != null && iL[i];
+      if (e && !qState(G, e.id)) add({ id: "dadm", k: "THE STORY", t: "Your dad", g: "There's something about him in the mailbox at your old house", w: qPlace9(G, OLD) });
+    });
+    go(() => {
       if (G.hm && HM(G).car && !HM(G).car.done) add({ id: "dad", k: "AT HOME", t: "Dad's car", g: dadNext(G), w: qPlace9(G, OLD) });
     });
     go(() => {
@@ -180832,7 +180907,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "6cb22a24", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "313546e6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -195953,9 +196028,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8 }, children: sb })
           ] }, k)) })
         ] }) });
-        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : null), [tt, tx] = ENDING_TXT[key];
+        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : null), [tt, tx] = ENDING_TXT[key];
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onClick: next, style: { position: "absolute", inset: 0, background: "#000", zIndex: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [
-          img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: "74vh", objectFit: "contain" } }),
+          img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: tx.length > 230 ? "60vh" : "74vh", objectFit: "contain" } }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, padding: "10px 18px", color: "#f2e6c8", fontFamily: "Georgia, serif", textAlign: "center" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ffd23f", fontWeight: 800, letterSpacing: 2, fontSize: 18, fontFamily: "system-ui, sans-serif" }, children: tt }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 15, lineHeight: 1.45, marginTop: 4 }, children: tx }),
