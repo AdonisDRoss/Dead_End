@@ -96491,6 +96491,154 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     left: { yr: "1977", warm: 1, tune: "race", shots: [["me_race1", 3.8, "Saturday night. Four hundred laps.", { sh: 1, z: [0.4, 0.55, 1.1, 0.55, 0.6, 1.5] }], ["@pq_birdie", 2.6, "When do I turn right?"], ["@portrait_surv_12", 2, "You don't."], ["me_race1", 2.4, "LEFT!", { sh: 4, z: [0.3, 0.65, 1.8, 0.7, 0.65, 1.9], s: "alarm" }], ["me_race2", 2.4, "LEFT! LEFT!", { sh: 5, z: [0.7, 0.6, 1.8, 0.35, 0.6, 1.8], s: "bigboom" }], ["@pq_birdie", 3, "What if there's somebody IN the left?"], ["@portrait_surv_12", 2.2, "Go MORE left."], ["me_race2", 3, "[A LOT OF NOISES]", { sh: 6, z: [0.5, 0.5, 1.1, 0.5, 0.55, 1.5], s: "bigboom" }], ["", 1.4, "..."], ["me_startline", 3.6, "One car was still running. It was parked."], ["@portrait_surv_35", 3.4, "I only came in for directions."], ["#WINNER: MRS. ODUM|SHE TURNED RIGHT", 3.2], ["#THE END", 2.6]] },
     foot: { yr: "1964", tint: "#93c2b4", tune: "deep", shots: [["me_os8", 4, "Ninety feet down. Lock 18.", { z: [0.4, 0.5, 1, 0.35, 0.5, 1.5] }], ["@pq_quill", 2.6, "What can you see?"], ["me_drums", 4, "Barrels. Mud. A boot.", { z: [0.6, 0.4, 1.7, 0.4, 0.6, 1.3] }], ["@pq_cliff", 2.8, "Something touched my foot."], ["@pq_quill", 2.4, "Which foot?"], ["!eyes", 4.2, "The other one."], ["@pq_cliff", 2.8, "It's doing it AGAIN."], ["@pq_quill", 2.6, "Is it cold?"], ["@pq_cliff", 3.4, "It's sort of... holding hands. With my foot."], ["me_os8", 4.6, "It was his other foot.", { z: [0.4, 0.4, 1.2, 0.36, 0.86, 2.6] }], ["@pq_quill", 2.6, "Have you two never MET?"], ["#THE END|NO FEET WERE HURT", 3.4]] }
   };
+  var VID9 = { corn: 1, duel: 1, rocket: 1 };
+  for (const k in VID9) DEFAULT_ART["mvp_" + k] = "art/mvp_" + k + ".webp";
+  {
+    const S = (k, w) => FIL9[k].shots.find((s) => s[0] === w || s[2] === w), C = FIL9.corn.shots, D = FIL9.duel.shots, R = FIL9.rocket.shots;
+    FIL9["corn*"] = { ...FIL9.corn, d: 0, shots: [C[0], C[1], C[2], C[3], ["%", 4.4, "", { a: 0, b: 3.93 }], S("corn", "It's the size of a BANK!"), ["%", 3.1, "", { a: 4.02, b: 6.88 }], S("corn", "RUN! No! The OTHER way!"), ["%", 3.9, "I ONLY WANTED A FRIEND.", { a: 7, b: 9.8 }], S("corn", "He's CRYING. Stop! He's CRYING!"), ...C.slice(9)] };
+    FIL9["duel*"] = { ...FIL9.duel, d: 0, shots: [D[0], D[1], ["%", 3, "This town ain't big enough.", { a: 0, b: 1.4 }], D[3], D[4], ["%", 3.2, "An hour and ten minutes went by.", { a: 1.5, b: 3.44 }], ["%", 2.1, "", { a: 3.54, b: 5.35 }], ["%", 2.4, "", { a: 5.46, b: 7.35 }], S("duel", "Bless you."), S("duel", "...Thanks. It's the horse."), ["%", 4.2, "They had soup. It was all right.", { a: 7.46, b: 9.94 }], D[D.length - 1]] };
+    FIL9["rocket*"] = { ...FIL9.rocket, d: 0, shots: [R[0], R[1], ["%", 2.8, "I've packed a sandwich, sir.", { a: 0, b: 1.23 }], R[3], ["%", 2.1, "", { a: 1.34, b: 2.78, sh: 1 }], ["%", 4, "Eleven days. He ate the sandwich on the first one.", { a: 2.88, b: 4.44 }], ["%", 3, "The MOON! It's so... flat.", { a: 4.55, b: 5.94 }], ["%", 2.8, "A moon cow.", { a: 6.05, b: 7.23 }], S("rocket", "I come in PEACE."), ["%", 4.2, "You come in my BEANS.", { a: 7.34, b: 9.94 }], ...R.slice(-3)] };
+  }
+  var VD9 = { el: null, g: null, c: null, k: "", bad: {}, ok: 0 };
+  function vidOpen9(k) {
+    if (typeof document === "undefined" || !VID9[k] || VD9.bad[k]) return false;
+    try {
+      let v = VD9.el;
+      if (!v) {
+        v = VD9.el = document.createElement("video");
+        v.setAttribute("playsinline", "");
+        v.setAttribute("webkit-playsinline", "");
+        v.preload = "auto";
+        v.width = 960;
+        v.height = 540;
+        v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
+        document.body.appendChild(v);
+        v.addEventListener("error", () => {
+          if (VD9.k) VD9.bad[VD9.k] = 1;
+        });
+      }
+      if (AC && (!VD9.g || VD9.g.context !== AC)) try {
+        VD9.g = AC.createGain();
+        AC.createMediaElementSource(v).connect(VD9.g);
+        VD9.g.connect(fxBus());
+      } catch (e) {
+        VD9.g = null;
+      }
+      VD9.k = k;
+      VD9.c = null;
+      if (VD9.g) VD9.g.gain.value = 0;
+      v.muted = !!sfx.q;
+      v.src = "art/mv_" + k + ".mp4";
+      v.load();
+      const p = v.play();
+      if (p && p.then) p.then(() => {
+        if (!VD9.on) v.pause();
+      }).catch(() => {
+        v.muted = true;
+        const q = v.play();
+        if (q && q.then) q.then(() => {
+          if (!VD9.on) v.pause();
+        }).catch(() => {
+        });
+      });
+      VD9.on = 0;
+      return true;
+    } catch (e) {
+      VD9.bad[k] = 1;
+      return false;
+    }
+  }
+  function vidStop9(all) {
+    const v = VD9.el;
+    VD9.on = 0;
+    if (VD9.g) VD9.g.gain.value = 0;
+    if (!v) return;
+    try {
+      v.pause();
+      if (all) {
+        VD9.k = "";
+        v.removeAttribute("src");
+        v.load();
+        VD9.c = null;
+      }
+    } catch (e) {
+      void e;
+    }
+  }
+  function vidTk9(M, dt, S, fresh) {
+    const v = VD9.el, o = S && S[3];
+    if (!S || S[0] !== "%") {
+      if (VD9.on) vidStop9();
+      return false;
+    }
+    const k = M.k.replace("*", ""), dead = () => {
+      vidStop9(1);
+      M.k = k;
+      M.t = M.news.reduce((a, s) => a + s[1], 0);
+      M.D = M.t + filmD9(k) + CTTL9;
+      M.sh = -1;
+      return true;
+    };
+    if (!v || VD9.bad[k]) return dead();
+    if (fresh) {
+      M.vw = 0;
+      M.vd = 0;
+      if (Math.abs(v.currentTime - o.a) > 0.12) try {
+        v.currentTime = o.a;
+      } catch (e) {
+        void e;
+      }
+    }
+    if (M.vd) return false;
+    const live = v.readyState >= 2 && !v.seeking && v.currentTime >= o.a - 0.15 && v.currentTime < o.b + 0.4;
+    if (!VD9.on && live) {
+      VD9.on = 1;
+      try {
+        v.playbackRate = clamp((o.b - o.a) / S[1], 0.8, 1);
+      } catch (e) {
+        void e;
+      }
+      if (VD9.g) VD9.g.gain.value = 1;
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {
+        v.muted = true;
+        v.play().catch(() => {
+        });
+      });
+    }
+    if (live && !v.seeking) {
+      const c = VD9.c || (VD9.c = document.createElement("canvas"));
+      if (c.width !== 960) {
+        c.width = 960;
+        c.height = 540;
+      }
+      if (v.currentTime <= o.b + 0.03) try {
+        const x = c.getContext("2d");
+        x.drawImage(v, 0, 0, 960, 540);
+        if (!(M.vk > 9)) {
+          M.vk = (M.vk || 0) + 1;
+          if (M.vk === 9 && !x.getImageData(480, 270, 1, 1).data[3]) {
+            VD9.bad[k] = 1;
+            return dead();
+          }
+        }
+      } catch (e) {
+        void e;
+      }
+      if (v.currentTime >= o.b) {
+        M.vd = 1;
+        vidStop9();
+      }
+      M.vw = 0;
+      return false;
+    }
+    M.vw = (M.vw || 0) + dt;
+    if (M.vw > 8) {
+      VD9.bad[k] = 1;
+      return dead();
+    }
+    return true;
+  }
   FILM9.push(["GOOD DOG", "dog", "It's got a dog in it. Everybody cries. The projectionist cries, and he's seen it four hundred times."], ["THE SPOON", "spoon", "A man digs out of prison with a spoon. It takes him nineteen years. They've cut some of that."], ["TURN LEFT", "left", "It's about racing. You learn everything there is to know about racing."], ["SOMETHING TOUCHED MY FOOT", "foot", "It's set at the bottom of a river, and it's about a foot."]);
   var CSAY9 = { dee: ["I've got that coat.", "Look at her SHOES."], raider: ["I'm not crying. Shut up.", "They should've stolen it."], mechanic: ["That's not what an engine sounds like.", "I could fix that."], deserter: ["Can you scoot over? I'm looking at the exit.", "I'd have run by now."], dealer: ["Ten bucks says he's the butler.", "He's bluffing. Look at his ears."], clerk: ["The continuity is very poor.", "He's still got his hat on. He LOST that hat."], sergeant: ["Son, that's not how you hold it.", "I had a sergeant like that. I WAS a sergeant like that."], champ: ["Behind you! He can't hear me.", "Aw. Aw, no. Aw."], owl: ["You can hear the guy who does the footsteps. That's his whole job.", "Shh. No, not you. The movie."], neighbor: ["My wife liked this one.", "I'd play that a little slower."], pilot: ["That's a bathtub. You can see the plug.", "Wrong. Wrong. Wrong. ...That's right."], choir: ["Is that a real cow? Is it OKAY?", "I'd have been his friend."], digger: ["That's a good hole.", "I brought corn. It feels rude now."], surgeon: ["That man is not dead. I can see him breathing.", "I am not looking. Tell me when it is over."], basil: ["I know how they did that. It's a potato on a string.", "Magnificent. Terrible. Magnificent."], wade: ["I flew that one. Well, I flew one next to it.", "Loretta fell asleep in this. I never told her how it ends."], kes: ["I haven't been to a movie before. Do we clap?", "Why's he on the ground? You can't see anything from the ground."] };
   var CROWD9 = ["Down in front!", "Is this the one with the dog?", "Who's got the popcorn?", "He dies. ...What? He DOES.", "Take your hat off, Norman.", "Shhh!"];
@@ -96500,7 +96648,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return F.d || (F.d = F.shots.reduce((a, s) => a + s[1], 0));
   };
   var CTTL9 = 3.6;
-  var cineNm9 = (k) => (FILM9.find((f) => f[1] === k) || FILM9[0])[0];
+  var cineNm9 = (k) => (FILM9.find((f) => f[1] === k.replace("*", "")) || FILM9[0])[0];
   var CORN9 = /* @__PURE__ */ new Map();
   function cornC9(im, n) {
     if (CORN9.has(n)) return CORN9.get(n);
@@ -97510,6 +97658,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (w === "") {
       x.fillStyle = "#060607";
       x.fillRect(-9, -9, 660, 380);
+    } else if (w === "%") {
+      if (VD9.c && VD9.c.width === 960) x.drawImage(VD9.c, 0, 0, 640, 360);
+      else {
+        x.fillStyle = "#060607";
+        x.fillRect(-9, -9, 660, 380);
+      }
     } else if (w[0] === "#") cineCard9(x, 640, 360, w.slice(1), u, d, o);
     else if (w[0] === "@") cineFace9(x, w.slice(1), 640, 360, u, o, say9 && u < Math.min(d - 0.6, say9.length * 0.065));
     else if (w[0] === "!") (ACTR9[w.slice(1)] || ACTR9.eyes)(x, 640, 360, u, d, o);
@@ -97523,7 +97677,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     x.restore();
     const tint = nw ? "#cfcdc4" : F.tint;
-    if (tint && w) {
+    if (tint && w && w !== "%") {
       x.globalCompositeOperation = "color";
       x.fillStyle = tint;
       x.fillRect(0, 0, 640, 360);
@@ -97578,7 +97732,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const t2 = at != null ? at : M.t, f2 = Math.floor(t2 * 24);
       if (CNV9.b && CNV9.bf === f2) return CNV9.b;
       CNV9.bf = f2;
-      return cineDraw9(CNV9.b || (CNV9.b = document.createElement("canvas")), 640, 360, k, t2, M && M.news, f2);
+      return cineDraw9(CNV9.b || (CNV9.b = document.createElement("canvas")), ...k.endsWith("*") ? [960, 540] : [640, 360], k, t2, M && M.news, f2);
     }
     const D = filmD9(k) + CTTL9, t = G.time % D, f = Math.floor(t * 12);
     if (CNV9.af === f && CNV9.a) return CNV9.a;
@@ -97596,7 +97750,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }, { capture: true, passive: false });
   var CIN9 = { on: 0 };
   function cineGo9(G, F, where, end) {
-    const W = G.comp && G.comp.with || [], k = F[1];
+    const W = G.comp && G.comp.with || [], k = vidOpen9(F[1]) ? F[1] + "*" : F[1];
     for (const n of ["town_street", "me_street", "me_duster"]) void ART[n];
     cineEach9(k, (n) => void ART[n]);
     const D = filmD9(k), nw = news9(G), N = nw.reduce((a, s) => a + s[1], 0) + CTTL9, C = [], who = [...W];
@@ -97606,7 +97760,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     G.movie9 = { t: 0, w: 0, k, n: F[0], news: nw, D: N + D, C, st: 0, sh: -1, where, end };
     const S = G.fil9 || (G.fil9 = {});
-    S[k] = (S[k] || 0) + 1;
+    S[F[1]] = (S[F[1]] || 0) + 1;
     cineTp9 = 0;
     G.talk = null;
     G.banner = null;
@@ -97632,6 +97786,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       M.w += dt;
       if (bad && M.w < 7) return;
     }
+    {
+      const [S02, , n0] = cineShot9(M.k, M.t, M.news), fr = n0 !== M.vn;
+      M.vn = n0;
+      if (M.k.endsWith("*") && vidTk9(M, dt, S02, fr) && !((inp && inp[0] || {}).use || cineTp9 > 0)) return;
+    }
     M.t += dt;
     const i0 = inp && inp[0] || {}, out = M.t > 1.2 && (i0.use && !M.u0 || cineTp9 > 0);
     M.u0 = i0.use;
@@ -97656,7 +97815,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         note7(50 + strHash(S[0]) % 17 + Math.floor(Math.random() * 5), 0.07, 0.035, "square");
       }
     }
-    if (S && S[0] !== "" && !(S[3] && S[3].eye)) {
+    if (S && S[0] !== "" && S[0] !== "%" && !(S[3] && S[3].eye)) {
       M.st -= dt;
       if (M.st <= 0) {
         M.st = T9[0];
@@ -97668,6 +97827,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       CIN9.on = 0;
       cineTp9 = 0;
       G.movie9 = null;
+      vidStop9(1);
       musicLevel(1);
       if (M.end) M.end(G, M.t > M.D - 6);
     }
@@ -97761,6 +97921,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (let q = 0; q < i; q++) a += L[q][1];
       const go = () => {
         if (!on || !ref.current) return;
+        const vp = VID9[k] && ART["mvp_" + k];
+        if (vp && vp.width) {
+          ref.current.width = 640;
+          ref.current.height = 360;
+          ref.current.getContext("2d").drawImage(vp, 0, 0, 640, 360);
+          return;
+        }
         try {
           cineDraw9(ref.current, 320, 180, k, a + L[i][1] * 0.66, null, n, 1);
         } catch (e) {
@@ -180665,7 +180832,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "634cdb4a", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "0f8abb60", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
