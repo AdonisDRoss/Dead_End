@@ -82654,7 +82654,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const K = q.tg7;
       if (K) G.L.spots[S.at].forEach(([x, y], k) => {
         const w = K.m === "pull" && K.f !== k;
-        groundRing(ctx, G, x * T, y * T, 1.05 * T, K.m === "heave" ? "#ff5a3a" : w ? "#7dff8f" : "#8a8a92", K.m === "heave" ? 1 : 0, K.m === "heave" ? "DIG IN" : w ? "STEP" : "", 0, { ic: "@arr", dim: K.m !== "heave" && !w, q: 1 });
+        groundRing(ctx, G, x * T, y * T, 1.05 * T, K.m === "heave" ? "#ff5a3a" : w ? "#7dff8f" : "#8a8a92", K.m === "heave" ? 1 : 0, K.m === "heave" ? "DIG IN" : w ? "STEP" : "", 0, { ic: "fl_boots", dim: K.m !== "heave" && !w, q: 1 });
       });
     } },
     cats7: { line: (G, q, S) => "  " + (q.ct7 ? q.ct7.n : 0) + "/" + S.n, marks: () => [], rings: (ctx, G, q) => {
@@ -104378,7 +104378,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var IN9 = { pad: false, tch: false };
   var usK9 = () => IN9.pad ? "A" : IN9.tch ? "USE" : "E";
-  var RGI9 = [[/PICTURE|PHOTO|^COUNT/, "fx_photo"], [/TURNIP/, "fl_turnips"], [/MATTRESS/, "fl_mattress"], [/FLOWER/, "fl_flowers"], [/SUITCASE|LUGGAGE/, "fl_suitcase"], [/LOST PROP/, "fl_shoes"], [/^SHOES/, "fl_shoes"], [/SANDBAG/, "fl_sandbag"], [/TIMBER|PLANK/, "fl_timber"], [/KETTLE/, "fl_kettle"], [/INTAKE|RECORDS|ACCOUNTS|APPROVALS|HIS PAPER|THE BOARD/, "ic_folder"], [/CARROT|ONION|LEEK/, "fx_veg"], [/COTTON|TOMATO$|SEED/, "ic_seed_tomato"], [/^LOOK|WATCH|READ|CHECK|LISTEN/, "ic_binoculars"], [/COFFEE|THERMOS/, "fx_coff"], [/CAKE|BISCUIT|^EAT$/, "fx_bread"], [/BLOW|HORN|SPEAKER/, "fx_horn"], [/BELL/, "fx_bell"], [/LEVER|HANDLE|BRAKE$|POINTS|CRUSHER/, "fl_lever"], [/HAND OUT|GIVE/, "fx_bag"], [/BOLT CUT|WIRE|CABLE|^CUT$/, "ic_cutters"], [/BREAKER|PANEL|GENERATOR/, "fl_gener"], [/UNPLUG|SWITCH|CHARGE|RELAY|ELEVATOR|^OFF$/, "fx_bolt"], [/BATTER/, "ic_batteries"], [/RADIO|SIGNAL|THE CB|MARKER|^REC$/, "ic_walkie"], [/TAPE/, "ic_cassette"], [/ROPE|STRING|STRAP|^TIE|WINCH|HOOK|LASSO/, "ic_rope"], [/CHAIN/, "ic_chain"], [/BOLT|NUT|TIGHT|GENERATOR|MOTOR|HOOD|ENGINE|TIRES|WHEEL|CLAMP|TURBINE|TAILLIGHT|FAN|^START|^TURN|^PEG$|THE RIG/, "fx_wrench"], [/PUMP/, "fl_pump"], [/HOSE|VALVE|WATER|SPLASH|TAP|FLOOD/, "fx_tap"], [/FUEL|GAS TANK|A CAN/, "ic_jerrycan"], [/FLARE|LAMP|HOLD THE LIGHT/, "fx_lamp"], [/WOOD|LOG$/, "ic_firewood"], [/SUPPER|KETTLE|^POT$|KITCHEN/, "fx_pot"], [/LIGHT|FIRE|BURN|BOILER|NEST/, "fx_fire"], [/DIG|DITCH|PILE|THE LINE/, "w_shovel"], [/PLANK|PROP|NAIL|TIMBER|SANDBAG|FENCE|STAKE|POST|SAWHORSE|FRAME|BUILD|BREAK IT|WALL|MAT$/, "ic_hammer"], [/PAINT/, "fx_paint"], [/LEDGER|MANIFEST|PAPERS|FILES|DESK|NAMES|DIPLOMA|BALLOT|JURY/, "ic_folder"], [/NOTEBOOK/, "ic_notebook"], [/MAIL|LETTER|NOTE$/, "fx_letter"], [/TALK|LORETTA/, "@talk"], [/PUT IT BACK|SHELF|CRATE|SUPPLIES|LOAD|PALLET/, "fx_crate"], [/DUFFEL|BAG$/, "ic_duffel"], [/COAT|SUIT|DRESS/, "fx_shirt"], [/EVIDENCE|SAMPLE/, "fx_evid"], [/INSULIN|VACCINE/, "ic_insulin"], [/BEES|BAIT|FISH/, "fx_rod"], [/TURNIP|PLANT/, "fx_veg"], [/SHOE/, "fx_shoe"], [/PARTS?$/, "ic_scrap"], [/THE CAR$|TRUCK|JEEP|VAN$|TRAILER|CRUISER|TRACTOR/, "fx_car"], [/KNOCK|KEY|DOOR|GATE|PORCH|LOCK|CELL|CAGE|VAULT|DRAWER|CABINET|DRAIN/, "fx_key"], [/SEARCH|PICK|TRUNK|TAKE|STASH|GRAB|GLOVE BOX/, "fx_bag"], [/PUSH|PULL/, "@hand"]];
+  var RGI9 = [[/PICTURE|PHOTO|^COUNT/, "fx_photo"], [/^TALK|LORETTA/, "fl_talk"], [/WAY OUT|GO DOWN|^OUT$|HIM OUT|THROUGH|^LEAVE|OUTSIDE|THE WINDOW|THE GAP/, "fl_way"], [/LISTEN|THUNDER|FOOTSTEPS/, "fl_ear"], [/BOAT|THE TUG|FERRY/, "fl_anchor"], [/HIGH GROUND|THE RISE|^THERE$/, "fl_flag"], [/^STAND|STOP HERE|^STEP$|^STAY|WALK ROUND|ROUND AND ROUND|DIG IN/, "fl_boots"], [/ONE SHOT|^HIT IT$/, "fl_target"], [/^AIR$|BREATHE|VENT|SMOKE/, "fl_air"], [/^PUSH|^PULL/, "fl_hand"], [/TURNIP/, "fl_turnips"], [/MATTRESS/, "fl_mattress"], [/FLOWER/, "fl_flowers"], [/SUITCASE|LUGGAGE/, "fl_suitcase"], [/LOST PROP/, "fl_shoes"], [/^SHOES/, "fl_shoes"], [/SANDBAG/, "fl_sandbag"], [/TIMBER|PLANK/, "fl_timber"], [/KETTLE/, "fl_kettle"], [/INTAKE|RECORDS|ACCOUNTS|APPROVALS|HIS PAPER|THE BOARD/, "ic_folder"], [/CARROT|ONION|LEEK/, "fx_veg"], [/COTTON|TOMATO$|SEED/, "ic_seed_tomato"], [/^LOOK|WATCH|READ|CHECK|LISTEN/, "ic_binoculars"], [/COFFEE|THERMOS/, "fx_coff"], [/CAKE|BISCUIT|^EAT$/, "fx_bread"], [/BLOW|HORN|SPEAKER/, "fx_horn"], [/BELL/, "fx_bell"], [/LEVER|HANDLE|BRAKE$|POINTS|CRUSHER/, "fl_lever"], [/HAND OUT|GIVE/, "fx_bag"], [/BOLT CUT|WIRE|CABLE|^CUT$/, "ic_cutters"], [/BREAKER|PANEL|GENERATOR/, "fl_gener"], [/UNPLUG|SWITCH|CHARGE|RELAY|ELEVATOR|^OFF$/, "fx_bolt"], [/BATTER/, "ic_batteries"], [/RADIO|SIGNAL|THE CB|MARKER|^REC$/, "ic_walkie"], [/TAPE/, "ic_cassette"], [/ROPE|STRING|STRAP|^TIE|WINCH|HOOK|LASSO/, "ic_rope"], [/CHAIN/, "ic_chain"], [/BOLT|NUT|TIGHT|GENERATOR|MOTOR|HOOD|ENGINE|TIRES|WHEEL|CLAMP|TURBINE|TAILLIGHT|FAN|^START|^TURN|^PEG$|THE RIG/, "fx_wrench"], [/PUMP/, "fl_pump"], [/HOSE|VALVE|WATER|SPLASH|TAP|FLOOD/, "fx_tap"], [/FUEL|GAS TANK|A CAN/, "ic_jerrycan"], [/FLARE|LAMP|HOLD THE LIGHT/, "fx_lamp"], [/WOOD|LOG$/, "ic_firewood"], [/SUPPER|KETTLE|^POT$|KITCHEN/, "fx_pot"], [/LIGHT|FIRE|BURN|BOILER|NEST/, "fx_fire"], [/DIG|DITCH|PILE|THE LINE/, "w_shovel"], [/PLANK|PROP|NAIL|TIMBER|SANDBAG|FENCE|STAKE|POST|SAWHORSE|FRAME|BUILD|BREAK IT|WALL|MAT$/, "ic_hammer"], [/PAINT/, "fx_paint"], [/LEDGER|MANIFEST|PAPERS|FILES|DESK|NAMES|DIPLOMA|BALLOT|JURY/, "ic_folder"], [/NOTEBOOK/, "ic_notebook"], [/MAIL|LETTER|NOTE$/, "fx_letter"], [/PUT IT BACK|SHELF|CRATE|SUPPLIES|LOAD|PALLET/, "fx_crate"], [/DUFFEL|BAG$/, "ic_duffel"], [/COAT|SUIT|DRESS/, "fx_shirt"], [/EVIDENCE|SAMPLE/, "fx_evid"], [/INSULIN|VACCINE/, "ic_insulin"], [/BEES|BAIT|FISH/, "fx_rod"], [/TURNIP|PLANT/, "fx_veg"], [/SHOE/, "fx_shoe"], [/PARTS?$/, "ic_scrap"], [/THE CAR$|TRUCK|JEEP|VAN$|TRAILER|CRUISER|TRACTOR/, "fx_car"], [/KNOCK|KEY|DOOR|GATE|PORCH|LOCK|CELL|CAGE|VAULT|DRAWER|CABINET|DRAIN/, "fx_key"], [/SEARCH|PICK|TRUNK|TAKE|STASH|GRAB|GLOVE BOX/, "fx_bag"], [/PUSH|PULL/, "fl_hand"]];
   function flAt9(ctx, G, x, y, im, label, o = {}) {
     const on = !!o.on, s = x * 0.013 + y * 0.021, w = Math.sin(G.time * 2.3 + s), z = 0.72 + 0.12 * w + (on ? 0.75 : 0), [X, Y, k] = u9(G.cam.x, G.cam.y, x / T, y / T, z), R = (o.s || 34) * (on ? 1.18 : 1) * k;
     if (Math.abs(x - G.cam.x) > 1100 || Math.abs(y - G.cam.y) > 800) return;
@@ -128529,56 +128529,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         x.fill();
         x.stroke();
       }
-    } else if (n === "@talk") {
-      x.fillStyle = "#f4ecd8";
-      x.beginPath();
-      x.moveTo(20, 16);
-      x.quadraticCurveTo(8, 16, 8, 30);
-      x.lineTo(8, 54);
-      x.quadraticCurveTo(8, 68, 22, 68);
-      x.lineTo(28, 68);
-      x.lineTo(24, 90);
-      x.lineTo(48, 68);
-      x.lineTo(76, 68);
-      x.quadraticCurveTo(88, 68, 88, 54);
-      x.lineTo(88, 30);
-      x.quadraticCurveTo(88, 16, 76, 16);
-      x.closePath();
-      x.fill();
-      x.stroke();
-      x.fillStyle = "#6a4a2c";
-      for (const u of [28, 48, 68]) {
-        x.beginPath();
-        x.arc(u, 43, 6, 0, 6.283);
-        x.fill();
-      }
-    } else if (n === "@hand") {
-      x.fillStyle = "#b98a55";
-      x.beginPath();
-      x.moveTo(30, 96);
-      x.lineTo(28, 70);
-      x.lineTo(12, 52);
-      x.quadraticCurveTo(8, 42, 18, 42);
-      x.lineTo(32, 54);
-      x.lineTo(30, 20);
-      x.quadraticCurveTo(36, 12, 42, 20);
-      x.lineTo(44, 44);
-      x.lineTo(46, 12);
-      x.quadraticCurveTo(52, 4, 58, 12);
-      x.lineTo(58, 44);
-      x.lineTo(63, 18);
-      x.quadraticCurveTo(69, 11, 74, 19);
-      x.lineTo(72, 48);
-      x.lineTo(78, 32);
-      x.quadraticCurveTo(85, 27, 88, 36);
-      x.lineTo(80, 72);
-      x.lineTo(74, 96);
-      x.closePath();
-      x.fill();
-      x.stroke();
-      x.fillStyle = "#7a2f26";
-      x.fillRect(28, 82, 48, 16);
-      x.strokeRect(28, 82, 48, 16);
     } else if (n.startsWith("@bulb")) {
       const c2 = n.slice(5);
       const g = x.createRadialGradient(40, 32, 3, 48, 42, 36);
@@ -137829,7 +137779,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   } };
   var FLT6 = { gu5: ["ticket"], gu6: [null, "gener"], gu7: ["contract"], jn6: ["tapes"], jn7: ["thermos"], jn8: ["gener"] };
   var FLTH6 = /* @__PURE__ */ new Set(["ticket", "contract", "tapes", "thermos", "gener"]);
-  for (const n of FLTH6) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".webp";
+  for (const n of [...FLTH6, "talk", "way", "hand", "ear", "anchor", "flag", "boots", "target", "air"]) DEFAULT_ART["fl_" + n] = "art/fl_" + n + ".webp";
   Object.assign(KH7, { fm6_goatb: 0.36, fm6_goats: 0.24, fm6_goatk: 0.24, fm6_truck: 0.5, fm6_milk: 0.75, fm6_duck: 0.2, fm6_booth: 0.9, fm6_sew: 0.42, fm6_nail: 0.38, fm6_chair: 0.45, fm6_arms: 0.42, fm6_forge: 0.8, fm6_hands: 0.1, fm6_anvil: 0.4 });
   for (const n of Object.keys(KH7)) if (n.startsWith("fm6_")) DEFAULT_ART[n] = "art/" + n + ".webp";
   var ext6 = (L, set, list) => {
@@ -168830,7 +168780,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.restore();
     }
     if (on) {
-      pushFl9(G, on.x, on.y, 50, "#ffd23f", 0, "", { ic: "@talk" });
+      pushFl9(G, on.x, on.y, 50, "#ffd23f", 0, "", { ic: "fl_talk" });
     }
   }
   var RBN9 = { order: "THE OTHER ORDER", guard: "THE REAL GUARD", patrol: "THE LOWWAY PATROL", river: "THE RIVER PRINCES", haulers: "THE UNPAID", grange: "THE NEW GRANGE", mercy: "TOUGH MERCY", owls: "THE EARLY BIRDS", militia: "THE OTHER MILITIA", company: "THE UNION", saints: "THE NEW SAINTS", diggers: "THE OVERGROUND", raider: "THE NICE ONES" };
@@ -180882,7 +180832,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "30e09813", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "6cb22a24", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
