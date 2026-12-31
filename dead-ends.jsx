@@ -11428,7 +11428,7 @@ function drawFigure(ctx, img, dx, dy, dw, dh, cfg, walk, amt, gun) { // gun: { d
 }
 const HOLD_ONE = new Set(["pistol", "revolver", "bat", "machete", "molotov"]);
 function holdGun(ctx, im, W, len, dw, dh, dy, o = {}) { // for everybody but the players
-  const two = !!(W && W.hands === 2) || !!o.two, th = len * im.height / im.width, grip = (W && W.grip) || 0.28, sup = (W && W.support) || 0.6, gx = two ? dw * 0.03 : dw * 0.3, gy = (two ? dy + dh * 0.61 : dy + dh * 0.76) - (o.kick || 0); return { two, fist: !W || W.cls === "melee", draw: () => { ctx.save(); ctx.translate(gx, gy); ctx.rotate(Math.PI / 2 + (o.swing || 0)); ctx.drawImage(im, -grip * len, -th / 2 + (o.side || 0) * th, len, th); if (o.extra) o.extra(len, th, grip); ctx.restore(); const reach = Math.min((sup - grip) * len, dh * 0.34); return { trigger: [gx + (two ? 4.5 : 0), gy + 1], support: two ? [gx - 4.5, gy + Math.max(5, reach)] : null }; } };
+  const two = !!(W && W.hands === 2) || !!o.two, th = Math.min(len * im.height / im.width, len * 1.6), grip = (W && W.grip) || 0.28, sup = (W && W.support) || 0.6, gx = two ? dw * 0.03 : dw * 0.3, gy = (two ? dy + dh * 0.61 : dy + dh * 0.76) - (o.kick || 0); return { two, fist: !W || W.cls === "melee", draw: () => { ctx.save(); ctx.translate(gx, gy); ctx.rotate(Math.PI / 2 + (o.swing || 0)); ctx.drawImage(im, -grip * len, -th / 2 + (o.side || 0) * th, len, th); if (o.extra) o.extra(len, th, grip); ctx.restore(); const reach = Math.min((sup - grip) * len, dh * 0.34); return { trigger: [gx + (two ? 4.5 : 0), gy + 1], support: two ? [gx - 4.5, gy + Math.max(5, reach)] : null }; } };
 }
 function foeGun(ctx, G, e, d, W, H, top) { // what they're holding, by the grip
   if (!d.raider || d.noGun) return null; if (d.gun === "molotov" && jnk6(e) !== "torch") { const im = ART.w_molotov; if (!im) return null; return holdGun(ctx, im, { hands: 1, grip: 0.3 }, 18, W, H, top); }
@@ -30770,6 +30770,7 @@ const btnDim = { ...btn, borderColor: "#555a80", background: "rgba(255,255,255,0
 
 /* how long everything is, held in your hands. You're about 50 from your hat to your boots. [how long, how wide the picture of it is] */
 for (const [k, [n, w]] of Object.entries({harpoon: [48, 230], dart: [46, 230], hush: [46, 230], hunt: [48, 230], rail: [52, 220], dxbow: [46, 220], sonic: [46, 220], nailr: [44, 220], csword: [44, 220], freeze: [46, 220], sticky: [43, 220], piper: [44, 210], rebars: [43, 210], lrlever: [46, 300], torch: [40, 210], nail: [37, 230], springx: [47, 210], hose: [43, 210], bladel: [42, 210], drilll: [42, 210], pipes: [40, 210], smg: [34, 230], shovel: [43, 300], lrdbl: [41, 280], tommy: [42, 150], wrenchx: [36, 210], tbfork: [43, 170], chain: [39, 180], shockb: [38, 220], tbscythe: [43, 165], pipep: [26, 150], gearm: [33, 150], tbmach: [30, 130], scythe: [39, 97], pitchfork: [40, 98], hayhook: [20, 79]})) if (WEAPONS[k]) WEAPONS[k].scale = n / (w * 0.34);
+DEFAULT_ART.w_bow = "art/w_bow2.webp"; Object.assign(WEAPONS.bow, { scale: 34 / (256 * 0.34), grip: 0.06, support: 0.71 }); // it used to be just the arrow
 export default function DeadEnds() {
   const cvs = useRef(null);
   const G = useRef(null);
