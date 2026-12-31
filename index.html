@@ -24484,7 +24484,7 @@
     G.cam.x = at.x;
     G.cam.y = at.y;
     if (C) cityArrive(G);
-    else G.banner = G.cleared >= TOWN.SEWERS ? { text: "TOWN SAVED", sub: "Every sewer is clear. Keep hunting, or spend your cash", t: 3.5 } : fromSewer != null ? { text: "SEWER CLEARED", sub: "The next manhole is open", t: 3 } : { text: "BURLINGTON", sub: G.indie ? "There are still people hiding here. Find them, and drive them home" : fromBase ? "Rescue who you can, then drive them home from the shop" : "Find the open manhole. The shop is right behind you", t: 3.2 };
+    else G.banner = G.cleared >= TOWN.SEWERS ? { text: "TOWN SAVED", sub: "Every sewer is clear. Keep hunting, or spend your cash", t: 3.5 } : fromSewer != null ? { text: "SEWER CLEARED", sub: "The next manhole is open", t: 3 } : { text: "BURLINGTON", sub: G.indie ? "There are still people hiding here. " + (fsWhy9(G) ? "Get them to the gun shop, behind you" : "Find them, and drive them home") : fromBase ? "Rescue who you can, then drive them home from the shop" : "Find the open manhole. The shop is right behind you", t: 3.2 };
   }
   var CITY_BLD = {
     rr_brick: [16, 10, "brick"],
@@ -31673,7 +31673,10 @@
           return true;
         }
         if (p.side === "shovel" && (p.pack || []).length < PACK_MAX) (p.pack = p.pack || []).push({ w: pk.w, ammo: null });
-        else {
+        else if (p.human && W.cls === "melee" && (WEAPONS[p.side] || {}).cls !== "melee" && p.side !== "fists" && WEAPONS[p.side] && (p.pack || []).length < PACK_MAX) {
+          (p.pack = p.pack || []).push({ w: pk.w, ammo: null });
+          addText(G, p.x, p.y - 46, "INTO YOUR BAG", "#c8c8e0");
+        } else {
           stash(G, p, { w: p.side, ammo: null }, pk);
           p.side = pk.w;
         }
@@ -32015,7 +32018,7 @@
           }
           const n = inside + go.length;
           say(G, survPortrait(go[0]), go[0].name, go.length > 1 ? "We'll wait in the car. Don't be long." : ["I'll be in the car. Keep the engine warm.", "Locking the doors. Hurry back.", "I'm not getting out till you're back."][go[0].seq % 3]);
-          G.banner = { text: n + "/" + carSeats(G) + " WAITING IN THE CAR", sub: load.length > go.length ? "No room for " + (load.length - go.length) + " more. They'll stay with you" : "Press CAR again to drive, or go find more", t: 2.4 };
+          G.banner = { text: n + "/" + carSeats(G) + " WAITING IN THE CAR", sub: load.length > go.length ? "No room for " + (load.length - go.length) + " more. They'll stay with you" : G.indie && fsWhy9(G) && G.area === "town" && !G.L.city ? "There's nowhere to sleep at your place yet. The gun shop takes people in" : n >= carSeats(G) ? "That's everybody who'll fit. Press " + rdLb9(G) + " again to drive" : "Press " + rdLb9(G) + " again to drive, or go find more", t: 3 };
           sfx("door");
           C.doorT.r = 0.5;
           return;
@@ -32031,7 +32034,7 @@
     C.doorT[seatSide(seat)] = 0.45;
     if (p.human && canDriveOut(G) && G.carHintL !== G.L) {
       G.carHintL = G.L;
-      G.banner = { text: "MAP TO DRIVE OUT", sub: (HN9.S && HN9.S.padOn ? "Press Y" : HN9.S && !HN9.S.touchUsed ? "Press M" : "Tap MAP, top right,") + " to get out on the road" + (rideN9(G) > 0 ? ". There's room for " + rideN9(G) + " more" : ""), t: 2.8 };
+      G.banner = { text: "MAP TO DRIVE OUT", sub: (HN9.S && HN9.S.padOn ? "Press Y" : HN9.S && !HN9.S.touchUsed ? "Press M" : "Tap MAP, top right,") + " to get out on the road" + ((k9) => k9 > 0 ? ". There's room for " + k9 + " more" : "")(rideN9(G) - (G.survivors || []).filter((q) => q.incar && q.hp > 0).length), t: 2.8 };
     }
     sfx("door");
   }
@@ -33978,10 +33981,10 @@
             sv.state = "follow";
             sv.leader = p2.id;
             sv.seq = G.followSeq = (G.followSeq || 0) + 1;
-            sv.qPic ? say(G, sv.qPic, sv.name, sv.qLine, "#ffd23f") : say(G, survPortrait(sv), sv.name, sv.type >= 5 ? SURV_PEOPLE[sv.type - 5][1] : ["Oh thank god. Get me out of here!", "I thought nobody was coming...", "I can walk. Just don't leave me.", "You're with the Valley Militia? Lead the way."][Math.floor(Math.random() * 4)], "#9dffb0");
+            sv.qPic ? say(G, sv.qPic, sv.name, sv.qLine, "#ffd23f") : say(G, survPortrait(sv), sv.name, sv.type >= 5 ? SURV_PEOPLE[sv.type - 5][1] : ["Oh thank god. Get me out of here!", "I thought nobody was coming...", "I can walk. Just don't leave me.", G.indie ? "It's just you? Okay. Lead the way." : "You're with the Valley Militia? Lead the way."][Math.floor(Math.random() * 4)], "#9dffb0");
             sfx("pick");
             if (!sv.vip && !sv.comp) addText(G, sv.x, sv.y - 52, "GOOD AT: " + skT9(svSk9(sv)).toUpperCase(), "#9dffb0");
-            if (L.town) G.banner = { text: L.sos ? "GOT THEM" : L.den ? "STILL BREATHING" : L.camp ? "PRISONER FREED" : "SURVIVOR FOUND", sub: L.den ? "Get " + sv.name + " up and out" : L.camp && !L.sos ? "Get " + sv.name + " out through the gate" : L.sos ? "Get " + sv.name + " back to your car" : L.city ? "Get " + sv.name + (sv.vip && cityStep(G, L.city) && cityStep(G, L.city).to ? " down to the ferry landing" : " back to your car") : "Get " + sv.name + " back to the shop alive", t: 2.2 };
+            if (L.town) G.banner = { text: L.sos ? "GOT THEM" : L.den ? "STILL BREATHING" : L.camp ? "PRISONER FREED" : "SURVIVOR FOUND", sub: L.den ? "Get " + sv.name + " up and out" : L.camp && !L.sos ? "Get " + sv.name + " out through the gate" : L.sos ? "Get " + sv.name + " back to your car" : L.city ? "Get " + sv.name + (sv.vip && cityStep(G, L.city) && cityStep(G, L.city).to ? " down to the ferry landing" : " back to your car") : G.indie ? fsWhy9(G) ? "Walk " + sv.name + " to the gun shop. They take people in" : "Take " + sv.name + " to your car, or to the gun shop" : "Get " + sv.name + " back to the shop alive", t: 2.8 };
             else G.banner = { text: "SURVIVOR FOUND", sub: sv.name + " will follow you up to the street", t: 2.2 };
             break;
           }
@@ -34125,7 +34128,7 @@
         sv.roof = p.roof;
         sv.stuckT = 0;
       }
-      if (L.town && !L.city && !L.inside && !G.sos && !sv.recruit && !sv.comp && !sv.guest && !sv.lnPin && !sv.roof && L.shopDoor && Math.hypot((L.shopDoor[0] + 0.5) * T - sv.x, (L.shopDoor[1] + 0.5) * T - sv.y) < 4 * T) {
+      if (L.town && !L.city && !L.inside && !G.sos && !sv.recruit && !sv.comp && !sv.guest && !sv.lnPin && !sv.roof && L.shopDoor && Math.hypot((L.shopDoor[0] + 0.5) * T - sv.x, (L.shopDoor[1] + 0.5) * T - sv.y) < 6 * T) {
         list.splice(i, 1);
         if (G.townSurv && G.townSurv !== list) G.townSurv = G.townSurv.filter((q) => q !== sv);
         packDrop(G, sv, 0);
@@ -49747,7 +49750,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const S02 = ST(G);
     if (S02.folk.length && HM(G).st >= 4 && !G.enemies.length && (G.hm.car || {}).done) return S02.folk.length + landMates(G) + " living here   \xB7   " + hapWord(hapOf(G)) + "   \xB7   " + (S02.vis || 0) + " visitors   \xB7   Pantry " + Math.floor(S02.food);
     const c = CAR0(G), miss = Object.keys(DAD_NEED).filter((k) => !c[k]), K = HM(G);
-    return G.enemies.some((e) => e.mb9) ? G.enemies.filter((e) => e.hp > 0).length + " of them left" : G.enemies.length ? G.enemies.length + " of the old neighbors are still walking around" : !c.done && miss.length ? "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ") : !c.done && !(G.indie && c.tried && !lnOpen(G, "indie").length) ? dadNext(G) : K.st < 4 ? "Next: " + HOME_ST[K.st].t.toLowerCase() + ", " + HOME_ST[K.st].cost + " scrap" : "Nobody's bothering you here";
+    return G.enemies.some((e) => e.mb9) ? G.enemies.filter((e) => e.hp > 0).length + " of them left" : G.enemies.length ? qState(G, "in3") === "done" ? G.enemies.length === 1 ? "One of the dead has wandered in" : G.enemies.length + " of the dead have wandered in" : G.enemies.length + " of the old neighbors are still walking around" : !c.done && miss.length ? "Dad's car needs: " + miss.map((k) => DAD_NEED[k][0].toLowerCase()).join(", ") : !c.done && !(G.indie && c.tried && !lnOpen(G, "indie").length) ? dadNext(G) : K.st < 4 ? "Next: " + HOME_ST[K.st].t.toLowerCase() + ", " + HOME_ST[K.st].cost + " scrap" : "Nobody's bothering you here";
   };
   var BOLT = {
     // slot, name, what it does, cash, scrap, effects
@@ -51905,10 +51908,11 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     S.log = null;
     if (S.fence || S.folk.length) G.enemies = G.enemies.filter((e) => !e.nbh);
   }
+  var fsWhy9 = (G) => HM(G).st < 1 || !xtOn9(G, "town") ? 1 : 0;
   function folkStay(G) {
     const S = ST(G), go = (G.convoy || []).filter((q) => !q.recruit && !q.comp && !q.vip && !q.story), open9 = !S.fence;
     if (!go.length) return;
-    const nm = (q) => q.name || "Somebody", why = HM(G).st < 1 ? "It's a burned house. Haul the wreck off, put up a fence, and put a bed down" : !xtOn9(G, "town") ? "There isn't a roof yet. Finish the house, and they'll come and live by it" : open9 && S.folk.length >= 3 ? "Three's as many as'll sleep out here without a fence. Put one up, and there's room for the rest" : "";
+    const nm = (q) => q.name || "Somebody", why = fsWhy9(G) ? "There's nowhere to sleep. Finish the house first. Till then, the gun shop in Burlington takes people in" : open9 && S.folk.length >= 3 ? "Three's as many as'll sleep out here without a fence. Put one up, and there's room for the rest" : "";
     if (why) {
       G.news = [...G.news || [], { text: go.length > 1 ? "THEY CAN'T STAY YET" : nm(go[0]) + " CAN'T STAY YET", sub: why, snd: "nope" }];
       return;
@@ -147597,6 +147601,24 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     while (t.length > 4 && ctx.measureText(t + "\u2026").width > w) t = t.slice(0, -1);
     return t.trimEnd() + "\u2026";
   };
+  function twNow9(G) {
+    const L = G.L, p = G.players[0];
+    if (!G.indie || G.area !== "town" || !L || L.city || L.inside || !L.shopDoor || G.sos) return null;
+    const A = (G.survivors || []).filter((s) => s.hp > 0 && !s.comp && !s.vip && !s.story), F = A.filter((s) => s.state === "follow"), no = fsWhy9(G);
+    if (F.length) {
+      const nm = F.length > 1 ? F.length + " people" : niceName(F[0].name), inc = F.every((s) => s.incar);
+      return { t: inc ? nm + (F.length > 1 ? " are" : " is") + " in the " + rdLb9(G).toLowerCase() : "Get " + nm + " somewhere safe", g: no ? "The gun shop takes people in" : inc ? "Drive home when you're ready" : "Take them to your " + rdLb9(G).toLowerCase() + ", or to the gun shop" };
+    }
+    let b = null, bd = 60 * T;
+    for (const s of A) if (s.state === "wait") {
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d < bd) {
+        bd = d;
+        b = s;
+      }
+    }
+    return b ? { t: "Somebody's calling for help", g: b.roof && !p.roof ? "They're up on a roof. Find the ladder" : "Follow the white arrow" } : null;
+  }
   function trkHud9(ctx, G, w, h, toS, ui) {
     if (ui === "play" && G.raid) hsHud9(ctx, G, w, toS);
     if (ui !== "play" || G.op9 || G.pro9 || G.w9f || G.sge9 || G.us9 || G.siege || G.raid && G.raid.wave >= 0 || G.o9 || G.pit || G.sp9 || G.cuf9 || G.gl9) return;
@@ -147629,7 +147651,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
           ctx.restore();
         }
       }
-    } else if (q && !G.L.inside && q.d > 0.4) {
+    } else if (q && !G.L.inside && q.d > 0.4 && w < 600) {
       const tl = w < 600, y0 = (tl ? 134 : 68) + 50 + 34, y1 = h - (tl ? 190 : 80), x0 = 46, x1 = w - 46, cx2 = w / 2, cy = (y0 + y1) / 2, c = Math.cos(q.a), s = Math.sin(q.a), k = Math.min(Math.abs(c) < 1e-6 ? 1e9 : (x1 - x0) / 2 / Math.abs(c), Math.abs(s) < 1e-6 ? 1e9 : (y1 - y0) / 2 / Math.abs(s)), X = cx2 + c * k, Y = cy + s * k;
       ctx.save();
       ctx.translate(X, Y);
@@ -147661,9 +147683,9 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     ctx.textAlign = "center";
     ctx.shadowBlur = 0;
     ctx.font = "bold 12px system-ui, sans-serif";
-    const a = clip9t(ctx, "\u2605 " + e.t.toUpperCase(), mw - 20);
+    const tn9 = at ? null : twNow9(G), a = clip9t(ctx, "\u2605 " + (tn9 || e).t.toUpperCase(), mw - 20);
     ctx.font = "11.5px system-ui, sans-serif";
-    const way = !e.w ? qWayTxt9(G, e) : at ? loc ? ((d9) => d9 < 2.6 && /^hm:/.test(e.at9 || "") ? "You're right next to it" : d9 < 7 ? "It's right here" : "Follow the gold arrow")(Math.hypot(loc[0] - G.players[0].x, loc[1] - G.players[0].y) / T) : "You're here" : (e.w.id < 0 && !e.w.mv ? "" : e.w.n + ", ") + Math.max(1, Math.round(q.d)) + " mi " + q.dir + (G.L.inside ? "" : G.car && !G.players[0].inCar ? ". Get " + (rdLb9(G) === "CAR" ? "in your car" : "on your " + rdLb9(G).toLowerCase()) : G.car && G.players[0].inCar ? ". Drive out" : ""), t1 = clip9t(ctx, e.gs || e.g, mw - 20), t2 = clip9t(ctx, way, mw - 20), y = tall ? 134 : G.car && G.players[0].inCar ? 98 : 68;
+    const way = tn9 && q ? "Then: " + e.t + ", " + Math.max(1, Math.round(q.d)) + " mi " + q.dir : !e.w ? qWayTxt9(G, e) : at ? loc ? ((d9) => d9 < 2.6 && /^hm:/.test(e.at9 || "") ? "You're right next to it" : d9 < 7 ? "It's right here" : "Follow the gold arrow")(Math.hypot(loc[0] - G.players[0].x, loc[1] - G.players[0].y) / T) : "You're here" : (e.w.id < 0 && !e.w.mv ? "" : e.w.n + ", ") + Math.max(1, Math.round(q.d)) + " mi " + q.dir + (G.L.inside ? "" : G.car && !G.players[0].inCar ? ". Get " + (rdLb9(G) === "CAR" ? "in your car" : "on your " + rdLb9(G).toLowerCase()) : G.car && G.players[0].inCar ? ". Drive out" : ""), t1 = clip9t(ctx, tn9 ? tn9.g : e.gs || e.g, mw - 20), t2 = clip9t(ctx, way, mw - 20), y = tall ? 134 : G.car && G.players[0].inCar ? 98 : 68;
     let W = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
     ctx.font = "bold 12px system-ui, sans-serif";
     W = Math.max(W, ctx.measureText(a).width) + 22;
@@ -147678,6 +147700,23 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     ctx.fillText(t1, cx, y + 29.5);
     ctx.fillStyle = "#ffe29a";
     ctx.fillText(t2, cx, y + 43.5);
+    Object.assign(TRB9, { t: performance.now(), x0: cx - W / 2, x1: cx + W / 2, y: y + 50 });
+    if (!tall && !at && q && !G.L.inside && q.d > 0.4) {
+      ctx.translate(cx - W / 2 - 20, y + 25);
+      ctx.rotate(q.a);
+      ctx.fillStyle = "#ffd23f";
+      ctx.strokeStyle = "rgba(0,0,0,0.8)";
+      ctx.lineWidth = 4;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(-9, -11);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-9, 11);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+    }
     ctx.restore();
   }
   function trkMap9(ctx, G, ox, oy, cell, w, h) {
@@ -176822,7 +176861,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       const b2 = (G.wstate.buttons || []).find((q) => q.id === id);
       return b2 ? [b2.x + b2.w / 2, b2.y + b2.h / 2, b2.w + 14, b2.h + 14, 14] : null;
     }
-    const b = touchButtons(w, h, G.mode, S.touchUsed, G.L && G.L.town, S.padOn, canDriveOut(G)).find((q) => q.id === id);
+    const b = touchButtons(w, h, G.mode, S.touchUsed, G.L && (G.L.town || G.area === "dungeon"), S.padOn, canDriveOut(G)).find((q) => q.id === id);
     return b ? [b.x, b.y, b.r * 2 + 12, b.r * 2 + 12, 99] : null;
   }
   function hnTick9(G, ui, now, w, h, S) {
@@ -182494,7 +182533,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "f4972a99", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "05828cc3", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -184900,7 +184939,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var ZKP9 = /^(prop_pole|bk_pole|yd_pole)$/;
   var ZKW9 = /_(barricade|carwall|cornwall|wall|door)$/;
   var zkCy9 = (L) => L.city || L.town && !L.base;
-  var zkIn9 = (G, L) => !!L && !L.inside && !L.room && !L.den && !L.guns && !L.yard8 && !L.bd9;
+  var zkIn9 = (G, L) => !!(L && L.props) && !!L && !L.inside && !L.room && !L.den && !L.guns && !L.yard8 && !L.bd9;
   var zkFu9 = (G, L, q) => !!ZKF9[q.name] && !q.zbx9 && (/^bk_/.test(q.name) || !!zkCy9(L) && !L.sos);
   var zkMid9 = (q) => {
     const P = PROPS[q.name] || [1, 1];
@@ -192685,6 +192724,20 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   }
   var ARROWS = [];
   var ARROW_TOP = 88;
+  var TRB9 = { t: -1e9, x0: 0, x1: 0, y: 0 };
+  var ldTo9 = (L, sv, p) => {
+    if (!sv.roof || p.roof || p.climb || !L.ladders) return null;
+    const X = sv.x / T, Y = sv.y / T, i = L.buildings.findIndex((b) => X >= b.x && X < b.x + b.w && Y >= b.y && Y < b.y + b.h);
+    let best = null, bd = 1e9;
+    for (const l of L.ladders) if (l.b === i && !l.broke && !l.hidden) {
+      const d = Math.hypot(l.gx * T - p.x, l.gy * T - p.y);
+      if (d < bd) {
+        bd = d;
+        best = l;
+      }
+    }
+    return best;
+  };
   function drawArrow(ctx, w, h, sx, sy, color, label) {
     const cx = w / 2, cy = h / 2;
     const dx = sx - cx, dy = sy - cy;
@@ -192692,11 +192745,15 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (dx > -w / 2 + 30 && dx < w / 2 - (th9 ? 100 : 30) && Math.abs(dy) < h / 2 - 30) return;
     const a = Math.atan2(dy, dx);
     const k = Math.min((w / 2 - (dx > 0 ? rt9 : 40)) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - 40) / Math.abs(Math.sin(a) || 1e-6));
-    let x = cx + Math.cos(a) * k, y = Math.max(ARROW_TOP, cy + Math.sin(a) * k);
-    const flat = y <= ARROW_TOP + 1 || y > h - 46;
+    let x = cx + Math.cos(a) * k;
+    const tp9 = TRB9.t > performance.now() - 250 && x > TRB9.x0 - 26 && x < TRB9.x1 + 26 ? TRB9.y + 18 : ARROW_TOP;
+    let y = Math.max(tp9, cy + Math.sin(a) * k);
+    const c9 = tp9 !== ARROW_TOP && y <= tp9 + 1 && Math.abs(x - cx) < 66;
+    if (c9) x = cx + (dx >= 0 ? 66 : -66);
+    const flat = y <= tp9 + 1 || y > h - 46;
     if (x > w - 130 && y < 112) y = 112;
     const need = flat ? 26 + (label || "").length * 4.4 : 28;
-    let dir = 0;
+    let dir = c9 ? dx >= 0 ? 1 : -1 : 0;
     for (let n = 0, hit = true; hit && n < 14; n++) {
       hit = false;
       for (const [px, py, pn] of ARROWS) {
@@ -194192,8 +194249,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         }
       }
       if (best && (!L.town || bd < 60 * T)) {
-        const [sx, sy] = toScreen(best.x, best.y);
-        drawArrow(ctx, w, h, sx, sy, "#ffffff", "HELP");
+        const l9 = bd < 26 * T ? ldTo9(L, best, p0) : null, [sx, sy] = l9 ? toScreen((l9.gx + 0.5) * T, (l9.gy + 0.5) * T) : toScreen(best.x, best.y);
+        drawArrow(ctx, w, h, sx, sy, "#ffffff", l9 ? "LADDER" : "HELP");
       }
     }
     HUD_G = G;
@@ -194221,7 +194278,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.opn9 ? L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.den ? " \xB7 INFECTED DEN" : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + (L.yard8 ? "" : L.vil9 ? " \xB7 VILLAGE" : L.pn9 ? "" : " \xB7 SETTLEMENT") : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = "#c8c8e0";
-    const sub9 = subTx9(ctx, w, L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.mt9 && L.field ? G.enemies.some((e) => !e.mt9) ? "Look out" : "Get in your car to drive on" : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved);
+    const sub9 = subTx9(ctx, w, L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.mt9 && L.field ? G.enemies.some((e) => !e.mt9) ? "Look out" : "Get in your car to drive on" : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + (G.indie ? "" : "   \xB7   " + G.score.toLocaleString()) + "   \xB7   Saved " + G.saved);
     bfHud9(ctx, G, w, h);
     sgHud9(ctx, G, w);
     gdnHud9(ctx, G, w, h);
@@ -194323,7 +194380,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (G.w9f && G.w9f.gm) gmDraw9(ctx, G, w, h);
     if (G.w9f && G.w9f.bm) bdDraw9(ctx, G, w, h);
     if (G.us9) usDraw9(ctx, G);
-    for (const b of touchButtons(w, h, G.mode, S.touchUsed, L.town, S.padOn, canDriveOut(G))) {
+    for (const b of touchButtons(w, h, G.mode, S.touchUsed, L.town || G.area === "dungeon", S.padOn, canDriveOut(G))) {
       ctx.fillStyle = "rgba(10,10,20,0.6)";
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.r, 0, 6.283);
@@ -195114,7 +195171,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       };
       window.addEventListener("keydown", kd);
       window.addEventListener("keyup", ku);
-      const btnHit = (x, y) => touchButtons(w, h, G.current && G.current.mode, st.touchUsed, G.current && G.current.L && G.current.L.town, st.padOn, G.current && canDriveOut(G.current)).find((b) => Math.hypot(x - b.x, y - b.y) < b.r + 8);
+      const btnHit = (x, y) => touchButtons(w, h, G.current && G.current.mode, st.touchUsed, G.current && G.current.L && (G.current.L.town || G.current.area === "dungeon"), st.padOn, G.current && canDriveOut(G.current)).find((b) => Math.hypot(x - b.x, y - b.y) < b.r + 8);
       const pd = (e) => {
         unlockAudio();
         if (uiRef.current === "world") {
