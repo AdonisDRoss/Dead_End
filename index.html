@@ -30788,7 +30788,7 @@
     }
     const id = e.gun6 && ART["w_" + e.gun6] ? e.gun6 : d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + id], W0 = WEAPONS[id] || { grip: 0.3 };
     if (!im) return;
-    const two = d.gun === "sniper" || d.gun === "bow" || e.gun6 && W0.hands === 2, len = Math.min(im.width * 0.42, 70) * (W0.scale || 1) * (d.gunK || 1) * gk, th = len * im.height / im.width;
+    const two = d.gun === "sniper" || d.gun === "bow" || e.gun6 && W0.hands === 2, len = im.width * 0.355 * (W0.scale || 1) * (d.gunK || 1) * gk, th = len * im.height / im.width;
     ctx.save();
     ctx.translate(two ? -W * 0.12 : hx, two ? top + H * 0.56 : hy);
     ctx.rotate(Math.PI / 2);
@@ -47506,7 +47506,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     jnk6(e);
     const id = e.gun6 && ART["w_" + e.gun6] ? e.gun6 : d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + wpId9(G, e, id)], W0 = WEAPONS[id] || { grip: 0.3, hands: 1 };
     if (!im || !im.width) return null;
-    const long = d.gun === "sniper" || d.gun === "bow", len = Math.min(im.width * 0.42, 70) * (W0.scale || 1) * (d.gunK || 1) * clamp(H / (d.H || 56), 0.8, 1);
+    const long = d.gun === "sniper" || d.gun === "bow", len = im.width * 0.355 * (W0.scale || 1) * (d.gunK || 1) * clamp(H / (d.H || 56), 0.8, 1);
     return holdGun(ctx, im, W0, len, W, H, top, { side: id === "scythe" ? 0.42 : 0, swing: tbSwing9(e, d), two: long || W0.cls !== "melee" && W0.hands === 2 });
   }
   function survGun(ctx, sv, W, H, top) {
@@ -179204,7 +179204,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "4f9dda30", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "df4e92d7", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -191424,6 +191424,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   };
   var btnAlt = { ...btn, borderColor: "#3d8bff", background: "rgba(61,139,255,0.12)" };
   var btnDim = { ...btn, borderColor: "#555a80", background: "rgba(255,255,255,0.04)" };
+  for (const [k, [n, w]] of Object.entries({ harpoon: [48, 230], dart: [46, 230], hush: [46, 230], hunt: [48, 230], rail: [52, 220], dxbow: [46, 220], sonic: [46, 220], nailr: [44, 220], csword: [44, 220], freeze: [46, 220], sticky: [43, 220], piper: [44, 210], rebars: [43, 210], lrlever: [46, 300], torch: [40, 210], nail: [37, 230], springx: [47, 210], hose: [43, 210], bladel: [42, 210], drilll: [42, 210], pipes: [40, 210], smg: [34, 230], shovel: [43, 300], lrdbl: [41, 280], tommy: [42, 150], wrenchx: [36, 210], tbfork: [43, 170], chain: [39, 180], shockb: [38, 220], tbscythe: [43, 165], pipep: [26, 150], gearm: [33, 150], tbmach: [30, 130], scythe: [39, 97], pitchfork: [40, 98], hayhook: [20, 79] })) if (WEAPONS[k]) WEAPONS[k].scale = n / (w * 0.34);
   function DeadEnds() {
     const cvs = (0, import_react.useRef)(null);
     const G = (0, import_react.useRef)(null);
