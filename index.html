@@ -11,7 +11,7 @@
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:search" content="Dead Ends: a co-op top-down zombie shooter set in an alternate-history Iowa, 2035, five years after the Blowdown, a botched munitions detonation that released a Cold War agent. Lead the Valley Militia from the Gulfport Firehouse, drive a world map of roaming raiders, Reapers, Order of the Eagle patrols and hordes, fight roadside battles in cornfields, woods and on river bridges, rescue survivors and build up your base.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
-<style>html,body{margin:0;height:100%;background:#05050a;overscroll-behavior:none}#root{height:100%}
+<style>html,body{margin:0;height:100%;background:#05050a;overscroll-behavior:none;overflow:hidden}body{position:fixed;inset:0;width:100%}#root{height:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
 </head><body><div id="root"><p style="color:#ccc;font:16px system-ui;padding:20px">Loading Dead Ends…</p></div>
 <script>(() => {
@@ -26781,6 +26781,10 @@
     for (const o of q.objs) if (!o.done) groundRing(ctx, G, o.x, o.y, (S.k === "hold" ? S.r : 1.7) * T, "#ffd23f", S.k === "hold" ? q.t / S.sec : o.t / S.sec, S.label, S.k === "hold");
   }
   function groundRing(ctx, G, x, y, r, col, f, label, dash) {
+    if (label && !dash && r < 2.75 * T) {
+      (G.rgQ9 = G.rgQ9 || []).push([x, y, r, col, f, label]);
+      return;
+    }
     const pu = 0.5 + 0.5 * Math.sin(G.time * 4);
     ctx.save();
     ctx.globalAlpha = 0.1 + 0.08 * pu;
@@ -39668,20 +39672,41 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     return ka ? "keys" : gun ? p.prim : p.side;
   };
   function swapButton(ctx, G, b) {
-    const p = G.players[b.id === "swap1" ? 1 : 0], id = swapTo(p), im = id && ART["w_" + id];
-    const ink = ctx.fillStyle;
-    ctx.fillStyle = "rgba(214,204,184,0.9)";
+    const p = G.players[b.id === "swap1" ? 1 : 0], to = swapTo(p), [im, n] = gunHud9(p), nx = to && ART["w_" + to];
+    ctx.save();
+    ctx.fillStyle = "rgba(214,204,184,0.92)";
     ctx.beginPath();
     ctx.arc(b.x, b.y, b.r - 3, 0, 6.283);
     ctx.fill();
-    ctx.fillStyle = "#1a140e";
-    void ink;
-    if (im && im.width) {
-      const k = Math.min(40 / im.width, 22 / im.height);
-      ctx.drawImage(im, b.x - im.width * k / 2, b.y - 5 - im.height * k / 2, im.width * k, im.height * k);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    const pt = (q, x, y, W, H, a) => {
+      const k = Math.min(W / q.width, H / q.height);
+      ctx.globalAlpha = a;
+      ctx.drawImage(q, x - q.width * k / 2, y - q.height * k / 2, q.width * k, q.height * k);
+      ctx.globalAlpha = 1;
+    };
+    if (im) pt(im, b.x, b.y - 6, 43, 23, 1);
+    else {
+      ctx.fillStyle = "#1a140e";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.fillText(WEAPONS[wid(p)].name.split(" ")[0].slice(0, 8), b.x, b.y - 3);
     }
-    ctx.font = "bold 9px system-ui, sans-serif";
-    ctx.fillText("SWAP", b.x, b.y + 14);
+    ctx.fillStyle = "#1a140e";
+    ctx.font = "900 " + (n != null ? 12 : 9) + "px system-ui, sans-serif";
+    ctx.fillText(n != null ? n : "SWAP", b.x, b.y + 17);
+    if (nx && nx.width) {
+      const X = b.x - b.r * 0.78, Y = b.y - b.r * 0.72;
+      ctx.fillStyle = "#b9ae96";
+      ctx.strokeStyle = "#ff8c42";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(X, Y, 12, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+      pt(nx, X, Y, 18, 13, 1);
+    }
+    ctx.restore();
   }
   var RAISED = { fr_table_set: [13, 0.02, 5, 9], fr_table_mess: [13, 0.02, 5, 9], fr_table_bare: [13, 0.02, 5, 9], fr_seat: [7, 0.012, 3, 5], fr_war: [17, 0.03, 7, 13], fr_radio: [14, 0.02, 5, 9], fr_coffee: [13, 0.02, 5, 8], fr_low: [7, 0.012, 4, 6] };
   var RAISED_DARK = /* @__PURE__ */ new Map();
@@ -84233,7 +84258,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: SIOP,
       voice: "SIONE",
       land: `It's a house. You found it at six o'clock this morning. It hasn't got anybody in it, and it's got most of its roof. He's staked the garden out with string, and it's perfect, and it's completely empty. "She's on the two o'clock wagon," says Sione. He's got a truck full of plants. He dug them out of eleven different yards, and he left a note in every one. He's holding the picture. It's shaking a bit. "It has to be the same as this," he says. "She'll KNOW. She's got it on her wall. If the gnome's on the wrong side she'll say, 'Sione, what happened to the gnome?'" He gives you a rosebush. "Come and look at the picture whenever you want," says Sione. "I'm just going to stand here and panic."`,
-      steps: [{ k: "plant7", at: "bed", n: 9, every: 26, wave: 2, text: "Carry each thing to its place in the picture", say: "Look at it as long as you want. Not TOO long.", lines: ["Is that straight? It's straight. Is it?", "What if she wants to see the office?", "I wrote that I had a man named Kevin. Do you know anybody named Kevin?"], pre: (G) => palHere(G, "digger", 24, 25) }],
+      steps: [{ k: "plant7", at: "bed", n: 9, every: 26, wave: 2, text: "Plant it like the picture", say: "Look at it as long as you want. Not TOO long.", lines: ["Is that straight? It's straight. Is it?", "What if she wants to see the office?", "I wrote that I had a man named Kevin. Do you know anybody named Kevin?"], pre: (G) => palHere(G, "digger", 24, 25) }],
       end: { text: `She's tiny. She's got a flowered dress, and a purse, and she's walked four hundred miles in flat shoes. She comes up to about his elbow. "Oh, Sione," she says. She goes round the whole thing with one hand out. She looks at the roses, and she looks at the birdbath. She bends down, and she says hello to the gnome. She crumbles up a bit of dirt, and she smells it, and then she takes hold of his hand, and she turns it over, and she looks at that for quite a while. "Your father had these," says his mom. "Just here. It's from the long handle." Sione isn't breathing. "He was a gravedigger," she says. "He told everyone he was in construction. Forty years." She folds his fingers up. "So," she says. "How is LANDSCAPING?"`, opts: [["Look at Sione. Nod", "He can tell her", { pick: "tell", karma: 1, say: `"Mom," says Sione. It all comes out. It takes ages, and he does the whole thing looking at the gnome. She lets him get to the end. "Did you do them neat?" she says. "Yes, Mom." "Well, then," says his mom.` }], [`"He's the best in the business, ma'am"`, "He is", { pick: "nice", karma: 1, say: `"I'm sure he is," she says. She pats his hand, and she gives it back to him. She winks at you. It's so fast that you're not sure you saw it. "I'm starving," she says. "Is Kevin joining us?"` }]] }
     }),
     si3: opp({
@@ -84525,34 +84550,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       K.wt = S.every;
       sosWave(G, S.wave);
     }
-    const [ax, ay] = L.spots.plan[0], [tx, ty] = L.spots.truck[0];
-    if (ner7(P, ax, ay, 1.7)) K.see = Math.max(K.see, 0.35);
-    if (!K.hold && K.i < K.ord.length && ner7(P, tx, ty, 1.5)) {
-      K.hold = PLANK[K.ord[K.i]];
-      sfx("pick");
-      addText(G, P.x, P.y - 54, PLANN[K.hold][0], "#ffd23f");
+    if (!q.tp7 && q.t > 6) {
+      q.tp7 = 1;
+      G.banner = { text: "TAKE THE PICTURE WITH YOU", sub: "It's at the bottom of your screen. Get a plant off the truck, and put it where the yellow ring is", t: 4.5 };
     }
-    if (K.hold) at.forEach(([x, y], k) => {
-      if (K.got[k] || !K.hold || !ner7(P, x, y, 1.3)) return;
-      K.st = (K.sk === k ? K.st : 0) + dt;
-      K.sk = k;
-      if (K.st < 0.45) return;
-      K.st = 0;
-      if (PLANK[k] === K.hold) {
-        K.got[k] = K.hold;
-        K.hold = null;
-        K.i = K.got.filter(Boolean).length;
-        K.ord = [...K.ord.filter((n) => K.got[n]), ...K.ord.filter((n) => !K.got[n])];
-        sfx("exit");
-        burst(G, x * T, y * T, "#7dff8f", 14, 130);
-        for (let n = 0; n < 6; n++) puff(G, x * T, y * T + 14, (Math.random() - 0.5) * 80, -14, 0.5, "#7a6040", 6);
-      } else if (!K.no) {
-        K.no = 1.6;
-        sfx("nope");
-        say(G, SIOP, "SIONE", pick(["No, hang on. Not there.", "That isn't where it is in the picture.", "She'd notice.", "Come and look at the picture."]), "#ffe9c8");
-        G.talk.t = 2;
-      }
-    });
     stepLine(G, q, S, dt, 15);
     if (K.i >= at.length) {
       say(G, SIOP, "SIONE", "It's the same. It's the SAME. Oh, no. There's the wagon.", "#ffe9c8");
@@ -85412,21 +85413,17 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     } },
     plant7: { line: (G, q) => {
       const K = q.pl7;
-      return K ? "  " + K.i + "/" + PLANK.length + (K.hold ? "  \xB7 you've got " + PLANN[K.hold][0].toLowerCase() : "  \xB7 get the next one off the truck") : "";
+      return K ? "  " + K.i + "/" + PLANK.length + (K.hold ? "  \xB7 you've got " + PLANN[K.hold][0].toLowerCase() : "  \xB7 get one off the truck") : "";
     }, marks: (G, q) => {
       const K = q.pl7, L = G.L;
       if (!K) return [];
-      const m = [[L.spots.plan[0][0] * T, L.spots.plan[0][1] * T, "THE PICTURE", "#7fc0ff"]];
+      const m = [];
       if (!K.hold) m.push([L.spots.truck[0][0] * T, L.spots.truck[0][1] * T, "TRUCK", "#ffd23f"]);
-      return m;
-    }, rings: (ctx, G, q, S) => {
-      const K = q.pl7, L = G.L;
-      if (!K) return;
-      groundRing(ctx, G, L.spots.plan[0][0] * T, L.spots.plan[0][1] * T, 1.6 * T, "#7fc0ff", 0, "LOOK");
-      if (!K.hold) groundRing(ctx, G, L.spots.truck[0][0] * T, L.spots.truck[0][1] * T, 1.4 * T, "#ffd23f", 0, "PICK UP");
-      else L.spots[S.at].forEach(([x, y], k) => {
-        if (!K.got[k]) groundRing(ctx, G, x * T, y * T, 1.2 * T, "#d8c8a0", K.sk === k ? K.st / 0.45 : 0, "");
+      else L.spots.bed.forEach(([x, y], n) => {
+        if (!K.got[n] && PLANK[n] === K.hold) m.push([x * T, y * T, PLANN[K.hold][0], "#ffd23f"]);
       });
+      return m;
+    }, rings: () => {
     } },
     prints7: { line: (G, q, S) => "  " + (q.pr7 ? q.pr7.n : 0) + "/" + S.n, marks: () => [], rings: (ctx, G, q, S) => {
       const K = q.pr7;
@@ -85552,19 +85549,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       L.spots.bed.forEach(([x, y], n) => {
         const g = K ? K.got[n] : PLANK[n], w = PLANN[PLANK[n]][1];
         if (g || !K) img5(ctx, PLANK[n], x, y, w, 0, 0.3);
-        else if (K.see > 0) {
+        else if (K.hold === PLANK[n] && Math.hypot(P.x / T - x, P.y / T - y) < 5) {
           ctx.save();
-          ctx.globalAlpha = 0.5 * Math.min(1, K.see * 2);
+          ctx.globalAlpha = 0.38 + 0.14 * Math.sin(G.time * 4);
           img5(ctx, PLANK[n], x, y, w, 0, 0);
           ctx.restore();
         }
       });
-      if (K && K.see > 0 && q.s === 0) {
-        ctx.font = "bold 13px system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#bfe0ff";
-        ctx.fillText("THE PICTURE", 39 * T, 16.6 * T);
-      }
     }
     if (k === "si3") {
       const K = L.pr7;
@@ -103164,6 +103155,293 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       ctx.restore();
     }
+  }
+  var IN9 = { pad: false, tch: false };
+  var usK9 = () => IN9.pad ? "A" : IN9.tch ? "USE" : "E";
+  var RGI9 = [[/PICTURE|LOOK|COUNT/, "fx_photo"], [/KNOCK|KEY|DOOR|GATE|PORCH/, "fx_key"], [/DIG/, "fx_wrench"], [/SEARCH|SHOE|PICK UP|TRUNK|SHELF|TRUCK|GIVE/, "fx_bag"], [/COFFEE/, "fx_coff"], [/LIGHT|WOOD|SUPPER/, "fx_fire"], [/GENERATOR|START|PUSH|PULL|TURN|WINCH|BOLT|NUT|TIGHT|PLANK|PROP/, "fx_wrench"], [/TALK|LORETTA/, "fx_letter"], [/CAKE/, "fx_bread"]];
+  function flAt9(ctx, G, x, y, im, label, o = {}) {
+    const on = !!o.on, s = x * 0.013 + y * 0.021, w = Math.sin(G.time * 2.3 + s), z = 0.72 + 0.12 * w + (on ? 0.75 : 0), [X, Y, k] = u9(G.cam.x, G.cam.y, x / T, y / T, z), R = (o.s || 34) * (on ? 1.18 : 1) * k;
+    if (Math.abs(x - G.cam.x) > 1100 || Math.abs(y - G.cam.y) > 800) return;
+    ctx.save();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(6,6,10," + (0.36 - w * 0.07) + ")";
+    ctx.beginPath();
+    ctx.ellipse(x, y + 3, R * (0.36 - w * 0.035), R * 0.15, 0, 0, 6.283);
+    ctx.fill();
+    {
+      const g = ctx.createRadialGradient(X, Y, 2, X, Y, R * 0.95);
+      g.addColorStop(0, "rgba(255,226,150," + (on ? 0.5 : 0.26) + ")");
+      g.addColorStop(1, "rgba(255,226,150,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(X, Y, R * 0.95, 0, 6.283);
+      ctx.fill();
+    }
+    if (im && im.width) {
+      const q = Math.min(R / im.width, R / im.height);
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(Math.sin(G.time * 1.4 + s) * 0.1);
+      if (on) {
+        ctx.shadowColor = "rgba(255,214,90,0.95)";
+        ctx.shadowBlur = 14;
+      }
+      ctx.drawImage(im, -im.width * q / 2, -im.height * q / 2, im.width * q, im.height * q);
+      ctx.restore();
+    }
+    if (o.f > 0) {
+      ctx.lineCap = "round";
+      for (const [c, lw, e] of [["rgba(0,0,0,0.65)", 8, 1], [o.col || "#ffd23f", 4.5, Math.min(1, o.f)]]) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(X, Y, R * 0.78, -Math.PI / 2, -Math.PI / 2 + 6.283 * e);
+        ctx.stroke();
+      }
+    }
+    if (label) {
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      if (on) {
+        const tx = (o.act ? usK9() + "  " : "") + label;
+        ctx.font = "800 13px system-ui, sans-serif";
+        const tw = ctx.measureText(tx).width + 18;
+        ctx.fillStyle = "rgba(14,12,10,0.88)";
+        rr(ctx, x - tw / 2, y + 12, tw, 22, 11);
+        ctx.fill();
+        ctx.strokeStyle = o.col || "#ffd23f";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = "#ffd58a";
+        ctx.fillText(tx, x, y + 27.5);
+        if (o.sub) {
+          ctx.font = "bold 10px system-ui, sans-serif";
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "rgba(0,0,0,0.8)";
+          ctx.strokeText(o.sub, x, y + 46);
+          ctx.fillStyle = "#e8e0d0";
+          ctx.fillText(o.sub, x, y + 46);
+        }
+      } else {
+        ctx.font = "bold 11.5px system-ui, sans-serif";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(0,0,0,0.75)";
+        ctx.strokeText(label, x, y + 22);
+        ctx.fillStyle = "#f0dcb4";
+        ctx.fillText(label, x, y + 22);
+      }
+    }
+    ctx.restore();
+  }
+  function ringFl9(ctx, G, x, y, r, col, f, label) {
+    const p = G.players[0], on = !p.down && Math.hypot(p.x - x, p.y - y) < r, q = RGI9.find(([e]) => e.test(label)), im = q && ART[q[1]] || codeIm9("@arr");
+    flAt9(ctx, G, x, y, im, label, { on, f, col, s: q ? 34 : 24, sub: on && f < 1 ? "STAY RIGHT THERE" : "" });
+  }
+  var GDN9 = (G) => {
+    const q = G && G.sos;
+    if (!q || q.kind !== "si2" || q.done) return null;
+    const S = sosStep(G);
+    return S && S.k === "plant7" && q.pl7 ? [q.pl7, G.L.spots, G.L.spots[S.at]] : null;
+  };
+  function gdnAct9(G, p) {
+    const D = GDN9(G);
+    if (!D || !p || p.id !== 0 || p.down || p.inCar) return null;
+    const [K, P, at] = D, X = p.x / T, Y = p.y / T, d = (o) => Math.hypot(o[0] - X, o[1] - Y), out = [];
+    if (K.big) return ["big", "CLOSE", 0];
+    if (K.hold) at.forEach((o, k) => {
+      if (!K.got[k] && d(o) < 2.1) out.push(["bed", "PLANT", d(o), k]);
+    });
+    if (d(P.truck[0]) < 2.4) out.push(["truck", K.hold ? "TRADE" : "PICK UP", d(P.truck[0]) + 0.3]);
+    if (d(P.plan[0]) < 1.9) out.push(["plan", "LOOK", d(P.plan[0]) + 0.2]);
+    return out.sort((a, b) => a[2] - b[2])[0] || null;
+  }
+  var gdnNext9 = (K) => {
+    const L = K.ord.filter((n2) => !K.got[n2]);
+    if (!L.length) return null;
+    let i = L.findIndex((n2) => PLANK[n2] !== K.hold);
+    if (i < 0) i = 0;
+    const n = L[i];
+    K.ord = [...K.ord.filter((m) => K.got[m]), n, ...L.filter((m) => m !== n)];
+    return PLANK[n];
+  };
+  function gdnUse9(G, p) {
+    const A = gdnAct9(G, p), D = GDN9(G);
+    if (!A) return false;
+    const [K, , at] = D;
+    if (A[0] === "big") {
+      K.big = 0;
+      sfx("pick");
+      return true;
+    }
+    if (A[0] === "plan") {
+      K.big = 1;
+      G.banner = null;
+      G.talk = null;
+      sfx("pick");
+      return true;
+    }
+    if (A[0] === "truck") {
+      const was = K.hold;
+      K.hold = gdnNext9(K);
+      sfx("pick");
+      if (K.hold) addText(G, p.x, p.y - 54, (was ? "INSTEAD, " : "") + PLANN[K.hold][0], "#ffd23f");
+      return true;
+    }
+    const k = A[3], [x, y] = at[k];
+    if (PLANK[k] === K.hold) {
+      K.got[k] = K.hold;
+      K.hold = null;
+      K.i = K.got.filter(Boolean).length;
+      sfx("exit");
+      burst(G, x * T, y * T, "#7dff8f", 14, 130);
+      addText(G, x * T, y * T - 50, K.i + "/" + at.length, "#9dffb0");
+      for (let n = 0; n < 6; n++) puff(G, x * T, y * T + 14, (Math.random() - 0.5) * 80, -14, 0.5, "#7a6040", 6);
+    } else {
+      sfx("nope");
+      addText(G, x * T, y * T - 50, "NOT HERE", "#ffb08a");
+      say(G, SIOP, "SIONE", pick(["No, hang on. Not there.", "That isn't where it is in the picture.", "She'd notice.", "It's in the picture. It's got a yellow ring round it."]), "#ffe9c8");
+      G.talk.t = 2.4;
+    }
+    return true;
+  }
+  function gdnFl9(ctx, G) {
+    const D = GDN9(G);
+    if (!D) return;
+    const [K, P, at] = D, A = gdnAct9(G, G.players[0]), t = A && A[0], pt = (o) => [o[0] * T, o[1] * T];
+    flAt9(ctx, G, ...pt(P.plan[0]), ART.fx_photo || codeIm9("@arr"), "THE PICTURE", { on: t === "plan", act: 1 });
+    flAt9(ctx, G, ...pt(P.truck[0]), !K.hold && ART[gdnNext9(K)] || ART.fx_bag, K.hold ? "TRADE IT FOR ANOTHER" : "PICK UP THE NEXT ONE", { on: t === "truck", act: 1, s: 38 });
+    if (K.hold) at.forEach((o, k) => {
+      if (!K.got[k]) {
+        const on = t === "bed" && A[3] === k;
+        flAt9(ctx, G, ...pt(o), on ? ART[K.hold] : codeIm9("@arr"), on ? "PLANT " + PLANN[K.hold][0] : "", { on, act: 1, s: on ? 40 : 20 });
+      }
+    });
+  }
+  function gdnPic9(c, G, K, at, P, x, y, w, h, big2) {
+    const X = (u) => x + (u - 17) / 41 * w, Y = (v) => y + (v - 0.5) / 33 * h, t = G.time, k = w / 41, pic = (n, u, v, s, a = 1) => {
+      const im = ART[n];
+      if (!im || !im.width) return;
+      const W = s * k, H = W * im.height / im.width;
+      c.globalAlpha = a;
+      c.drawImage(im, X(u) - W / 2, Y(v) - H / 2, W, H);
+      c.globalAlpha = 1;
+    };
+    c.save();
+    c.fillStyle = "rgba(0,0,0,0.5)";
+    c.fillRect(x - 3, y - 2, w + 14, h + (big2 ? 34 : 21));
+    c.fillStyle = "#ece4d2";
+    c.fillRect(x - 7, y - 7, w + 14, h + (big2 ? 34 : 21));
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.clip();
+    const g = c.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, "#8f9a62");
+    g.addColorStop(1, "#6f7a48");
+    c.fillStyle = g;
+    c.fillRect(x, y, w, h);
+    c.fillStyle = "rgba(196,176,130,0.55)";
+    c.fillRect(X(37.6), Y(9), 2.8 * k, h);
+    c.fillStyle = "#6d4a38";
+    c.strokeStyle = "#2a1c14";
+    c.lineWidth = big2 ? 2 : 1;
+    c.fillRect(X(33.5), Y(-1), 11 * k, 10 * k);
+    c.strokeRect(X(33.5), Y(-1), 11 * k, 10 * k);
+    c.beginPath();
+    c.moveTo(X(33.5), Y(4));
+    c.lineTo(X(44.5), Y(4));
+    c.stroke();
+    c.fillStyle = "#f4ead4";
+    c.textAlign = "center";
+    c.font = "bold " + (big2 ? 12 : 7) + "px system-ui, sans-serif";
+    c.fillText("HOUSE", X(39), Y(7));
+    pic("cc_flatbed", 21.6, 19.4, 5.6);
+    c.lineWidth = big2 ? 4 : 2.6;
+    c.strokeStyle = "rgba(0,0,0,0.6)";
+    c.strokeText("TRUCK", X(21.6), Y(23.6));
+    c.fillText("TRUCK", X(21.6), Y(23.6));
+    at.forEach(([u, v], n) => {
+      pic("kp_bed", u, v, 4.4);
+      pic(PLANK[n], u, v, PLANN[PLANK[n]][1] * 2.1, K.got[n] ? 0.5 : 1);
+      if (K.got[n]) {
+        c.strokeStyle = "#0c2a12";
+        c.lineWidth = big2 ? 6 : 4;
+        for (let q = 0; q < 2; q++) {
+          c.beginPath();
+          c.moveTo(X(u - 1), Y(v));
+          c.lineTo(X(u - 0.2), Y(v + 0.9));
+          c.lineTo(X(u + 1.3), Y(v - 1.1));
+          c.stroke();
+          c.strokeStyle = "#7dff8f";
+          c.lineWidth = big2 ? 3 : 2;
+        }
+      } else if (K.hold && PLANK[n] === K.hold) {
+        const r = (2.5 + 0.25 * Math.sin(t * 5)) * k;
+        c.strokeStyle = "#1a120a";
+        c.lineWidth = big2 ? 6 : 4;
+        c.beginPath();
+        c.arc(X(u), Y(v), r, 0, 6.283);
+        c.stroke();
+        c.strokeStyle = "#ffd23f";
+        c.lineWidth = big2 ? 3.4 : 2.2;
+        c.stroke();
+      }
+    });
+    {
+      const p = G.players[0], u = clamp(p.x / T, 17.8, 57.2), v = clamp(p.y / T, 1.4, 32.8), a = p.face || 0;
+      c.translate(X(u), Y(v));
+      c.rotate(a);
+      c.fillStyle = "#ff8c42";
+      c.strokeStyle = "#1a0f08";
+      c.lineWidth = 1.5;
+      const s = big2 ? 8 : 5.4;
+      c.beginPath();
+      c.moveTo(s, 0);
+      c.lineTo(-s * 0.7, s * 0.7);
+      c.lineTo(-s * 0.35, 0);
+      c.lineTo(-s * 0.7, -s * 0.7);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.textAlign = "center";
+    c.fillStyle = "#3a2c20";
+    c.font = "bold " + (big2 ? 13 : 8.5) + "px system-ui, sans-serif";
+    c.fillText(K.hold ? PLANN[K.hold][0] + (PLANK.filter((n, i) => n === K.hold && !K.got[i]).length > 1 ? ": A YELLOW RING" : ": THE YELLOW RING") : "GET THE NEXT ONE OFF THE TRUCK", x + w / 2, y + h + (big2 ? 18 : 8.5));
+    c.restore();
+  }
+  function gdnHud9(ctx, G, w, h) {
+    const D = GDN9(G);
+    if (!D || G.wev || G.wantWev) return;
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    const [K, P, at] = D, p = G.players[0];
+    if (K.big) {
+      if (K.bx == null) {
+        K.bx = p.x;
+        K.by = p.y;
+      }
+      if (Math.hypot(p.x - K.bx, p.y - K.by) > 40) {
+        K.big = 0;
+        K.bx = null;
+      } else {
+        const H2 = Math.min(h - 86, 330), W2 = Math.min(w - 40, H2 * 41 / 33);
+        ctx.fillStyle = "rgba(4,4,8,0.6)";
+        ctx.fillRect(0, 0, w, h);
+        gdnPic9(ctx, G, K, at, P, (w - W2) / 2, 24, W2, H2 * W2 / (H2 * 41 / 33), 1);
+        ctx.textAlign = "center";
+        ctx.font = "800 13px system-ui, sans-serif";
+        ctx.fillStyle = "#ffd58a";
+        ctx.fillText(usK9() + " puts it away. You keep it with you", w / 2, h - 14);
+        return;
+      }
+    }
+    K.bx = null;
+    if (G.talk || G.us9) return;
+    const W = clamp(w * 0.19, 128, 170), H = W * 33 / 41;
+    gdnPic9(ctx, G, K, at, P, w * 0.5 - W / 2, h - H - 20, W, H, 0);
   }
   var PNOS9 = /^(fr|rm|hh|ht)_piano$/;
   function musTick9(G, dt) {
@@ -152155,6 +152433,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function sgAct9(G, p) {
     const L = G.L;
     if (!L || p.id !== 0 || p.down || p.inCar) return "";
+    if (G.sos) {
+      const A = gdnAct9(G, p);
+      if (A) return A[1];
+    }
     const Q = G.sge9, C = L.cty9;
     if (C && !L.inside && Q && Q.st === "city" && !C.open && !(C.fuse > 0) && !p.roof && Math.abs(p.x - (C.gx + 1.5) * T) < 2.4 * T && p.y > (C.Y + C.H - 0.6) * T && p.y < (C.Y + C.H + 2.6) * T) return "CHARGE";
     if (L.seat9 && L.gd9 && L.gd9.on && Math.hypot(p.x - (L.gd9.x + 1) * T, p.y - (L.gd9.y + 1.2) * T) < 1.7 * T) return Q && Q.key ? "UNLOCK" : "LOCKED";
@@ -152162,6 +152444,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     return "";
   }
   function sgUse9(G, p) {
+    if (G.sos && gdnUse9(G, p)) return true;
     const a = sgAct9(G, p), L = G.L, Q = G.sge9;
     if (!a) return false;
     if (a === "CHARGE") {
@@ -178921,7 +179204,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "da57b448", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "4f9dda30", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -188992,6 +189275,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.globalAlpha = 1;
   }
   var HUD_G = null;
+  function gunHud9(p) {
+    const w = wid(p), W = WEAPONS[w], up = p.prim === w, two = dual9(p), im = ART["w_" + w], n = up && W.ammo ? p.ammo : p.hot > 0 && (p.hotW || "lpistol") === w ? p.hot : null;
+    return [im && im.width ? im : null, n, up && n != null && HUD_G && p.human ? spare(HUD_G, w) : 0, two ? p.prim === p.side ? "TWO " + W.name + "S" : W.name + " + " + WEAPONS[p.side].name : W.name];
+  }
   function drawPanel(ctx, p, x0, y, label, time, pic) {
     ctx.fillStyle = "rgba(8,8,16,0.72)";
     rr(ctx, x0, y, 196 + (pic ? 46 : 0), 44, 8);
@@ -189031,12 +189318,34 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     const tags = [];
     const W = WEAPONS[wid(p)];
+    let gx9 = 0;
     {
-      const w0 = wid(p), up = p.prim === w0, sp = up && HUD_G && p.human ? spare(HUD_G, w0) : 0;
-      tags.push([(dual9(p) ? p.prim === p.side ? "TWO " + W.name + "S" : W.name + " + " + WEAPONS[p.side].name : W.name) + (up && W.ammo ? " " + p.ammo + (sp ? "+" + sp : "") : p.hot > 0 && (p.hotW || "lpistol") === w0 ? " \u2022" + p.hot : ""), CLASS_COLOR[W.cls]]);
+      const [im, n, sp, nm] = gunHud9(p);
+      if (im) {
+        const k = Math.min(42 / im.width, 12 / im.height), gw = im.width * k, gh = im.height * k;
+        ctx.fillStyle = "rgba(214,204,184,0.92)";
+        rr(ctx, x + 9, y + 29.5, gw + 6, 14, 4);
+        ctx.fill();
+        ctx.drawImage(im, x + 12, y + 36.5 - gh / 2, gw, gh);
+        gx9 = gw + 10;
+      }
+      if (!im || n == null) tags.push([nm, CLASS_COLOR[W.cls]]);
+      if (n != null) {
+        ctx.font = "900 13px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillStyle = n > 0 ? "#ffd23f" : "#ff6a4a";
+        ctx.fillText(n, x + 10 + gx9, y + 41.5);
+        gx9 += ctx.measureText(String(n)).width + 3;
+        if (sp) {
+          ctx.font = "bold 9px system-ui, sans-serif";
+          ctx.fillStyle = "#c8b478";
+          ctx.fillText("+" + sp, x + 10 + gx9, y + 41);
+          gx9 += ctx.measureText("+" + sp).width + 3;
+        }
+        gx9 += 5;
+      }
     }
     const ab = { sight: "SIGHT", scope: "SCOPE", suppressor: "SUPP", mag: "MAG", grip: "GRIP" };
-    for (const a of ATTACH_IDS) if (p.att[a]) tags.push([ab[a], "#7ff3ff"]);
     for (const [t, k2] of [["dmgT", "dmg"], ["rapidT", "rapid"], ["starT", "star"], ["poisonT", "poison"]]) if (p[t] > 0) tags.push([PU[k2].glyph + Math.ceil(p[t]), PU[k2].color]);
     if (p.shield > 0) tags.push(["SHIELD " + Math.ceil(p.shield), PU.shield.color]);
     if (carries(p, "heal") && HUD_G && HUD_G.area !== "base") tags.push([p.healCd > 0 ? "HEAL " + Math.ceil(p.healCd) + "s" : "HEAL READY", "#7dffb0"]);
@@ -189048,13 +189357,38 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (p.run) tags.push(["RUNNING", "#ffe08a"]);
     if (p.cover) tags.push([p.cv9 ? p.cv9.low ? "BEHIND COVER" : "BACK TO THE WALL" : p.crouch ? "IN COVER, DUCKED" : "IN COVER", "#7fb2ff"]);
     if (p.crouch) tags.push([HUD_G && inTall(HUD_G, p) ? "HIDDEN" : "SNEAKING", "#7dffb0"]);
+    for (const a of ATTACH_IDS) if (p.att[a]) tags.push([ab[a], "#7ff3ff"]);
     ctx.font = "bold 9px system-ui, sans-serif";
-    let tx = x + 10;
+    let tx = x + 10 + gx9;
+    const mx9 = x0 + 196 + (pic ? 46 : 0) - 4;
     for (const [t, c] of tags) {
+      const tw = ctx.measureText(t).width;
+      if (tx + tw > mx9 && tx > x + 10 + gx9) break;
       ctx.fillStyle = c;
       ctx.fillText(t, tx, y + 40);
-      tx += ctx.measureText(t).width + 8;
+      tx += tw + 8;
     }
+  }
+  function subTx9(ctx, w, t, y = 42) {
+    const lim = Math.min(w < 700 ? w - 40 : 2 * Math.min(w / 2 - 262, w * 0.74 - w / 2 + 20), w - 40), one = ctx.measureText(t).width;
+    if (one <= lim || lim < 120) {
+      ctx.fillText(t, w / 2, y);
+      return 0;
+    }
+    const W = t.split(/\s+/);
+    ctx.font = "11.5px system-ui, sans-serif";
+    let a = "", L = [];
+    for (const q of W) {
+      const n = a ? a + " " + q : q;
+      if (a && ctx.measureText(n).width > lim && L.length < 1) {
+        L.push(a);
+        a = q;
+      } else a = n;
+    }
+    L.push(a);
+    L = L.map((q) => q.replace(/^·\s*|\s*·$/g, ""));
+    L.forEach((q, i) => ctx.fillText(q, w / 2, y - 1 + i * 13));
+    return (L.length - 1) * 13;
   }
   var ARROWS = [];
   var ARROW_TOP = 88;
@@ -190021,6 +190355,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     porchUp9(ctx, G);
     dutyDraw9(ctx, G);
     yardOver6(ctx, G);
+    IN9.pad = !!(S && S.padOn);
+    IN9.tch = !!(S && S.touchUsed);
+    {
+      const Q = G.rgQ9;
+      G.rgQ9 = null;
+      if (Q) for (const q of Q) ringFl9(ctx, G, ...q);
+    }
+    gdnFl9(ctx, G);
     fltDraw9(ctx, G, S);
     for (const p of G.players) {
       if (p.fsh) fshDraw9(ctx, G, p);
@@ -190577,9 +190919,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.opn9 ? L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.den ? " \xB7 INFECTED DEN" : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + (L.yard8 ? "" : L.vil9 ? " \xB7 VILLAGE" : L.pn9 ? "" : " \xB7 SETTLEMENT") : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = "#c8c8e0";
-    ctx.fillText(L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved, w / 2, 42);
+    const sub9 = subTx9(ctx, w, L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : "Get in your car to pack up and go") : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   Get in your car to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + "   \xB7   " + G.score.toLocaleString() + "   \xB7   Saved " + G.saved);
     bfHud9(ctx, G, w, h);
     sgHud9(ctx, G, w);
+    gdnHud9(ctx, G, w, h);
     if (G.w9f && !G.w9f.spec && !G.w9f.bm && !G.talk && bfOn9(G)) {
       ctx.font = "800 13px system-ui, sans-serif";
       ctx.textAlign = "right";
@@ -190607,7 +190950,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (G.slowT > 0) inv.push((G.dustT > 0 ? "STAR " : "SLOW-MO ") + Math.ceil(G.slowT));
     ctx.fillStyle = "#ffd23f";
     ctx.font = "bold 12px system-ui, sans-serif";
-    ctx.fillText(inv.join("   \xB7   "), w / 2, 60);
+    ctx.fillText(inv.join("   \xB7   "), w / 2, 60 + sub9);
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
@@ -191404,6 +191747,12 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         setTimeout(resize, 250);
         setTimeout(resize, 700);
       };
+      const top92 = () => {
+        if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+      };
+      window.addEventListener("scroll", top92, { passive: true });
+      window.addEventListener("orientationchange", () => setTimeout(top92, 400));
+      top92();
       window.addEventListener("resize", late);
       window.addEventListener("orientationchange", late);
       if (window.visualViewport) window.visualViewport.addEventListener("resize", late);
