@@ -47491,6 +47491,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       ctx.rotate(Math.PI / 2 + (o.swing || 0));
       ctx.drawImage(im, -grip * len, -th / 2 + (o.side || 0) * th, len, th);
       if (o.extra) o.extra(len, th, grip);
+      if (o.dg) dang9(ctx, o.dg[0], o.dg[1], -grip * len, -th / 2, len, th);
       ctx.restore();
       const reach = Math.min((sup - grip) * len, dh * 0.34);
       return { trigger: [gx + (two ? 4.5 : 0), gy + 1], support: two ? [gx - 4.5, gy + Math.max(5, reach)] : null };
@@ -47507,7 +47508,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const id = e.gun6 && ART["w_" + e.gun6] ? e.gun6 : d.gun === "bat" ? ART.w_bat ? "bat" : "machete" : d.gun, im = ART["w_" + wpId9(G, e, id)], W0 = WEAPONS[id] || { grip: 0.3, hands: 1 };
     if (!im || !im.width) return null;
     const long = d.gun === "sniper" || d.gun === "bow", len = im.width * 0.355 * (W0.scale || 1) * (d.gunK || 1) * clamp(H / (d.H || 56), 0.8, 1);
-    return holdGun(ctx, im, W0, len, W, H, top, { side: id === "scythe" ? 0.42 : 0, swing: tbSwing9(e, d), two: long || W0.cls !== "melee" && W0.hands === 2 });
+    return holdGun(ctx, im, W0, len, W, H, top, { dg: DNG9[id] && [id, e], side: id === "scythe" ? 0.42 : 0, swing: tbSwing9(e, d), two: long || W0.cls !== "melee" && W0.hands === 2 });
   }
   function survGun(ctx, sv, W, H, top) {
     if (sv.pose9) {
@@ -47517,7 +47518,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const gn = sv.gun && hands9(sv), g = gn ? gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return null;
     const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
-    return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => {
+    return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { dg: gn && DNG9[gn.w] && [gn.w, sv], two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => {
       ctx.fillStyle = dishOf(HUD_G)[1];
       ctx.beginPath();
       ctx.ellipse(l * (0.69 - gr), 0, l * 0.19, th * 0.3, 0, 0, 6.283);
@@ -65094,26 +65095,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ctx.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
   }
   function boomAfter(G, x, y, R) {
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 4; i++) {
       const a = Math.random() * 6.283, d = Math.random() * R * 0.5, l = 1.1 + Math.random() * 0.9;
       G.parts.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * 26, vy: -24 - Math.random() * 26, life: l, max: l, color: "rgba(60,60,60,0.7)", size: 11 + Math.random() * 9 });
     }
-    let n = 0;
-    for (const s of G.splats) if (s.scorch) n++;
-    if (n > 30) G.splats.splice(G.splats.findIndex((s) => s.scorch), 1);
-    G.splats.push({ x, y, r: R, seed: Math.random() * 6.283, scorch: 1 });
-  }
-  function drawScorch(ctx, sp) {
-    const im = ART.fi_scorch;
-    if (!im || !im.width) return;
-    const w = sp.r * 1.9;
-    ctx.save();
-    ctx.translate(sp.x, sp.y);
-    ctx.rotate(sp.seed);
-    ctx.globalAlpha = 0.72;
-    ctx.drawImage(im, -w / 2, -w * im.height / im.width / 2, w, w * im.height / im.width);
-    ctx.restore();
-    ctx.globalAlpha = 1;
+    bxGo9(G, x, y, R, 1);
   }
   var lnWorn = (G, p) => p.id === 0 && G.sos && G.sos.kind === "ml14" && G.L && G.L.sos && ART.sq_sam && ART.sq_sam.width ? ART.sq_sam : null;
   TAPES.dad4 = ["YOUR DAD", "NOTHING ON THE LABEL", ["Is it on? It's on. There's a light. Hello.", "I don't sell insurance. I'd like to start with that. I'm sorry about the pens.", "I run the horns. I sit in the middle and I turn a dial. They told me it was to call the birds off the runway.", "It isn't for birds. I've been unplugging things for a year. They plug them back in.", "So I'm fixing the car. When it's done we're all getting in it.", "I'm going to tell you I got a new job. Somewhere with a lake.", "It's nearly done. I know I always say that.", "If I'm not there and it won't start, it's the brass bit. I put it somewhere safe.", "Your drawing's up over my desk. Everybody asks who did it."], null, "dad"];
@@ -103443,6 +103429,297 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const W = clamp(w * 0.19, 128, 170), H = W * 33 / 41;
     gdnPic9(ctx, G, K, at, P, w * 0.5 - W / 2, h - H - 20, W, H, 0);
   }
+  for (let i = 0; i < 4; i++) {
+    DEFAULT_ART["bx_dust" + i] = "art/bx_dust" + i + ".webp";
+    DEFAULT_ART["bx_dirt" + i] = "art/bx_dirt" + i + ".webp";
+  }
+  for (let i = 0; i < 5; i++) DEFAULT_ART["bx_hole" + i] = "art/bx_hole" + i + ".webp";
+  for (const k of "dasw") for (let i = 0; i < 8; i++) DEFAULT_ART["bx_" + k + i] = "art/bx_" + k + i + ".webp";
+  var BXT9 = /* @__PURE__ */ new Map();
+  var BXCL = { dust: { a: [196, 192, 184], s: [240, 246, 252], w: [206, 188, 160] }, dirt: { a: [150, 150, 152], s: [232, 240, 248], w: [196, 152, 104] } };
+  function bxTint9(n, i, k) {
+    const id = "bx_" + n + i, im = ART[id], C = (BXCL[n] || {})[k];
+    if (!im || !im.width) return null;
+    if (!C) return im;
+    const key = id + k;
+    if (BXT9.has(key)) return BXT9.get(key);
+    const c = document.createElement("canvas");
+    c.width = im.width;
+    c.height = im.height;
+    const x = c.getContext("2d");
+    x.drawImage(im, 0, 0);
+    try {
+      const D = x.getImageData(0, 0, c.width, c.height), d = D.data, g = n === "dust" ? 1.12 : k === "s" ? 2.1 : 1.6;
+      for (let q = 0; q < d.length; q += 4) if (d[q + 3]) {
+        const l = Math.min(1.08, (d[q] * 0.35 + d[q + 1] * 0.45 + d[q + 2] * 0.2) / 255 * g);
+        d[q] = Math.min(255, C[0] * l);
+        d[q + 1] = Math.min(255, C[1] * l);
+        d[q + 2] = Math.min(255, C[2] * l);
+      }
+      x.putImageData(D, 0, 0);
+    } catch (e) {
+      return im;
+    }
+    BXT9.set(key, c);
+    return c;
+  }
+  function bxGr9(G, x, y) {
+    const L = G.L, v = L && L.vis && L.vis[Math.floor(y / T) * L.W + Math.floor(x / T)] || "";
+    if (/water|river|pond/.test(v) && !(SNO.on && /pond/.test(v))) return null;
+    if (L.inside || /wood|plank|deck|dock|carpet|carp|felt|rug|board/.test(v)) return /tile|marble|conc|stone|brick|con$|garage/.test(v) ? ["a", 1, 0] : ["w", 3, 0];
+    const hard = /^(rd_hwy|rd_old|rd_bridge|rt_|road|center|cross|pothole|curb|walk|conc|lot|cobble)|asphalt|concrete|crete|brick|stone|marble|tile|helipad|plate/.test(v);
+    if (hard) return ["a", 1, 0];
+    if (SNO.on) return ["s", 2, 0];
+    const gr = /grass|prairie|corn|fallow|forest|lawn|field|marsh|weed|overgrown|yard/.test(v) && !/farmyard/.test(v);
+    return ["d", gr && !/prairie|fallow|corn/.test(v) ? 0 : 4, gr ? 1 : 0];
+  }
+  var bxSt9 = (G) => {
+    if (!G.bx9 || G.bx9.L !== G.L) Object.defineProperty(G, "bx9", { value: { L: G.L, f: [], c: [], p: [] }, writable: true, enumerable: false, configurable: true });
+    return G.bx9;
+  };
+  function bxGo9(G, x, y, R, hole) {
+    const K = bxGr9(G, x, y), S = bxSt9(G);
+    if (Math.hypot(x - G.cam.x, y - G.cam.y) > 1500) hole = hole && 2;
+    const k = K ? K[0] : "s";
+    if (hole !== 2) {
+      if (S.f.length > 9) S.f.shift();
+      S.f.push({ x, y, R, k, t: 0, r: Math.random() * 6.283, w: !K, s: Math.random() * 99 });
+    }
+    if (!K) return;
+    if (hole) {
+      const o = G.splats.find((s) => s.scorch && s.kd && Math.hypot(s.x - x, s.y - y) < R * 0.42);
+      if (o) {
+        o.r = Math.min(Math.max(o.r * 1.1, R), 230);
+      } else {
+        let n2 = 0;
+        for (const s of G.splats) if (s.scorch) n2++;
+        if (n2 > 44) G.splats.splice(G.splats.findIndex((s) => s.scorch), 1);
+        G.splats.push({ x, y, r: R, seed: K[0] === "w" ? 0 : Math.random() * 6.283, scorch: 1, kd: K[0], hl: K[1] });
+      }
+    }
+    if (hole === 2) return;
+    const n = Math.round(clamp(R / 9, 5, 15));
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 6.283 + Math.random() * 0.7, v = R * (0.7 + Math.random() * 1.5), big2 = Math.random() < 0.35, j = big2 ? Math.floor(Math.random() * 5) : 5 + Math.floor(Math.random() * 3);
+      S.c.push({ n: "bx_" + k + (k === "d" && !K[2] ? 4 + j % 4 : j), x: x + Math.cos(a) * R * 0.18, y: y + Math.sin(a) * R * 0.18, z: 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2.6 + Math.random() * 3.4 + R * 8e-3, a: Math.random() * 6.283, va: (Math.random() - 0.5) * 17, w: (big2 ? 13 + Math.random() * 10 : 6 + Math.random() * 4) * clamp(R / 100, 0.75, 1.35), k, t: 0, dn: 0 });
+    }
+    if (S.c.length > 190) S.c.splice(0, S.c.length - 190);
+  }
+  function bxTk9(G, dt) {
+    const L = G.L;
+    if (!L || !dt) return;
+    const S = bxSt9(G);
+    for (const f of G.fx) if (f.kind === "boom" && !f.bx9) {
+      f.bx9 = 1;
+      if (f.size >= 125 && !S.f.some((q) => q.t < 0.25 && Math.hypot(q.x - f.x, q.y - f.y) < q.R)) bxGo9(G, f.x, f.y, Math.min(150, f.size / 2.4), 0);
+    }
+    if (S.f.length) {
+      for (const f of S.f) f.t += dt;
+      S.f = S.f.filter((f) => f.t < 3.6);
+    }
+    if (S.p.length) {
+      for (const p of S.p) p.t += dt;
+      S.p = S.p.filter((p) => p.t < 0.45);
+    }
+    let old = 0;
+    for (const c of S.c) {
+      c.t += dt;
+      if (c.dn) {
+        if (c.t > 100) old = 1;
+        continue;
+      }
+      c.vz -= 13 * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.z += c.vz * dt;
+      c.a += c.va * dt;
+      if (c.z <= 0) {
+        c.z = 0;
+        const v = Math.floor(c.y / T) * L.W + Math.floor(c.x / T), wall = !(L.g[v] === FLOOR || L.g[v] === void 0) && L.g[v] === WALL;
+        if (c.vz < -2.4 && !wall && !c.bn) {
+          c.bn = 1;
+          c.vz *= -0.3;
+          c.vx *= 0.42;
+          c.vy *= 0.42;
+          c.va *= 0.5;
+          if (c.w > 12 && S.p.length < 40) S.p.push({ x: c.x, y: c.y, t: 0, k: c.k, w: c.w * 1.9, r: c.a });
+        } else {
+          c.dn = 1;
+          c.gone = wall || /water|river/.test(L.vis[v] || "") ? 1 : 0;
+        }
+      }
+    }
+    if (old || S.c.some((c) => c.gone)) S.c = S.c.filter((c) => !c.gone && !(c.dn && c.t > 106));
+  }
+  function hole9(k, h) {
+    const key = "hole" + k + h;
+    if (BXT9.has(key)) return BXT9.get(key);
+    const f = ART.fi_scorch, d = bxTint9("dirt", 3, k), o = ART["bx_hole" + h];
+    if (!f || !f.width || !d || !d.width || !o || !o.width) return null;
+    const c = document.createElement("canvas"), N = 430, w = 250;
+    c.width = c.height = N;
+    const x = c.getContext("2d"), put = (im, q, a, r) => {
+      x.save();
+      x.translate(N / 2, N / 2);
+      x.rotate(r);
+      x.globalAlpha = a;
+      const H = q * im.height / im.width;
+      x.drawImage(im, -q / 2, -H / 2, q, H);
+      x.restore();
+    };
+    put(f, w * 1.5, k === "s" ? 0.26 : 0.42, 1);
+    if (k !== "w") put(d, w * 1.72, 0.75, 0.6);
+    put(o, w, 1, 0);
+    BXT9.set(key, c);
+    return c;
+  }
+  function drawScorch(ctx, sp) {
+    const im = sp.kd ? hole9(sp.kd, sp.hl) : ART.fi_scorch;
+    if (!im || !im.width) return;
+    const w = sp.kd ? clamp(sp.r * 1.34, 44, 270) * 1.72 : sp.r * 1.9, h = w * im.height / im.width;
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(sp.seed);
+    if (!sp.kd) ctx.globalAlpha = 0.72;
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+  function bxLo9(ctx, G) {
+    const S = G.bx9;
+    if (!S || S.L !== G.L) return;
+    const cx = G.cam.x, cy = G.cam.y;
+    for (const c of S.c) {
+      if (Math.abs(c.x - cx) > 900 || Math.abs(c.y - cy) > 620) continue;
+      if (!c.dn) {
+        ctx.fillStyle = "rgba(0,0,0,0.26)";
+        ctx.beginPath();
+        ctx.ellipse(c.x + c.z * 9, c.y + c.z * 12 + 2, c.w * 0.42, c.w * 0.3, 0, 0, 6.283);
+        ctx.fill();
+        continue;
+      }
+      const im = ART[c.n];
+      if (!im || !im.width) continue;
+      const h = c.w * im.height / im.width, a = c.t > 100 ? Math.max(0, 1 - (c.t - 100) / 6) : 1;
+      ctx.save();
+      ctx.globalAlpha = 0.3 * a;
+      ctx.fillStyle = "#000";
+      ctx.beginPath();
+      ctx.ellipse(c.x + 2, c.y + 3, c.w * 0.46, h * 0.44, 0, 0, 6.283);
+      ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.a);
+      ctx.drawImage(im, -c.w / 2, -h / 2, c.w, h);
+      ctx.restore();
+    }
+  }
+  function bxHi9(ctx, G) {
+    const S = G.bx9;
+    if (!S || S.L !== G.L || !(S.f.length || S.c.length)) return;
+    const cx = G.cam.x, cy = G.cam.y, wx = Math.cos(WX9.dir) * WX9.wind, wy = Math.sin(WX9.dir) * WX9.wind, ins = G.L.inside ? 0.6 : 1, up = (x, y, z) => {
+      const k = LEAN.Z / (LEAN.Z - z * T);
+      return [cx + (x - cx) * k, cy + (y - cy) * k, k];
+    }, put = (im, x, y, z, w, a, r) => {
+      if (!im || !im.width || a <= 0.05) return;
+      const [X, Y, k] = up(x, y, z), W = w * k;
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(r);
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.drawImage(im, -W / 2, -W / 2, W, W);
+      ctx.restore();
+    }, sm = (a, b, v) => {
+      const u = clamp((v - a) / (b - a), 0, 1);
+      return u * u * (3 - 2 * u);
+    };
+    let busy = 0;
+    for (const f of S.f) if (f.t < 2.6 && Math.abs(f.x - cx) < 800 && Math.abs(f.y - cy) < 560) busy++;
+    for (const p of S.p) put(bxTint9("dust", 3, p.k), p.x, p.y, 0.1, p.w * (1 + p.t * 2.4), 0.85 * (1 - p.t / 0.45), p.r);
+    for (const f of S.f) {
+      if (Math.abs(f.x - cx) > 1050 || Math.abs(f.y - cy) > 760) continue;
+      const R = f.R, t = f.t;
+      if (!f.w && t < 0.8) {
+        const u = t / 0.62, s = R * (1.35 + 1.55 * Math.pow(Math.min(1, u), 0.5)), z = 0.25 + 1.05 * Math.sin(Math.min(1, u) * 3.1);
+        if (u < 0.34) put(bxTint9("dirt", 0, f.k), f.x, f.y, z, s, sm(0, 0.08, u), f.r);
+        if (u > 0.2) put(bxTint9("dirt", 1, f.k), f.x, f.y, z, s, sm(0.2, 0.34, u) * (1 - sm(0.58, 0.8, u)), f.r + 0.4);
+        if (u > 0.55) put(bxTint9("dirt", 2, f.k), f.x, f.y, z * 0.9, s * 1.14, sm(0.55, 0.72, u) * (1 - sm(0.95, 1.28, u)), f.r + 0.8);
+      }
+      const big2 = clamp(R / 90, 0.7, 1.6), D = (ox, oy, s0, r0, dl, al, one) => {
+        const q = t - dl;
+        if (q <= 0) return;
+        const life = 1.7 + 0.9 * big2, u = q / life;
+        if (u >= 1) return;
+        const g = 1 - Math.pow(1 - u, 2.6), w = R * s0 * (0.75 + 1.5 * g), x = f.x + ox * (0.4 + g) + wx * q * 46, y = f.y + oy * (0.4 + g) + wy * q * 46, z = 0.3 + 1.1 * g, r = f.r + r0 + q * 0.16 * (r0 % 2 ? 1 : -1), A = al * ins * 0.92;
+        if (one) {
+          put(bxTint9("dust", u < 0.5 ? 1 : 2, f.k), x, y, z, w, A * sm(0, 0.12, u) * (1 - sm(0.5, 1, u)), r);
+          return;
+        }
+        put(bxTint9("dust", 0, f.k), x, y, z, w, A * (1 - sm(0.06, 0.16, u)), r);
+        put(bxTint9("dust", 1, f.k), x, y, z, w, A * sm(0.05, 0.15, u) * (1 - sm(0.36, 0.62, u)), r);
+        put(bxTint9("dust", 2, f.k), x, y, z, w * 1.05, A * sm(0.34, 0.56, u) * (1 - sm(0.66, 1, u)), r);
+      };
+      for (let i = 0; i < (busy > 4 ? 0 : busy > 2 ? 1 : 2); i++) {
+        const a = f.r + i * 2.7;
+        D(Math.cos(a) * R * 0.5, Math.sin(a) * R * 0.5, 0.78, i * 1.7 + 1, 0.2 + i * 0.05, 0.72, 1);
+      }
+      D(0, 0, 1.12, 0, 0.14, 0.86);
+    }
+    for (const c of S.c) {
+      if (c.dn || Math.abs(c.x - cx) > 900 || Math.abs(c.y - cy) > 620) continue;
+      const im = ART[c.n];
+      if (!im || !im.width) continue;
+      const [X, Y, k] = up(c.x, c.y, c.z), w = c.w * k, h = w * im.height / im.width;
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(c.a);
+      ctx.drawImage(im, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+  DEFAULT_ART.bow_husk = "art/bow_husk.webp";
+  DEFAULT_ART.bow_bone = "art/bow_bone.webp";
+  var DNG9 = { bow: [["bow_husk", 0.358, 0.867, 0.5, 0.02, 0.5, 46, 3.2], ["bow_bone", 0.388, 0.88, 0.48, 0.02, 0.145, 78, 3.9]] };
+  function dang9(ctx, id, who, x0, y0, len, th) {
+    const D = DNG9[id];
+    if (!D || !who) return;
+    const now = performance.now() / 1e3;
+    let S = who.dg9;
+    if (!S) {
+      S = { t: now, x: who.x, y: who.y, f: who.face || 0, vx: 0, vy: 0, a: D.map(() => 0), v: D.map(() => 0), s: Math.random() * 9 };
+      Object.defineProperty(who, "dg9", { value: S, writable: true, enumerable: false, configurable: true });
+    }
+    const dt = Math.min(0.05, now - S.t);
+    if (dt > 1e-3) {
+      S.t = now;
+      const dx = (who.x - S.x) / dt, dy = (who.y - S.y) / dt, far = Math.hypot(who.x - S.x, who.y - S.y) > 60, df = angDiff(who.face || 0, S.f) / dt;
+      S.x = who.x;
+      S.y = who.y;
+      S.f = who.face || 0;
+      const ax = far ? 0 : clamp(dx, -260, 260), ay = far ? 0 : clamp(dy, -260, 260);
+      S.vx += (ax - S.vx) * Math.min(1, dt * 9);
+      S.vy += (ay - S.vy) * Math.min(1, dt * 9);
+      D.forEach((q, i) => {
+        const m = Math.hypot(S.vx, S.vy), jog = m > 20 ? Math.sin(now * 11 + i * 1.3 + S.s) * m * 32e-4 : 0, to = Math.atan2(S.vx * 85e-4 - Math.sin(now * 1.35 + i + S.s) * 0.09 - Math.cos(WX9.dir) * WX9.wind * 0.25, Math.max(0.25, 1 - S.vy * 45e-4)) + jog;
+        for (let k = 0; k < 2; k++) {
+          S.v[i] += (angDiff(to, S.a[i]) * q[6] - S.v[i] * q[7] - clamp(df, -14, 14) * 2.4 + (who.recoil > 0.6 ? (Math.random() - 0.5) * 90 : 0)) * dt / 2;
+          S.v[i] = clamp(S.v[i], -16, 16);
+          S.a[i] += S.v[i] * dt / 2;
+        }
+      });
+    }
+    const M = ctx.getTransform(), s = Math.hypot(M.a, M.b);
+    D.forEach(([n, u, v, ku, kv, w], i) => {
+      const im = ART[n];
+      if (!im || !im.width) return;
+      const lx = x0 + u * len, ly = y0 + v * th, X = M.a * lx + M.c * ly + M.e, Y = M.b * lx + M.d * ly + M.f, a = S.a[i], W = w * len, H = W * im.height / im.width, c = Math.cos(a) * s, d = Math.sin(a) * s;
+      ctx.save();
+      ctx.setTransform(c, d, -d, c, X, Y);
+      ctx.drawImage(im, -ku * W, -kv * H, W, H);
+      ctx.restore();
+    });
+  }
   var PNOS9 = /^(fr|rm|hh|ht)_piano$/;
   function musTick9(G, dt) {
     const L = G.L;
@@ -105818,6 +106095,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     bugs9(G, dt);
     pondSnd9(G, dt);
     wetT9(G, dt);
+    bxTk9(G, dt);
   }
   function wxSky9(ctx, G) {
     if (!wxOut9(G)) return;
@@ -179204,7 +179482,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "7c77f8d7", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "601d07a2", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -188657,8 +188935,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.drawImage(bl, x0 + g.len * 0.9, -bh / 2, blen, bh);
       ctx.globalAlpha = 1;
     }
-    if (img) ctx.drawImage(img, x0, -g.thick / 2, g.len, g.thick);
-    else {
+    if (img) {
+      ctx.drawImage(img, x0, -g.thick / 2, g.len, g.thick);
+      if (DNG9[id]) dang9(ctx, id, p, x0, -g.thick / 2, g.len, g.thick);
+    } else {
       ctx.fillStyle = "#15151c";
       ctx.fillRect(x0, -9, g.len, 18);
       ctx.fillStyle = CLASS_COLOR[W.cls];
@@ -189966,12 +190246,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       for (const a of G.agents) drawAgent(ctx, G, a);
     }
     digGround(ctx, G, camX, camY);
+    for (const sp of G.splats) if (sp.scorch && Math.abs(sp.x - camX) < w / s / 2 + 200 && Math.abs(sp.y - camY) < h / s / 2 + 200) drawScorch(ctx, sp);
+    bxLo9(ctx, G);
     for (const sp of G.splats) {
       if (Math.abs(sp.x - camX) > w / s / 2 + 60 || Math.abs(sp.y - camY) > h / s / 2 + 60) continue;
-      if (sp.scorch) {
-        drawScorch(ctx, sp);
-        continue;
-      }
+      if (sp.scorch) continue;
       if (sp.red != null && ART["hsplat_" + sp.red]) {
         const im = ART["hsplat_" + sp.red], sz = sp.r * 3.2, k = sz / Math.max(im.width, im.height);
         ctx.save();
@@ -190120,6 +190399,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     playDraw(ctx, G);
     actDraw(ctx, G);
     umbDraw9(ctx, G);
+    bxHi9(ctx, G);
     denUp9(ctx, G);
     lvDraw(ctx, G);
     if (L.field) for (const pr of L.props) {
@@ -191425,7 +191705,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   var btnAlt = { ...btn, borderColor: "#3d8bff", background: "rgba(61,139,255,0.12)" };
   var btnDim = { ...btn, borderColor: "#555a80", background: "rgba(255,255,255,0.04)" };
   for (const [k, [n, w]] of Object.entries({ harpoon: [48, 230], dart: [46, 230], hush: [46, 230], hunt: [48, 230], rail: [52, 220], dxbow: [46, 220], sonic: [46, 220], nailr: [44, 220], csword: [44, 220], freeze: [46, 220], sticky: [43, 220], piper: [44, 210], rebars: [43, 210], lrlever: [46, 300], torch: [40, 210], nail: [37, 230], springx: [47, 210], hose: [43, 210], bladel: [42, 210], drilll: [42, 210], pipes: [40, 210], smg: [34, 230], shovel: [43, 300], lrdbl: [41, 280], tommy: [42, 150], wrenchx: [36, 210], tbfork: [43, 170], chain: [39, 180], shockb: [38, 220], tbscythe: [43, 165], pipep: [26, 150], gearm: [33, 150], tbmach: [30, 130], scythe: [39, 97], pitchfork: [40, 98], hayhook: [20, 79] })) if (WEAPONS[k]) WEAPONS[k].scale = n / (w * 0.34);
-  DEFAULT_ART.w_bow = "art/w_bow2.webp";
+  DEFAULT_ART.w_bow = "art/w_bow3.webp";
   Object.assign(WEAPONS.bow, { scale: 34 / (256 * 0.34), grip: 0.06, support: 0.71 });
   function DeadEnds() {
     const cvs = (0, import_react.useRef)(null);
