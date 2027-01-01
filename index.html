@@ -16139,7 +16139,34 @@
   for (const n of ["red", "blue", "yellow", "green", "black", "white"]) DEFAULT_ART["portrait_" + n] = "art/portrait_" + n + ".png";
   for (let k = 0; k < 60; k++) DEFAULT_ART["portrait_surv_" + k] = "art/portrait_surv_" + k + ".png";
   for (let k = 0; k < 31; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
-  var ownW = (G, s) => !G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s) ? s : s.replace(/, Militia(?=[.,!?"\u201d])/g, "").replace(/(^|["\u201c])Militia\. /g, "$1").replace(/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home").replace(/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place").replace(/gas at the Firehouse/g, "gas at your place").replace(/raiders (get )?near the Firehouse/g, "raiders $1near your place").replace(/Three more at the Firehouse/, "Three more at your place").replace(/unload at the Firehouse/, "unload at home");
+  var NMIL9 = [
+    [/, Militia(?=[.,!?"\u201d])/g, ""],
+    [/\bValley Militia, huh\? /g, "What's your name? "],
+    [/You're the Militia\? Talk/g, "You're the one who stops for people? Talk"],
+    [/Dad says you're the Militia\. Can I be in the Militia when I'm big\?/g, "Dad says you stop for people. Can I stop for people when I'm big?"],
+    [/The Valley Militia\. I've been waiting for you/g, "So you're the one. I've been waiting for you"],
+    [/(^|["\u201c'])(Valley )?Militia\. (?=The High|Bold|You're on)/g, "$1"],
+    [/(^|["\u201c'])Valley Militia\. I like/g, "$1Somewhere with a door. I like"],
+    [/joins the Valley Militia \(militia potential (\d+)\/10\)\..*/g, "is coming home with you"],
+    [/We regard the Militia party as a cost/g, "We regard you as a cost"],
+    [/The Militia opens windows wherever it goes/g, "You open windows wherever you go"],
+    [/You'll be the Militia\. And/g, "You'll be the one from the radio. And"],
+    [/"Militia," says Dr\. Coyle/g, '"Ah," says Dr. Coyle'],
+    [/what the Militia did\b/g, "what you did"],
+    [/The Militia and its friends lead/g, "You and your friends lead"],
+    [/wants to join the Valley Militia when he's older/g, "wants to go out on the road when he's older"],
+    [/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home"],
+    [/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place"],
+    [/gas at the Firehouse/g, "gas at your place"],
+    [/raiders (get )?near the Firehouse/g, "raiders $1near your place"],
+    [/Three more at the Firehouse/g, "Three more at your place"],
+    [/unload at the Firehouse/g, "unload at home"]
+  ];
+  var ownW = (G, s) => {
+    if (!G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s)) return s;
+    for (const [a, b] of NMIL9) s = s.replace(a, b);
+    return s;
+  };
   function say(G, pic, name, text, color) {
     text = ownW(G, text);
     if (G.area === "base" && typeof pic === "string" && /^portrait_(red|blue|yellow|green|black|white)$/.test(pic) && chGn9(G) && !G.players.some((p) => !p.away && "portrait_" + p.agent === pic)) {
@@ -29038,7 +29065,7 @@
     return { x: vx / m, y: vy / m };
   }
   function addText(G, x, y, text, color) {
-    G.texts.push({ x, y, text, color: color || "#fff", life: 1.2 });
+    G.texts.push({ x, y, text: ownW(G, text), color: color || "#fff", life: 1.2 });
   }
   function burst(G, x, y, color, n, spd) {
     for (let i = 0; i < n; i++) {
@@ -33293,7 +33320,7 @@
       RECRUIT_CACHE.delete(sv.tint + "|m");
       burst(G, sv.x, sv.y, "#ffd23f", 16, 140);
       sfx("secret");
-      G.banner = { text: "RECRUITED", sub: sv.name + " joins the Valley Militia (militia potential " + potential(personOf(G, sv)) + "/10). Their old job is open: check the ROSTER", t: 3 };
+      G.banner = { text: G.indie ? "COMING WITH YOU" : "RECRUITED", sub: G.indie ? sv.name + " would like to see where you live" : sv.name + " joins the Valley Militia (militia potential " + potential(personOf(G, sv)) + "/10). Their old job is open: check the ROSTER", t: 3 };
       say(G, survPortrait(sv), rankOf(personOf(G, sv)) + ". " + sv.name, ["You got me out. Least I can do is watch your back.", "Valley Militia. I like the sound of that.", "Give me a gun and point me at them.", "I'm done hiding."][sv.type % 4], "#ffd23f");
     } else say(G, survPortrait(sv), rankOf(personOf(G, sv)) + ". " + sv.name, ["Ready when you are.", "Let's go.", "Right behind you."][(G.followSeq || 0) % 3], "#ffd23f");
     sv.state = "follow";
@@ -183313,7 +183340,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "4b7e86d1", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "4f83a1f8", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();

@@ -1305,7 +1305,9 @@ for (const n of ["red", "blue", "yellow", "green", "black", "white"]) DEFAULT_AR
 for (let k = 0; k < 60; k++) DEFAULT_ART["portrait_surv_" + k] = "art/portrait_surv_" + k + ".png";
 for (let k = 0; k < 31; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
 // talk box: one line of dialogue with the speaker's portrait, bottom of the screen
-const ownW = (G, s) => (!G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s) ? s : s.replace(/, Militia(?=[.,!?"\u201d])/g, "").replace(/(^|["\u201c])Militia\. /g, "$1").replace(/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home").replace(/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place").replace(/gas at the Firehouse/g, "gas at your place").replace(/raiders (get )?near the Firehouse/g, "raiders $1near your place").replace(/Three more at the Firehouse/, "Three more at your place").replace(/unload at the Firehouse/, "unload at home")); /* nobody calls you Militia if you never were */
+const NMIL9 = [[/, Militia(?=[.,!?"\u201d])/g, ""], [/\bValley Militia, huh\? /g, "What's your name? "], [/You're the Militia\? Talk/g, "You're the one who stops for people? Talk"], [/Dad says you're the Militia\. Can I be in the Militia when I'm big\?/g, "Dad says you stop for people. Can I stop for people when I'm big?"], [/The Valley Militia\. I've been waiting for you/g, "So you're the one. I've been waiting for you"], [/(^|["\u201c'])(Valley )?Militia\. (?=The High|Bold|You're on)/g, "$1"], [/(^|["\u201c'])Valley Militia\. I like/g, "$1Somewhere with a door. I like"], [/joins the Valley Militia \(militia potential (\d+)\/10\)\..*/g, "is coming home with you"], [/We regard the Militia party as a cost/g, "We regard you as a cost"], [/The Militia opens windows wherever it goes/g, "You open windows wherever you go"], [/You'll be the Militia\. And/g, "You'll be the one from the radio. And"], [/"Militia," says Dr\. Coyle/g, "\"Ah,\" says Dr. Coyle"], [/what the Militia did\b/g, "what you did"], [/The Militia and its friends lead/g, "You and your friends lead"], [/wants to join the Valley Militia when he's older/g, "wants to go out on the road when he's older"],
+  [/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home"], [/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place"], [/gas at the Firehouse/g, "gas at your place"], [/raiders (get )?near the Firehouse/g, "raiders $1near your place"], [/Three more at the Firehouse/g, "Three more at your place"], [/unload at the Firehouse/g, "unload at home"]],
+  ownW = (G, s) => { if (!G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s)) return s; for (const [a, b] of NMIL9) s = s.replace(a, b); return s; }; /* nobody calls you Militia if you never were */
 function say(G, pic, name, text, color) { text = ownW(G, text); if (G.area === "base" && typeof pic === "string" && /^portrait_(red|blue|yellow|green|black|white)$/.test(pic) && chGn9(G) && !G.players.some((p) => !p.away && "portrait_" + p.agent === pic)) { pic = "br_face"; name = "CHIEF BRANNIGAN"; color = "#ff9a7a"; } if (G.sos && VCR9.has(G.sos.kind) && SOS[G.sos.kind].voice === name && !/[,·]/.test(name)) name += " · ON THE RADIO"; else if (G.sos && name === "MAMA HOOT" && SOS[G.sos.kind].voice !== name && !(G.survivors || []).some((v) => v.nameSet === name)) name += " · ON THE RADIO"; G.talk = { pic, name, text, color: color || "#ffffff", t: 4.2 }; if (G.sos) vcSay9(G, pic, name); noteDown(G, name, text, { pic }); }
 const PORTRAIT_CROP = new Map();
 function portraitOf(pic) { // a key into ART, a canvas, or {img, crop:[x,y,w,h] as fractions}
@@ -5718,7 +5720,7 @@ function flowStep(L, field, o, sign) {
 }
 
 /* ----------------------------- COMBAT ------------------------------ */
-function addText(G, x, y, text, color) { G.texts.push({ x, y, text, color: color || "#fff", life: 1.2 }); }
+function addText(G, x, y, text, color) { G.texts.push({ x, y, text: ownW(G, text), color: color || "#fff", life: 1.2 }); }
 function burst(G, x, y, color, n, spd) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * 6.283, s = (0.3 + Math.random()) * (spd || 160);
@@ -7543,7 +7545,7 @@ function recruitSurvivor(G, p, only) { // USE on someone living at the Firehouse
     sv.max = sv.hp = recruitHp(G, personOf(G, sv));
     RECRUIT_CACHE.delete(sv.tint); RECRUIT_CACHE.delete(sv.tint + "|m");
     burst(G, sv.x, sv.y, "#ffd23f", 16, 140); sfx("secret");
-    G.banner = { text: "RECRUITED", sub: sv.name + " joins the Valley Militia (militia potential " + potential(personOf(G, sv)) + "/10). Their old job is open: check the ROSTER", t: 3 };
+    G.banner = { text: G.indie ? "COMING WITH YOU" : "RECRUITED", sub: G.indie ? sv.name + " would like to see where you live" : sv.name + " joins the Valley Militia (militia potential " + potential(personOf(G, sv)) + "/10). Their old job is open: check the ROSTER", t: 3 };
     say(G, survPortrait(sv), rankOf(personOf(G, sv)) + ". " + sv.name, ["You got me out. Least I can do is watch your back.", "Valley Militia. I like the sound of that.", "Give me a gun and point me at them.", "I'm done hiding."][sv.type % 4], "#ffd23f");
   } else say(G, survPortrait(sv), rankOf(personOf(G, sv)) + ". " + sv.name, ["Ready when you are.", "Let's go.", "Right behind you."][(G.followSeq || 0) % 3], "#ffd23f");
   sv.state = "follow"; sv.leader = p.id; sv.seq = (G.followSeq = (G.followSeq || 0) + 1);
