@@ -18052,8 +18052,8 @@
       pic0: "pf_no_0",
       title: "A letter for Danny",
       target: null,
-      intro: "My kid brother Danny joined the Order of the Eagle. I broadcast to him every night and I don't know if he hears it. Get this letter to an Order patrol. They won't shoot a messenger they're not at war with.",
-      goal: "Give Teddy's letter to any Order patrol (not while at war with them)",
+      intro: "My kid brother Danny joined the Order of the Eagle. I broadcast to him every night and I don't know if he hears it. Get this letter to an Order patrol. Hold it up where they can see it. They don't get a lot of mail.",
+      goal: "Give Teddy's letter to an Order patrol on the road, or hand it in at their checkpoint on US-61",
       back: "Tell Teddy at Night Owl Tower",
       done: "He wrote back? He says he's okay. He says he hears me every night. Thank you, Militia.",
       reward: { cash: 150, rep: { owls: 30, order: 10 } }
@@ -18098,6 +18098,7 @@
       ENDING_TXT[pick2 !== "down" ? "order" : K ? "order3" : "order2"] = E9;
     }
     if (LNS(G).lock === "haulers") ENDING_TXT.haulers = ["MILE 61", "There's traffic on 61 again. Earl complains about it every morning, over coffee, to anybody who'll sit down. " + (pick2 === "down" ? "The manifest's up on the wall by the coffee machine. It's got forty-one crates on it, and every one's crossed off." : "The switch is in his safe, in a pie tin, and he's the only one with the number.") + (LNS(G).peggy ? " There's a yellow couch in the diner now. He won't say where he found it. Nobody else sits on it unless he asks them to." : "")];
+    if (LNS(G).lock === "owls") ENDING_TXT.owls = ["ALL THE LITTLE LIGHTS", "They build it again, out of the old one. Mama Hoot reads out every town that answered. It used to take a minute. Tonight it takes until two in the morning, and nobody turns it off. " + (pick2 === "down" ? "Len Tull does the weather now. He hums it." : "The switch is in the drawer with the spare fuses. Len Tull sits next to it every night, humming, in case.") + " You listen to it from the hill. And then she says your name, and you turn it up a bit."];
     if (LNS(G).lock === "river") ENDING_TXT.river = ["FIFTEEN DOLLARS, IF YOU'VE GOT IT", "There's a lantern on every post of the bridge, and a box for the money. You put it in yourself, and nobody counts it. The King sits out on his boat in the evening with his hat on. On Sundays Mags ties up next to him. She's still got the number on the side. He's asked her twice if he can touch up the paint."];
     const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
     if (pick2 === "choir") return ["choir", ...dc];
@@ -19201,7 +19202,11 @@
         sv.qLine = nm === "LILY" ? "You know my dad? Marcus? Is he okay? ...Can we go now?" : "The gray people said I was a gift from the fire. Are you taking me home?";
       }
     }
-    G.banner = GB ? { text: loc.name, sub: st.cleared ? GB.done : GB.sub, t: st.cleared ? 2.5 : 3.2 } : st.cleared ? { text: loc.name, sub: L.cult ? "The fields are quiet. The Reapers are gone." : "Quiet now. The crew is gone.", t: 2.5 } : { text: loc.name, sub: L.cult ? "Reaper cult. Free the people in the corn cages." : "Raider camp. Free the prisoners in the cages.", t: 3.2 };
+    G.banner = GB ? { text: loc.name, sub: st.cleared ? GB.done : GB.sub, t: st.cleared ? 2.5 : 3.2 } : st.cleared ? { text: loc.name, sub: L.cult ? "The fields are quiet. The Reapers are gone." : "Quiet now. The crew is gone.", t: 2.5 } : { text: loc.name, sub: L.cult ? "Reaper cult. Free the people in the corn cages." : loc.kind === "order" || loc.kind === "orderhq" ? "An Order outpost. There's people in the cages" : "Raider camp. Free the prisoners in the cages.", t: 3.2 };
+    {
+      const k9 = (G.pickups || []).find((o) => o.kind === "quest" && QUESTS[o.q] && QUESTS[o.q].item);
+      if (k9) G.banner.sub = QUESTS[k9.q].item.label.replace(/^./, (c) => c.toUpperCase()) + " is in here somewhere. Follow the arrow";
+    }
     if (!st.cleared && G.enemies.some((e) => e.sleep)) G.banner = { text: loc.name, sub: "Most of them are asleep. Sneak in, or wake the whole camp", t: 3.6 };
   }
   function enterSettlement(G, loc) {
@@ -21312,8 +21317,9 @@
       if (Q.choice) return Q.choice.map(([k, l, sb]) => ({ id: "q_pick:" + k, label: l, sub: sb })).concat([{ id: "q_no", label: "Not yet", sub: "Think it over" }]);
       return [{ id: "q_yes", label: "I'll do it", sub: Q.goal }, { id: "q_no", label: "Not now", sub: "" }];
     }
-    const F = PFAC[p.fac], want0 = wantsYou(G, p), want = p.atHome && want0 === "toll" ? null : want0, o = [], pay = Math.round(Math.max(25, p.str * 14) * (1 - 0.15 * charm(G))), toll = Math.round((20 + p.str * 2) * (1 - 0.15 * charm(G)));
+    const F = PFAC[p.fac], want0 = e.calm9 ? null : wantsYou(G, p), want = p.atHome && want0 === "toll" ? null : want0, o = [], pay = Math.round(Math.max(25, p.str * 14) * (1 - 0.15 * charm(G))), toll = Math.round((20 + p.str * 2) * (1 - 0.15 * charm(G)));
     const haulScrap = (G.haul || []).filter((c) => c.type === "scrap").reduce((a, c) => a + c.amt, 0);
+    if (p.fac === "order" && qState(G, "teddy") === "active") o.push({ id: "deliver", label: want ? "\u2605 Hold up Teddy's letter" : "\u2605 Hand over Teddy's letter", sub: want ? "It's got DANNY VOSS on the front, in big letters. They might stop" : "For Danny Voss, if he's still with them" });
     if (want === "attack" && e.how === "caught") {
       o.push({ id: "fight", label: "Fight", sub: "On the roadside. " + (comps(G).with.length || (G.convoy || []).length ? "Whoever's with you climbs out too." : "It's just you.") });
       if (F.pay || p.angry) o.push({ id: "pay", label: "Pay them off \xB7 $" + pay, sub: G.cash >= pay ? "They'll leave you alone for a day" : "You only have $" + G.cash, dis: G.cash < pay });
@@ -21381,7 +21387,6 @@
         o.push({ id: "gift", label: "Bring them supplies \xB7 $40", sub: "Standing: " + frepStatus(G, p.fac) + " " + repTxt(rep1(G, p.fac)) + (fr ? " \xB7 " + FRIEND[p.fac].perk : " \xB7 Friends: " + FRIEND[p.fac].perk.toLowerCase()), dis: G.cash < 40 });
       }
       for (const [qid, Q] of Object.entries(QUESTS)) if (Q.deliver === p.fac && qState(G, qid) === "active" && !p.atHome) o.push({ id: "q_give:" + qid, label: "\u2605 Hand over: " + Q.title, sub: "From " + Q.who });
-      if (p.fac === "order" && qState(G, "teddy") === "active") o.push({ id: "deliver", label: "\u2605 Hand over Teddy's letter", sub: "For Danny Voss, if he's still with them" });
       if (p.fac === "order") {
         o.push({ id: "tribute", label: "Donate to the war effort \xB7 $50", sub: "Raises your standing with the Order", dis: G.cash < 50 }, { id: "news", label: "Ask for news", sub: "They know where the raiders ride" });
       }
@@ -21634,11 +21639,17 @@
     }
     if (id === "deliver" && qState(G, "teddy") === "active") {
       qSet(G, "teddy", "return");
+      if (wantsYou(G, p)) {
+        e.calm9 = 1;
+        p.paidT = ws.time + 24 * 60;
+        p.mode = "idle";
+        p.wait = 30;
+      }
       G.orderRep = Math.max(G.orderRep || 0, (G.orderRep || 0) + 2);
       e.qpic = "pq_danny";
       e.who = "DANNY VOSS";
       e.line = "Teddy? He's alive? I hear the show every night. Tell him... tell him I'm sorry I left. I'll write it down.";
-      e.note = "Danny scribbles a reply on the back of the letter.";
+      e.note = "Danny scribbles a reply on the back of the letter." + (e.calm9 ? " Everybody else has put their guns down. They're all pretending to look at the sky." : "");
       return "encounter";
     }
     if (id === "bounty" && G.bounty > 0) {
@@ -27552,7 +27563,7 @@
   }] };
   var orN9 = (G) => Object.keys(G.quests || {}).filter((k) => /^(or|ol)\d+$/.test(k) && G.quests[k] === "done").length;
   var kaneIn9 = (G) => LNS(G).head === "kane" && qState(G, "ol18") !== "active" && !!qState(G, "ol18");
-  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > -40 ? kaneIn9(G) ? { ...ORDER_DESK, who: "THE HIGH MARSHAL", talk: "THE MARSHAL", pic: "pq_marshal", hi: `He's behind her desk. He's left her maps up, and he's using her good cup. "There's tea," says the Marshal. "Do sit down."`, trade: [...ORDER_DESK.trade.slice(0, 3), (g) => {
+  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > BREAK && !cutOff(G, "order") ? kaneIn9(G) ? { ...ORDER_DESK, who: "THE HIGH MARSHAL", talk: "THE MARSHAL", pic: "pq_marshal", hi: `He's behind her desk. He's left her maps up, and he's using her good cup. "There's tea," says the Marshal. "Do sit down."`, trade: [...ORDER_DESK.trade.slice(0, 3), (g) => {
     ORDER_DESK.trade[3](g);
     return `"How kind," says the Marshal. He puts it in a drawer. You don't get a receipt. (Order standing up, the Guard's down)`;
   }] } : G.indie ? { ...ORDER_DESK, hi: G.join === "order" ? "You're on time, or you're early. Either is acceptable. State your business." : orN9(G) >= 3 ? "You do the work, and you don't wear the coat. I've got a form in this drawer with your name at the top. I did the top part myself." : orN9(G) ? "You came back. Most people don't. There's coffee, and it's bad. State your business." : "You're not one of mine, and you're not Militia. You're early, though. I like early. State your business." } : ORDER_DESK : null;
@@ -27787,9 +27798,13 @@
     }
   });
   var qPicked = (G, id) => (G.quests || {})[id + "_pick"];
+  var qFoe9 = (G, Q) => {
+    const f = Q.giver, me = LNS(G).lock && CREED[LNS(G).lock] ? LNS(G).lock : G.join;
+    return !!(me && !Q.main && f !== me && CREED[me] && (CREED[me][1].includes(f) || CREED[f] && CREED[f][1].includes(me)));
+  };
   var qOpen = (G, id) => {
     const Q = QUESTS[id];
-    return !Q.auto && !qState(G, id) && (!Q.after || qState(G, Q.after) === "done") && (!Q.cond || Q.cond(G));
+    return !Q.auto && !qState(G, id) && !qFoe9(G, Q) && (!Q.after || qState(G, Q.after) === "done") && (!Q.cond || Q.cond(G));
   };
   function opSpot(G, id) {
     const Wd = G.worldMap, C = Wd.opAt = Wd.opAt || {};
@@ -27921,6 +27936,10 @@
     if (D.key === "order" && G.join !== "order" && !LNS(G).lock && CREED.order && rep1(G, "order") >= 30 && !cutOff(G, "order")) opts.unshift(["\u2605 Sign on with the Order", "You'd ride for the Warden" + (G.fits && G.fits.iron ? "" : ", and there's an Ironclad in it"), (g) => {
       joinPage(g, "order");
       return lnAgain(g);
+    }]);
+    if (D.key === "order" && qState(G, "teddy") === "active") opts.unshift(["\u2605 Hand in Teddy's letter", "For Danny Voss, if he's still with them", (g) => {
+      qSet(g, "teddy", "return");
+      return stay(`"We don't accept personal mail," says Adler. She reads the name on the front. She goes to the door and shouts it across the yard, and a boy in a helmet that's too big for him comes running. He reads it standing up. Then he sits down on the step and reads it again. "I hear the show every night," says Danny. "Tell him I'm sorry I left." He writes it on the back. Adler lends him her pen.`);
     }]);
     if (D.key === "order") opts.push(...lnFac(G, "order").map((r) => r[1]));
     if (D.key === "order" && G.join === "order" && !LNS(G).lock) opts.push(["Walk out on them", "They won't forgive it", (g) => {
@@ -35835,7 +35854,7 @@
       for (let k = G.pickups.length - 1; k >= 0; k--) {
         const pk = G.pickups[k];
         if (pk.cool > 0 || !!pk.roof !== !!p.roof || p.climb || skyHigh(G, p)) continue;
-        if (Math.hypot(pk.x - p.x, pk.y - p.y) < p.r + 14) applyPickup(G, p, k);
+        if (Math.hypot(pk.x - p.x, pk.y - p.y) < p.r + (pk.kind === "quest" ? 34 : 14)) applyPickup(G, p, k);
       }
       const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T);
       for (let y = ty - 6; y <= ty + 6; y++)
@@ -47635,7 +47654,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       for (const k in FIT) {
         const f = FIT[k][1];
         if (f && k !== "iron" && !isSp9(k) && FRIEND[f] && ((G.frep || {})[f] || 0) >= 50 && !hasFit(G, k) && !G.banner) {
-          fitGive(G, k, fName(f) + " gave you one of theirs");
+          fitGive(G, k, facIn9(f).replace(/^t/, "T") + " gave you one of theirs");
           break;
         }
       }
@@ -48138,6 +48157,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
           repSet(g, cur, Math.min(BREAK, rep1(g, cur)));
         }
         g.join = f;
+        for (const q of Object.keys(g.quests || {})) if ((g.quests[q] === "active" || g.quests[q] === "return") && QUESTS[q] && qFoe9(g, QUESTS[q])) {
+          delete g.quests[q];
+          g.jobs = (g.jobs || []).filter((j) => j.q !== q);
+        }
         g.repQuiet = 1;
         repSet(g, f, Math.max(50, rep1(g, f)));
         for (const r of foes) repSet(g, r, rep1(g, r) - 10);
@@ -70223,7 +70246,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: FAYE,
       voice: "FAYE",
       land: `It's a small boat, and it's a big river. There's ice going past, and it clinks. Faye's holding the tape recorder like it's a baby that's just gone off. "There's a patch out there where there's no echo," she whispers. "It moves about. You've got to stay in it. Don't splash."`,
-      steps: [{ k: "use", at: "door", n: 1, sec: 0.8, label: "THE BOAT", text: "Get in, one at a time" }, { k: "row", mode: "beam", need: 34, label: "THE QUIET", meter: "answer", text: "Stay in the quiet patch while it plays", say: "Playing. ...One. Two. Three. Shhh. Four.", pre: (G) => lnClock(G, 1), lines: ["Nothing. That's just the river.", "Was that...? No. That was my stomach.", "Six. Seven. Eight. Nine. ...Play it again.", "There! THERE. Did you hear that? It's behind it. There's somebody behind it."] }],
+      steps: [{ k: "use", at: "door", n: 1, sec: 0.8, label: "THE BOAT", text: "Get in, one at a time" }, { k: "row", mode: "beam", need: 28, label: "THE QUIET", meter: "answer", text: "Stay in the quiet patch while it plays", say: "Playing. ...One. Two. Three. Shhh. Four.", pre: (G) => lnClock(G, 1), lines: ["Nothing. That's just the river.", "Was that...? No. That was my stomach.", "Six. Seven. Eight. Nine. ...Play it again.", "There! THERE. Did you hear that? It's behind it. There's somebody behind it."] }],
       fail: "The recorder's in the river. Faye's lying face down in the bottom of the boat",
       done: `HOOOM, says the river, from a long way up. It isn't an echo. It's a better one than yours. It's got a proper amplifier. Faye turns the volume right up, and there's a bird on it, and somebody says "Fore!"`
     }),
@@ -70953,15 +70976,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   LNK.wires = (G, dt, q, S) => {
     const at = G.L.spots[S.at];
-    if (!q.wr) q.wr = { f: at.map(() => 1), z: 1.5, n: 0 };
+    if (!q.wr) q.wr = { f: at.map(() => 1), z: 5, n: 0 };
     const W = q.wr;
     q.t += dt;
     W.z -= dt;
     const alive = at.map((_, k) => k).filter((k) => W.f[k] > 0);
     if (W.z <= 0) {
-      W.z = Math.max(1.5, 3.3 - q.t / 45);
+      W.z = Math.max(2.4, 4 - q.t / 50);
       W.n++;
-      const k = pick(alive), [x, y] = at[k], R = q.t > 40 ? 3 : 2;
+      const k = pick(alive), [x, y] = at[k], R = q.t > 60 ? 3 : 2;
       for (let n = 0; n < R; n++) {
         const lf = x < 40, t = S.foes[(W.n * 2 + n) % S.foes.length], e = sosPut(G, t, clamp(x + (lf ? -1 : 1) * (9 + Math.random() * 3), 3, G.L.W - 4) * T, clamp(y + (Math.random() - 0.5) * 12, 3, G.L.H - 4) * T, { trance: 1, wk: k });
         e.mv = 105;
@@ -70978,7 +71001,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       e.tA = Math.atan2(y * T - e.y, x * T - e.x);
       e.mv = d > 0.9 * T ? 105 : 0;
       if (d < 1.7 * T) {
-        W.f[k] = Math.max(0, W.f[k] - dt * 0.05);
+        W.f[k] = Math.max(0, W.f[k] - dt * 0.035);
         if (Math.random() < dt * 5) burst(G, x * T, y * T, "#ffd9a0", 3, 160);
         if (W.f[k] <= 0) {
           sfx("bigboom");
@@ -71368,10 +71391,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     q.zz = 0.9;
     boatGo(G, q, c, [13.2, 3, 57.6, 33], 0.62);
     R.t += dt;
-    const bx = 35 + Math.cos(R.t * 0.16 + 2.6) * 15, by = 18 + Math.sin(R.t * 0.27) * 9.6;
+    const bx = 35 + Math.cos(R.t * 0.095 + 2.6) * 14, by = 18 + Math.sin(R.t * 0.15) * 9;
     R.bx = bx * T;
     R.by = by * T;
-    const inn = Math.hypot(q.cx - R.bx, q.cy - R.by) < 3.1 * T;
+    const inn = Math.hypot(q.cx - R.bx, q.cy - R.by) < 3.5 * T;
     R.inn = inn;
     R.f = clamp(R.f + (inn ? dt / S.need : -dt * 0.01), 0, 1);
     R.z -= dt;
@@ -71388,7 +71411,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         dropProp(L, o);
         R.lg = R.lg.filter((z) => z !== o);
         if (hit) {
-          q.vhp -= 13;
+          q.vhp -= 10;
           G.shake = Math.max(G.shake || 0, 0.35);
           sfx("hit");
           burst(G, (o.x + 1) * T, (o.y + 0.6) * T, "#dff0fa", 26, 240);
@@ -71971,7 +71994,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, marks: (G, q, S) => q.rw && !q.rw.inn ? [[q.rw.bx, q.rw.by, S.label, "#c8f0ff"]] : [], rings: (ctx, G, q) => {
       const R = q.rw;
       if (!R || !q.cab) return;
-      groundRing(ctx, G, R.bx, R.by, 3.1 * T, "#c8f0ff", R.f, "", true, { ic: "@arr" });
+      groundRing(ctx, G, R.bx, R.by, 3.5 * T, "#c8f0ff", R.f, "", true, { ic: "@arr" });
       bar3(ctx, q.cx - 44, q.cy - 66, 88, R.f, "#7fa0ff");
     } },
     ice: { line: (G, q, S) => {
@@ -72336,7 +72359,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ["BASSETT", "portrait_surv_35", "A WOMAN IN ELEVATOR NINE", `She doesn't say anything. You nod at her. The tape's going round. She holds the microphone right up to a crib, and it's somebody very small, breathing. It's a whole minute of it. There's a hiccup at the end. "That's Dorothy," she says.`, "somebody asleep"],
     ["KING", "pf_rk_4", "THE RIVER KING, KING'S LANDING", `"My people," says the River King. He's written it down. It goes on for four pages. He looks at the pages, and he looks at the tape going round, and he puts them in his pocket. "It's three hundred yards," he says, quite quickly. "If you wanted to come over. I'd have the lanterns on." You don't know who he's talking to.`, "somebody asking somebody over"],
     ["DALE", "gpt_rs_1", "BROTHER DALE, RUST SAINTS", `"I'm not sorry for most of it," says Brother Dale. "There was a fella with a green truck, though. On 34. He had a kid in with him, and we let them go, and I never knew if they got anywhere." He scratches his neck. "So if that's you," he says. "I've still got his hat."`, "somebody's hat"],
-    ["DANNY", "portrait_surv_18", "A BOY IN A GRAY COAT", `He's come in over the back fence with his collar up. He's with the Order. He's Teddy's brother. "I haven't got long," says Danny. "I'm not supposed to have a voice." He turns so that he's facing the tower. "I hear you every night," he says. "Every night, Ted. You talk too fast."`, "somebody's brother"],
+    ["DANNY", "pq_danny", "A BOY IN A GRAY COAT", `He's come in over the back fence with his collar up. He's with the Order. He's Teddy's brother. "I haven't got long," says Danny. "I'm not supposed to have a voice." He turns so that he's facing the van. "I hear you every night," he says. "Every night, Ted. You talk too fast."`, "somebody's brother"],
     ["YOU", "me_ask", "YOU", "There's a minute left at the end, and nobody else in the room. You press the button. You weren't going to. You say where the house was. You say what they were called. You say there was a car, and it was nearly done. It isn't a whole minute. You let it run.", "four names, and a car"]
   ];
   function minPage(G) {
@@ -148428,6 +148451,12 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     return l ? { ...l, n: "On the roads near " + l.n } : null;
   };
   function qWhere9(G, id, Q, s) {
+    if (id === "teddy" && s === "active") {
+      const f = qFoes9(G, "order");
+      if (f && f.mv) return f;
+      const c = qPlace9(G, "US-61 CHECKPOINT");
+      return c && cutOff(G, "order") ? { ...c, n: "On the roads near US-61" } : c;
+    }
     const j = (G.jobs || []).find((q) => q.q === id);
     if (s === "active") {
       if (j) return qSpot9(j.x + (j.kind === "op" ? 0.5 : 0), j.y + (j.kind === "op" ? 0.5 : 0), j.kind === "race" ? "Hurry" : "");
@@ -148487,8 +148516,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       const m = QUESTS.mq1, z = qState(G, "mq1");
       return { ...base, id: "mq1", t: e.t, g: z === "active" ? m.goal : z === "return" ? m.back : z ? e.goal : "It's a bit soon for that. Keep busy, and he'll turn up", w: z === "active" ? qWhere9(G, "mq1", m, z) : z ? qPlace9(G, giverHome("owls")) : null, pic: m.pic, back: z === "return" };
     }
+    if (Q && !s && Q.after && qState(G, Q.after) !== "done" && Q.giver !== "ln") {
+      let b = Q.after;
+      while (QUESTS[b] && !qState(G, b) && QUESTS[b].after && qState(G, QUESTS[b].after) !== "done") b = QUESTS[b].after;
+      const B = QUESTS[b], z = qState(G, b);
+      if (B && B.title) return { ...base, id: b, t: B.title, g: z === "active" ? B.goal : z === "return" ? B.back : low8(String(B.who || "Somebody").toLowerCase()) + " wants a word, at " + niceName(giverHome(B.giver) || "the tower"), w: z && qWhere9(G, b, B, z) || qPlace9(G, giverHome(B.giver)), pic: B.pic, back: z === "return" };
+    }
     if (s === "active") return { ...base, id: e.id, t: e.t, g: e.id === "mq5" ? e.goal : (e.id === "in13" || e.id === "in14") && !G.raid && own ? "You're not finished. Look in the mailbox again" : Q && Q.goal || e.goal, w: Q && qWhere9(G, e.id, Q, s) || (e.op ? null : qPlace9(G, home)), pic, at9: (e.id === "in13" || e.id === "in14") && !G.raid && own ? "hm:ln" : "" };
-    const g = s === "return" ? own ? e.id === "in10" ? "Take the key home, and try it on the box" : "Back to the mailbox" : Q && Q.back || e.back || "Go back and tell them" : e.quiet ? e.goal : own ? G.L && G.L.home && G.area !== "world" ? "There's something in the mailbox" : "There's something in the mailbox at your old house" : S.at || agentBy(lnGiver(G, e)).name.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + " wants you, at the Firehouse";
+    const g = s === "return" ? own ? e.id === "in10" ? "Take the key home, and try it on the box" : "Back to the mailbox" : Q && Q.back || e.back || "Go back and tell them" : e.quiet ? e.goal : own ? G.L && G.L.home && G.area !== "world" ? "There's something in the mailbox" : "There's something in the mailbox at your old house" : (side === "owls" && qState(G, "nw16") === "done" ? "Mama Hoot's asking for you. She's in the van, by what's left of the tower" : S.at) || agentBy(lnGiver(G, e)).name.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + " wants you, at the Firehouse";
     return { ...base, id: e.id, t: own && !s ? e.id === "in6" ? "Somebody's at your mailbox" : "You've got mail" : e.t, g: own && !s && e.id === "in6" ? "Go and see who it is" : g, w: s === "return" && Q && Q.giver !== "ln" ? qWhere9(G, e.id, Q, s) : qPlace9(G, home), pic, back: s === "return", who: own ? "" : S.who || "", at9: own ? "hm:ln" : "" };
   }
   function qAll9(G) {
@@ -148644,6 +148679,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function trkHere9(G, e) {
     const L = G.L;
     if (!L || !e.w) return null;
+    {
+      const k = G.area !== "world" && (G.pickups || []).find((o) => o.kind === "quest" && o.q === e.id);
+      if (k) return [k.x, k.y, QUESTS[k.q].item.label];
+    }
     if (e.at9 === "strip") {
       const p = G.players[0];
       if (G.area !== "town" || !p || p.roof) return null;
@@ -151798,7 +151837,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     c.by = by;
     c.at = at && G.war9.own[at] === by && !prOf9(G, by).length ? at : prAt9(G, by);
     c.d = dayNo(G);
-    wSay9(G, c.n + " IS CAPTURED", wNm9(G, by) + " have got them at " + c.at + ". " + wNm9(G, f) + " will want them back", f === "me" || by === "me" ? "cd_cell" : 1);
+    wSay9(G, c.n + " IS CAPTURED", (by === "me" || !PFAC[by] ? wNm9(G, by) : facIn9(by).replace(/^t/, "T")) + " have got them at " + niceName(c.at) + ". " + (f === "me" || !PFAC[f] ? wNm9(G, f) : facIn9(f).replace(/^t/, "T")) + " will want them back", f === "me" || by === "me" ? "cd_cell" : 1);
     return true;
   }
   function wLet9(G, c, f, how) {
@@ -183668,7 +183707,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "01a42abc", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "882048ca", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
