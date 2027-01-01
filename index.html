@@ -18097,6 +18097,7 @@
       const E9 = pick2 === "down" ? K ? ["THE MARSHAL'S CHAIR", "Nobody's holding the line now. The Marshal takes a chair out to the edge of the last road in Iowa, and he sits in it, and he looks west. He's there every day. He's got four thousand people waiting for him to say he was right. So far nothing's come."] : ["FOUR MINUTES, AND THEN THE SWITCH", "Adler asked for four minutes. She got them, and then you broke the switch off. She has the trial in the spring, and the first one to give evidence is her. About half the army stays on. They don't march anywhere. They're mostly fixing roofs."] : K ? ["THE ORDER'S MACHINE", "The siren belongs to the Eagle. The factories run day and night, and the dead stand along the border, shoulder to shoulder, facing west. It's never been so safe. You can hear the hum from anywhere in Iowa. After a while, you can't."] : ["JUST UNTIL IT'S SAFE", "Adler asked for four minutes. You told her it'd be a waste to turn it off now, and she looked at you for a long time. She still asks, on the first of every month. You tell her soon. She writes it down, with the date."];
       ENDING_TXT[pick2 !== "down" ? "order" : K ? "order3" : "order2"] = E9;
     }
+    if (LNS(G).lock === "haulers") ENDING_TXT.haulers = ["MILE 61", "There's traffic on 61 again. Earl complains about it every morning, over coffee, to anybody who'll sit down. " + (pick2 === "down" ? "The manifest's up on the wall by the coffee machine. It's got forty-one crates on it, and every one's crossed off." : "The switch is in his safe, in a pie tin, and he's the only one with the number.") + (LNS(G).peggy ? " There's a yellow couch in the diner now. He won't say where he found it. Nobody else sits on it unless he asks them to." : "")];
     if (LNS(G).lock === "river") ENDING_TXT.river = ["FIFTEEN DOLLARS, IF YOU'VE GOT IT", "There's a lantern on every post of the bridge, and a box for the money. You put it in yourself, and nobody counts it. The King sits out on his boat in the evening with his hat on. On Sundays Mags ties up next to him. She's still got the number on the side. He's asked her twice if he can touch up the paint."];
     const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
     if (pick2 === "choir") return ["choir", ...dc];
@@ -28680,7 +28681,7 @@
     else if (D.end) opAsk(G, q, D.end, (g) => {
       g.banner = { text: "DONE", sub: gtCar9(G) + " to drive on", t: 5 };
     });
-    else G.banner = { text: quiet ? "NOBODY SAW A THING" : "DONE", sub: opTxt(G, q, D.done) + " " + gtCar9(G) + " to drive on", t: 6 };
+    else G.banner = { text: quiet ? "NOBODY SAW A THING" : "DONE", sub: (D.done ? opTxt(G, q, D.done) + " " : "") + gtCar9(G) + " to drive on", t: 6 };
   }
   function opLeave(G, q) {
     soloBack(G);
@@ -48063,15 +48064,15 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (saw && !fitNow(G)) {
         repSet(G, f, rep1(G, f) - W.n);
         if (W.n >= 0.05) (G.news = G.news || []).push({ text: "SOMEBODY SAW", sub: fName(f) + " " + repTxt(-W.n) });
-      } else if (W.k > 1) (G.news = G.news || []).push({ text: saw ? "THEY SAW THE CLOTHES" : "NOBODY LEFT TO TELL IT", sub: saw ? "Nobody can say it was you" : "Your name with " + fName(f) + " is the same as it was" });
+      } else if (W.k > 1) (G.news = G.news || []).push({ text: saw ? "THEY SAW THE CLOTHES" : "NOBODY LEFT TO TELL IT", sub: saw ? "Nobody can say it was you" : "Your name with " + facIn9(f) + " is the same as it was" });
     }
   }
   var backTo = (g) => ({ go: g.area === "world" ? "world" : "play" });
   function joinPage(G, f) {
     if (LNS(G).lock) return lnShut(G, f);
-    const [creed, foes, pals] = CREED[f], cur = G.join, lose = foes.filter((r) => !cutOff(G, r)).map((r) => facIn9(r));
-    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + facIn9(f).toUpperCase() + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (lose.length ? lose.join(", ").replace(/, ([^,]*)$/, " and $1").replace(/^t/, "T") + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + facIn9(cur) + " won't forgive you for walking out." : "") + ((W9) => W9.length ? " " + W9.join(", ").replace(/, ([^,]*)$/, " and $1") + " won't stay, if you do." : "")([.../* @__PURE__ */ new Set([...comps(G).with, ...Object.keys(comps(G).home || {})])].filter((q) => COMP[q] && !comps(G).gone[q] && (COMP[q].no || []).includes(f) && !wedTo(G, q)).map((q) => niceName(COMP[q].name))), opts: [
-      ["Sign on", "-10 with everybody who hates them" + (cur ? ", and " + facIn9(cur) + (/s$/i.test(facIn9(cur)) ? " are" : " is") + " done with you" : ""), (g) => {
+    const [creed, foes, pals] = CREED[f], cur = G.join, lose0 = foes.filter((r) => !cutOff(G, r)), and9 = (A) => A.map((r) => facIn9(r)).join(", ").replace(/, ([^,]*)$/, " and $1").replace(/^t/, "T"), gone9 = lose0.filter((r) => rep1(G, r) - 10 <= BREAK), lose = lose0.filter((r) => !gone9.includes(r));
+    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + facIn9(f).toUpperCase() + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (gone9.length ? and9(gone9) + " will be done with you for good." : "") + (lose.length ? (gone9.length ? " " : "") + and9(lose) + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + facIn9(cur) + " won't forgive you for walking out." : "") + ((W9) => W9.length ? " " + W9.join(", ").replace(/, ([^,]*)$/, " and $1") + " won't stay, if you do." : "")([.../* @__PURE__ */ new Set([...comps(G).with, ...Object.keys(comps(G).home || {})])].filter((q) => COMP[q] && !comps(G).gone[q] && (COMP[q].no || []).includes(f) && !wedTo(G, q)).map((q) => niceName(COMP[q].name))), opts: [
+      ["Sign on", (gone9.length ? "You lose " + and9(gone9).replace(/^T/, "t") + " for good" : "-10 with everybody who hates them") + (cur ? ", and " + facIn9(cur) + (/s$/i.test(facIn9(cur)) ? " are" : " is") + " done with you" : ""), (g) => {
         if (cur) {
           g.join = null;
           repSet(g, cur, Math.min(BREAK, rep1(g, cur)));
@@ -62606,7 +62607,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   Object.assign(DEFAULT_ART, { end_order2: "art/end_order2.jpg", end_order3: "art/end_order3.jpg", end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
-    haulers: ["MILE 61", "The interstate has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
+    haulers: ["MILE 61", "The highway has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
     mercy: ["THE LAST TENT", "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."],
     owls: ["ALL THE LITTLE LIGHTS", "Mama Hoot reads out every town that answered. It used to take a minute. Tonight it takes until two in the morning, and nobody turns it off."],
     river: ["THE KING OF BURLINGTON", "The bridge holds. The King takes his cut, same as always, and there's a lantern on every post now, and somebody has to pay for the oil. He says you can stay as long as you like. He says it like a threat."],
@@ -150443,7 +150444,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     W.own[b.n] = f;
     W.map = 0;
     if (RSN9[b.n] && W.rs && !W.rs[b.n]) W.rs[b.n] = { h: 1, cd: dayNo(G) + 2 };
-    wSay9(G, wNm9(G, f) + (f === "me" || wIs9(f) === "IS" ? " TAKES " : " TAKE ") + nm, wNm9(G, l) + " lost it. There's a new flag on the roof", 1);
+    wSay9(G, wNm9(G, f) + (f === "me" || wIs9(f) === "IS" ? " TAKES " : " TAKE ") + nm, (l === "me" || !PFAC[l] ? wNm9(G, l) : facIn9(l).replace(/^t/, "T")) + " lost it. There's a new flag on the roof", 1);
   }
   function wDay9(G) {
     foDay9(G);
@@ -183606,7 +183607,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "02c4efc6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d174cd4c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
