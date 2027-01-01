@@ -21338,7 +21338,15 @@
         p.mode = "idle";
         p.wait = 20;
       }
-      return done(p.fac === "patrol" ? "ROAD TAX PAID \xB7 DRIVE SAFE, MILITIA" : p.fac === "river" ? "TOLL PAID \xB7 THE RIVER KINGS LET YOU CROSS" : "TAX PAID \xB7 THE GUARD WAVES YOU THROUGH");
+      return done(p.fac === "patrol" ? "ROAD TAX PAID \xB7 DRIVE SAFE" + (G.indie ? "" : ", MILITIA") : p.fac === "river" ? "TOLL PAID \xB7 THE RIVER KINGS LET YOU CROSS" : "TAX PAID \xB7 THE GUARD WAVES YOU THROUGH");
+    }
+    if (id === "toll" && !F.toll && G.cash >= toll) {
+      G.cash -= toll;
+      repAdd(G, "order", 4);
+      p.tollT = ws.time + 24 * 60;
+      p.mode = "idle";
+      p.wait = 20;
+      return done("WAR TAX PAID \xB7 THE ORDER WAVES YOU THROUGH");
     }
     if (id === "buy_pass" && G.cash >= 60) {
       G.cash -= 60;
@@ -27409,7 +27417,11 @@
     return `"The machine thanks you." She stamps a receipt you'll never be able to use. (Order standing up, the Guard's down)`;
   }] };
   var orN9 = (G) => Object.keys(G.quests || {}).filter((k) => /^(or|ol)\d+$/.test(k) && G.quests[k] === "done").length;
-  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > -40 ? G.indie ? { ...ORDER_DESK, hi: G.join === "order" ? "You're on time, or you're early. Either is acceptable. State your business." : orN9(G) >= 3 ? "You do the work, and you don't wear the coat. I've got a form in this drawer with your name at the top. I did the top part myself." : orN9(G) ? "You came back. Most people don't. There's coffee, and it's bad. State your business." : "You're not one of mine, and you're not Militia. You're early, though. I like early. State your business." } : ORDER_DESK : null;
+  var kaneIn9 = (G) => LNS(G).head === "kane" && qState(G, "ol18") !== "active" && !!qState(G, "ol18");
+  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > -40 ? kaneIn9(G) ? { ...ORDER_DESK, who: "THE HIGH MARSHAL", talk: "THE MARSHAL", pic: "pq_marshal", hi: `He's behind her desk. He's left her maps up, and he's using her good cup. "There's tea," says the Marshal. "Do sit down."`, trade: [...ORDER_DESK.trade.slice(0, 3), (g) => {
+    ORDER_DESK.trade[3](g);
+    return `"How kind," says the Marshal. He puts it in a drawer. You don't get a receipt. (Order standing up, the Guard's down)`;
+  }] } : G.indie ? { ...ORDER_DESK, hi: G.join === "order" ? "You're on time, or you're early. Either is acceptable. State your business." : orN9(G) >= 3 ? "You do the work, and you don't wear the coat. I've got a form in this drawer with your name at the top. I did the top part myself." : orN9(G) ? "You came back. Most people don't. There's coffee, and it's bad. State your business." : "You're not one of mine, and you're not Militia. You're early, though. I like early. State your business." } : ORDER_DESK : null;
   var giverHome = (g) => g === "militia" ? "THE FIREHOUSE" : FRIEND[g] ? FRIEND[g].home : g === "order" ? ORDER_DESK.home : g === "neighbors" ? "BURLINGTON" : (Object.entries(TOWNS).find(([, t]) => t.key === g) || [])[0];
   var Qx = (id, o) => {
     const q = { ...QUESTS[id], ...o };
@@ -67835,6 +67847,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function lnTick2(G) {
     const N = LNS(G), q = G.sos, L = G.L;
     LINE.order[19].pic = N.head === "kane" ? "pq_marshal" : "pq_adler";
+    {
+      const K = kaneIn9(G);
+      Object.assign(LSIDE.order, K ? { who: "THE HIGH MARSHAL", pic: "pq_marshal", at: "The Marshal wants you, at the US-61 Checkpoint" } : { who: "WARDEN ADLER", pic: "portrait_warden", at: "The Warden wants you, at the US-61 Checkpoint" });
+    }
     if (q) {
       const k = q.kind;
       if (LNWAR2[k]) {
@@ -86723,7 +86739,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var OS = [];
   var osSide = (G) => LNS(G).lock || (G.mainSide === "order" ? "order" : G.indie ? "indie" : "militia");
   var osN = (G) => LNS(G).os = LNS(G).os || {};
-  var osOpen = (G) => qState(G, "mq5") === "done" && (qState(G, "mq6") === "done" || osSide(G) === "order");
+  var osOpen = (G) => qState(G, "mq5") === "done" && (osSide(G) === "order" ? LNS(G).lock !== "order" || qState(G, "ol20") === "done" : qState(G, "mq6") === "done");
   var osNow = (G) => OS.find((e) => qState(G, e.id) !== "done");
   var osDone = (G) => OS.filter((e) => qState(G, e.id) === "done").length;
   var osWarr = (G) => osSide(G) === "order" && !G.clubPick ? "order" : G.clubPick || "shoes";
@@ -183340,7 +183356,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "4f83a1f8", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "dda146d5", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
