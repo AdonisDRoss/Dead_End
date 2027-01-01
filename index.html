@@ -141073,6 +141073,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   DEFAULT_ART.sq_ortega = "art/sq_ortega.png";
   QUESTS.oz7 = { giver: "ln", ln: 1, auto: 1, part: 1, who: "J", pic: "portrait_jj", pic0: "portrait_jj", title: "Ortega's Seven", goal: "", back: "", intro: "", done: "", reward: { cash: 0 } };
   ENEMY.oz_nest = { r: 30, hp: 190, spd: 0, dmg: 0, color: "#c8c870", score: 400, H: 90, title: "A NEST" };
+  for (const n of ["oz_nest0", "oz_nest1", "oz_nest2", "oz_fuel", "oz_shells", "oz_radio"]) DEFAULT_ART[n] = "art/" + n + ".png";
+  Object.assign(PROPS, { oz_fuel: [2, 2, 1, 2.35, 2.79], oz_shells: [3, 2, 1, 3, 2.28], oz_radio: [2, 2, 1, 1.9, 2.15] });
   var OZW7 = 78;
   var OZTR7 = { burl: "ruins", ced: "corn", dub: "woods", ames: "prairie", ott: "farm", mas: "prairie", cou: "waste", sio: "farm" };
   var OZTG7 = { sab: ["THE FUEL", "THE SHELLS", "THE RADIO"], res: ["A CAGE", "A CAGE", "A CAGE"], fin: ["HORN SEVEN", "HORN EIGHT", "HORN NINE", "HORN TEN", "HORN ELEVEN", "HORN TWELVE"] };
@@ -141090,10 +141092,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (kind === "sab" || kind === "boss" || kind === "fin") {
       const big2 = kind === "fin";
       h.drop(40, 3, W - 3, 32);
-      const P = big2 ? [[44, 5], [57, 4], [69, 9], [69, 23], [57, 28], [44, 26]] : [[46, 6 + ri(0, 2)], [66, 14 + ri(-2, 2)], [49, 25 + ri(0, 2)]], N = big2 ? Array(6).fill("no_tower") : ["no_gen", "gg_crates", "no_tower"];
+      const P = big2 ? [[44, 5], [57, 4], [69, 9], [69, 23], [57, 28], [44, 26]] : [[46, 6 + ri(0, 2)], [66, 14 + ri(-2, 2)], [49, 25 + ri(0, 2)]], N = big2 ? Array(6).fill("no_tower") : ["oz_fuel", "oz_shells", "oz_radio"];
       if (kind !== "boss") P.forEach(([x, y], i) => {
         h.put(N[i], x, y);
-        h.spots.tg.push([x + 1.5, y + (big2 ? 3.6 : i === 2 ? 3.6 : 2.6), x, y]);
+        h.spots.tg.push([x + 1.5, y + (big2 ? 3.6 : 2.6), x, y]);
         h.put("prop_sandbags", x - 4, y + 1);
         h.put("prop_sandbags", x + 4, y + 2);
       });
@@ -141715,43 +141717,61 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     G.shake = Math.max(G.shake || 0, 0.4);
     sndAt(G, "squish", e.x, e.y, { key: "sq", gap: 0.05, vol: 1 });
     sfx("bomb");
-    G.splats.push({ x: e.x, y: e.y, r: 46, a: Math.random() * 6.283, red: rnd(6) });
+    if (G.oz7) (G.oz7.hk = G.oz7.hk || []).push({ x: e.x, y: e.y, t: G.time });
+    for (let k = 0; k < 14; k++) burst(G, e.x + (Math.random() - 0.5) * 70, e.y - 10 + (Math.random() - 0.5) * 40, pick(["#ff9a3a", "#ffd060"]), 2, 160);
     addText(G, e.x, e.y - 50, "NEST DOWN", "#c8e070");
     for (const q of G.enemies) if (q.g7 === e.ng7 + 1) q.awake = true;
   }
   function ozNestDraw7(ctx, G, e) {
-    const t = G.time, A = ART.hd_coc, B = ART.hw_eggs, C = ART.hd_egg, b = beat9(t * 0.9 + (e.ng7 || 0) * 0.3), pu = e.pu7 || 0, k = 1 + 0.035 * b + 0.14 * Math.sin(pu * Math.PI);
+    const t = G.time, hp = clamp(e.hp / (e.max || 1), 0, 1), b = beat9(t * 0.9 + (e.ng7 || 0) * 0.3), pu = e.pu7 || 0, kx = 1 + 0.018 * b + 0.07 * Math.sin(pu * Math.PI), ky = 1 + 0.045 * b + 0.13 * Math.sin(pu * Math.PI), w = 196, im = ART[hp < 0.55 ? "oz_nest1" : "oz_nest0"];
+    void ART.oz_nest1;
+    void ART.oz_nest2;
     ctx.save();
-    ctx.translate(e.x, e.y);
-    ctx.fillStyle = "rgba(20,14,8,0.45)";
-    ctx.beginPath();
-    ctx.ellipse(4, 16, 66, 32, 0, 0, 6.283);
-    ctx.fill();
-    const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 92);
-    g.addColorStop(0, "rgba(190,210,80," + (0.2 + 0.2 * b) + ")");
-    g.addColorStop(1, "rgba(190,210,80,0)");
+    ctx.translate(e.x + (e.flash > 0 ? Math.sin(t * 90) * 2 : 0), e.y);
+    if (im && im.width) {
+      const h = w * im.height / im.width;
+      ctx.scale(kx, ky);
+      ctx.drawImage(im, -w / 2, -h * 0.62, w, h);
+      if (e.flash > 0) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.35;
+        ctx.drawImage(im, -w / 2, -h * 0.62, w, h);
+        ctx.globalAlpha = 1;
+      }
+    }
     ctx.globalCompositeOperation = "lighter";
+    const g = ctx.createRadialGradient(0, -14, 6, 0, -14, 84);
+    g.addColorStop(0, "rgba(190,210,80," + (0.1 + 0.16 * b) * (0.4 + 0.6 * hp) + ")");
+    g.addColorStop(1, "rgba(190,210,80,0)");
     ctx.fillStyle = g;
-    ctx.fillRect(-92, -92, 184, 184);
-    ctx.globalCompositeOperation = "source-over";
-    if (e.flash > 0) ctx.globalAlpha = 0.6;
-    const im = (q, x, y, w, r) => {
-      if (!q || !q.width) return;
-      const h = w * q.height / q.width;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(r || 0);
-      ctx.scale(k, k);
-      ctx.drawImage(q, -w / 2, -h / 2, w, h);
-      ctx.restore();
-    };
-    im(B, 0, 6, 128);
-    for (const [x, y, w, r] of [[-34, -10, 46, -0.2], [32, -14, 50, 0.25], [-14, 20, 42, 0.1], [20, 16, 46, -0.15], [0, -26, 58, 0]]) im(C || A, x, y, w, r);
+    ctx.fillRect(-84, -98, 168, 168);
     ctx.restore();
+    if (hp < 0.55 && !G.paused && Math.random() < 0.05) burst(G, e.x + (Math.random() - 0.5) * 80, e.y - 10 + (Math.random() - 0.5) * 40, "#a9c84a", 2, 60);
+  }
+  function ozHusk7(ctx, G) {
+    const H = G.oz7 && G.oz7.hk;
+    if (!H) return;
+    const im = ART.oz_nest2;
+    if (!im || !im.width) return;
+    const w = 196, h = w * im.height / im.width;
+    for (const o of H) {
+      ctx.drawImage(im, o.x - w / 2, o.y - h * 0.62, w, h);
+      const f = Math.max(0.25, 1 - (G.time - o.t) / 40), k = (0.16 + 0.07 * Math.sin(G.time * 5 + o.x)) * f;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(o.x + 8, o.y - 14, 4, o.x + 8, o.y - 14, 70);
+      g.addColorStop(0, "rgba(255,130,40," + k + ")");
+      g.addColorStop(1, "rgba(255,130,40,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(o.x - 70, o.y - 90, 160, 150);
+      ctx.restore();
+      if (Math.random() < 0.05 * f) puff(G, o.x + (Math.random() - 0.5) * 60, o.y - 20, (Math.random() - 0.5) * 12, -34, 1.6, "rgba(50,46,44,0.5)", 10);
+    }
   }
   function ozGoal7(G) {
     const q = G.sos, D = q && q.oz, m = G.oz7.m;
     if (!D) return ["", "", 0];
+    if (D.n == null && (m.k === "hive" || m.k === "ext")) D.n = G.enemies.filter((e) => e.hp > 0 && (m.k === "ext" || e.type === "oz_nest")).length;
     const P = OZT7[m.k][0];
     if (G.oz7.end) return [G.oz7.end.won ? "DONE" : "IT'S LOST", G.oz7.end.why || "Everybody back on the truck", 1];
     const n = D.tg.filter((o) => o.dn).length, L = D.tg.length;
@@ -141781,7 +141801,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.fillStyle = D.hit ? "#ff5a48" : D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a";
       ctx.fillRect(x - W / 2, y, W * clamp(D.h / D.mx, 0, 1), 7);
     }
-    const mark = (x, y, c, t, p) => {
+    const mark = (x, y, c, t, p, up = 0) => {
+      up *= VW9.s;
       let sx = X(x), sy = Y(y);
       const in9 = sx > 60 && sx < w - 40 && sy > 70 && sy < h - 110;
       ctx.textAlign = "center";
@@ -141817,9 +141838,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.strokeStyle = "rgba(0,0,0,0.8)";
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(sx, sy - 14 + b);
-        ctx.lineTo(sx - 9, sy - 28 + b);
-        ctx.lineTo(sx + 9, sy - 28 + b);
+        ctx.moveTo(sx, sy - up - 14 + b);
+        ctx.lineTo(sx - 9, sy - up - 28 + b);
+        ctx.lineTo(sx + 9, sy - up - 28 + b);
         ctx.closePath();
         ctx.stroke();
         ctx.fill();
@@ -141841,21 +141862,24 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.font = "800 11px system-ui, sans-serif";
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = "rgba(0,0,0,0.85)";
-      const ty = in9 ? sy - 38 : sy + 18;
+      const ty = in9 ? sy - up - 38 : sy + 18;
       ctx.strokeText(t, sx, ty);
       ctx.fillStyle = c;
       ctx.fillText(t, sx, ty);
     };
     if (D && !Z.end) {
       if (D.tg.length && !(D.k === "fin" && !D.st)) {
-        for (const o of D.tg) if (!o.dn && !(D.st && D.k !== "fin")) mark(o.x, o.y, "#ffd23f", o.n, o.p);
+        for (const o of D.tg) if (!o.dn && !(D.st && D.k !== "fin")) {
+          const pr = G.L.props.find((q) => q.x === o.px && q.y === o.py && PROPS[q.name]), P = pr && PROPS[pr.name];
+          mark(o.x, o.y, "#ffd23f", o.n, o.p, P ? clamp(o.y - (o.py + P[1] - (P[4] || P[1])) * T - 24, 0, 190) : 0);
+        }
       }
       if (D.st && (D.k === "sab" || D.k === "res")) {
         const [a, b] = G.L.spots.mine[0];
         mark(a * T, b * T, "#9dffb0", "THE TRUCK", 0);
       }
       if (D.k === "hive") {
-        for (const e of G.enemies) if (e.type === "oz_nest") mark(e.x, e.y - 20, "#c8e070", "NEST", 0);
+        for (const e of G.enemies) if (e.type === "oz_nest") mark(e.x, e.y, "#c8e070", "NEST", 0, 66);
       }
       if (D.k === "horror") {
         if (D.b && D.b.awake) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.nm, 0);
@@ -188213,7 +188237,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "a49ab9ca", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "257a1cd5", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -199073,6 +199097,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     digGround(ctx, G, camX, camY);
     for (const sp of G.splats) if (sp.scorch && Math.abs(sp.x - camX) < w / s / 2 + 200 && Math.abs(sp.y - camY) < h / s / 2 + 200) drawScorch(ctx, sp);
     bxLo9(ctx, G);
+    ozHusk7(ctx, G);
     for (const sp of G.splats) {
       if (Math.abs(sp.x - camX) > w / s / 2 + 60 || Math.abs(sp.y - camY) > h / s / 2 + 60) continue;
       if (sp.scorch) continue;
