@@ -115,6 +115,7 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Ferals in the Star hive (`art/snd/st.mp3`) | [Zombie Monster growl and scream](https://freesound.org/s/618115/) | NachtmahrTV | CC0 |
 | "Fire in the hole!" (`art/snd/nd.mp3`) | Made with ElevenLabs by Donny | | |
 | The colors' machines opening and joining up (`art/snd/en7.mp3`) | [hydraulic machine.wav](https://freesound.org/s/352388/) | parabolix | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| J talking (`art/snd/jj.mp3`) | [Droid](https://freesound.org/s/555081/) | Dave_Girtsman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | The Seven-Alarm walking (`art/snd/en7.mp3`) | [TF_cyberverse_heavy_robot_footstep_recreation_02232025](https://freesound.org/s/789755/) | Artninja | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
 > **The car alarm, the boss explosion, the Hive King's roar, the fishing line, the horses' snorts and neighs, the six-shooter being cocked, the Ironclad hydraulics, the drill, the two Cobra Cartel songs and (until somebody checks it) the Ironclad walking engine are non-commercial only.** If the game is ever sold or carries ads, delete `art/snd/alm.mp3`, `art/snd/bosd.mp3`, `art/snd/kng.mp3`, `art/snd/fshn.mp3`, `art/snd/rann.mp3`, `art/snd/mchn.mp3`, `art/snd/mcht.mp3`, `art/snd/drill1.mp3`, `art/snd/cb1.mp3` and `art/snd/cb2.mp3`. The game falls back to other sounds without them. The drill and the two Cobra Cartel songs have no stand-in yet: put something in their place or those parts are silent.
