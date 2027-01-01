@@ -18100,7 +18100,7 @@
   function qReachedCamp(G, name) {
     for (const [id, Q] of Object.entries(QUESTS)) if ((Q.target === name && !Q.item || Q.beat && GANG_HOME[name] === Q.beat) && qState(G, id) === "active") {
       qSet(G, id, "return");
-      G.qBanner = { text: "QUEST: " + Q.title.toUpperCase(), sub: Q.back, t: 3.5 };
+      if (Q.back) G.qBanner = { text: "QUEST: " + Q.title.toUpperCase(), sub: Q.back, t: 3.5 };
     }
   }
   var LIEUTENANTS = ["RATTLESNAKE DEE", "HOLY JOE", "TWO-TOOTH TATE", "MAMA COAL", "DEACON KRUZ", "LITTLE ASH", "THE GRAVEMAN", "SAINT BRENDA", "HATCHET HAL", "SISTER SOOT"];
@@ -19551,6 +19551,10 @@
       return;
     }
     if (kind === "leave") {
+      if (G.L && G.L.pres9) {
+        G.banner = { text: "NOT YET", sub: "He's still sitting up there, and he still hasn't told you why", t: 2.6 };
+        return;
+      }
       if (syLeave(G)) return;
       if (G.raid && G.L && G.L.home && G.enemies.some((e) => e.raid && e.hp > 0)) {
         G.banner = { text: "NOT NOW", sub: "They're right here, and everybody's looking at you", t: 2 };
@@ -43036,6 +43040,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var FAMILY = { celeste: ["CELESTE ALDRICH", { body: "female_mil2", head: 8, skin: 0, hair: 3 }], preston: ["COLONEL PRESTON ALDRICH", { body: "male_mil6", head: 4, skin: 0, hair: 2 }], blair: ["BLAIR ALDRICH", { body: "male_mil3", head: 15, skin: 0, hair: 0 }], josie2: ["JOSIE", { body: "female_mil2", head: 17, skin: 0, hair: 1 }], josie: ["JOSIE", { body: "male_mil4", head: 17, skin: 0, hair: 1 }] };
   var famLook = (id) => hasArt("sq_" + id) ? { spr: "sq_" + id, qPic: "pq_" + id } : { look: FAMILY[id][1] };
+  var dyC9 = (G) => Math.max(G.day || 0, G.wstate ? dayNo(G) : 0);
   var JOSIE = [
     [`"Is this the line? What's it for?" It's for soup. "All of it?" She's got a work coat two sizes too big and the cleanest boots in Iowa.`, [["Save her a spot", "", 1, `She gets her soup and doesn't know where to sit. Then she eats it like it's the best thing that ever happened to her. "I'm Josie," she says.`], ['"Nice boots."', "", 0, "She looks down at them. Next time you see her they've got mud on them, very evenly, as if it was put on with a brush."]]],
     [`"Somebody told me you were out near Middletown." Josie's picking the label off a jar. "What was it like? Before. Was it a nice town?"`, [["Tell her about it", "The diner, the ball field, the water tower", 1, `You talk for most of an hour. She doesn't interrupt. When you've finished she says, "Nobody told me there was a ball field," and has to go.`], ['"Why do you want to know?"', "", 0, '"No reason," she says, much too fast.']]],
@@ -43044,7 +43049,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   ];
   function josieIn(G, st, loc) {
     const J = G.jos = G.jos || { n: 0, day: -9, good: 0 };
-    if (J.n >= JOSIE.length || G.day < 3 || G.day - J.day < 4 || G.clubPick || qState(G, "mq6") || (G.day * 7 + loc.id * 3) % 5 > 1) return;
+    const dy = dyC9(G);
+    if (J.n >= JOSIE.length || dy < 3 || dy - J.day < (G.indie ? 2 : 4) || G.clubPick || qState(G, "mq6") === "done" || (G.campsDone || {})[CLUB] || (dy * 7 + loc.id * 3) % 5 > (G.indie ? 2 : 1)) return;
     if (G.L.ky9) return;
     const L = G.L, p = G.players[0];
     for (let r = 3; r < 9; r++) for (let k = 0; k < 12; k++) {
@@ -43080,7 +43086,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     v.told = 1;
     mePage(G, { pic: hasArt("pq_josie") ? "pq_josie" : lookPic(v), title: v.nameSet, text: S[0], opts: S[1].map(([l, s, good, say2]) => [l, s, (g) => {
       g.jos.n++;
-      g.jos.day = g.day;
+      g.jos.day = dyC9(g);
       g.jos.good += good;
       v.nameSet = "JOSIE";
       return say2;
@@ -43132,12 +43138,18 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function clubTick(G, dt) {
     const L = G.L;
-    if (G.area === "base" && !L.inside && !G.wev && !G.siege && qState(G, "mq5") === "done" && !qState(G, "mq6") && G.mainSide !== "order" && !G.ending && !(G.wantEnding > 0) && G.time > 2) phonePage(G);
+    if ((G.area === "base" || G.area === "settle" && L.home && G.indie) && !L.inside && !L.homeIn && !G.wev && !G.siege && !G.raid && qState(G, "mq5") === "done" && !qState(G, "mq6") && G.mainSide !== "order" && !G.ending && !(G.wantEnding > 0) && G.time > 2) phonePage(G);
     if (L.gang !== "club") return;
     L.rotA = (L.rotA || 0) + dt * 0.7;
     if (G.clubT > 0) {
       G.clubT -= dt;
-      if (G.clubT <= 0) clubPage(G);
+      if (G.clubT <= 0) {
+        const v = (G.survivors || []).find((q) => q.nameSet === "THE PRESIDENT");
+        if (v) {
+          L.pres9 = v;
+          LNS(G).club9 = 1;
+        } else clubPage(G);
+      }
     }
     const p = G.players[0];
     for (const e of G.enemies) {
@@ -43374,28 +43386,32 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       } else if (id === "valley") for (const f of ["haulers", "mercy", "owls", "grange", "river"]) frepAdd(g, f, 12);
       else g.karma = (g.karma || 0) + 1;
       g.survivors = g.survivors.filter((v) => !/PRESIDENT|ALDRICH/.test(v.nameSet || ""));
-      if (qState(g, "mq5") === "done") {
+      if (LNS(g).over || g.gameWon) {
+        g.ending = { stage: "cards", k: 0, cards: [clubCard(g)] };
+        g.wantEnding = 7;
+      } else if (qState(g, "mq5") === "done") {
         g.ending = { stage: "choice" };
         g.wantEnding = 7;
       }
-      g.qBanner = { text: "THE GENERAL'S CAR IS YOURS", sub: "The keys were on the table, next to the bread. It's in your motor pool", t: 5 };
+      g.qBanner = { text: "THE GENERAL'S CAR IS YOURS", sub: "The keys were on the table, next to the bread. It's " + (g.indie ? "yours to take out whenever you like" : "in your motor pool"), t: 5 };
       return say2 + " Celeste is already packing the silver. Preston resigns his commission. Nobody can remember what it was.";
     };
     const choose = (txt) => ({ ...P, text: txt, opts: [["Governor Hale can have them", "A trial, and a cell", pick2("hale", `They go in the back of their own truck. The Vice President asks if there'll be a phone where they're going. "Four of them," you tell him. "Three are Mama Hoot's."`)], ["Let the valley decide", "The people who lived here", pick2("valley", "Two hundred people come up from the river towns. Nobody shouts. Somebody asks him to say the names of the people who died in Middletown. He doesn't know any. So they wait, while he learns them.")], ["Out the gate. No car, no shoes", "It's eleven miles to the next roof", pick2("shoes", "The barrier comes down behind them. The President looks at the road, and then at his socks, and then at you, as if there's been some mistake. You go back up and tell the kitchen it can go home.")], ["How much have you got?", "", next({ ...P, text: `He writes you a check for four million dollars. It's a very nice pen. "The Bank of Des Moines," he says, tearing it off. There isn't a Bank of Des Moines. There isn't a Des Moines. You watch him work that out.`, opts: [["Hand it back", "", (g) => next(choose(`He puts the cap back on the pen. The Vice President's looking at the helicopter. "The pilot left at noon," the waiter tells him. "He took the oranges."`))(g)]] })]] });
-    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [["And the Marshal?", "", next(choose(`"Thomas thinks it's his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`))]] })]] });
+    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [...lnMe(G) && ["in4", "in19"].some((k) => qState(G, k) === "done") ? [['"My dad worked there"', "The man in the middle of the room", next(choose('"We had one walk out, that night," says the President. "In the middle of it. 8:31. I remember, because we had to stop his last check." He thinks about it. "Eighty-four dollars." Nobody at the table says anything. The cello puts her bow in its case. "So," he says. "How much do you want?"'))]] : [], ["And the Marshal?", "", next(choose('"Thomas ' + (qState(G, "mq5") === "done" ? "thought it was" : "thinks it's") + ` his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`))]] })]] });
   }
   ENDING_TXT.club = ["EAGLE BLUFF", "The sprinklers ran for another two days, until somebody found the valve. They're growing potatoes on the ninth green now."];
   var clubCard = (G) => {
     ENDING_TXT.club = { hale: ["THE STATE OF IOWA VS. ALDRICH", "It takes eleven days. The Vice President testifies against the President, and then the President testifies against the Vice President. The jury's out for as long as it takes to eat lunch."], valley: ["THE NAMES", "He knows all of them now. Four hundred and six. He says them every morning, out loud, at the gate of the plant, and somebody always comes to check that he doesn't skip any."], shoes: ["ELEVEN MILES", "Big Earl passed two men on the river road, walking single file. One of them was wearing a tablecloth. He says he slowed down. He says he didn't stop."] }[G.clubPick] || ENDING_TXT.club;
-    if (G.jos && G.jos.n > 1) ENDING_TXT.club = [ENDING_TXT.club[0], ENDING_TXT.club[1] + " Josie didn't go with them. She washes the bowls at the Firehouse now. She's getting better at it."];
+    if (G.jos && G.jos.n > 1) ENDING_TXT.club = [ENDING_TXT.club[0], ENDING_TXT.club[1] + " Josie didn't go with them. She washes the bowls " + (G.indie ? "at your place" : "at the Firehouse") + " now. She's getting better at it."];
     return "club";
   };
   var ALD = [["A SHIPPING LABEL", "ALDRICH DISPOSAL, BURLINGTON. HANDLE WITH CARE. Somebody's peeled up the corner. There's another label under it."], ["A PAY STUB", `Private D. Keller, Order of the Eagle. 40 hours. Night differential. Paid by: Aldrich Disposal Co. On the back he's written, "who IS this"`], ["A GOLF CARD", "Eagle Bluff Country Club, back nine. Somebody named W.A. shot a 41. It's dated last Tuesday."], ["A LETTER, NEVER SENT", `"Dear Mr. Aldrich, I drove that truck for you eleven years. The manifest said cleaning solvent. My wife can't stop coughing. What was in the barrels?"`], ["A DEED", "Forty acres, Middletown. Bought for nine dollars, December 3, 2030. That's eight days after the Blowdown. The buyer's name is Aldrich."], ["A MEMO", `"Per the V.P., the men are not to be told who signs the checks. If asked, say 'the Eagle.' They like that."`], ["AN INVOICE", "Grass seed, 400 lbs. Champagne, 6 cases. String quartet, one year. Bill to: Aldrich. Someone in the Order signed for it, and pressed so hard the pen went through."], ["A PHOTOGRAPH", 'Three men in front of sixty-eight barrels. A general, a man in a white suit, and somebody with his face scratched out. On the back: "Closing day. W., C. and T.K."']];
   function aldHint(G, sure) {
     const n = G.ald || 0;
-    if (n >= ALD.length || (G.day || 0) < n || G.noteS || !sure && Math.random() > 0.05 || G.aldDay === (G.day || 0)) return false;
+    const dy = dyC9(G);
+    if (n >= ALD.length || dy < n || G.noteS || G.wev || G.sos || !sure && Math.random() > 0.05 || G.aldDay === dy) return false;
     G.ald = n + 1;
-    G.aldDay = G.day || 0;
+    G.aldDay = dy;
     const [t, x] = ALD[n];
     G.noteS = { title: t, text: x, got: [], foot: n === 0 ? "" : n + 1 + " of these now, and it's always the same name." };
     G.wantNote = true;
@@ -48093,7 +48109,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       }
     }
     if (cdOn9(G)) return;
-    if (G.area === "camp" && G.L && G.L.gang === "core") return;
+    if (G.area === "camp" && G.L && (G.L.gang === "core" || G.L.gang === "club")) return;
     const q9 = G.sos;
     if (q9 && !q9.nw9) {
       q9.nw9 = 1;
@@ -65798,6 +65814,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (G.sos && SOS[G.sos.kind] && /^(ml|in|hp|ol)\d/.test(G.sos.kind)) lnOpProps(G);
     if ((G.lnC = (G.lnC || 0) - dt) > 0) return;
     G.lnC = 0.7;
+    if (LNS(G).club9 && G.area !== "camp" && G.area !== "world" && !G.wev && !G.sos && !G.raid && !G.siege) {
+      LNS(G).club9 = 0;
+      clubPage(G);
+    }
     if (G.indie && G.xt9) {
       const w = mlH9(G) ? 1 : 0, N9 = LNS(G);
       if (N9.mlH && !w) lnTell(G, "THERE'S SOMETHING IN YOUR MAILBOX", "At your old house");
@@ -100315,6 +100335,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return best;
   }
   function talkTo(G, p, t) {
+    if (t && t.sv && G.L.pres9 && t.sv.club && /PRESIDENT/.test(t.sv.nameSet || "")) {
+      G.L.pres9 = null;
+      LNS(G).club9 = 0;
+      clubPage(G);
+      return;
+    }
     if (t && t.sv && t.sv.chf9) {
       chPg9(G);
       return;
@@ -147498,7 +147524,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     const side = N.lock || (G.join && LINE[G.join] && !cutOff(G, G.join) ? G.join : lnSide(G)), S = LSIDE[side], L = LINE[side];
     if (!S || !L) return null;
     const of = L.length, n = L.filter((e2, i2) => lnDone(G, side, i2)).length, base = { nm: S.name, col: S.col, n, of, side };
-    if (qState(G, "mq5") === "done" && qState(G, "mq6") === "active") return { ...base, id: "mq6", t: QUESTS.mq6.title || "Eagle Bluff", g: "Eagle Bluff Country Club: find out who paid for it", w: qPlace9(G, CLUB) };
+    if (qState(G, "mq5") === "done" && qState(G, "mq6") === "active") return { ...base, id: "mq6", t: G.indie ? "Somebody paid for it" : QUESTS.mq6.title || "Eagle Bluff", g: "Eagle Bluff Country Club: find out who paid for it", w: qPlace9(G, CLUB) };
     const i = lnOpen(G, side)[0], e = i != null && L[i];
     if (!e && side === "indie" && mlH9(G)) return { ...base, id: "story", t: "No mail today", g: "Get some sleep. There'll be something in your mailbox tomorrow", w: null, pic: "ic_letter" };
     if (!e) return qState(G, "mq5") !== "done" ? null : { ...base, id: "story", t: qState(G, "mq6") === "done" ? "It's over" : "Somebody paid for it", g: qState(G, "mq6") === "done" ? "Go home for a bit. Everybody else still needs a hand" : "Who paid for all this? Look at the name on the boxes", w: null };
@@ -154091,6 +154117,17 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       c.use = false;
       hspEat9(G);
       return true;
+    }
+    {
+      const v = G.L.pres9;
+      if (v && Math.hypot(p.x - v.x, p.y - v.y) < 2 * T) {
+        c.use = false;
+        G.L.pres9 = null;
+        LNS(G).club9 = 0;
+        sfx("pick");
+        clubPage(G);
+        return true;
+      }
     }
     {
       const f = G.fl9;
@@ -182652,7 +182689,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9f20dceb", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "5dff7e29", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -194342,6 +194379,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         const z = G.zip9, p = G.players[0], e = Math.hypot(p.x - z.A[0], p.y - z.A[1]) < Math.hypot(p.x - z.B[0], p.y - z.B[1]) ? z.A : z.B, [sx, sy] = toScreen(e[0], e[1]);
         drawArrow(ctx, w, h, sx, sy, "#e8c078", "HOOK");
       }
+      if (L.pres9) {
+        const [sx, sy] = toScreen(L.pres9.x, L.pres9.y);
+        drawArrow(ctx, w, h, sx, sy, "#ffd23f", "\u2605 THE PRESIDENT");
+      }
       if (L.sw9) {
         const [sx, sy] = toScreen(...L.sw9);
         drawArrow(ctx, w, h, sx, sy, "#ffd23f", "\u2605 THE SWITCH");
@@ -194401,7 +194442,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.fillText(L.home ? (townNm(G) || OLD) + " \xB7 " + (ST(G).tw ? TOWN9[ST(G).tw].nm : HM(G).st === 4 ? "HOME" : "THE OLD STREET") : L.inside ? L.settle + " \xB7 INSIDE" : L.field ? (L.biomeName || "ROADSIDE") + " \xB7 " + L.settle : L.opn9 ? L.settle : L.camp ? L.settle + (L.order ? G.orderHostile ? " \xB7 ORDER OUTPOST \xB7 AT WAR" : " \xB7 ORDER OUTPOST" : L.gang ? GANG[L.gang].name === L.settle ? "" : " \xB7 " + GANG[L.gang].name : L.den ? " \xB7 INFECTED DEN" : L.cult ? " \xB7 REAPER CULT" : " \xB7 RAIDER CAMP") : L.settle ? L.settle + (L.yard8 ? "" : L.vil9 ? " \xB7 VILLAGE" : L.pn9 ? "" : " \xB7 SETTLEMENT") : L.base && G.siege ? "ATTACK ON THE FIREHOUSE" : L.base ? "VALLEY MILITIA HQ \xB7 " + G.residents.filter((r) => !r.dead).length + " LIVING HERE \xB7 FOOD " + Math.round(G.food ?? 20) + (G.hungry ? " (HUNGRY)" : "") + " \xB7 GAS " + Math.round(G.gas ?? 60) : L.city ? L.city + (streetAt(L, G.players[0].x, G.players[0].y) ? " \xB7 " + streetAt(L, G.players[0].x, G.players[0].y) : "") : L.town ? "BURLINGTON \xB7 " + (streetAt(L, G.players[0].x, G.players[0].y) ? streetAt(L, G.players[0].x, G.players[0].y) + " \xB7 " : "") + G.cleared + "/" + TOWN.SEWERS + " SEWERS CLEARED" : (G.dungeon && G.dungeon.city ? "GYPSUM MINE \xB7 LEVEL " + G.dungeon.floor + "/" + G.dungeon.floors : "SEWER " + ((G.dungeon ? G.dungeon.idx : 0) + 1)) + (G.dungeon && G.dungeon.city ? "" : " \xB7 FLOOR " + (G.dungeon ? G.dungeon.floor : G.level) + "/" + TOWN.FLOORS), w / 2, 24);
     ctx.font = "12px system-ui, sans-serif";
     ctx.fillStyle = "#c8c8e0";
-    const sub9 = subTx9(ctx, w, L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : gtCar9(G) + " to pack up and go") : L.mt9 && L.field ? G.enemies.some((e) => !e.mt9) ? "Look out" : gtCar9(G) + " to drive on" : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   " + gtCar9(G) + " to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : L.gang === "core" ? "Left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : "   \xB7   Leave by the gate" : L.gang === "core" ? L.sw9 ? "   \xB7   Go and find the switch. It's by the horns" : G.enemies.length ? "   \xB7   They're between you and the switch" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + (G.indie ? "" : "   \xB7   " + G.score.toLocaleString()) + "   \xB7   Saved " + G.saved);
+    const sub9 = subTx9(ctx, w, L.yard8 === "splat" ? "Stand in a circle to talk, pick your team or hit a few" : L.yard8 ? (L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") && (L.sub9 ? L.sub9 : L.yard8 === "greaser" ? "Nine cars, no mufflers, and something frying" : L.yard8 === "cobra" ? L.cbf === 1 ? "Everybody who lives here" : L.cbf === 2 ? "It's quiet. The still's still going" : "A bar, a still, and nine motorcycles" : L.yard8 === "vines" ? svBurnt(G) ? "Ash, and crows" : L.svf === 1 ? "They've put the baskets down" : "Four rows, five pickers, and a hole" : L.yard8 === "fort" ? L.yard9up ? "The yard" : "Down the ramp" : L.yard8 === "valet" ? "The door, and the stand" : L.yard8 === "club" ? heatWd(vlOf(G).heat) : L.yard8 === "moon" ? "Tonight: " + low8(filmOf(G)[0]) : L.yard8 === "room9" ? "Home" : L.yard8 === "wed" ? G.rm.wed && G.rm.wed.ph > 1 ? "You're married" : "Walk up to the arch" : L.yard8 === "bunker" ? "The board, the desk, the cage" : L.yard8 === "race" ? rcOf(G).champ ? "You're the champion   \xB7   Defend it by day " + (rcOf(G).champ.due + 1) : "Stand in a circle to sign up, paint your number or see your sponsors" : G.cr7 ? "Stick moves the magnet   \xB7   USE grabs and drops" : (G.impound || []).length ? "Pay Lloyd at the window, then follow the yellow line" : "Broken cars, as far as you can see") : L.home ? homeHint(G) : L.hsIn ? (L.hsIn[0] === "t" ? L.settle === "SCHOOLHOUSE" ? dayPart(G) === "work" ? "Class is in" : "School's out" : "Everybody's off the clock, or on it" : "Somebody lives here") + "   \xB7   Front door to leave" : L.homeIn ? thHint(G) || "Your own place   \xB7   The wrench makes things to put in it" : G.siege ? G.siege.t > 0 ? "They reach the road in " + Math.ceil(G.siege.t) + " s   \xB7   Get to the gate" : "Wave " + (G.siege.wave + 1) + " of " + G.siege.waves.length + "   \xB7   " + (G.enemies.length + G.siege.q.length) + " left   \xB7   Turrets " + liveGuns(G).length : cityMap(G) ? cityLine(G) : G.sos ? sosLine(G) : L.hotel && L.hotel.ns ? L.pitAt[2] === 3 ? "The high rollers live up here   \xB7   Elevator down" : "208 is yours for $15   \xB7   Elevator to leave" : L.fh ? "Stand in a circle to use it or talk" : L.tunnels ? web(G).seen.steady ? nextPill(G) + "   \xB7   Steady will last " + dDays(lasts(G)) : "Stand in a circle to talk   \xB7   The ladders go up all over town" : L.kyI ? "It's somebody's home   \xB7   Front door to leave" : L.inside && G.outside && G.outside.area === "base" ? "USE the bed to sleep   \xB7   Front door to leave" : L.inside ? (G.enemies.length ? G.enemies.length + " inside   \xB7   " : "") + L.props.filter((pr) => LOOT[pr.name] && !pr.looted).length + " places to search   \xB7   USE to search   \xB7   " + (L.floor ? "Stairs to go " + (L.floor > 0 ? "down" : "up") : "Front door to leave") : G.campSt && G.campSt.own && L.field ? G.enemies.length ? G.enemies.length + " of them in your camp" : "Sleep in a bedroll   \xB7   " + (L.fire && L.fire.lit ? "Cook at the fire" : "Light the fire") + "   \xB7   " + (G.onFoot ? "Walk to LEAVE when you're ready" : gtCar9(G) + " to pack up and go") : L.mt9 && L.field ? G.enemies.some((e) => !e.mt9) ? "Look out" : gtCar9(G) + " to drive on" : L.field ? G.enemies.length ? "Enemies left " + G.enemies.length + (G.w9f && G.w9f.spec ? "   \xB7   You're only watching" : G.w9f ? "   \xB7   " + (G.w9f.pool ? "more on the way" : "that's the last of them") + bfNz9(G) : "   \xB7   Win for their cargo, or get in your car and drive off") : "Clear   \xB7   " + gtCar9(G) + " to drive on" : L.den ? denSay9(G) : L.camp ? L.order ? G.enemies.length ? G.orderHostile ? "Order troops left " + G.enemies.length + "   \xB7   Rifles and heavy guns. Pistols barely scratch the suits" : "Garrison " + G.enemies.length + "   \xB7   Keep your weapon down. Leave by the gate" : "Taken   \xB7   Grab their guns, then leave by the gate" : (G.enemies.length ? (L.cult ? "Reapers left " : L.gang === "club" ? "Guards left " : L.gang === "core" ? "Left " : "Raiders left ") + G.enemies.length : L.gang === "night" ? "Eat, play, or get in the pit" : "Cleared") + (L.gang === "night" ? "" : L.gang === "club" ? G.enemies.length ? "   \xB7   General Vaskov is on the terrace" : L.pres9 ? "   \xB7   The President's still eating. Go and talk to him" : "   \xB7   Leave by the gate" : L.gang === "core" ? L.sw9 ? "   \xB7   Go and find the switch. It's by the horns" : G.enemies.length ? "   \xB7   They're between you and the switch" : "   \xB7   Leave by the gate" : "   \xB7   Free the prisoners, then leave by the gate") : L.settle ? L.vil9 ? "Trade, eat, talk. The gate takes you back to the map" : L.opn9 ? opLn9(G) : L.sj9 ? L.sj9.dn ? "It's done. Get back to where you came in" : SJO9[L.sj9.k].say : L.pn9 ? "Look around. The gate takes you back to the map" : "Trade, refuel, rest. The gate takes you back to the map" : L.base ? "Saved " + G.saved + "   \xB7   Lost " + G.lost + "   \xB7   " + G.score.toLocaleString() : (L.town ? "Zombies " + G.enemies.length : L.exitOpen ? "Exit open" : "Enemies " + G.enemies.length) + (G.indie ? "" : "   \xB7   " + G.score.toLocaleString()) + "   \xB7   Saved " + G.saved);
     bfHud9(ctx, G, w, h);
     sgHud9(ctx, G, w);
     gdnHud9(ctx, G, w, h);
