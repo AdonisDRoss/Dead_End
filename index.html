@@ -49531,10 +49531,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }], ["Go on", "", () => ({ go: "play" })]] });
   }
   PROPS.dad_car = [5, 2, 1, 4.9, 1.87];
-  DEFAULT_ART.dad_car = "art/dad_broke.png";
-  DEFAULT_ART.car_dad = "art/car_dad.png";
+  DEFAULT_ART.dad_car = "art/dad_wreck.webp";
+  DEFAULT_ART.car_dad = "art/dad_fixed.webp";
   DEFAULT_ART.ic_fuelpump = "art/ic_fuelpump.png";
-  VEHICLES.dads = { ...VEHICLES.car, ...VEHICLES.car_beater, name: "DAD'S CAR", who: "YOU", taken: false, body: "car_dad", len: 222, aspect: 306 / 700, circles: [-73, -24, 24, 73], maxSpd: 600, hp: 240, world: [1.2, 1.15, 3, false], trunk: 9, desc: "He worked on it every Sunday for eleven years. It ran for the first time last week." };
+  VEHICLES.dads = { ...VEHICLES.car, ...VEHICLES.car_beater, name: "DAD'S CAR", who: "YOU", taken: false, body: "car_dad", len: 222, aspect: 284 / 760, circles: [-73, -24, 24, 73], maxSpd: 600, hp: 240, world: [1.2, 1.15, 3, false], trunk: 9, desc: "He worked on it every Sunday for eleven years. It ran for the first time last week." };
   HAND.dads = [1700, 9, 0.68];
   RIDE_PRICE.dads = 0;
   NOT_SOLD.add("dads");
@@ -49546,6 +49546,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     const im = ART.car_dad;
     if (!im || !im.width) return null;
     const [b, s] = G && G.hm && G.hm.car && G.hm.car.paint || [0, 5], key = b + "|" + s;
+    if (key === "0|5") return im;
     if (DADS.has(key)) return DADS.get(key);
     let c;
     try {
@@ -49560,13 +49561,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         for (let xx = 0; xx < W; xx++) {
           const i = (y * W + xx) * 4, r = d[i], g = d[i + 1], bl = d[i + 2];
           if (d[i + 3] < 40) continue;
-          const u = xx / W, v = Math.abs(y / H - 0.5), glass = v < 0.29 && (u > 0.19 && u < 0.255 || u > 0.565 && u < 0.655), l = 0.3 * r + 0.59 * g + 0.11 * bl;
-          if (bl > r + 18 && bl > g + 8 && bl - r > bl * 0.3 && !(glass && g > bl * 0.58)) {
-            const k = Math.min(1.7, l / 58);
+          const u = xx / W, v = Math.abs(y / H - 0.5), glass = v < 0.395 && u > 0.18 + 0.03 * (v / 0.39) ** 2 && u < 0.28 || v < 0.41 && u > 0.551 && u < 0.672 - 0.05 * (v / 0.4) ** 2, l = 0.3 * r + 0.59 * g + 0.11 * bl;
+          if (bl > r + 14 && bl > g + 8 && bl - r > bl * 0.26 && !glass) {
+            const k = Math.min(1.7, l / 78);
             d[i] = Math.min(255, B[0] * k + 4);
             d[i + 1] = Math.min(255, B[1] * k + 4);
             d[i + 2] = Math.min(255, B[2] * k + 4);
-          } else if (mid && !glass && r > 105 && g > 92 && r > bl + 6 && Math.abs(r - g) < 48 && !(u > 0.185 && u < 0.275) && !(u > 0.54 && u < 0.66) && u > 0.03 && u < 0.965) {
+          } else if (mid && !glass && r > 105 && g > 92 && r > bl + 6 && Math.abs(r - g) < 48 && u > 0.03 && u < 0.985) {
             const k = s < 0 ? l / 200 : Math.min(1.12, l / 205);
             d[i] = Math.min(255, S[0] * k);
             d[i + 1] = Math.min(255, S[1] * k);
@@ -183105,7 +183106,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d7295eaa", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "62147e63", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
