@@ -18099,6 +18099,7 @@
     }
     if (LNS(G).lock === "haulers") ENDING_TXT.haulers = ["MILE 61", "There's traffic on 61 again. Earl complains about it every morning, over coffee, to anybody who'll sit down. " + (pick2 === "down" ? "The manifest's up on the wall by the coffee machine. It's got forty-one crates on it, and every one's crossed off." : "The switch is in his safe, in a pie tin, and he's the only one with the number.") + (LNS(G).peggy ? " There's a yellow couch in the diner now. He won't say where he found it. Nobody else sits on it unless he asks them to." : "")];
     if (LNS(G).lock === "owls") ENDING_TXT.owls = ["ALL THE LITTLE LIGHTS", "They build it again, out of the old one. Mama Hoot reads out every town that answered. It used to take a minute. Tonight it takes until two in the morning, and nobody turns it off. " + (pick2 === "down" ? "Len Tull does the weather now. He hums it." : "The switch is in the drawer with the spare fuses. Len Tull sits next to it every night, humming, in case.") + " You listen to it from the hill. And then she says your name, and you turn it up a bit."];
+    if (LNS(G).lock === "mercy") ENDING_TXT.mercy = ["THE LAST TENT", (pick2 === "down" ? `It's longer than nine minutes. For a lot of them it just doesn't stop. Walter's back on his own stairs. He's slow on them. He does the dishes, and Ruthanne tells him about her day, and he says, "Go on." ` : `They do it every spring, with the windows open, and everybody goes out on the porch to see who'll come home. Walter gets from April until the leaves turn. "It's longer than school," says Ruthanne. `) + "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."];
     if (LNS(G).lock === "river") ENDING_TXT.river = ["FIFTEEN DOLLARS, IF YOU'VE GOT IT", "There's a lantern on every post of the bridge, and a box for the money. You put it in yourself, and nobody counts it. The King sits out on his boat in the evening with his hat on. On Sundays Mags ties up next to him. She's still got the number on the side. He's asked her twice if he can touch up the paint."];
     const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
     if (pick2 === "choir") return ["choir", ...dc];
@@ -19209,7 +19210,23 @@
     }
     if (!st.cleared && G.enemies.some((e) => e.sleep)) G.banner = { text: loc.name, sub: "Most of them are asleep. Sneak in, or wake the whole camp", t: 3.6 };
   }
+  var raceOf9 = (G, name) => {
+    const e = Object.entries(QUESTS).find(([id, Q]) => Q.race && Q.visit === name && qState(G, id) === "active");
+    return e ? e[0] : null;
+  };
+  function raceIn9(G, name) {
+    const id = raceOf9(G, name);
+    if (!id) return null;
+    qSet(G, id, "return");
+    G.jobs = (G.jobs || []).filter((j) => j.q !== id);
+    sfx("pick");
+    return id;
+  }
   function enterSettlement(G, loc) {
+    {
+      const id = !(loc.ot9 && !(G.settlements || {})[loc.name]) && raceIn9(G, loc.name);
+      if (id) G.qBanner = { text: "YOU GOT IT THERE", sub: `Old Nils holds the jar up to the light. "It's alive," he says. ` + (QUESTS[id].back || ""), t: 5 };
+    }
     if (loc.ot9 && !(G.settlements || {})[loc.name]) {
       otGo9(G, loc);
       return;
@@ -27906,6 +27923,13 @@
       deskTalk(G, D, t);
       return { again: true };
     };
+    {
+      const loc9 = Object.keys(TOWNS).find((k) => TOWNS[k].key === D.key), rid = loc9 && raceOf9(G, loc9);
+      if (rid) opts.push(["\u2605 Hand over the jar", "It's still cold, nearly", (g) => {
+        raceIn9(g, loc9);
+        return stay(`Old Nils holds it up to the light. "It's alive," he says. "I've had worse on a hook." They've got a barrel, and three buckets, and a lot of sand, and by the time you've had a cup of something there's water coming out of the bottom. Nils drinks some. Everybody waits. "It doesn't taste of anything," says Nils. He has some more. ` + QUESTS[rid].back + ".");
+      }]);
+    }
     for (const [id, Q] of mine) {
       const s = qState(G, id);
       if (qOpen(G, id)) opts.push(["\u2605 " + Q.title, "They've got work for you", (g) => {
@@ -68408,7 +68432,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var yL = LINE.mercy = [
     { id: "insulin", t: "The insulin", goal: "Dr. Okafor, at Mercy Clinic, is missing a crate", quiet: 1, fin: lnRepId("insulin") },
     { id: "marcus", t: "Lily", goal: "Marcus, at Mercy Clinic, wants his daughter out of No. 9 Mine", quiet: 1, soft: 8, fin: lnRepId("marcus") },
-    { id: "mc3", t: "Clean water", goal: "Take the filter plans to the Red Rock Fishers", quiet: 1, fin: lnRepId("mc3") },
+    { id: "mc3", t: "Clean water", goal: "Dr. Okafor, at Mercy Clinic, needs something taken to the Red Rock Fishers", quiet: 1, fin: lnRepId("mc3") },
     { id: "my4", t: "House calls", goal: "Three people who can't get up, and one bag", op: { k: "my4", at: "MERCY CLINIC", r: [5, 12] }, ask: `Dr. Okafor's got her coat on, and then somebody calls her from the back, and she takes it off again. "I have three who can't be moved," she says, "and one bag, and I'm not going to get to them today." She puts the bag in your hands. It's heavier than it looks. "One of them's in a hurry. One of them thinks she's in a hurry. One of them'll tell you he's fine. Read the notes before you knock."`, back: "Take the bag back to Dr. Okafor", after: `She goes through the bag, and she can tell from what's missing.`, afterBy: { all: `She goes through the bag, and she can tell from what's missing. "All three," says Dr. Okafor. "In the right order." She sits down. You get the feeling she doesn't, much. "I've got doctors who'd have gone to the loud one first," she says.`, some: `She goes through the bag, and she can tell from what's missing. She doesn't say anything for a while. "It's a bad system," says Dr. Okafor. "One bag. I keep thinking that if I were cleverer, there'd be two." Then she shows you how she'd have done it. She isn't unkind about it. You wish she was.` }, pay: { cash: 60, meds: 2, rep: { mercy: 7 } } },
     { id: "my5", t: "The man in bed nine", goal: "He won't say which gang. Two of them are at the door", op: { k: "my5", at: "MERCY CLINIC", r: [2, 7] }, ask: `"He was on the step on Tuesday," says Dr. Okafor. "Shot twice. He won't give a name, so he's Nine, because that's the bed." Nurse Beck's looking out through the blind. "The Saints are here," she says. "They'd like to know if we've got one of theirs." She looks out through the other blind. "The Diggers are here," she says. "Same question."`, yesL: "Go and stand on the step", back: "Tell Dr. Okafor they've gone", after: `Nine's sitting up, eating somebody else's soup.`, afterBy: { none: `Nine's sitting up, eating somebody else's soup. "He was in BOTH," says Nurse Beck. "He did days with the one and nights with the other. He says it was a scheduling problem." Nine looks at you for a while. "You told them I wasn't here," he says. "I was right there. I could see your back."`, truth: `Nine's sitting up, eating somebody else's soup. "You told them the TRUTH?" says Dr. Okafor. That he was here, and that he was staying, you tell her. She has to go and stand in the supply closet for a minute. When she comes out she's stopped smiling, nearly.`, draw: `Nine's sitting up, eating somebody else's soup. "They shot each other," says Nurse Beck. "On our step. So now they're ours." She's got eleven new ones, in a row, Saint, Digger, Saint, Digger. They're sharing a blanket. "I'll need more soup," she says.` }, pay: { cash: 80, rep: { mercy: 6 } } },
     { id: "my6", t: "Quarantine", goal: "A whole street's got a cough. Find out why", op: { k: "my6", at: "WAPELLO", r: [3, 9] }, ask: `"It's a whole street," says Dr. Okafor. "Thirty-one people, and they've all got the same cough, and it started on the same night. The town's put a rope across the end of it." She's already packed. You take the bag off her. "They've got shovels," she says. "They aren't bad people. They're people with a rope and some shovels. I'd like you to find out what it is before they decide what it is."`, back: "Tell Dr. Okafor what it was", after: `"Railroad ties," says Dr. Okafor.`, afterBy: { tell: `"Railroad ties," says Dr. Okafor. "They were burning railroad ties. Of course they were. They were free." She writes it down. The rope's been cut up and shared out. It's quite good rope. Somebody's sent you a pie, and it tastes a bit of tar.`, wait: `"Railroad ties," says Dr. Okafor. Two days they left the rope up, after you'd told them. Just to be sure. "And on the other side of it," she says, "they'll have been watching the smoke stop, and nobody coming." She puts her pen down. "I'd have cut the rope," she says. "But I wasn't there."`, lie: `"You told them it was CATCHING?" says Dr. Okafor. "And that you'd cured it?" You'd waved your arms about a bit. The rope came down in four minutes. She puts her hand over her eyes. "They'll believe the next one who waves his arms," she says. You can see her shoulders going, though.` }, pay: { cash: 80, rep: { mercy: 6 } } },
@@ -68418,7 +68442,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       qSet(G, "my9", "active");
       triPage(G);
       return lnAgain(G);
-    }, ask: `It's on proper paper. "Two hundred beds," reads Dr. Okafor. "A generator. An X-ray machine. An X-RAY machine." She reads the next bit to herself. "And in return I'm to stop treating raiders. He wants a list of who comes in." She's folded it and unfolded it so often that it's gone soft. "I've written an answer," she says. "I've written two. Would you take it? I'd rather not be the one who decides which envelope."`, after: "", pay: { rep: { mercy: 6 } } },
+    }, ask: `It's on proper paper. "Two hundred beds," reads Dr. Okafor. "A generator. An X-ray machine. An X-RAY machine." She reads the next bit to herself. "And in return I'm to stop treating raiders. She wants a list of who comes in." She's folded it and unfolded it so often that it's gone soft. "I've written an answer," she says. "I've written two. Would you take it? I'd rather not be the one who decides which envelope."`, after: "", pay: { rep: { mercy: 6 } } },
     { id: "my10", t: "Dr. Coyle's second book", goal: "It's in his old office. Behind the diplomas", op: { k: "my10", at: "IOWA CITY", r: [3, 9] }, ask: `"The first book was names," says Dr. Okafor. "What he gave them, what he charged. He'd never have put the recipe in it. He was too careful, and he was much too vain." She draws you the building. She draws the window. "He'll have it on the wall somewhere," she says. "Behind something with his name on. There were a lot of things with his name on."`, back: "Give Dr. Okafor the second book", after: `She reads it with her coat on. She turns a page, and then she turns it back. "He's done it," she says. "It's good. It's so good. It's beautiful, actually." She sounds like somebody's hit her. "And there's half of it missing. He knew it, too. He's written it at the bottom of every page. HALF. HALF. HALF."`, pay: { cash: 100, rep: { mercy: 6 } } },
     { id: "my11", t: "What it does", goal: "Take the shot, and go for a walk", op: { k: "my11", at: "THE AMMO PLANT", r: [6, 13] }, yesL: "Roll your sleeve up", ask: `"I gave it to a mouse," says Dr. Okafor. "The mouse was fine. The mouse didn't have an opinion." She's holding a needle, and she's holding it a bit behind her back. "I don't think it cures anything. I think it teaches the body to hear the sound, and not get up. I'd need somebody to walk past a horn and tell me what happened." She doesn't ask. She's very careful not to.`, back: "Tell Dr. Okafor what it was like", after: `"What did it sound like?" says Dr. Okafor. Like somebody calling you in for supper, you tell her. "And you didn't go." No. You'd already eaten. She writes that down, exactly like that. "Half a dose," she says. "Half a dose, and you could tell it no." She looks at the rest of the bottle for a long time.`, pay: { cash: 120, meds: 2, rep: { mercy: 7 } } },
     { id: "my12", t: "Volunteers", goal: "Ask somebody who's half gray. Let them say no", redo: 1, yesL: "Go and ask", start: (G) => {
@@ -68693,7 +68717,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: RUTHA[1],
       voice: "RUTHANNE",
       land: `It's a cellar with the front wall gone, and there's a lamp, and a bed, and a chair that's been pulled up next to the bed so often it's worn a groove. Walter's in the bed. He's gray right the way through. She's put a tie on him.`,
-      steps: [{ k: "quiet", at: "bed", sec: 62, every: 9, wave: 4, label: "WALTER", text: "Nine minutes. Knives, not guns", say: "Walter? Walter, it's me. ...Oh. Oh, there you are. Don't get up. You're all right. Tell me what you want to know.", lines: [`"Is the stove off?" "It's off, Walter."`, `"You've got chalk on you." "I've always got chalk on me."`, `"Did I miss it? The concert?" "No, love. They're still tuning up."`, `"Who's that on the steps?" "That's a friend. They're keeping the noise down for us."`, '"How was school?" "Oh, Walter. Let me tell you about school."'] }],
+      steps: [{ k: "quiet", at: "bed", sec: 56, every: 10, wave: 3, label: "WALTER", text: "Nine minutes. Knives, not guns", say: "Walter? Walter, it's me. ...Oh. Oh, there you are. Don't get up. You're all right. Tell me what you want to know.", lines: [`"Is the stove off?" "It's off, Walter."`, `"You've got chalk on you." "I've always got chalk on me."`, `"Did I miss it? The concert?" "No, love. They're still tuning up."`, `"Who's that on the steps?" "That's a friend. They're keeping the noise down for us."`, '"How was school?" "Oh, Walter. Let me tell you about school."'] }],
       fail: "Something loud happened, and he went back under. She's asked you to wait outside",
       done: `She's still telling him about school. She gets to the end of it. Then she straightens his tie, and turns the lamp down, and she comes up the steps and thanks you for coming.`
     }),
@@ -68724,7 +68748,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: OKA,
       voice: "DR. OKAFOR",
       land: `There are five vents, in a row, and each one's as big as a well. They used to blow out. Dr. Okafor's got a truck with five cans on it, and she's tied each of them in with a seat belt.`,
-      steps: [{ k: "haul", from: "truck", at: "vent", n: 5, each: 1, img: "ic_jerrycan", every: 8, wave: ["grunt", "runner", "grunt", "o_conscript", "grunt", "o_talon"], label: "VENT", pick: "A CAN", text: "One can in each vent. Don't drop it", say: "BOTH hands! It took me six weeks!", pre: (G) => lnClock(G, 5) }, { k: "hold", at: "mid", r: 3.4, sec: 26, every: 6, wave: ["o_talon", "grunt", "runner", "o_conscript", "grunt"], label: "THE FAN", text: "Hold the fan till it's all gone down", say: "It's going! Listen to it! It's going everywhere!" }],
+      steps: [{ k: "haul", from: "truck", at: "vent", n: 5, each: 1, img: "ic_jerrycan", every: 8, wave: ["grunt", "runner", "grunt", "o_conscript", "grunt", "o_talon"], label: "VENT", pick: "A CAN", text: "One can in each vent. Don't drop it", say: "BOTH hands! It took me six weeks!", pre: (G) => lnClock(G, 5) }, { k: "hold", at: "mid", r: 3.4, sec: 26, every: 9, wave: ["o_talon", "grunt", "runner", "o_conscript", "grunt"], label: "THE FAN", text: "Hold the fan till it's all gone down", say: "It's going! Listen to it! It's going everywhere!" }],
       done: `It smells of oranges. All down the valley, for about a minute, there's a smell of oranges, and nobody knows why.`
     })
   });
@@ -70006,7 +70030,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   LNCORE.haulers = { who: "BIG EARL", list: () => [["hl_boss", "BIG EARL", "revolver", "pf_hl_4"], ["hl_rider", "EARL'S SISTER", "sawedoff", "pf_hl_1"], ["hl_scout", "DOLORES", "shotgun", "pf_hl_1"], ["sq_pieman", "WENDELL", "shotgun", "pq_pieman"]] };
   LNCORE.mercy = { who: "DR. OKAFOR", list: () => [["mc_doctor", "DR. OKAFOR", "pistol", "pf_mc_0"], ["mc_nurse", "NURSE BECK", "pistol", "pf_mc_1"], ["sq_nine", "NINE", "shotgun", "pq_nine"], ["sq_ruthanne", "RUTHANNE", "revolver", "pq_ruthanne"]] };
   LNEND.haulers = [`The horns tower over you, still humming. There's a truck backed up to the dock, dead straight, with its lights on. Earl's sitting in it. Forty-one's on the console, with the lid off, and there's a hole in the desk exactly that shape. "Sign here," says Earl, through the window. He's got a pen.`, "Keep it. The Haulers'll look after it"];
-  LNEND.mercy = [`The horns tower over you, still humming. There's a smell of oranges. Out on the grass they've all turned round to face it, all the way to the trees, and none of them's got up. Dr. Okafor's got her hand on the switch, and her other hand's holding Ruthanne's. "Nine minutes," she says. "Or longer."`, "Keep it, and keep making the medicine"];
+  LNEND.mercy = [`Dr. Okafor's turned it on. That's the humming. There's a smell of oranges. Out on the grass they've all turned round to face it, all the way to the trees, and nobody's coming. Then a man in a tie puts his hand up to his own face, and has a look at it. "Oh," says somebody else, a long way off. Dr. Okafor's got one hand on the switch, and the other one's holding Ruthanne's. "Nine minutes," she says. "Or longer." You all look at your watches.`, "Keep it, and keep making the medicine", "Once every spring, with the windows open", "Turn it off for good", "Then there's nothing left to call them back"];
   mOp("hu11", {});
   for (const id of ["hu13", "hu15", "my9", "my12", "my14", "my15", "my16"]) mOp(id, {});
   function lnTick3(G) {
@@ -135984,7 +136008,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   Object.assign(WEAPONS, { claws: { name: "CLAWS", cls: "melee", hands: 1, grip: 0.16, rate: 0.26, dmg: 5.5, reach: 74, arc: 2.2, scale: 0.6 }, lclaw: { name: "LASER BLADES", cls: "melee", hands: 1, grip: 0.16, rate: 0.24, dmg: 11, reach: 86, arc: 2.4, scale: 0.6, blade: 1 } });
   Object.assign(ENEMY, { f_gg_hawk: { ...ENEMY.f_gg_riot, r: 15, hp: 30, spd: 168, dmg: 16, plate: 0, score: 900, hawk6: "c", title: "HAWKEYE", bar: true }, f_gg_hawkc: { ...ENEMY.f_gg_riot, r: 15, hp: 72, spd: 182, dmg: 22, plate: 0, score: 2600, hawk6: "b", hkl6: "c", title: "HAWKEYE CAPTAIN", bar: true } });
   RAIDER_LINES.f_gg_hawk = ["By order of the Governor!", "Hold still!", "I've got WINGS. Sort of!"];
-  RAIDER_LINES.f_gg_hawkc = ["You're a paperwork problem.", "The Governor sends his regards.", "Nobody outruns this."];
+  RAIDER_LINES.f_gg_hawkc = ["You're a paperwork problem.", "The Governor sends her regards.", "Nobody outruns this."];
   PFAC.guard.units.push("f_gg_hawk");
   GGS.push("f_gg_hawk");
   var HKU6 = 2.8;
@@ -141199,7 +141223,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       op: { k: "wd7", at: "OTTUMWA", r: [4, 11] },
       yes: `"It's Friday"`,
       say: `He's got the form in his top pocket. He's ironed it.`,
-      ask: `"They've got the mold built," says Wade. "I saw it from the air. It's the Governor. He's forty feet tall, and he's pointing at something." It's not light yet. He's wearing the old flight suit, the green one, and it still does up, nearly. "She'd be the legs," he says. You've got the bolt cutters. You've got the note, with the times on it. Wade isn't moving, though. He's looking at the news chopper, at the girl on the door. "I walked away from her," he says. "She was sitting there with her door off, and it was snowing in. I had the door under my arm. I never looked round." He pulls his cap down. "It says TO BE RETURNED," says Wade. "Well. I'm a bit late."`,
+      ask: `"They've got the mold built," says Wade. "I saw it from the air. It's the Governor. She's forty feet tall, and she's pointing at something." It's not light yet. He's wearing the old flight suit, the green one, and it still does up, nearly. "Loretta'd be the legs," he says. You've got the bolt cutters. You've got the note, with the times on it. Wade isn't moving, though. He's looking at the news chopper, at the girl on the door. "I walked away from her," he says. "She was sitting there with her door off, and it was snowing in. I had the door under my arm. I never looked round." He pulls his cap down. "It says TO BE RETURNED," says Wade. "Well. I'm a bit late."`,
       after: "",
       afterBy: { sign: `She's in your barn. They'd painted her black, with a 4 on her, and Wade's been at it with a rag since Friday, and there's a patch of green about as big as a dinner plate. He's got Captain Frisk's receipt pinned up. RECEIVED WITH THANKS, it says. ONE HELICOPTER. "She asked me what the girl was for," says Wade. "I said, she's how you know which one's yours." He's sleeping out there. He says it's the draft. There's a cot, and there's a lamp, and you can hear him telling her about the last four years. He's got as far as the beans.`, door: `She's in your barn. They'd painted her black, with a 4 on her, and Wade's been at it with a rag since Friday, and there's a patch of green about as big as a dinner plate. You left Captain Frisk the other door, the plywood one. The girl on it's got three hands and a fish. "It's hanging in her office," says Toomey. "She thinks it's modern." Wade's sleeping out there. He says it's the draft. There's a cot, and there's a lamp, and you can hear him telling her about the last four years. He's got as far as the beans.` },
       got: (G) => {
@@ -148459,7 +148483,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     }
     const j = (G.jobs || []).find((q) => q.q === id);
     if (s === "active") {
-      if (j) return qSpot9(j.x + (j.kind === "op" ? 0.5 : 0), j.y + (j.kind === "op" ? 0.5 : 0), j.kind === "race" ? "Hurry" : "");
+      if (j) return qSpot9(j.x + (j.kind === "op" ? 0.5 : 0), j.y + (j.kind === "op" ? 0.5 : 0), j.kind === "race" ? niceName(Q.visit || "") + ", and hurry" : "");
       const w = qWhere(Q), wl = w && qPlace9(G, w);
       if (wl) return wl;
       const f = Q.beat || Q.deliver || w;
@@ -148505,7 +148529,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     const side = N.lock || (G.join && LINE[G.join] && !cutOff(G, G.join) ? G.join : lnSide(G)), S = LSIDE[side], L = LINE[side];
     if (!S || !L) return null;
     const of = L.length, n = L.filter((e2, i2) => lnDone(G, side, i2)).length, base = { nm: S.name, col: S.col, n, of, side };
-    if (G.ending && G.ending.sw9) return { ...base, id: "mq5", t: "Shut it off", g: "The switch is by the horns", w: qPlace9(G, "THE PLANT CORE"), pic: "me_engines" };
+    if (G.ending && G.ending.sw9) return { ...base, id: "mq5", t: side === "mercy" ? "Nine minutes, longer" : "Shut it off", g: side === "mercy" ? "Dr. Okafor's at the switch, by the horns" : "The switch is by the horns", w: qPlace9(G, "THE PLANT CORE"), pic: "me_engines" };
     if (qState(G, "mq5") === "done" && (qState(G, "mq6") === "active" || qState(G, "mq6") === "return")) return { ...base, id: "mq6", t: G.indie ? "Somebody paid for it" : QUESTS.mq6.title || "Eagle Bluff", g: qState(G, "mq6") === "return" || G.L && G.L.pres9 ? "He's still at his table. Ask him why" : "Eagle Bluff Country Club: find out who paid for it", w: qPlace9(G, CLUB) };
     const i = lnOpen(G, side)[0], e = i != null && L[i];
     if (!e && side === "indie" && mlH9(G)) return { ...base, id: "story", t: "No mail today", g: "Get some sleep. There'll be something in your mailbox when you wake up", w: qPlace9(G, OLD), pic: "ic_letter", at9: "hm:home" };
@@ -148774,7 +148798,14 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (ui === "play" && G.raid) hsHud9(ctx, G, w, toS);
     if (ui !== "play" || G.op9 || G.pro9 || G.w9f || G.sge9 || G.us9 || G.siege || G.raid && G.raid.wave >= 0 || G.o9 || G.pit || G.sp9 || G.cuf9 || G.gl9) return;
     const e = trk9(G);
-    if (!e || G.sos && !G.sos.done) return;
+    if (G.sos && !G.sos.done) return;
+    if (G.area !== "world") {
+      for (const k of G.pickups || []) if (k.kind === "quest" && QUESTS[k.q] && QUESTS[k.q].item && !(e && e.id === k.q)) {
+        const [sx, sy] = toS(k.x, k.y);
+        drawArrow(ctx, w, h, sx, sy, "#ffd23f", "\u2605 " + QUESTS[k.q].item.label);
+      }
+    }
+    if (!e) return;
     const at = e.w && e.w.id >= 0 && hereId(G) === e.w.id && G.area !== "world", q = qDist9(G, e.w);
     let loc = null;
     if (at) {
@@ -150330,6 +150361,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   var wGone9 = (G, f) => !!GANG[f] || f === "reaper" ? gangGone(G, f) : false;
   var wHeld9 = (G, f) => Object.keys(G.war9.own).filter((n) => G.war9.own[n] === f && isPl9(n));
   var wSay9 = (G, text, sub, big2) => {
+    if (sub) for (const f in PFAC) {
+      const n = fName(f);
+      if (n.length > 3 && sub.includes(n)) sub = sub.split(n).reduce((a, b) => a + (/(^|[.!?"] )$/.test(a) ? facIn9(f).replace(/^t/, "T") : facIn9(f)) + b);
+    }
     const W = G.war9;
     W.log.unshift({ d: dayNo(G) + 1, t: text, s: sub });
     W.log.length = Math.min(W.log.length, 14);
@@ -168399,7 +168434,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     mercy: ["First, do no harm. Second, duck.", "I've got clean bandages and one bullet.", "I'll patch you up right after I shoot you.", "Does anybody have a fever? Besides me?"],
     owls: ["I haven't slept since Thursday.", "It's too bright out here.", "You're listening to the end of the world, with me, Dale.", "Radio's picking up a polka."],
     patrol: ["You were doing sixty in a thirty.", "Step out of the trench, sir.", "I'll need to see some paperwork.", "I had a partner once. He got a desk."],
-    guard: ["This is a state matter!", "The Governor sends his regards. He isn't coming.", "I did one weekend a month. ONE.", "Is this overtime?"],
+    guard: ["This is a state matter!", "The Governor sends her regards. She isn't coming.", "I did one weekend a month. ONE.", "Is this overtime?"],
     company: ["Ten hours down, and now this.", "It's safer in the mine. It isn't, but still.", "They're docking us for the bullets.", "I miss the dark."],
     raider: ["Dibs on his boots!", "I'm keeping that truck!", "Witness\u2014 no, that's the other guys.", "Who wants some?", "I was a dentist!"],
     saints: ["Bless this engine!", "Rust to rust!", "Father says we can't die on a Sunday.", "I polished my skull for this."],
@@ -183707,7 +183742,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "882048ca", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "2b2a2f99", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -199009,10 +199044,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setUi("play");
           } else setEncTick((t) => t + 1);
         };
-        if (en.stage === "choice") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.75)", zIndex: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: "min(580px, 94vw)", background: "#120e0a", border: "2px solid #ffd23f", borderRadius: 12, padding: "14px 16px", color: "#eee", fontFamily: "system-ui, sans-serif" }, children: [
+        if (en.stage === "choice") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.75)", zIndex: 40 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: "min(580px, 94vw)", background: "#120e0a", border: "2px solid #ffd23f", borderRadius: 12, padding: "14px 16px", color: "#eee", maxHeight: "97vh", overflowY: "auto", boxSizing: "border-box", fontFamily: "system-ui, sans-serif" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ffd23f", fontWeight: 800, fontSize: 18 }, children: "THE SIREN ARRAY" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15, lineHeight: 1.4, color: "#e8dcc8" }, children: LNEND[LNS(g).lock] ? LNEND[LNS(g).lock][0] : LNS(g).lock === "indie" ? "The horns tower over you, still humming. His dial's right there, in the middle of the desk, with a bit of tape on it. NOT THIS ONE, it says, in pen. There's a switch next to it." : `The horns tower over you, still humming. Walter's hands shake on the console. "One switch," he says. "Everything that walks out there listens to this. What do we do?"` }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8 }, children: [["down", LNS(g).lock === "indie" ? "Shut it off" : "Bring it down", LNS(g).lock === "indie" ? "It's the last thing on his list" : "Silence the array forever"], ["keep", side === "order" && !LNEND[LNS(g).lock] ? "Keep it for the Order" : side === "guard" ? "Hand it to the Governor" : LNEND[LNS(g).lock] ? LNEND[LNS(g).lock][1] : LNS(g).lock === "indie" ? "Keep it, just in case" : "Keep it for the valley", "A weapon nobody else has"], ["choir", "Ring it", "Give the dead their song"]].map(([k, l, sb]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => go(k), style: { background: k === "choir" ? "#2a1a2a" : "#26201a", color: "#f2ece2", border: "1px solid #5a4e40", borderRadius: 8, padding: "9px 12px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8 }, children: [["down", LNS(g).lock === "indie" ? "Shut it off" : (LNEND[LNS(g).lock] || [])[3] || "Bring it down", LNS(g).lock === "indie" ? "It's the last thing on his list" : (LNEND[LNS(g).lock] || [])[4] || "Silence the array forever"], ["keep", side === "order" && !LNEND[LNS(g).lock] ? "Keep it for the Order" : side === "guard" ? "Hand it to the Governor" : LNEND[LNS(g).lock] ? LNEND[LNS(g).lock][1] : LNS(g).lock === "indie" ? "Keep it, just in case" : "Keep it for the valley", (LNEND[LNS(g).lock] || [])[2] || "A weapon nobody else has"], ["choir", "Ring it", "Give the dead their song"]].map(([k, l, sb]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: () => go(k), style: { background: k === "choir" ? "#2a1a2a" : "#26201a", color: "#f2ece2", border: "1px solid #5a4e40", borderRadius: 8, padding: "9px 12px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 15 }, children: l }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8 }, children: sb })
           ] }, k)) })
