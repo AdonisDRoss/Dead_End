@@ -18607,7 +18607,7 @@
   };
   for (const n of ["ar_hazard", "ar_drain", "ar_plate", "ar_brick", "pc_ash", "pc_glow", "pc_grate", "pc_deck"]) DEFAULT_ART["bs_" + n] = "art/" + n + ".png";
   for (const n of ["pq_plantman", "sq_plantman", "sq_plantman_box", "pq_marshal", "o_marshal", "o_marshal2", "pc_siren"]) DEFAULT_ART[n] = "art/" + n + ".png";
-  for (const n of ["end_porch", "end_free", "end_governor", "end_order", "end_choir", "end_deadstop"]) DEFAULT_ART[n] = "art/" + n + ".jpg";
+  for (const n of ["end_porch", "end_free", "end_governor", "end_order", "end_choir", "end_deadstop", "end_club"]) DEFAULT_ART[n] = "art/" + n + ".jpg";
   var GANG_HOME = { "THE FEEDLOT": "feedlot", "ROCK ISLAND ARSENAL": "arsenal", "THE PLANT CORE": "core", "THE HOLLOW": "choir", "SAINTS' YARD": "saints", "DIGGERS' HOLLOW": "diggers", "ASH CHAPEL": "asheaters", "NO. 9 MINE": "company" };
   for (const [id, gd] of Object.entries(GANG)) for (const [n, a] of Object.entries(gd.art)) DEFAULT_ART["bld_g" + id + "_" + n] = "art/" + a[2] + ".png";
   for (const n of [
@@ -43402,7 +43402,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   ENDING_TXT.club = ["EAGLE BLUFF", "The sprinklers ran for another two days, until somebody found the valve. They're growing potatoes on the ninth green now."];
   var clubCard = (G) => {
     ENDING_TXT.club = { hale: ["THE STATE OF IOWA VS. ALDRICH", "It takes eleven days. The Vice President testifies against the President, and then the President testifies against the Vice President. The jury's out for as long as it takes to eat lunch."], valley: ["THE NAMES", "He knows all of them now. Four hundred and six. He says them every morning, out loud, at the gate of the plant, and somebody always comes to check that he doesn't skip any."], shoes: ["ELEVEN MILES", "Big Earl passed two men on the river road, walking single file. One of them was wearing a tablecloth. He says he slowed down. He says he didn't stop."] }[G.clubPick] || ENDING_TXT.club;
-    if (G.jos && G.jos.n > 1) ENDING_TXT.club = [ENDING_TXT.club[0], ENDING_TXT.club[1] + " Josie didn't go with them. She washes the bowls " + (G.indie ? "at your place" : "at the Firehouse") + " now. She's getting better at it."];
+    ENDING_TXT.club = [ENDING_TXT.club[0], ENDING_TXT.club[1] + (/potatoes/.test(ENDING_TXT.club[1]) ? "" : " They're growing potatoes on the ninth green now.") + (G.jos && G.jos.n > 1 ? " Josie didn't go with the others. She'd never dug anything up before. She's getting better at it." : " His youngest didn't go with the others. She borrowed a coat and asked somebody how you dig.")];
     return "club";
   };
   var ALD = [["A SHIPPING LABEL", "ALDRICH DISPOSAL, BURLINGTON. HANDLE WITH CARE. Somebody's peeled up the corner. There's another label under it."], ["A PAY STUB", `Private D. Keller, Order of the Eagle. 40 hours. Night differential. Paid by: Aldrich Disposal Co. On the back he's written, "who IS this"`], ["A GOLF CARD", "Eagle Bluff Country Club, back nine. Somebody named W.A. shot a 41. It's dated last Tuesday."], ["A LETTER, NEVER SENT", `"Dear Mr. Aldrich, I drove that truck for you eleven years. The manifest said cleaning solvent. My wife can't stop coughing. What was in the barrels?"`], ["A DEED", "Forty acres, Middletown. Bought for nine dollars, December 3, 2030. That's eight days after the Blowdown. The buyer's name is Aldrich."], ["A MEMO", `"Per the V.P., the men are not to be told who signs the checks. If asked, say 'the Eagle.' They like that."`], ["AN INVOICE", "Grass seed, 400 lbs. Champagne, 6 cases. String quartet, one year. Bill to: Aldrich. Someone in the Order signed for it, and pressed so hard the pen went through."], ["A PHOTOGRAPH", 'Three men in front of sixty-eight barrels. A general, a man in a white suit, and somebody with his face scratched out. On the back: "Closing day. W., C. and T.K."']];
@@ -182689,7 +182689,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "5dff7e29", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "cd261513", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
