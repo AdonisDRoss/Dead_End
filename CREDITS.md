@@ -115,6 +115,7 @@ These are all from [Freesound](https://freesound.org). Each one has been cut dow
 | Ferals in the Star hive (`art/snd/st.mp3`) | [Zombie Monster growl and scream](https://freesound.org/s/618115/) | NachtmahrTV | CC0 |
 | "Fire in the hole!" (`art/snd/nd.mp3`) | Made with ElevenLabs by Donny | | |
 | The colors' machines opening and joining up (`art/snd/en7.mp3`) | [hydraulic machine.wav](https://freesound.org/s/352388/) | parabolix | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| The colors' theme (`art/snd/lum.mp3`) | [Loop. An intense cinematic track for an active episode of your movie.](https://freesound.org/s/716157/) | Lumamorph | CC0 |
 | J talking (`art/snd/jj.mp3`) | [Droid](https://freesound.org/s/555081/) | Dave_Girtsman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | The Seven-Alarm walking (`art/snd/en7.mp3`) | [TF_cyberverse_heavy_robot_footstep_recreation_02232025](https://freesound.org/s/789755/) | Artninja | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
