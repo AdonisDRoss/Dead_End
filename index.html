@@ -20862,8 +20862,59 @@
     const h = ws.time / 60 % 24;
     return h < 5 || h > 21;
   };
+  var RWT9 = {
+    bld_order_tank: [20, 54, 0.4, "TANK"],
+    bld_order_apc: [27, 13, 0.6, "ARMORED CARRIER"],
+    bld_order_halftrack: [30, 9, 0.72, "HALF-TRACK"],
+    bld_order_truck: [33, 8.8, 0.5, "ARMY TRUCK"],
+    tk_order: [30, 9, 0.72, "HALF-TRACK"],
+    bld_order_buggy: [44, 1.2, 1, "BUGGY"],
+    tk_raider: [43, 1.1, 1, "BUGGY"],
+    bld_camp_buggy: [43, 1.1, 1, "BUGGY"],
+    bld_camp_truck: [33, 5, 0.6, "TRUCK"],
+    tk_scav: [36, 0.9, 0.9, "BIKE"],
+    tk_saints: [47, 0.35, 0.8, "BIKES"],
+    tk_diggers: [27, 2.6, 0.55, "HEARSE"],
+    tk_company: [25, 14, 0.42, "COAL TRUCK"],
+    car_boxvan: [31, 5.6, 0.45, "BOX TRUCK"],
+    car_pickup: [38, 2.1, 0.8, "PICKUP"],
+    car_wagon: [37, 1.7, 0.6, "WAGON"],
+    car_minivan: [35, 2, 0.55, "MINIVAN"],
+    tk_trader: [31, 5.6, 0.45, "BOX TRUCK"],
+    tk_haulers: [37, 30, 0.25, "BIG RIG"],
+    tk_mercy: [36, 4.6, 0.5, "AMBULANCE"],
+    tk_owls: [33, 2.6, 0.5, "VAN"],
+    tk_grange: [15, 6, 0.7, "WAGON"],
+    tk_guard: [34, 7.2, 0.8, "ARMORED TRUCK"],
+    tk_patrol: [50, 2, 0.7, "CRUISER"],
+    tk_patrolbike: [54, 0.36, 0.65, "BIKES"],
+    tk_ushers: [27, 11, 0.35, "BUS"],
+    tk_outsiders: [52, 1.2, 0.6, "HOT RODS"],
+    tk_cobras: [53, 0.35, 0.78, "BIKES"],
+    tk_cobras2: [44, 0.7, 0.7, "BIKES"],
+    hrs_br: [22, 0.5, 1.3, "HORSES"],
+    v_limo: [32, 3.9, 0.32, "LIMO"],
+    v_cart: [14, 0.4, 0.7, "GOLF CART"]
+  };
+  var rwOf9 = (p) => {
+    const F = PFAC[p.fac];
+    if (F.flat) return null;
+    if (!p.ride && RIDES[p.fac]) p.ride = pickRide(p);
+    return RWT9[p.ride] || null;
+  };
+  var hzMap9 = (G) => {
+    const V = VEHICLES[G.vehicle || "car"];
+    return !!(V && V.hz9);
+  };
   function partyMph(G, p, night) {
-    const F = PFAC[p.fac], Wd = G.worldMap, i = Math.floor(p.y) * Wd.W + Math.floor(p.x);
+    const F = PFAC[p.fac], Wd = G.worldMap, i = Math.floor(p.y) * Wd.W + Math.floor(p.x), R = rwOf9(p);
+    if (R) {
+      const r = Wd.rd[i], ter = Wd.ter[i], soft = ter === WT.MARSH || ter === WT.FOREST ? Math.max(0.45, 1 - R[1] * 0.02) : 1;
+      let m2 = r ? Math.min(R[0], r === RD.HWY ? 60 : r === RD.GRAVEL ? 35 * Math.min(1, R[0] / 48) : 20 * Math.min(1, R[0] / 40)) : Math.min(R[0], (WMPH[ter] || 1) * R[2] * soft);
+      if (night && F.night) m2 *= F.night;
+      if (p.mode === "chase" && p.ch9 != null && G.wstate) m2 *= clamp(0.4 + (G.wstate.time - p.ch9) / (3 + R[1] * 0.5), 0.4, 1);
+      return Math.max(1, m2);
+    }
     let m;
     if (F.flat) m = F.mph * (Wd.ter[i] === WT.FOREST || Wd.ter[i] === WT.MARSH ? 0.7 : 1);
     else {
@@ -20872,7 +20923,6 @@
     }
     if (night && F.night) m *= F.night;
     if (p.mode === "chase" || p.mode === "flee") m *= 1.08;
-    if (p.ride === "tk_patrolbike") m *= 1.2;
     return Math.max(1, m);
   }
   function youMph(G) {
@@ -20880,7 +20930,15 @@
     const spdK = spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1);
     if (G.onFoot) return G.wear === "iron" ? 7 : 3.5;
     if (ws.fuel <= 0) return 2.2;
-    return (flies ? 60 : wMph(Wd, Math.floor(ws.x), Math.floor(ws.y))) * spdK;
+    const x = Math.floor(ws.x), y = Math.floor(ws.y);
+    return (flies ? 60 : wMph(Wd, x, y) * myOff(G, Wd, x, y)) * spdK;
+  }
+  function seen99(G, p, night) {
+    const R = rwOf9(p), ws = G.wstate;
+    if (!R) return "";
+    if (G.onFoot) return " \xB7 " + R[3];
+    const q = { ...p, mode: "idle", x: ws.x, y: ws.y }, me = youMph(G), th = partyMph(G, q, night);
+    return " \xB7 " + R[3] + ", " + (me > th * 1.12 ? "SLOWER THAN YOU" : me > th * 0.95 ? "AS FAST AS YOU" : "FASTER THAN YOU");
   }
   function partyThink(G, p, night) {
     const F = PFAC[p.fac], ws = G.wstate, me = myStrength(G), sight = F.sight * (night && !F.night ? 0.7 : 1) + (frFriends(G, "owls") && F.hunt && !F.friend ? 2 : 0);
@@ -20926,6 +20984,7 @@
           ws.sawT = ws.time + 40;
           ws.msg = { text: F.name + (/S$/.test(F.name) ? " HAVE" : " HAS") + " SEEN YOU \xB7 " + (G.onFoot ? "HIDE" : "DRIVE, OR GET OUT AND HIDE"), t: 4 };
         }
+        p.ch9 = ws.time;
         p.mode = "chase";
         p.tgt = prey === "you" ? "you" : prey.id;
         p.path = null;
@@ -22149,7 +22208,8 @@
     } else if (G.hzW) G.hzW = 0;
     const spdK = (limp ? 0.5 : 1) * spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1);
     const fuelK = spdK, pace = foot ? G.wear === "iron" ? 3 : 1.5 : push ? 0.95 : 0;
-    const roll = (mph) => pace ? pace * dt : (2 + mph / 8) * dt * fuelK;
+    ws.rv9 = ws.travelling ? (ws.rv9 || 0) + dt : 0;
+    const heft9 = foot || flies ? 1 : Math.min(1, 0.5 + ws.rv9 / (0.3 + HD.kg / 6500)), roll = (mph) => pace ? pace * dt : (2 + mph / 8) * dt * fuelK * heft9;
     leftTick(G);
     standWorld(G);
     if (push && !G.dryMsg) {
@@ -23294,7 +23354,7 @@
     btn2("camp", w - 172, h - 120, 52, 46, "CAMP", tiredLv(G) ? "#ffd23f" : "#b8a8ff");
     {
       const tail = (G.parties || []).filter((p) => p.mode === "chase" && p.tgt === "you" && partyVisible(G, p));
-      const t0 = tail.length ? "\u26A0 " + PFAC[tail[0].fac].name + " ON YOUR TAIL \xB7 STRENGTH " + tail[0].str + " vs " + meS : "YOUR STRENGTH " + meS + (isNight(ws) ? " \xB7 NIGHT: THEY'RE HARDER TO SEE" : "");
+      const t0 = tail.length ? "\u26A0 " + PFAC[tail[0].fac].name + " ON YOUR TAIL" + seen99(G, tail[0], isNight(ws)) + " \xB7 STRENGTH " + tail[0].str + " vs " + meS : "YOUR STRENGTH " + meS + (isNight(ws) ? " \xB7 NIGHT: THEY'RE HARDER TO SEE" : "");
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "left";
       const tw = Math.max(230, ctx.measureText(t0).width + 20);
@@ -47598,7 +47658,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     for (const e of G.enemies || []) e.sus = 0;
     sfx("pick");
   }
-  var myOff = (G, Wd, x, y) => G.onFoot || Wd.rd[y * Wd.W + x] ? 1 : Math.max(0.5, 1.6 * HD.off - 0.35);
+  var myOff = (G, Wd, x, y) => !G.onFoot && hzMap9(G) ? 30 / Math.max(5, wMph(Wd, x, y)) * (Wd.rd[y * Wd.W + x] ? 1 : 0.72) : G.onFoot || Wd.rd[y * Wd.W + x] ? 1 : Math.max(0.5, 1.6 * HD.off - 0.35);
   function Wardrobe({ G, redo }) {
     const [sell, setSell] = (0, import_react.useState)(null);
     const have = Object.keys(FIT).filter((k) => hasFit(G, k)), now = fitNow(G), f = fitFac(G), tile = { flex: "none", width: 74, padding: "4px 2px", borderRadius: 8, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.14)", color: "#e8e8f4", font: "11px system-ui, sans-serif", textAlign: "center", lineHeight: 1.2 }, p = G.players[0];
@@ -49516,7 +49576,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     roadster: { ...VEHICLES.vette, name: "D'S ROADSTER", who: "D", body: "car_roadster", openBody: "car_roadster", noTop: 1, cab: { d: [-0.168, -0.18], p: [-0.168, 0.205], back: [-0.19, 0], stop: 0.045, w: 0.47 }, len: 214, aspect: 217 / 700, maxSpd: 640, acc: 520, turn: 3, hp: 175, circles: [-70, -23, 23, 70], trunk: 5, world: [1.32, 1.15, 1, false], doors: "side", door: { l: [0.41, 0.02, 0.6, 0.15], r: [0.41, 0.85, 0.6, 0.98] }, desc: "Electric blue, top down, one pink stripe. Very fast. D will hear about any scratches." },
     bubble: { ...VEHICLES.vette, name: "BASIL'S BUBBLE CAR", who: "BASIL", body: "car_bubble", openBody: null, cab: null, ev: 1, len: 128, aspect: 244 / 420, maxSpd: 390, acc: 420, turn: 3.7, hp: 130, circles: [-34, 0, 34], cr: 30, wallR: 20, trunk: 4, world: [0.78, 1.5, 1, false], doors: "side", door: { l: [0.5, 0.01, 0.7, 0.15], r: [0.5, 0.85, 0.7, 0.99] }, desc: "Runs on sunshine. No gas, ever. Slow, tiny, and so quiet nothing hears it. Flat by midnight if you push it." }
   });
-  Object.assign(HAND, { roadster: [1150, 12.5, 0.55], bubble: [420, 9, 0.5] });
+  Object.assign(HAND, { roadster: [1150, 12.5, 0.55], bubble: [420, 9, 0.5], dads: [1700, 8, 0.72], moped: [75, 9, 0.66], teambus: [11e3, 7, 0.5], cc_tow: [5200, 7, 0.75], cc_flatbed: [6e3, 6.5, 0.6], cc_hearse: [2700, 7, 0.55], cc_dish: [2900, 7, 0.66], car_usa: [6400, 8, 0.86], car_general: [2400, 9, 0.7], tk_manhunt: [3200, 8, 0.9], hz_br: [520, 9, 1], hz_bk: [480, 9, 1], hz_gr: [600, 9, 1], hz_pt: [460, 9, 1] });
   RIDE_PRICE.roadster = 0;
   RIDE_PRICE.bubble = 0;
   for (const k of ["roadster", "bubble"]) {
@@ -68514,8 +68574,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ter: "waste",
       pic: "pf_hl_1",
       voice: "DOLORES",
-      land: `It's the front gate, and it's ten at night, and there's a truck with forty crates on it. There used to be a man here with a clipboard. The clipboard's still here.`,
-      steps: [{ k: "haul", from: "truck", at: "gate", n: 6, img: "ip_crates", every: 8, wave: ["o_talon", "grunt", "o_conscript", "grunt", "runner"], label: "THE GATE", pick: "A CRATE", text: "Stack them against the gate", say: "Bend your knees! Both of them!", pre: (G) => lnClock(G, 22) }, { k: "clear", at: "mid", spawn: ["o_talon", "o_armor", "o_talon", "o_heavy", "o_talon", "o_medic", "o_mgun", "o_talon"], text: "Somebody'd like you to take them away again", say: "They can't open it. They can't open their own GATE. They've come round the side." }],
+      land: `It's the front gate, and it's ten at night, and the boys have been at it since supper. There are three crates left on the truck. There used to be a man here with a clipboard. The clipboard's still here.`,
+      steps: [{ k: "haul", from: "truck", at: "gate", n: 3, img: "ip_crates", every: 8, wave: ["o_talon", "grunt", "o_conscript", "grunt", "runner"], label: "THE GATE", pick: "A CRATE", text: "Three left. Stack them against the gate", say: "Bend your knees! Both of them!", pre: (G) => lnClock(G, 22) }, { k: "clear", at: "mid", spawn: ["o_talon", "o_armor", "o_talon", "o_heavy", "o_talon", "o_medic", "o_mgun", "o_talon"], text: "Somebody'd like you to take them away again", say: "They can't open it. They can't open their own GATE. They've come round the side." }],
       done: `RETURN TO SENDER, forty times, right up to the top. Somebody behind it's pushing. You can hear him stop, and think, and push again.`
     }),
     /* the Mercy */
@@ -68807,6 +68867,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.spots.truck = [[19, 18.6]];
       h.spots.gate = [[41.4, 6.6]];
       h.spots.mid = [[38, 12]];
+      for (const [k, y] of [[3, 3.4], [4, 3.4], [5, 3.4], [0, 2.3], [1, 2.3], [2, 2.3], [3, 2.3], [4, 2.3], [5, 2.3]]) L.props.push({ x: 36.4 + k * 1.7, y, name: k % 2 ? "gg_crates" : "ip_crates", solid: 0, rot: 0, fw: 1.7, fh: 1.35 });
     },
     my4: (L, h) => {
       h.drop(6, 1, 56, 34);
@@ -113775,7 +113836,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     x.restore();
     return ART_ALL[key] = c;
   }
-  VEHICLES.teambus = { ...VEHICLES.apc, name: "TEAM BUS", who: "ANYONE", body: "sb_bus_you", len: 330, aspect: PROPS.sb_bus_you[4] / 7.4, gun: false, turret: null, maxSpd: 420, hp: 500, world: [0.95, 0.1, 8, false], desc: "It smells of oranges and feet. Nobody bothers it." };
+  VEHICLES.teambus = { ...VEHICLES.apc, name: "TEAM BUS", who: "ANYONE", body: "sb_bus_you", len: 330, aspect: PROPS.sb_bus_you[4] / 7.4, gun: false, turret: null, maxSpd: 420, hp: 500, world: [0.8, 0.1, 8, false], desc: "It smells of oranges and feet. Nobody bothers it." };
   var sbRide = (G) => !!(G && G.vehicle === "teambus" && !G.onFoot);
   var sbTeamOf = (G) => {
     const S = sbOf(G);
@@ -183607,7 +183668,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d174cd4c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "01a42abc", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
