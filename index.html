@@ -32796,6 +32796,7 @@
   var HOLD = 72;
   var rideAt = (G, x, y) => G.left && !G.left.stolen && Math.hypot(G.left.x - x, G.left.y - y) < 1.4;
   var leftName = (G) => G.left ? (G.left.paint && VEHICLES[G.left.vehicle].taken && !NO_PAINT.has(G.left.vehicle) && PAINT_NAME[G.left.paint] ? PAINT_NAME[G.left.paint] + " " : "") + VEHICLES[G.left.vehicle].name : "";
+  DEFAULT_ART.me_wheellock = "art/me_wheellock.jpg";
   var THIEF9 = /* @__PURE__ */ new Set(["raider", "scav", "saints", "company", "outsiders", "cobras", "diggers"]);
   function lockPut9(G) {
     const K = G.left;
@@ -32820,8 +32821,8 @@
   }
   function lockPage9(G) {
     const ok = (G.scrap || 0) >= 40;
-    mePage(G, { pic: "ic_wheellock", title: "THE STEERING WHEEL", text: "Anybody could drive off with it. You've got a length of pipe in your head, with a hook on one end and a padlock on the other. It'd sit across the wheel. They could get in, and they could sit there, and they couldn't turn a corner.", opts: [["Make a wheel lock \xB7 40 scrap", ok ? "Takes half an hour. It never wears out" : "You've got " + (G.scrap || 0) + " scrap", (g) => {
-      if ((g.scrap || 0) < 40) return "You haven't got enough to make one. You need 40 scrap. The gun shop sells them, too.";
+    mePage(G, { ...big("wheellock"), title: "THE STEERING WHEEL", text: "Anybody could drive off with it. You've got a length of pipe in your head, with a hook on one end and a padlock on the other. It'd sit across the wheel. They could get in, and they could sit there, and they couldn't turn a corner.", opts: [["Make a wheel lock \xB7 40 scrap", ok ? "Takes half an hour. It never wears out" : "You've got " + (G.scrap || 0) + " scrap", (g) => {
+      if ((g.scrap || 0) < 40) return "You haven't got enough to make one. You need 40 scrap. There's a mechanic in most towns who'll sell you one.";
       g.scrap -= 40;
       evHours(g, 0.5);
       if (g.left) g.left.lock = 1;
@@ -183552,7 +183553,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9d6333aa", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "ad45a02e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -187525,7 +187526,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       c.hp = c.max;
       g.carHp = null;
       return cqAg9(g, "It stops making the noise. You'd got used to the noise.", me);
-    }], ...cqBuy9(G, o, ["siphon", "b_crowbar", "b_emptycan"], me)]],
+    }], ...cqBuy9(G, o, ["b_wheellock", "siphon", "b_crowbar", "b_emptycan"], me)]],
     stores: (G, C, o, F, me) => [[`"Buying or selling?" says the trader. "Trick question. It's the same shelf."`], [["Buy 15 scrap \xB7 $" + cqPr9(G, o, 18), "You've got " + Math.floor(G.scrap || 0), (g) => {
       if (!cqPay9(g, cqPr9(g, o, 18))) return cqAg9(g, `"Then you're looking," says the trader. "Looking's over there."`, me);
       g.scrap = (g.scrap || 0) + 15;
