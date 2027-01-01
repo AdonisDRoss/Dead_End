@@ -16139,7 +16139,9 @@
   for (const n of ["red", "blue", "yellow", "green", "black", "white"]) DEFAULT_ART["portrait_" + n] = "art/portrait_" + n + ".png";
   for (let k = 0; k < 60; k++) DEFAULT_ART["portrait_surv_" + k] = "art/portrait_surv_" + k + ".png";
   for (let k = 0; k < 31; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
+  var ownW = (G, s) => !G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s) ? s : s.replace(/, Militia(?=[.,!?"\u201d])/g, "").replace(/(^|["\u201c])Militia\. /g, "$1").replace(/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home").replace(/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place").replace(/gas at the Firehouse/g, "gas at your place").replace(/raiders (get )?near the Firehouse/g, "raiders $1near your place").replace(/Three more at the Firehouse/, "Three more at your place").replace(/unload at the Firehouse/, "unload at home");
   function say(G, pic, name, text, color) {
+    text = ownW(G, text);
     if (G.area === "base" && typeof pic === "string" && /^portrait_(red|blue|yellow|green|black|white)$/.test(pic) && chGn9(G) && !G.players.some((p) => !p.away && "portrait_" + p.agent === pic)) {
       pic = "br_face";
       name = "CHIEF BRANNIGAN";
@@ -21170,7 +21172,7 @@
     const F = PFAC[p.fac], want0 = wantsYou(G, p), want = p.atHome && want0 === "toll" ? null : want0, o = [], pay = Math.round(Math.max(25, p.str * 14) * (1 - 0.15 * charm(G))), toll = Math.round((20 + p.str * 2) * (1 - 0.15 * charm(G)));
     const haulScrap = (G.haul || []).filter((c) => c.type === "scrap").reduce((a, c) => a + c.amt, 0);
     if (want === "attack" && e.how === "caught") {
-      o.push({ id: "fight", label: "Fight", sub: "On the roadside. Your recruits climb out with you." });
+      o.push({ id: "fight", label: "Fight", sub: "On the roadside. " + (comps(G).with.length || (G.convoy || []).length ? "Whoever's with you climbs out too." : "It's just you.") });
       if (F.pay || p.angry) o.push({ id: "pay", label: "Pay them off \xB7 $" + pay, sub: G.cash >= pay ? "They'll leave you alone for a day" : "You only have $" + G.cash, dis: G.cash < pay });
       if (!e.tried) o.push({ id: "run", label: "Break away \xB7 " + Math.round(runOdds(G, p) * 100) + "%", sub: hell9(G) ? "Nobody's ever caught it" : "Floor it. Costs fuel and dents the car. Faster on highways" });
     } else if (want === "toll") {
@@ -22162,7 +22164,7 @@
     for (const c of G.caches || []) if (Math.hypot(c.x + 0.5 - ws.x, c.y + 0.5 - ws.y) < 1.3) {
       G.caches = G.caches.filter((x) => x !== c);
       (G.haul = G.haul || []).push(c);
-      ws.msg = { text: "LOADED " + cacheLabel(c) + " \xB7 unload at the Firehouse", t: 3.5 };
+      ws.msg = { text: "LOADED " + cacheLabel(c) + " \xB7 unload " + (G.indie ? "at home" : "at the Firehouse"), t: 3.5 };
       sfx("pick");
     }
     if (G.devEv) {
@@ -27379,7 +27381,8 @@
     frepAdd(G, "guard", -5);
     return `"The machine thanks you." She stamps a receipt you'll never be able to use. (Order standing up, the Guard's down)`;
   }] };
-  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > -40 ? ORDER_DESK : null;
+  var orN9 = (G) => Object.keys(G.quests || {}).filter((k) => /^(or|ol)\d+$/.test(k) && G.quests[k] === "done").length;
+  var deskAt = (G, l) => !l ? null : TOWNS[l.name] ? { ...TOWNS[l.name], home: l.name } : l.kind === "order" && (G.orderRep || 0) > -40 ? G.indie ? { ...ORDER_DESK, hi: G.join === "order" ? "You're on time, or you're early. Either is acceptable. State your business." : orN9(G) >= 3 ? "You do the work, and you don't wear the coat. I've got a form in this drawer with your name at the top. I did the top part myself." : orN9(G) ? "You came back. Most people don't. There's coffee, and it's bad. State your business." : "You're not one of mine, and you're not Militia. You're early, though. I like early. State your business." } : ORDER_DESK : null;
   var giverHome = (g) => g === "militia" ? "THE FIREHOUSE" : FRIEND[g] ? FRIEND[g].home : g === "order" ? ORDER_DESK.home : g === "neighbors" ? "BURLINGTON" : (Object.entries(TOWNS).find(([, t]) => t.key === g) || [])[0];
   var Qx = (id, o) => {
     const q = { ...QUESTS[id], ...o };
@@ -27418,7 +27421,7 @@
       intro: "Three nests, burnt ground, forty minutes from a town of nine hundred. People say the Order only takes. Tonight the Order spends eleven thousand dollars of artillery on people who spit at our trucks. I need someone to walk in and pop the smoke.",
       goal: "Mark three nests with smoke, then get off them",
       back: "Report to Warden Adler at the US-61 Checkpoint",
-      done: "Nine hundred people will sleep tonight and never know why. That's the job, Militia. Being thanked is a different job.",
+      done: "Nine hundred people will sleep tonight and never know why. That's the job. Being thanked is a different job.",
       reward: { cash: 260, rep: { order: 14, guard: -4 } }
     },
     or3: {
@@ -27742,7 +27745,15 @@
         return stay(f(g));
       }]);
     }
+    if (D.key === "order" && G.join !== "order" && !LNS(G).lock && CREED.order && rep1(G, "order") >= 30 && !cutOff(G, "order")) opts.unshift(["\u2605 Sign on with the Order", "You'd ride for the Warden" + (G.fits && G.fits.iron ? "" : ", and there's an Ironclad in it"), (g) => {
+      joinPage(g, "order");
+      return lnAgain(g);
+    }]);
     if (D.key === "order") opts.push(...lnFac(G, "order").map((r) => r[1]));
+    if (D.key === "order" && G.join === "order" && !LNS(G).lock) opts.push(["Walk out on them", "They won't forgive it", (g) => {
+      quitPage(g);
+      return lnAgain(g);
+    }]);
     opts.push(...webOpts(G, D.key, stay));
     const shut = D.key === "scrap" && G.web && G.web.dot === "caught";
     if (D.trade && !shut) {
@@ -28875,6 +28886,7 @@
     }
     return false;
   }
+  var FNO9 = 0;
   function hitsWall(L, x, y, r, up) {
     const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
     const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
@@ -28884,9 +28896,14 @@
         const cx = clamp(x, tx * T, tx * T + T), cy = clamp(y, ty * T, ty * T + T);
         if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true;
       }
-    return !!(L.fine9 && !up) && fineHit9(L.fine9, x, y, r);
+    return !!(L.fine9 && !up && !(L.fine9.own && FNO9)) && fineHit9(L.fine9, x, y, r);
   }
   function moveCircle(L, o, dx, dy) {
+    FNO9 = L.fine9 && L.fine9.own && !o.human ? 1 : 0;
+    moveCirc9(L, o, dx, dy);
+    FNO9 = 0;
+  }
+  function moveCirc9(L, o, dx, dy) {
     const up = !!o.roof, lip = up && hitsWall(L, o.x, o.y, o.r, true), hitsWall9 = lip ? (L2, x, y) => roofAt(L2, x, y) !== 1 && roofAt(L2, x - sx, y - sy) === 1 : hitsWall;
     const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 6));
     const sx = dx / steps, sy = dy / steps;
@@ -32093,7 +32110,7 @@
     }
     if (!force && canDriveOut(G)) {
       const inside = (G.survivors || []).filter((q) => q.incar && q.hp > 0).length, room = carSeats(G) - inside;
-      const load = (G.survivors || []).filter((q) => q.state === "follow" && q.hp > 0 && !q.incar && !q.roof && !q.climb && Math.hypot(q.x - C.x, q.y - C.y) < 9 * T);
+      const load = (G.survivors || []).filter((q) => q.state === "follow" && q.hp > 0 && !(G.sos && (q.guest || q.actor) && !q.vip) && !q.incar && !q.roof && !q.climb && Math.hypot(q.x - C.x, q.y - C.y) < 9 * T);
       if (load.length) {
         if (room <= 0) addText(G, C.x, C.y - 50, "CAR'S FULL (" + inside + "/" + carSeats(G) + ")", "#ffd23f");
         else {
@@ -47705,8 +47722,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function breakTies(G, f) {
     (G.broke = G.broke || {})[f] = G.wstate && G.wstate.time || 1;
-    if (G.join === f) G.join = null;
-    (G.news = G.news || []).push({ text: fName(f) + " " + (PFAC[f] && /S$/.test(fName(f)) ? "ARE" : "IS") + " DONE WITH YOU", sub: "They'll shoot on sight now, and they won't take you back", snd: "alarm" });
+    const was = G.join === f;
+    if (was) G.join = null;
+    (G.news = G.news || []).push({ text: fName(f) + " " + (PFAC[f] && /S$/.test(fName(f)) ? "ARE" : "IS") + " DONE WITH YOU", sub: "They'll shoot on sight now, and " + (was ? "they won't take you back" : "there's no talking them round"), snd: "alarm" });
   }
   function repGain(G, f, n) {
     if (n > 0) n = Math.round(n * (1 + 0.25 * charm(G) + (hasComp(G, "dee") ? 0.15 : 0) + (wedTo(G, "dee") ? 0.25 : 0) + (perk(G, "shake") ? 0.25 : 0)));
@@ -47767,7 +47785,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function joinPage(G, f) {
     if (LNS(G).lock) return lnShut(G, f);
     const [creed, foes, pals] = CREED[f], cur = G.join, lose = foes.filter((r) => !cutOff(G, r)).map((r) => fName(r));
-    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + fName(f) + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (lose.length ? lose.join(", ").replace(/, ([^,]*)$/, " and $1") + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + fName(cur) + " won't forgive you for walking out." : ""), opts: [
+    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + fName(f) + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (lose.length ? lose.join(", ").replace(/, ([^,]*)$/, " and $1") + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + fName(cur) + " won't forgive you for walking out." : "") + ((W9) => W9.length ? " " + W9.join(", ").replace(/, ([^,]*)$/, " and $1") + " won't stay, if you do." : "")([.../* @__PURE__ */ new Set([...comps(G).with, ...Object.keys(comps(G).home || {})])].filter((q) => COMP[q] && !comps(G).gone[q] && (COMP[q].no || []).includes(f) && !wedTo(G, q)).map((q) => niceName(COMP[q].name))), opts: [
       ["Sign on", "-10 with everybody who hates them" + (cur ? ", and " + fName(cur) + " is done with you" : ""), (g) => {
         if (cur) {
           g.join = null;
@@ -47781,7 +47799,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
         g.repQuiet = 0;
         const id = Object.keys(FIT).find((k) => FIT[k][1] === f);
         if (id) (g.fits = g.fits || {})[id] = 1;
-        return `They hand you a coat that belonged to somebody else. It fits. "Don't get it shot," they say. (It's in your bag)`;
+        return f === "order" ? `Adler does up the top button herself. "Don't get it shot," she says. (The coat's in your bag)` + (qState(g, "ol4") === "done" ? orSuitT9(g, orSuit9(g)) : g.fits && g.fits.iron && suitSt(g).paint === "black" ? "" : ` "There's something else with your name on it," she says. "It's in the shop. It's four hundred pounds. Do one more thing for me while they finish."`) : `They hand you a coat that belonged to somebody else. It fits. "Don't get it shot," they say. (It's in your bag)`;
       }],
       ["Think it over", "They'll ask again", backTo]
     ] });
@@ -48786,7 +48804,57 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }]] });
   }
   var didN = (G) => Object.keys(G.quests || {}).filter((k) => G.quests[k] === "done" && QUESTS[k] && !CQE[k] && !/^(rmx|hyx|vlx|mhc|mh\d)$/.test(k)).length + (CAR0(G).tried || CAR0(G).done ? 1 : 0);
+  var side9 = (G) => {
+    const k = G.ln && G.ln.lock;
+    return k && k !== "indie" && k !== "militia" ? k : G.join || null;
+  };
+  var hate9 = (G, id) => {
+    const f = side9(G);
+    return !!(f && COMP[id] && (COMP[id].no || []).includes(f));
+  };
+  var CQC9 = { dee: "dd", deserter: "rd", basil: "bs", wade: "wd", raider: "vx", mechanic: "re", champ: "gu", clerk: "od", sergeant: "tt", owl: "jn", neighbor: "ab", pilot: "lo", choir: "na", digger: "si", surgeon: "an", dealer: "fi", kes: "ks" };
+  var OUT9 = {
+    deserter: `Reed's looking at your coat. He's looking at the place where his patches used to be, and at the place where yours are. "I know how it goes," he says. "It's warm, and there's soup. I know." He isn't angry. He's doing up his boots.`,
+    dee: `D's sitting on the hood of her car with her shoes on. Both of them. "That's a uniform," says D. "I don't care how good it fits. It fits good, mijo. That's what's wrong with it." Dex gets down off your seat by himself.`,
+    raider: "Vix reads your patch out loud, all of it, in a very serious voice. Then she laughs, and then she gets her bag.",
+    sergeant: "Tate reads the patch. He takes his time over it. He takes his hat off, and he looks inside it, and he puts it back on.",
+    owl: "Jun's got the tape recorder running. He looks at your coat, and he turns it off. You've never seen him turn it off.",
+    neighbor: `Mr. Abel doesn't come all the way up into the light. "I know that coat," he says. "I've mostly seen it from underneath."`,
+    pilot: "Captain Lorna looks at the coat the way she looks at weather. Then she picks up her bag, because she's seen that weather before.",
+    choir: `Naomi's been humming. She stops. "Do they walk in step?" she says. You don't say anything, and she nods.`,
+    digger: "Sione's leaning on his shovel. He looks at the new patch, and then he gives you back a spoon. You hadn't known he'd borrowed a spoon.",
+    surgeon: "Dr. Anand reads the name on your coat. It used to be on his. He washes his hands before he says anything.",
+    basil: "Basil's already packed. He's packed everything in order of size. He's left you the big radio, because he says you'll want to hear about it.",
+    wade: `Wade looks at the bird on your coat for a good while. "I've flown for people with a bird on the door," he says. He's got his own jacket over his arm, the old one, and he's turned it inside out.`,
+    kes: "Kes sees the hawk on your sleeve, and she goes very still. Then she isn't in the room. She's up on the roof, with her bag. She'd had it packed."
+  };
+  function sdOut9(G) {
+    if (!side9(G)) return false;
+    const K = comps(G), id = [...K.with, ...Object.keys(K.home || {})].find((q) => COMP[q] && !K.gone[q] && hate9(G, q) && !wedTo(G, q));
+    if (!id) return false;
+    if (G.wev || G.enc || G.siege || G.raid || G.sos || G.combatT > 0 || G.wantWev) return false;
+    compDrop(G, id);
+    K.gone[id] = 1;
+    if (K.home) delete K.home[id];
+    {
+      const k = CQC9[id], R = k && new RegExp("^" + k + "\\d");
+      if (R) {
+        for (const q in G.quests || {}) if (R.test(q) && G.quests[q] !== "done" && !/_pick$/.test(q)) delete G.quests[q];
+        if (G.jobs) G.jobs = G.jobs.filter((j) => !R.test(j.q || ""));
+      }
+    }
+    G.survivors = (G.survivors || []).filter((s) => s.comp !== id && s.mate !== id);
+    const w = G.area === "world", n92 = packBack(G, id);
+    mePage(G, { pic: "pq_co_" + id, title: COMP[id].name + " IS LEAVING", text: (OUT9[id] || "They're looking at your coat.") + ' "' + COMP[id].bye + '"' + (n92 ? " Your things are in a neat pile on the seat." : ""), opts: [["Let them go", "They won't be back", () => ({ go: w ? "world" : "play" })]] });
+    if (w) {
+      G.wantWev = false;
+      G.wev = null;
+      (G.wevQ = G.wevQ || []).push("nb");
+    }
+    return true;
+  }
   var meetOk = (G, id) => {
+    if (hate9(G, id)) return false;
     const M = MEET_BY[id];
     return !M || (M.ok ? M.ok(G) : M.by.some((q) => qState(G, q) === "done") || didN(G) >= M.n);
   };
@@ -49025,6 +49093,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function compAll(G) {
+    if (sdOut9(G)) return;
     const K = comps(G), k = G.karma || 0;
     if (K.k0 != null && k !== K.k0) compFeel(G, k > K.k0 ? "help" : "bad", Math.min(3, Math.abs(k - K.k0)));
     K.k0 = k;
@@ -49855,6 +49924,13 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var SQUAD_SAY = { patrol: "There's a warrant. We brought it with us.", guard: "By order of the Governor, and also personally.", grange: "You know what you did. June knows what you did.", haulers: "Funny thing about roads. We're on all of them.", mercy: "We took an oath. We're on our break.", owls: "You're live on the air. Say goodbye.", river: "You owe the river. It's collecting.", order: "Target acquired. That's you." };
   function homeTick(G) {
     opHm9(G);
+    if (G.L) {
+      const P9 = prch9(G), k9 = P9 ? [P9.x, P9.y, P9.w].join() : "";
+      if ((G.L.pk9 || "") !== k9) {
+        G.L.pk9 = k9;
+        prSol9(G, G.L);
+      }
+    }
     if (G.hm && G.hm.dee9) dee9(G);
     if (G.paintNext && !G.wev && !G.wantWev && G.area !== "world") {
       G.paintNext = 0;
@@ -49873,7 +49949,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   var homeHint = (G) => {
     if (G.raid && !G.raid.th) return G.raid.t > 0 ? "They reach the road in " + Math.ceil(G.raid.t) + " s   \xB7   Get to the gate" : G.enemies.length + G.raid.q.length + " left   \xB7   " + (G.raid.waves && G.raid.waves.length > 1 ? "Wave " + (G.raid.wave + 1) + " of " + G.raid.waves.length + "   \xB7   " : "") + "Hold the fence";
-    if (G.hm && G.hm.dee9 && dayNo(G) >= (G.hm.dd9 || 0)) return HM(G).st >= 4 ? "There's somebody in your kitchen" : "There's somebody in what's left of your kitchen";
+    if (G.hm && G.hm.dee9 && !hate9(G, "dee") && dayNo(G) >= (G.hm.dd9 || 0)) return HM(G).st >= 4 ? "There's somebody in your kitchen" : "There's somebody in what's left of your kitchen";
     {
       const o9 = opHn9(G), f9 = !G.enemies.length && !G.raid && !(G.trk9 || {}).off && G.indie ? trk9(G) : null;
       if (f9 && (f9.main || f9.id === "dad" || /^(hm|part):/.test(f9.at9 || ""))) return "";
@@ -62088,6 +62164,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var deeTx9 = (G) => HM(G).st < 1 ? COMP.dee.meet : `There's a blue car in the driveway, and a woman sitting in the middle of everything you've built so far, painting her toenails. She looks at your boots before she looks at you. "Oh, honey," she says. "No." Then, about the house: "This yours? It's got good light. It's mostly light."`;
   function dee9(G) {
     const K = G.hm, L = G.L;
+    if (K && hate9(G, "dee")) return;
     if (!K || !K.dee9 || !L || !L.home || L.homeIn || L.inside || L.pro9 || G.pro9 || G.area !== "settle") return;
     const C = comps(G), I = (x, y) => y * L.W + x;
     if (C.met.dee || C.gone.dee) {
@@ -64242,7 +64319,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var lnStay = (g) => ({ go: g && g.area === "world" ? "world" : "play" });
   var LSIDE = { militia: { name: "VALLEY MILITIA", from: "at the Firehouse", col: "#ffb84a", end: "free", lockT: "YOUR NAME'S ON THE WALL" }, indie: { name: "NOBODY'S", from: "in your mailbox", col: "#9dffb0", end: "indie", lockT: "NOBODY'S" } };
-  var lnSide = (G) => LNS(G).lock || (G.indie ? "indie" : "militia");
+  var lnSide = (G) => LNS(G).lock || (G.indie ? G.join && LINE[G.join] && !cutOff(G, G.join) ? G.join : "indie" : "militia");
   var lnE = (id) => {
     for (const s in LINE) {
       const i = LINE[s].findIndex((e) => e.id === id);
@@ -65130,7 +65207,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
       qSet(G, "in10", "return");
       return `It's the Order's plant, and you're in the Order. You ask at the gate. A boy goes off and comes back with your dad's coat over his arm, and he holds it out with both hands. "It's been on the hook the whole time," he says. "Nobody liked to move it." It was November. He'd gone home without it. The key's in the pocket. (Back to the mailbox)`;
-    }, ask: "You've left the badge on the kitchen table, face up, so you'd get used to it. He looks tired. Under LEVEL FOUR there's a number, 114, and in his writing: KEY'S IN MY OTHER COAT. You've been through every coat you've got. This would be a coat he kept at work.", back: "Take the key home and try it", after: (G) => qPicked(G, "in10") === "took" ? "You pin the seating plan up in the yard. You read it again from the step, and it still says what it says. Then you go and get the box." : "It wasn't a locker full of anything. There was a tie, and a box of pens, and a piece of paper. It's a seating plan. It's who sat where, that night, in the control room. His name's in the middle, and there's a red line through it. Somebody's pushed it in through the slots and written LEFT HIS POST, 8:31 PM. SEE ME. It's typed, along the bottom: PAID BY EAGLE BLUFF COUNTRY CLUB. (The club's on your map)", got: (G) => {
+    }, ask: "You've left the badge on the kitchen table, face up, so you'd get used to it. He looks tired. Under LEVEL FOUR there's a number, 114, and in his writing: KEY'S IN MY OTHER COAT. You've been through every coat you've got. This would be a coat he kept at work.", back: "Take the key home and try it", after: (G) => qPicked(G, "in10") === "took" ? "You pin the seating plan up in the yard. You read it again from the step, and it still says what it says. Then you go and get the box." : !qPicked(G, "in10") ? "There's something else in the coat, in the inside pocket. It's a piece of paper, folded in four. It's a seating plan. It's who sat where, that night, in the control room. His name's in the middle, and there's a red line through it. Somebody's written LEFT HIS POST, 8:31 PM. SEE ME. It's typed, along the bottom: PAID BY EAGLE BLUFF COUNTRY CLUB. You don't show it to the boy on the gate. (The club's on your map)" : "It wasn't a locker full of anything. There was a tie, and a box of pens, and a piece of paper. It's a seating plan. It's who sat where, that night, in the control room. His name's in the middle, and there's a red line through it. Somebody's pushed it in through the slots and written LEFT HIS POST, 8:31 PM. SEE ME. It's typed, along the bottom: PAID BY EAGLE BLUFF COUNTRY CLUB. (The club's on your map)", got: (G) => {
       lnMark(G, CLUB);
     }, pay: { cash: 40 } },
     { id: "in11", t: "Tape four", big: "tape", goal: "Open the box, and listen to what's in it", yesL: "Open it", start: (G) => {
@@ -65938,6 +66015,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       SOS.in9.set = 1;
       meetCast(G);
     }
+    if (qState(G, "ol16") === "active" && !SOS.ol16.set9) fhCast(G);
     if (G.ending && G.ending.sw9 && G.area !== "camp") {
       G.ending.sw9 = 0;
       N.over = 1;
@@ -66474,12 +66552,31 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     { id: "hp19", t: "Open 61", goal: "Get the first cars in five years down the road", op: { k: "hp19", at: "THE AMMO PLANT", r: [6, 14] }, ask: `"He wants it shut on Saturday," says Rusk. She's looking at the sign on her own gate. ROAD CLOSED. It's been up so long that the paint's paler underneath. She takes it down. "There are nine cars out there that want to go south. They've wanted to since the twenty-fifth of November. Put your lights on. I want him to see it."`, back: "Tell Colonel Rusk it's open", after: `Somebody honks. It's a small car, with a mattress on the roof, and it's going past the Weigh Station at thirty miles an hour, and everybody in it's waving. Rusk stands to attention until it's gone. "She had a tail light out," she says.`, pay: { cash: 200, gas: 30, rep: { patrol: 5 } } },
     { id: "mq5", t: "Middletown, southbound", goal: "The Plant Core: put the last roadblock where the first one should've gone", yesL: "I'm ready", start: (G) => lnCore(G, "mq5"), yes: `"I'll be behind you," says Rusk. "I know that's where I always am."`, fin: (G) => qState(G, "mq5") === "done", ask: `It's 8:31. Rusk's got her watch off, and it's on the desk. "I stopped the wrong traffic," she says. "I had one roadblock, and I put it on the outside." She does her coat up, right to the top. "Kane's in there, and so's his machine. Go and tell him the road's closed."` }
   ];
+  var orSuitT9 = (G, had = !!(G.fits && G.fits.iron)) => had ? ` There's something standing at the end of the line with a sheet over it, and it's yours. They've had it in the shop all night. "It was a terrible color," says Adler. It's black now. "Ours are green. The Marshal's is black. I thought he ought to have to look at another one."` : ` There's one more thing, at the end of the line, with a sheet over it. "I haven't got any boots in your size," says Adler. She pulls the sheet off. It's an Ironclad, and it's black. "Ours are green. The Marshal's is black. I thought he ought to have to look at another one." They walk you up and down in it till it gets dark. Nobody laughs, and then you fall over, and everybody does.`;
+  function orSuit9(G) {
+    const K = comps(G), S = suitSt(G), had = !!(G.fits && G.fits.iron);
+    (G.fits = G.fits || {}).iron = 1;
+    K.shod = 1;
+    S.kind = "own";
+    S.paint = "black";
+    if (!had) {
+      S.gas = SUITGAS;
+      S.at = "home";
+      S.pk = null;
+      if (S.have) S.have.own = 1;
+    }
+    blk9();
+    lnTell(G, "THE BLACK ONE'S YOURS", had ? "Yours, done over by the Order's shop. You can change it back in the paint corner" : "An Ironclad, from the Order. They've dropped it off at your place");
+    return had;
+  }
   var oL = LINE.order = [
     { id: "or1", t: "Dead air", goal: "Warden Adler, at the US-61 Checkpoint, has some work", quiet: 1, fin: lnRepId("or1") },
     { id: "or2", t: "Fire mission", goal: "Mark three nests for the Warden's guns", quiet: 1, fin: lnRepId("or2") },
     { id: "or3", t: "Absent without leave", goal: "Find the Warden's three deserters", quiet: 1, fin: lnRepId("or3") },
-    { id: "ol4", t: "Boots", goal: "Eighty recruits, forty pairs. Find a shoemaker", op: { k: "ol4", at: "US-61 CHECKPOINT", r: [5, 13] }, ask: `"I have eighty recruits and forty pairs of boots," says Adler. "They march on alternate days. It's bad for them, and it looks ridiculous." She holds out an envelope with money in it. "There's a shoemaker in the valley. I'd like this solved without theft." Then she goes and looks out of the window for a while. "I'd like that," she says.`, back: "Tell the Warden they're shod", after: "Eighty pairs go past, all on the same foot.", afterBy: { pay: `Eighty pairs go past, all on the same foot. "He signed a receipt," says Adler. She's reading it. "I haven't seen one of these in a year. I'd forgotten what color they were."`, bill: 'Eighty pairs go past. "On account," says Adler. She files it with the other ones. You see how thick the file is, and she sees you see it.', take: `Eighty pairs go past, all on the same foot. Adler doesn't ask for the envelope back, and you don't mention it. "I was looking out of the window," she says.` }, pay: { cash: 90, rep: { order: 8 } } },
-    { id: "ol5", t: "The school", goal: "Visit the Order's school, and write a report", op: { k: "ol5", at: "FIREBASE HAWK", r: [4, 10] }, ask: `"People say things about the school," says Adler. "It's warm. It has a roof. Every child there can read. I'd like somebody who isn't mine to go and look at it, and write down what's wrong with it." She waits. "If anything is."`, back: "Give the Warden your report", after: "Adler reads your report. It doesn't take long.", afterBy: { fine: `"Warm, clean, well fed," reads Adler. "Yes. That's what I'd have put." She keeps hold of it. "I went there once. It took me about a week to stop facing west when a bell rang."`, desks: `"You asked about the desks," says Adler. "Nobody asks about the desks." She folds the paper up small and puts it inside her glove. "They're thirteen. They're on the wall at Muscatine. They write to the teacher."`, bell: `"STOP RINGING THE BELL," reads Adler. That's all you put. She looks at it for some time. On Monday they stop ringing the bell. It isn't in any order. Nobody says who.` }, pay: { cash: 100, rep: { order: 7 } } },
+    { id: "ol4", t: "Boots", goal: "Eighty recruits, forty pairs. Find a shoemaker", op: { k: "ol4", at: "US-61 CHECKPOINT", r: [5, 13] }, ask: `"I have eighty recruits and forty pairs of boots," says Adler. "They march on alternate days. It's bad for them, and it looks ridiculous." She holds out an envelope with money in it. "There's a shoemaker in the valley. I'd like this solved without theft." Then she goes and looks out of the window for a while. "I'd like that," she says.`, back: "Tell the Warden they're shod", after: (G) => ({ pay: `Eighty pairs go past, all on the same foot. "He signed a receipt," says Adler. She's reading it. "I haven't seen one of these in a year. I'd forgotten what color they were."`, bill: 'Eighty pairs go past. "On account," says Adler. She files it with the other ones. You see how thick the file is, and she sees you see it.', take: `Eighty pairs go past, all on the same foot. Adler doesn't ask for the envelope back, and you don't mention it. "I was looking out of the window," she says.` }[qPicked(G, "ol4")] || "Eighty pairs go past, all on the same foot.") + (G.join === "order" || LNS(G).lock === "order" ? orSuitT9(G) : ` There's something big at the end of the line, with a sheet over it. You look at it. "That's for somebody who's signed," says Adler.`), got: (G) => {
+      if (G.join === "order" || LNS(G).lock === "order") orSuit9(G);
+    }, pay: { cash: 90, rep: { order: 8 } } },
+    { id: "ol5", t: "The school", goal: "Visit the Order's school, and write a report", op: { k: "ol5", at: "FIREBASE HAWK", r: [4, 10] }, ask: (G) => `"People say things about the school," says Adler. "It's warm. It has a roof. Every child there can read. I'd like somebody who ` + (G.join === "order" ? "hasn't been here very long" : "isn't mine") + ` to go and look at it, and write down what's wrong with it." She waits. "If anything is."`, back: "Give the Warden your report", after: "Adler reads your report. It doesn't take long.", afterBy: { fine: `"Warm, clean, well fed," reads Adler. "Yes. That's what I'd have put." She keeps hold of it. "I went there once. It took me about a week to stop facing west when a bell rang."`, desks: `"You asked about the desks," says Adler. "Nobody asks about the desks." She folds the paper up small and puts it inside her glove. "They're thirteen. They're on the wall at Muscatine. They write to the teacher."`, bell: `"STOP RINGING THE BELL," reads Adler. That's all you put. She looks at it for some time. On Monday they stop ringing the bell. It isn't in any order. Nobody says who.` }, pay: { cash: 100, rep: { order: 7 } } },
     { id: "ol6", t: "Danny Voss", goal: "Stand a night watch with Private Voss", op: { k: "ol6", at: "NIGHT OWL TOWER", r: [10, 20] }, ask: `"Private Voss has a brother on the radio," says Adler. "Every night, at eleven. He talks to him. By name. The whole section can hear it." She's got the boy's file. It's one page, and it says he's good at everything. "He'd like it to stop, or he'd like to go home. He doesn't know which. I'm not allowed to ask him. You are."`, back: "Tell the Warden about Private Voss", after: "Adler has his file open.", afterBy: { home: `"Private Voss is missing," says Adler. "There's a hole in the wire. It's a very neat hole." She writes something down, and turns it round so you can see. BADGER, it says. "We've had a lot of trouble with badgers."`, quiet: `"He's turned it down," says Adler. "He sits next to it with his hand on the side. I think he can feel it." She shuts the file. "I'd hoped for something else. I don't know what."`, loud: `"Now the whole wall listens to it," says Adler. "Somebody's brother reads out the weather, and forty of my men go quiet." She thinks about it. "It's been very good for discipline."` }, pay: { cash: 100, rep: { order: 7 } } },
     { id: "ol7", t: "The border", goal: "Walk the line with the man who draws it", op: { k: "ol7", at: "FIREBASE HAWK", r: [6, 14] }, ask: `"You'll have noticed they don't come onto our land," says Adler. "Everybody notices. Nobody asks." She gives you a hammer and four stakes. "There's a man called Nye. He draws the line. Walk it with him. Stay on this side of him."`, back: "Tell the Warden you've seen the line", after: `"It's a low one," says Adler. "You can't hear it. It tells them to stand still." She lets you get there by yourself. "Yes," she says. "It's the same machine. We've only been using it to say no."`, afterBy: { inside: `"Nye's moved the line," says Adler. "Two hundred yards. Round a farm." She's got the map, and somebody's drawn a little bump on it. "It isn't straight any more. He was very proud of it being straight." She pins it up anyway.`, outside: `"It's the straightest line in Iowa," says Adler. There's a farm on the map, on the wrong side of it, by about the width of a pencil. "It's a low note. It tells them to stand still. It's the same machine as the other one. We've only been using it to say no."` }, pay: { cash: 110, rep: { order: 7 } } },
     { id: "ol8", t: "Inspection", goal: "A factory's quotas are perfect. Find out why", op: { k: "ol8", at: "ROCK ISLAND ARSENAL", r: [6, 16] }, ask: `"A hundred percent," says Adler. "Every week, for nineteen weeks." She puts the sheet down as if it might go off. "Nobody's quotas are perfect. Mine aren't. The Marshal's aren't, and he sets them. Somebody's either lying to me, or very frightened, and I'd like to know which before he does."`, back: "Give the Warden the number", after: "Adler takes the sheet.", afterBy: { ninety: `"Ninety-four," reads Adler. "That's a good number. That's what a factory looks like." She stamps it. She doesn't ask what the other six were.`, saw: `"Forty cots," says Adler. She reads it again. "I'll have to act on this. You wrote it down." They're moved to another factory, all forty, with their names spelled right. She sends you the list so you can check.`, hire: `"He's applied for forty more workers," says Adler. "They started this morning. They seem to know where everything is." She stamps it. "Good. I like it when a problem's already having its lunch."` }, pay: { cash: 110, rep: { order: 7 } } },
@@ -66508,7 +66605,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       lnLock(G, "order");
       return `You say it. It isn't long. There's a part in the middle where most people look at the floor, and you do. The pin goes in straight. "There," says Adler. You go outside and it's just the same out there, only everybody's stopped talking.`;
     }, ask: `It's a pin. It's an eagle, and it's cold, and she's holding it by the edges. "I'll say it, and you say it back," says Adler. "Everybody who ever fed you is going to hear about this by the morning. I'd think about them now. You won't want to later." (This locks in how it ends. You're with the Order. The Militia, the Guard, the Patrol, the Mercy, the Owls and the Grange are done with you.)`, pay: { cash: 300 } },
-    { id: "ol16", t: "The Firehouse", goal: "Take the Firehouse. You know where the gate sticks", op: { k: "ol16", at: "THE FIREHOUSE", r: [3, 8] }, ask: `"I could send eleven trucks," says Adler. "Or I could send you." She doesn't make it sound like a question. "They'll open the gate for you. That's what's so terrible about it. I'm sorry. I want it done by somebody who minds."`, start: (G) => {
+    { id: "ol16", t: "The Firehouse", goal: "Take the Firehouse. They'll open the gate for you", op: { k: "ol16", at: "THE FIREHOUSE", r: [3, 8] }, ask: (G) => `"I could send eleven trucks," says Adler. "Or I could send you." She doesn't make it sound like a question. "` + (G.indie ? "They've been hoping you'd come since the autumn. " : "") + `They'll open the gate for you. That's what's so terrible about it. I'm sorry. I want it done by somebody who minds."`, start: (G) => {
       fhCast(G);
       lnGo(G, LINE.order[15]);
     }, back: "Tell the Warden it's done", after: "There's an eagle on the Firehouse.", afterBy: { walk: `There's an eagle on the Firehouse. The coats are all gone off the hooks except the orange one. "They went south," you tell her. "All of them. Walking." Adler nods. "I told the south road to be looking the other way," she says.`, stay: `There's an eagle on the Firehouse, and Yellow's painted a mustache on it. "They're still there?" says Adler. Nobody else knows how the boiler works, you tell her. "No," she says. "I don't suppose anybody would."`, key: `There isn't an eagle on the Firehouse. There's a pole for one. "They said they'd put it up themselves," you tell her, "when they've got a minute." Adler looks at you for a good while. "I expect they're very busy," she says.` }, pay: { cash: 250, rep: { order: 5 } } },
@@ -66708,7 +66805,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "portrait_warden",
       voice: "WARDEN ADLER",
       land: "ZIELINSKI AND WIFE, BOOTS AND REPAIRS. There's one wall left, and it's the one with the sign on it. There's a lamp on. Somebody's hammering, and then they see your collar, and they stop.",
-      steps: [{ k: "talk", at: "line", text: "Ask about eighty pairs", cast: [["surv_8", "MR. ZIELINSKI", "Eighty. By when? ...Do you have the feet, or do I have to guess the feet?"], ["surv_43", "MRS. ZIELINSKI", "He made them for you in '31. You stopped paying. You didn't stop wearing them."], ["surv_54", "ANKA", "I do the laces. I can do a pair in nine seconds. Do you want to see? Everybody says no."]] }, { k: "look", at: "hide", n: 4, sec: 1.7, every: 12, wave: 4, label: "HIDES", found: "THE GOOD LEATHER", miss: ["This was a sofa.", "It's still got the cow's number on it. Fourteen.", "Something's been eating this one. You step back a bit."], text: "He'll need leather. It's in the old tannery, with whoever else is in there", say: "It's the brown, not the red. The red's a car seat." }, { k: "hold", at: "bench", r: 4.5, sec: 38, every: 9, wave: 5, label: "THE BENCH", text: "Keep them off him while he works", say: "Don't stand in my light. Stand in the door. There. Now, nobody talk to me." }],
+      steps: [{ k: "talk", at: "line", text: "Ask about eighty pairs", cast: [["surv_8", "MR. ZIELINSKI", "Eighty. By when? ...Do you have the feet, or do I have to guess the feet?"], ["surv_43", "MRS. ZIELINSKI", "He made them for you in '31. You stopped paying. You didn't stop wearing them."], ["surv_54", "ANKA", "I do the laces. I can do a pair in nine seconds. Do you want to see? Everybody says no."]] }, { k: "look", at: "hide", n: 4, sec: 1.7, every: 12, wave: 4, label: "HIDES", found: "THE GOOD LEATHER", miss: ["This was a sofa.", "It's still got the cow's number on it. Fourteen.", "Something's been eating this one. You step back a bit."], text: "He'll need leather. It's in the old tannery, with whoever else is in there", say: "It's the brown, not the red. The red's a car seat.", sp: "portrait_surv_8", sv: "MR. ZIELINSKI" }, { k: "hold", at: "bench", r: 4.5, sec: 38, every: 9, wave: 5, label: "THE BENCH", text: "Keep them off him while he works", say: "Don't stand in my light. Stand in the door. There. Now, nobody talk to me.", sp: "portrait_surv_8", sv: "MR. ZIELINSKI" }],
       end: { text: "Eighty pairs, in a row, with the laces done. It's taken all three of them, and he's got his hand in a bucket of cold water. You've still got the envelope. Mrs. Zielinski's looking at the pocket it's in.", opts: [["Give them the envelope", "All of it. It's theirs", { pick: "pay", karma: 1, say: `She counts it twice, and then she sits down. "It's all here," she says. She says it to him as if it's a joke he'd told her once.` }], ["Write them an I.O.U.", "And keep the envelope. $120", { pick: "bill", cash: 120, karma: -1, say: `"Ah," says Mr. Zielinski. He opens a drawer. He's got quite a few of them. He puts yours at the back, so they're in order.` }], ["Just load the truck", "$120, and nothing said", { pick: "take", cash: 120, karma: -2, say: "Nobody says anything. Anka does up one last pair, and it takes her nine seconds, and nobody sees." }]] }
     }),
     ol5: opp({
@@ -66726,10 +66823,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ter: "prairie",
       pic: "pq_danny",
       voice: "DANNY VOSS",
-      land: "It's a long wire with a post every fifty yards, and Private Voss is at post nine. He's got a radio the size of a sandwich, turned down low. He stands up so fast he drops his sandwich.",
+      land: "It's a long wire with a post every fifty yards, and Private Voss is at post nine. He's got a radio the size of a sandwich, turned down low. He stands up so fast he drops his sandwich. The program isn't till eleven, so you'll be here a while.",
       steps: [
-        { k: "talk", at: "post", text: "Stand with him a bit", cast: [["sq_danny", "DANNY VOSS", "It's nearly eleven. You don't have to listen. Everybody else pretends they can't hear it.", "pq_danny"]] },
-        { k: "hold", at: "watch", r: 4, sec: 36, every: 9, wave: 5, label: "POST NINE", text: "Hold post nine till the program's over", say: `"...and this one's for Danny. It's cold out there. Wear the hat." ...I'm wearing the hat.`, pre: (G) => lnClock(G, 22.95) },
+        { k: "talk", at: "post", text: "Stand with him a bit", pre: (G) => lnClock(G, 22.75), cast: [["sq_danny", "DANNY VOSS", "It's nearly eleven. You don't have to listen. Everybody else pretends they can't hear it.", "pq_danny"]] },
+        { k: "hold", at: "watch", r: 4, sec: 36, every: 9, wave: 5, label: "POST NINE", text: "Hold post nine till the program's over", say: `"...and this one's for Danny. It's cold out there. Wear the hat." ...I'm wearing the hat.` },
         { k: "ask", ev: { text: `"Goodnight, Dan," says the radio, and then there's a song. Danny's got his back to you. "I only joined because they had a truck, and it was going," he says. "I'm good at it. That's the trouble. I've been good at it for two years." He wipes his nose. "What would you do?"`, opts: [[`"I'd go home"`, "There's a mile of wire. It's very old", { pick: "home", go: "fight", karma: 2, rep: { owls: 10, order: -4 }, say: `He looks at you, and then he looks at the wire. He takes his hat off, and he looks inside it, and he puts it back on. "Which way's the tower?" he says. You can see the light on it from here. You both could, the whole time.` }], ["Turn the radio down", "All the way", { pick: "quiet", karma: -1, rep: { order: 4 }, say: `You turn the little wheel till it clicks. He lets you. "That's better," says Danny. You stand there till it's light, the two of you, being good at it.` }], ["Turn it up", "Let the whole wire hear it", { pick: "loud", rep: { owls: 3 }, say: `You turn it all the way up. Down at post ten, somebody says, "Is that TEDDY?" By the second song they've all got their collars up, and they're pretending to look at the horizon.` }]] } },
         { k: "use", at: "wire", n: 3, sec: 1.8, label: "THE WIRE", text: "He's away. Make it look like something got through", say: "He's running! He runs like a deer. Look at him." }
       ],
@@ -66742,7 +66839,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "portrait_surv_34",
       voice: "MR. NYE",
       land: "There's a white line painted on the ground, and it goes over the hill both ways, dead straight. On this side there's grass. On that side they're standing shoulder to shoulder with their toes right up to it, looking at you.",
-      steps: [{ k: "use", at: "stake", n: 4, sec: 2, label: "STAKE", text: "Knock the stakes in along the line. Don't step over", say: "Good morning! Don't mind them. They can't. Isn't it marvelous? Mind your toes.", pre: (G) => {
+      steps: [{ k: "use", at: "stake", n: 4, sec: 2, label: "STAKE", text: "Knock the stakes in along the line. Don't step over", say: "Hello! Don't mind them. They can't. Isn't it marvelous? Mind your toes.", pre: (G) => {
         for (let k = 0; k < 19; k++) {
           const e = sosPut(G, k % 7 === 3 ? "runner" : "grunt", (24.6 + k * 1.6) * T, (26.5 + k % 3 * 0.95) * T, { trance: 1, tA: -Math.PI / 2, face: -Math.PI / 2 });
           e.brd = 1;
@@ -66802,7 +66899,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "portrait_warden",
       voice: "WARDEN ADLER",
       land: `The gate sticks. You have to lift it and push. You've done it so many times that you've done it before you think. There's a light on in the kitchen. Nobody shoots. Somebody says, "You're late. It's in the oven."`,
-      steps: [{ k: "talk", at: "line", text: "They've come out into the yard", cast: [["agent_white_top", "WHITE", "I see.", "portrait_white"], ["agent_green_top", "GREEN", "Is that a pin? Is that one of THEIR pins? Take it off, you'll get a rash.", "portrait_green"], ["agent_yellow_top", "YELLOW", "I told them you were undercover. I've been telling everybody. ...You could say you were undercover.", "portrait_yellow"]] }, { k: "clear", at: "mid", spawn: ["grunt", "grunt", "runner", "grunt", "bloater", "grunt", "runner", "grunt", "grunt", "crawler", "grunt", "runner"], text: "You left the gate open. One more time, then, all of you", say: "GATE! Who left the GATE? ...Oh. Well, come on. Come ON.", pre: (G) => {
+      steps: [{ k: "talk", at: "line", text: "They've come out into the yard", cast: [["agent_white_top", "WHITE", "I see.", "portrait_white"], ["agent_green_top", "GREEN", "Is that a pin? Is that one of THEIR pins? Take it off, you'll get a rash.", "portrait_green"], ["agent_yellow_top", "YELLOW", "I told them you were undercover. I've been telling everybody. ...You could say you were undercover.", "portrait_yellow"]] }, { k: "clear", at: "mid", spawn: ["grunt", "grunt", "runner", "grunt", "bloater", "grunt", "runner", "grunt", "grunt", "crawler", "grunt", "runner"], text: "You left the gate open. One more time, then, all of you", say: "GATE! Who left the GATE? ...Oh. Well, come on. Come ON.", sp: "portrait_yellow", sv: "YELLOW", pre: (G) => {
         G.survivors = G.survivors.filter((v) => !v.actor);
         const [x, y] = G.L.spots.mid[0];
         lnFree5(G).slice(0, 5).forEach((k, i) => lnPal(G, CSPR[k], colorName(k), CGUN[k], (x + (i - 2) * 1.5) * T, (y - 1.4) * T, 0, "portrait_" + k));
@@ -67685,9 +67782,26 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     S.voice = k ? "WARDEN ADLER" : "THE HIGH MARSHAL";
     S.done = k ? "She's gone when the smoke clears. Her helmet's on the ground, the right way up, with her gloves folded in it." : "He sits down on the steps. He asks what day it is. Somebody tells him, and he says the number, out loud, all four million of it, and then he doesn't say anything else.";
   }
+  var FH_IN = {
+    land: `The gate sticks. "Lift it, and push!" somebody shouts. You've never been here before. There's a light on in the kitchen, and there's a row of coats in the hall, and there's a brown one, about your size, with nothing written over the hook. Nobody shoots. Somebody says, "You came! It's in the oven."`,
+    gate: "Somebody left the gate open. One more time, then, all of them, and you",
+    end: `It's quiet again. For about a minute there everybody knew where to stand, and so did you, and you've only been here an hour. Then they all remember, one at a time. You can watch it go down the line. White takes the big key off her belt. "You'd better tell us, then," she says.`,
+    key: `She holds it for a bit. "You can't be on two of these," says White. "No," you tell her. She gives you the brown coat anyway, over the gate. "It was only going to sit there," she says. Then you hear them bolting it behind you, and then you hear Yellow say, "TOLD you."`,
+    says: { green: "Is that a pin? Is that one of THEIR pins? Take it off, you'll get a rash.", yellow: "I said you'd come round. I've been telling everybody. I didn't mean like this.", blue: "Eleven trucks we were ready for. I had a whole plan. It was a good plan.", black: "I saw you from the roof. I thought, good, they've come. I waved.", red: "I'd just oiled that gate for you. It still sticks." }
+  };
   function fhCast(G) {
+    const O = SOS.ol16;
+    O.set9 = 1;
+    if (!O.raw9) O.raw9 = { land: O.land, gate: O.steps[1].text, end: O.end.text, key: O.end.opts[2][2].say };
+    {
+      const X = G.indie ? FH_IN : O.raw9;
+      O.land = X.land;
+      O.steps[1].text = X.gate;
+      O.end.text = X.end;
+      O.end.opts[2][2].say = X.key;
+    }
     const S = SOS.ol16.steps[0], LN1 = { white: "I see.", green: "Is that a pin? Is that one of THEIR pins? Take it off, you'll get a rash.", yellow: "I told them you were undercover. I've been telling everybody. ...You could say you were undercover.", blue: "Eleven trucks we were ready for. I had a whole plan. It was a good plan.", black: "I saw you from the roof. I had you the whole way in.", red: "I'd just fixed that gate. It doesn't stick now. You'd have noticed, if you'd come in the front." }, ids = ["white", ...lnFree5(G).filter((k) => k !== "white")].filter((k) => lnFree5(G).includes(k)).slice(0, 3);
-    if (ids.length === 3) S.cast = ids.map((k) => [CSPR[k], colorName(k), LN1[k], "portrait_" + k]);
+    if (ids.length === 3) S.cast = ids.map((k) => [CSPR[k], colorName(k), G.indie && FH_IN.says[k] || LN1[k], "portrait_" + k]);
   }
   var LNCORE = { patrol: { who: "COLONEL RUSK", list: () => [["ip_longcoat", "COLONEL RUSK", "shotgun", "pf_ip_4"], ["ip_sergeant", "SGT. WICK", "assault", "pf_ip_1"], ["ip_rifle", "TROOPER VANCE", "assault", "pf_ip_3"], ["ip_trooper", "TROOPER OLSEN", "shotgun", DOYLE]] }, order: { list: (G) => [["o_armor", "THE THIRD COMPANY", "lmg", "portrait_warden"], ["o_talon", "PRIVATE KELLER", "assault", "portrait_warden"], ["o_talon", "SOMEBODY'S BROTHER", "assault", "portrait_warden"], ["surv_18", "DENNIS", "pistol", "portrait_surv_18"]] } };
   var LNEND = { patrol: [`The horns tower over you, still humming. Rusk's got her hat off. There's a sawhorse across the door, with a flare on it. "8:31," she says, looking at her watch. "I'd like to be asked, this time."`, "Keep it for the Patrol"], order: ["It's still humming. They're all still standing there, all the way to the edge of what you can see. Your hand's stuck to the switch with the cold. Nobody's told you to let go. Nobody's told you anything.", "Leave it on"] };
@@ -83507,7 +83621,21 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   Object.assign(SOL7, { gs_pump: 1.15, gs_bottles: 0.35 });
   var SUITSP = 6;
   var SUITGAS = 3;
-  var PAINT7 = { army: ["YOUR ARMY'S COLORS", "suit_grey", "helm_grey", "helm_grey_open"], red: ["FIREHOUSE RED", "suit_red", "helm_red", "helm_red_open"], green: ["ORDER GREEN", "suit_rifle", "helm_iron", "helm_iron_open"], steel: ["BARE STEEL", "suit_grey", "helm_grey", "helm_grey_open"] };
+  var PAINT7 = { army: ["YOUR ARMY'S COLORS", "suit_grey", "helm_grey", "helm_grey_open"], red: ["FIREHOUSE RED", "suit_red", "helm_red", "helm_red_open"], green: ["ORDER GREEN", "suit_rifle", "helm_iron", "helm_iron_open"], steel: ["BARE STEEL", "suit_grey", "helm_grey", "helm_grey_open"], black: ["ORDER BLACK", "suit_black", "helm_black", "helm_black_open"] };
+  var BLK9 = [44, 44, 50];
+  SUIT_META.suit_black = SUIT_META.suit_grey;
+  function blk9() {
+    for (const k of ["suit", "helm"]) {
+      if (!ART_ALL[k + "_black"]) {
+        const c = tnt6(k + "_grey", BLK9);
+        if (c && c.width) ART_ALL[k + "_black"] = c;
+      }
+    }
+    if (!ART_ALL.helm_black_open) {
+      const c = tnt6("helm_grey_open", BLK9);
+      if (c && c.width) ART_ALL.helm_black_open = c;
+    }
+  }
   var suitSt = (G) => {
     const K = comps(G);
     return K.suit = K.suit || { gas: 2, at: "home", paint: "army" };
@@ -83644,7 +83772,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       suitBurn(G);
     }
   }
-  var MC9L = { "reed": { "ob": [9, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 11], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [315, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "order": { "ob": [8, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "mine": { "ob": [9, 14], "dl": [84, 147], "dr": [264, 147], "ld": [142, 8], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "marshal": { "ob": [8, 4], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 4], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "warden": { "ob": [8, 1], "dl": [84, 147], "dr": [264, 147], "ld": [142, 1], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "river": { "ob": [9, 14], "dl": [86, 152], "dr": [255, 152], "ld": [148, 26], "ll": [94, 215], "lr": [226, 215], "bd": [9, 14], "fr": [312, 190], "dm": [136, 54], "cl": [113, 99], "cr": [201, 98] }, "farm": { "ob": [9, 14], "dl": [85, 152], "dr": [255, 152], "ld": [148, 26], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [311, 190], "dm": [148, 56], "cl": [113, 92], "cr": [201, 92] }, "rail": { "ob": [10, 14], "dl": [84, 152], "dr": [255, 152], "ld": [148, 2], "ll": [94, 215], "lr": [226, 215], "bd": [10, 6], "fr": [312, 190], "dm": [151, 6], "cl": [113, 89], "cr": [201, 89] } };
+  var MC9L = { "reed": { "ob": [9, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 11], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [315, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "order": { "ob": [8, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "black": { "ob": [9, 14], "dl": [84, 147], "dr": [264, 147], "ld": [142, 8], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "mine": { "ob": [9, 14], "dl": [84, 147], "dr": [264, 147], "ld": [142, 8], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "marshal": { "ob": [8, 4], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 4], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "warden": { "ob": [8, 1], "dl": [84, 147], "dr": [264, 147], "ld": [142, 1], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "river": { "ob": [9, 14], "dl": [86, 152], "dr": [255, 152], "ld": [148, 26], "ll": [94, 215], "lr": [226, 215], "bd": [9, 14], "fr": [312, 190], "dm": [136, 54], "cl": [113, 99], "cr": [201, 98] }, "farm": { "ob": [9, 14], "dl": [85, 152], "dr": [255, 152], "ld": [148, 26], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [311, 190], "dm": [148, 56], "cl": [113, 92], "cr": [201, 92] }, "rail": { "ob": [10, 14], "dl": [84, 152], "dr": [255, 152], "ld": [148, 2], "ll": [94, 215], "lr": [226, 215], "bd": [10, 6], "fr": [312, 190], "dm": [151, 6], "cl": [113, 89], "cr": [201, 89] } };
   for (const k in MC9L) for (const n in MC9L[k]) DEFAULT_ART["mc_" + k + "_" + n] = "art/mc_" + k + "_" + n + ".png";
   for (const g of ["gun", "mg", "fl", "rk"]) DEFAULT_ART["mg_" + g] = "art/mg_" + g + ".png";
   var MCW9 = 118;
@@ -83691,7 +83819,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const kd = k0 || MKO9 || suitSt(G).kind;
     if (kd && kd !== "own") return [kd, null];
     const p = suitSt(G).paint;
-    return p === "green" ? ["order", null] : ["mine", p === "red" ? [172, 48, 40] : p === "army" ? (MCOL9[(G.war9 && G.war9.uc ? G.war9.uc[0] : 0) || 0] || [])[1] || [92, 100, 114] : null];
+    if (p === "black") blk9();
+    return p === "green" ? ["order", null] : p === "black" ? ["black", null] : ["mine", p === "red" ? [172, 48, 40] : p === "army" ? (MCOL9[(G.war9 && G.war9.uc ? G.war9.uc[0] : 0) || 0] || [])[1] || [92, 100, 114] : null];
   };
   function mc9(ctx, G, k, x, y, a, o = {}) {
     const M = MC9L[k], C = o.tint, u = o.u ?? 1;
@@ -83737,7 +83866,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (!o.arm || !(ART["mg_" + o.arm] || {}).width) put("fr", A);
       put("bd", A);
       arm(A);
-      const lk = o.lk, pz = (n, cx, cy, w, h, im = tnt6("lk_" + n, C)) => {
+      const lk = o.lk, pz = (n, cx, cy, w, h, im = tnt6("lk_" + n, C || (k === "black" ? [66, 66, 65] : null))) => {
         if (!im || !im.width) return false;
         const L = up(h), W = w * s, H = W * im.height / im.width;
         ctx.drawImage(im, (cx - 200) * s - W / 2 + L[0], (cy - hy) * s - H / 2 + L[1], W, H);
@@ -105732,7 +105861,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const W = clamp(w * 0.19, 128, 170), H = W * 33 / 41;
     gdnPic9(ctx, G, K, at, P, w * 0.5 - W / 2, h - H - 20, W, H, 0);
   }
-  var VCR9 = new Set("rig thunder barrage fogfires ml4 ks3 os1 os2 os3 os5 os15 os16 os18 os19 os21 os23 nw3 my19x".split(" "));
+  var VCR9 = new Set("rig thunder barrage ol10 fogfires ml4 ks3 os1 os2 os3 os5 os15 os16 os18 os19 os21 os23 nw3 my19x".split(" "));
   var VCX9 = new Set("ml14 hp6 hp8 hu5 hu6 hu8 hu9 hu18 nw6 nw8 gv3 gv5 os10 os13 os14 os22 os25 rv16".split(" "));
   var VCV9 = new Set("drive ride row ice pirate post furrow dive7 rail7 brake7 canoe6 ferry7 tug7 wave7 catch race6 sling6".split(" "));
   var VCS9 = { pf_gg_1: "gg_clerk", pf_gg_4: "sq_hale", pf_gr_1: "gr_farmer", pf_gr_4: "sq_june", pf_hl_0: "hl_rider", pf_hl_2: "hl_mech", pf_hl_4: "hl_boss", pf_ip_0: "ip_trooper", pf_ip_1: "ip_sergeant", pf_ip_3: "ip_rifle", pf_ip_4: "ip_longcoat", pf_mc_0: "mc_doctor", pf_mc_1: "mc_nurse", pf_no_0: "no_lookout", pf_no_1: "no_tech", pf_no_4: "sq_hoot", pf_rk_2: "rk_gunner", pf_rk_4: "sq_king", pq_clerk6: "sq_clerk6", portrait_red: "p1_full" };
@@ -105811,8 +105940,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         vcAdd9(G, w[0], w[1], (c[0] + Math.cos(a) * 1.9) * T, (c[1] + Math.sin(a) * 1.5) * T);
       }
     }
-    if (D.steps.some((s) => s.say || s.lines) && !VCV9.has(S.k) && !VCR9.has(G.sos.kind) && !vcFar9.test(D.voice) && !G.players[0].inCar && !vcBody9(G, D.pic, D.voice)) {
-      const later = D.steps.slice(G.sos.s).some((s) => s.say || s.lines);
+    const mine = (s) => (s.say || s.lines) && !s.sv && s.k !== "trail";
+    if (D.steps.some(mine) && !VCV9.has(S.k) && !VCR9.has(G.sos.kind) && !vcFar9.test(D.voice) && !G.players[0].inCar && !vcBody9(G, D.pic, D.voice)) {
+      const later = D.steps.slice(G.sos.s).some(mine);
       if (later) vcAdd9(G, D.pic, D.voice);
     }
   }
@@ -129884,8 +130014,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     };
     at92("pr_mat", sx + sw / 2, Y + 27, 58, 0, 0);
     at92("pr_chair", X + W - 1.05 * T, Y + 1.02 * T, 1.12 * T, 0.22 + Math.sin(G.time * 1.1) * 0.02);
-    at92("pr_pot", sx - 0.42 * T, Y + H - 0.62 * T, 0.78 * T);
-    at92("pr_pot", sx + sw + 0.42 * T, Y + H - 0.62 * T, 0.78 * T);
+    at92("pr_pot", sx - 0.42 * T, Y + H - 0.46 * T, 0.7 * T);
+    at92("pr_pot", sx + sw + 0.42 * T, Y + H - 0.46 * T, 0.7 * T);
     ctx.restore();
   }
   function porchUp9(ctx, G, dt) {
@@ -130376,6 +130506,25 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (!s) return null;
     return [whoIs(G, s), { w, c }];
   }
+  function prSol9(G, L) {
+    if (L.fine9 && !L.fine9.own) return;
+    L.fine9 = null;
+    const P = prch9({ L, hm: G.hm });
+    if (!P) return;
+    const X = (v) => v * T, x0 = P.x + 0.14, x1 = P.x + P.w - 0.14, y0 = P.y, yf = P.y + P.h - 0.12, s0 = P.sx, s1 = P.sx + 2.2, q = [], rail = (a, b, c, d) => q.push([X(a), X(b), X(c), X(d), 0.05 * T]), pot = (a, b, m) => q.push([X(a), X(b), m * T]);
+    rail(x0, y0, x0, yf);
+    rail(x1, y0, x1, yf);
+    rail(x0, yf, s0, yf);
+    rail(s1, yf, x1, yf);
+    pot(s0 - 0.42, P.y + P.h - 0.44, 0.22);
+    pot(s1 + 0.42, P.y + P.h - 0.44, 0.22);
+    pot(P.x + P.w - 1.05, P.y + 1.02, 0.42);
+    if (P.sx - P.x >= 2.1) {
+      const c = P.x + (P.sx - P.x) * 0.5, w = Math.min(1.95, P.sx - P.x - 0.5);
+      q.push([X(c - w * 0.46), X(P.y + 0.3), X(c + w * 0.46), X(P.y + 1.02)]);
+    }
+    L.fine9 = { own: 1, q, x0: X(P.x) - 9, x1: X(P.x + P.w) + 9, y0: X(y0) - 9, y1: X(yf) + 9 };
+  }
   function prchTk9(G, L) {
     if (HM(G).st < 4 || HELD9 === "m:house") return;
     const b = L.buildings.find((q) => q.sprite === HOME_ST[4].spr && !q.dead && !q.ghost && !q.mine);
@@ -130383,7 +130532,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const t of L.talks) {
       if (t.id === "hm:home") {
         t.x = (b.x + 1.9) * T;
-        t.y = (b.y + b.h + 1.25) * T;
+        t.y = (b.y + b.h + 1.7) * T;
         t.r = 0.95;
       } else if (t.id === "hm:paint") {
         t.x = (b.x + b.w + 1.15) * T;
@@ -137688,6 +137837,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   mtC9("neighbor", "Find the people who live under Burlington, and be nice about it", (G) => !!(G.web && G.web.met) && didN(G) >= 8, 1e9);
   mtC9("choir", "Play the second tape. Or last two weeks out here", (G) => qState(G, "mq2") === "done" || dayNo(G) >= 14, 28);
   var kesOk9 = (G) => {
+    if (hate9(G, "kes")) return false;
     const K = comps(G);
     if (!(K.gone.wade || K.met.wade && K.wdT)) return false;
     const f = ["order", "guard"].find((q) => rep1(G, q) <= -20);
@@ -137696,7 +137846,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var mtCur9 = (G) => {
     const K = comps(G);
-    return MTO9.filter((id) => (K.heard || {})[id] && !K.met[id] && !K.gone[id] && !((K.turn || {})[id] && !moralOk(G, id)));
+    return MTO9.filter((id) => (K.heard || {})[id] && !K.met[id] && !K.gone[id] && !hate9(G, id) && !((K.turn || {})[id] && !moralOk(G, id)));
   };
   var RDM9 = {
     deserter: ["A MAN, WALKING", "A MAN, WALKING \xB7 TAP HIM", { walk: 1 }],
@@ -138580,6 +138730,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     });
   }
   function wdTk9(G) {
+    if (hate9(G, "wade")) return;
     const K = comps(G), L = G.L;
     if (K.wdT || !K.met.wade || K.gone.wade || (mtW9.w || 0) > performance.now()) return;
     mtW9.w = performance.now() + 700;
@@ -148011,7 +148162,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       const mh = /^mh[c123]$/.test(id);
       if (mh && !cur) return;
       const e = lnE(id), g0 = s === "return" ? Q.back || Q.goal : Q.goal || Q.back || "They're waiting on an answer from you", k = mh ? dep(cur) : CQE[id] || id === "rmx" ? "YOUR PEOPLE" : Q.who === "LLOYD" || id === "vlx" ? "WORK" : e && e[0] === "indie" ? "YOUR DAD" : e && !Q.main ? "THE OTHER SIDES" : e || Q.main || OS.some((o) => o.id === id) ? "MIDDLETOWN" : "ASKED FOR A HAND";
-      add({ id, fam: mh ? "mh" : "", k, gs: mh && id !== "mhc" ? "Clue: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : "", t: mh ? id === "mhc" ? nm(cur) : nm(cur) + ", maybe: " + low8(Q.title.toLowerCase()) : Q.title, who: mh ? "" : Q.who, g: mh && id !== "mhc" ? "They're in one of three places. The clue was: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : g0, w: qWhere9(G, id, Q, s), pic: mh ? cur.pic : Q.pic, back: s === "return", pay: mh ? cur.pay : 0, fr: s === "return" && giverHome(Q.giver) ? 1 : 0 });
+      add({ id, fam: mh ? "mh" : "", k, gs: mh && id !== "mhc" ? "Clue: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : "", t: mh ? id === "mhc" ? nm(cur) : nm(cur) + ", maybe: " + low8(Q.title.toLowerCase()) : Q.title, who: mh ? "" : Q.who, g: mh && id !== "mhc" ? "They're in one of three places. The clue was: " + String(HIDE9[cur.hide][1][cur.cl]).replace(/^"|"$/g, "") : g0, w: qWhere9(G, id, Q, s), pic: mh ? cur.pic : Q.pic, back: s === "return", ...e && e[0] === "indie" && dadOn9(G) ? s === "return" ? { at9: "hm:ln", g: id === "in10" ? "Take the key home, and try it on the box. It's by the mailbox" : "Back to the mailbox", w: qPlace9(G, OLD) } : id === "in4" ? { at9: "hm:car" } : {} : {}, pay: mh ? cur.pay : 0, fr: s === "return" && giverHome(Q.giver) ? 1 : 0 });
     });
     go(() => {
       for (const j of G.jobs || []) {
@@ -148031,7 +148182,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       }
     });
     go(() => {
-      if (G.hm && G.hm.dee9 && dayNo(G) >= (G.hm.dd9 || 0)) add({ id: "dee9", k: "YOUR PEOPLE", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
+      if (G.hm && G.hm.dee9 && !hate9(G, "dee") && dayNo(G) >= (G.hm.dd9 || 0)) add({ id: "dee9", k: "YOUR PEOPLE", t: "Somebody's in your kitchen", g: "Go and see who it is", w: qPlace9(G, OLD) });
     });
     go(() => {
       const i = dadOpen9(G)[0], e = i != null && iL[i];
@@ -183162,7 +183313,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "1c7e837c", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "4b7e86d1", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -198595,7 +198746,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               setEncTick((t) => t + 1);
             } }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : long9 ? 14.5 : 15, lineHeight: E.low ? 1.25 : long9 ? 1.33 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: lk6(g, v.res != null ? v.res : E.text) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : long9 ? 14.5 : 15, lineHeight: E.low ? 1.25 : long9 ? 1.33 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: lk6(g, ownW(g, v.res != null ? v.res : E.text)) }),
           v.res == null && E.node && E.node(g, () => {
             if (g.goUi9) {
               const u9g = g.goUi9;
@@ -198610,7 +198761,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: E.low ? "repeat(" + opts.length + ", 1fr)" : long9 && opts.length === 3 && window.innerWidth > 640 ? "1fr 1fr 1fr" : opts.length > 1 ? "1fr 1fr" : "1fr", gap: 8 }, children: opts.map((o, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-back": k === exitOf(opts) ? "" : void 0, onClick: () => pick2(k), style: { background: "#26201a", color: "#f2ece2", border: "1px solid #5a4e40", borderRadius: 8, padding: "8px 10px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 14 }, children: o[0] }),
-            o[1] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 2 }, children: o[1] })
+            o[1] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 2 }, children: ownW(g, o[1]) })
           ] }, k)) })
         ] }) });
       })(),
@@ -198847,16 +198998,16 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               ] }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontSize: 14, marginTop: 3, fontStyle: "italic", color: "#e8dcc8" }, children: [
                 "\u201C",
-                e.line,
+                ownW(g, e.line),
                 "\u201D"
               ] })
             ] }),
             ART["pd_" + p.fac] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART["pd_" + p.fac]), style: { width: 118, height: 96, objectFit: "contain", flexShrink: 0 } })
           ] }),
-          e.note && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { color: "#ffd23f", margin: "8px 0 0", fontSize: 14 }, children: e.note }),
+          e.note && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { color: "#ffd23f", margin: "8px 0 0", fontSize: 14 }, children: ownW(g, e.note) }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }, children: opts.map((o) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-back": o.id === "leave" ? "" : void 0, disabled: !!o.dis, onClick: () => pick2(o.id), style: { background: o.id === "fight" ? "#4a1712" : "#26201a", color: "#f2ece2", border: "1px solid " + (o.id === "fight" ? "#ff6a4a" : "#5a4e40"), borderRadius: 8, padding: "8px 10px", textAlign: "left", opacity: o.dis ? 0.45 : 1, minHeight: 44, cursor: "pointer" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 14 }, children: o.label }),
-            o.sub && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 2 }, children: o.sub })
+            o.sub && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 2 }, children: ownW(g, o.sub) })
           ] }, o.id)) })
         ] }) });
       })(),
