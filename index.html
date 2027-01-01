@@ -182689,7 +182689,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "cd261513", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "162627c4", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -195056,7 +195056,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       if (ui !== "wevent") return void 0;
       const t = setInterval(() => {
         const g = G.current;
-        if (g && !g.wev) setUi((u) => u === "wevent" ? g.area === "world" ? "world" : "play" : u);
+        if (g && !g.wev) setUi(g.area === "world" ? "world" : "play");
       }, 500);
       return () => clearInterval(t);
     }, [ui]);
