@@ -28036,7 +28036,14 @@
     q.said = 0;
     q.sus = 0;
     const L = G.L, at = L.spots[S.at] || [], O = (x, y, o) => ({ x: x * T, y: y * T, t: 0, ...o });
-    if (S.k === "tend") q.objs = at.map(([x, y]) => O(x, y, { f: 0.75 }));
+    if (S.k === "tend") {
+      q.objs = at.map(([x, y]) => O(x, y, { f: 0.75 }));
+      const w = at.length > 1 ? Math.max(0, at.reduce((a, [x, y], i) => {
+        const [u, v] = at[(i + 1) % at.length];
+        return a + Math.hypot(u - x, v - y);
+      }, 0) - at.length * 2.6) / 4.06 : 0;
+      q.dk9 = Math.max(S.decay, w * 1.9 + 4);
+    }
     if (S.k === "look") {
       q.objs = at.map(([x, y]) => O(x, y));
       q.good = Math.floor(mulberry(q.j.id * 13 + 5)() * q.objs.length);
@@ -28219,7 +28226,7 @@
       let out = 0;
       q.objs.forEach((o, k) => {
         const p = opNear(G, o.x, o.y, 1.7);
-        o.f = clamp(o.f + (p ? dt * 0.55 : -dt / S.decay * (0.85 + k * 0.15)), 0, 1);
+        o.f = clamp(o.f + (p ? dt * 0.55 : -dt / (q.dk9 || S.decay) * (0.85 + k * 0.15)), 0, 1);
         if (o.f <= 0) {
           out++;
           if (!o.said) {
@@ -28462,7 +28469,7 @@
       }
       if (opNear(G, o.x, o.y, 1.9)) {
         o.done = true;
-        say(G, "portrait_" + (P.agent || "red"), (P.agent || "red").toUpperCase(), S.lines[q.ti] || "Fresh.", "#d8d0c0");
+        say(G, "portrait_" + (P.agent || "red"), isMe(P) ? ME.name : (P.agent || "red").toUpperCase(), S.lines[q.ti] || "Fresh.", "#d8d0c0");
         sfx("open");
         q.ti++;
         if (q.ti >= q.objs.length) sosNext(G);
@@ -28533,7 +28540,7 @@
     }
   }
   function opAsk(G, q, ev, after) {
-    WEVENTS.opend = { w: 0, title: QUESTS[q.j.q].title.toUpperCase(), text: opTxt(G, q, ev.text), opts: ev.opts.map(([l, s, E]) => [l, s, (g) => {
+    WEVENTS.opend = { w: 0, title: ev.title || QUESTS[q.j.q].title.toUpperCase(), text: opTxt(G, q, ev.text), opts: ev.opts.map(([l, s, E]) => [l, s, (g) => {
       qSet(g, q.j.q + "_pick", E.pick);
       if (E.cash) g.cash = Math.max(0, g.cash + E.cash);
       if (E.karma) g.karma = (g.karma || 0) + E.karma;
@@ -28552,7 +28559,7 @@
     if (q.lateOut) {
       qSet(G, q.j.q + "_pick", D.late);
       G.banner = { text: "HE'S GONE", sub: "The wagon's gone too. Get in your car. Somebody will have to be told", t: 6 };
-    } else if (qPicked(G, q.j.q) && D.steps.some((o) => o.k === "ask")) G.banner = { text: "IT'S OVER", sub: (q.fought ? opTxt(G, q, D.done) + " " : "") + gtCar9(G) + " to drive on", t: 6 };
+    } else if (qPicked(G, q.j.q) && !D.both && D.steps.some((o) => o.k === "ask")) G.banner = { text: "IT'S OVER", sub: (q.fought ? opTxt(G, q, D.done) + " " : "") + gtCar9(G) + " to drive on", t: 6 };
     else if (D.end) opAsk(G, q, D.end, (g) => {
       g.banner = { text: "DONE", sub: gtCar9(G) + " to drive on", t: 5 };
     });
@@ -28614,6 +28621,10 @@
       return out;
     }
     for (const o of q.objs) if (!o.done && !o.hide) out.push([o.x, o.y, S.k === "talk" ? "TALK" : S.label, S.k === "tend" && o.f < 0.3 ? "#ff5a3a" : o.col || "#ffd23f"]);
+    if (S.k === "trail" && q.objs[q.ti]) {
+      const P = G.players[0], L = G.L, pts = [[L.start.x / T, L.start.y / T], ...L.spots.trail], [ax, ay] = pts[q.ti], [bx, by] = pts[q.ti + 1], px = P.x / T, py = P.y / T, l2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = clamp(((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / l2, 0, 1);
+      if (Math.hypot(px - ax - (bx - ax) * t, py - ay - (by - ay) * t) > 5) out.push([q.objs[q.ti].x, q.objs[q.ti].y, "THE TRAIL", "#d8d0c0"]);
+    }
     if (S.k === "escort" && q.cx) out.push([q.cx, q.cy, S.label, "#ffd23f"]);
     if (S.k === "chase" && q.runner) out.push([q.runner.x, q.runner.y, S.label, "#ffd23f"]);
     if (S.k === "clear") {
@@ -28735,6 +28746,32 @@
           ctx.globalAlpha = 0.85 * (1 - d / 7.5);
           ctx.translate(x, y);
           ctx.rotate(a);
+          if (q.kind === "dd5") {
+            if (k % 5 > 1) {
+              ctx.restore();
+              continue;
+            }
+            ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 1.6);
+            ctx.rotate(((i * 7 + k * 3) % 5 - 2) * 0.16);
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.beginPath();
+            ctx.ellipse(2, 3, 12, 6, 0, 0, 6.283);
+            ctx.fill();
+            ctx.fillStyle = "#ff6fb0";
+            ctx.beginPath();
+            ctx.ellipse(4, 0, 7.5, 5.4, 0, 0, 6.283);
+            ctx.ellipse(-5, 0, 6, 4.4, 0, 0, 6.283);
+            ctx.fill();
+            ctx.strokeStyle = "#fff0f6";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-1, -4.6);
+            ctx.lineTo(7, 0);
+            ctx.lineTo(-1, 4.6);
+            ctx.stroke();
+            ctx.restore();
+            continue;
+          }
           ctx.fillStyle = "#160e08";
           const z = q.kind === "tracks" ? 0.62 : 1;
           ctx.beginPath();
@@ -28828,6 +28865,22 @@
     if (tx < 0 || ty < 0 || tx >= L.W || ty >= L.H || !L.roof) return true;
     return L.roof[ty * L.W + tx] !== 1;
   }
+  function fineHit9(f, x, y, r) {
+    if (x + r < f.x0 || x - r > f.x1 || y + r < f.y0 || y - r > f.y1) return false;
+    for (const q of f.q) {
+      if (q.length === 4) {
+        const a = x < q[0] ? q[0] - x : x > q[2] ? x - q[2] : 0, b = y < q[1] ? q[1] - y : y > q[3] ? y - q[3] : 0;
+        if (a * a + b * b < r * r) return true;
+      } else if (q.length === 3) {
+        const a = x - q[0], b = y - q[1], m = q[2] + r;
+        if (a * a + b * b < m * m) return true;
+      } else {
+        const a = q[2] - q[0], b = q[3] - q[1], t = clamp(((x - q[0]) * a + (y - q[1]) * b) / (a * a + b * b || 1), 0, 1), u = x - q[0] - a * t, v = y - q[1] - b * t, m = q[4] + r;
+        if (u * u + v * v < m * m) return true;
+      }
+    }
+    return false;
+  }
   function hitsWall(L, x, y, r, up) {
     const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
     const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
@@ -28837,7 +28890,7 @@
         const cx = clamp(x, tx * T, tx * T + T), cy = clamp(y, ty * T, ty * T + T);
         if ((x - cx) ** 2 + (y - cy) ** 2 < r * r) return true;
       }
-    return false;
+    return !!(L.fine9 && !up) && fineHit9(L.fine9, x, y, r);
   }
   function moveCircle(L, o, dx, dy) {
     const up = !!o.roof, lip = up && hitsWall(L, o.x, o.y, o.r, true), hitsWall9 = lip ? (L2, x, y) => roofAt(L2, x, y) !== 1 && roofAt(L2, x - sx, y - sy) === 1 : hitsWall;
@@ -43405,7 +43458,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return say2 + " Celeste is already packing the silver. Preston resigns his commission. Nobody can remember what it was.";
     };
     const choose = (txt) => ({ ...P, text: txt, opts: [["Governor Hale can have them", "A trial, and a cell", pick2("hale", `They go in the back of their own truck. The Vice President asks if there'll be a phone where they're going. "Four of them," you tell him. "Three are Mama Hoot's."`)], ["Let the valley decide", "The people who lived here", pick2("valley", "Two hundred people come up from the river towns. Nobody shouts. Somebody asks him to say the names of the people who died in Middletown. He doesn't know any. So they wait, while he learns them.")], ["Out the gate. No car, no shoes", "It's eleven miles to the next roof", pick2("shoes", "The barrier comes down behind them. The President looks at the road, and then at his socks, and then at you, as if there's been some mistake. You go back up and tell the kitchen it can go home.")], ["How much have you got?", "", next({ ...P, text: `He writes you a check for four million dollars. It's a very nice pen. "The Bank of Des Moines," he says, tearing it off. There isn't a Bank of Des Moines. There isn't a Des Moines. You watch him work that out.`, opts: [["Hand it back", "", (g) => next(choose(`He puts the cap back on the pen. The Vice President's looking at the helicopter. "The pilot left at noon," the waiter tells him. "He took the oranges."`))(g)]] })]] });
-    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [...lnMe(G) && ["in4", "in19"].some((k) => qState(G, k) === "done") ? [['"My dad worked there"', "The man in the middle of the room", next(choose('"We had one walk out, that night," says the President. "In the middle of it. 8:31. I remember, because we had to stop his last check." He thinks about it. "Eighty-four dollars." Nobody at the table says anything. The cello puts her bow in its case. "So," he says. "How much do you want?"'))]] : [], ["And the Marshal?", "", next(choose('"Thomas ' + (qState(G, "mq5") === "done" ? "thought it was" : "thinks it's") + ` his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`))]] })]] });
+    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [...lnMe(G) && ["in4", "in19"].some((k) => qState(G, k) === "done") ? [['"My dad worked there"', "The man in the middle of the room", next(choose(`"We had one walk out, that night," says the President. "In the middle of it. 8:31. I remember, because he'd signed for the drums himself. Lovely handwriting. And we had to stop his last check." He thinks about it. "Eighty-four dollars." Nobody at the table says anything. The cello puts her bow in its case. "So," he says. "How much do you want?"`))]] : [], ["And the Marshal?", "", next(choose('"Thomas ' + (qState(G, "mq5") === "done" ? "thought it was" : "thinks it's") + ` his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`))]] })]] });
   }
   ENDING_TXT.club = ["EAGLE BLUFF", "The sprinklers ran for another two days, until somebody found the valve. They're growing potatoes on the ninth green now."];
   var clubCard = (G) => {
@@ -65090,7 +65143,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, ask: "They all left their flags. They said it was a mistake. Eight of them, up on poles, round your yard, so that anybody going by would think you'd said yes. You can take them down and give them back. Or you can do it so it can be seen from the road. (This locks in how it ends. Nobody will ask you to sign on again.)", after: "", pay: {} },
     { id: "in16", t: "It starts", goal: "Try Dad's car again", yesL: "Go and try it", yes: "It's right there. It's always been right there.", still: "Dad's car. Go and turn the key.", ask: "There's a little brass thing in the bottom of the locked box. You'd thought it was part of the box. You turn it over, and it's got a part number on it, and the part number's on his list. It's the last line. It's the bit somebody tore off.", after: "", pay: { gas: 10 } },
     { id: "in18", t: "Everybody hates you equally", goal: "Two armies on the road. Get them looking at each other", op: { k: "in18", at: "THE AMMO PLANT", r: [5, 13] }, ask: "It's the first letter you've ever had from the Order and the State of Iowa, both. They've each got two hundred people on the plant road, facing each other, and they'd each like you to know that if you come near it they'll shoot. You think about that. They're both very nervous.", back: "You're through. Go home and get some sleep", after: "You can still hear it from the porch, at midnight, and it's eleven miles off. Nobody won. They're both writing to say it was your fault, and they've never agreed on anything before.", pay: { scrap: 25 } },
-    { id: "in19", t: "His chair", bigA: "chair", goal: "Find where he sat", op: { k: "in19", at: "THE AMMO PLANT", r: [2, 7] }, ask: (G) => (LNS(G).vents || CAR0(G).done && lnSide(G) !== "indie" || lnSide(G) === "indie" ? "You've got the vents, off the back of the door panel, in his handwriting." : "You've still got his badge, and it still opens one door.") + " You've got the seating plan, with the red line through it. You sit in his car for a while with your hands on the wheel, because you can.", back: "One more thing on the list", after: "You've still got the drawing. It's the car. It's red, because you were six and that was the crayon you had, and there's a sun, because there always was. He'd taped down all four corners so they wouldn't curl. Under it, on the desk, in pen, he's written the last thing on his list. SHUT IT OFF. THEN GO HOME. There's a sign-out sheet by the door with one name on it, 8:31. He heard them ring about the road, and he got up, and he ran four miles home to your mom in his work shoes. He's only ticked the second one.", got: (G) => {
+    { id: "in19", t: "His chair", bigA: "chair", goal: "Find where he sat", op: { k: "in19", at: "THE AMMO PLANT", r: [2, 7] }, ask: (G) => (LNS(G).vents || CAR0(G).done && lnSide(G) !== "indie" || lnSide(G) === "indie" ? "You've got the vents, off the back of the door panel, in his handwriting." : "You've still got his badge, and it still opens one door.") + " You've got the seating plan, with the red line through it. You sit in his car for a while with your hands on the wheel, because you can.", back: "One more thing on the list", after: "You've still got the drawing. It's the car. It's red, because you were six and that was the crayon you had, and there's a sun, because there always was. He'd taped down all four corners so they wouldn't curl. Under it, on the desk, in pen, he's written the last thing on his list. SHUT IT OFF. THEN GO HOME. There's a sign-out sheet by the door with one name on it, 8:31. You get the form out again, and you put it next to the list. Four white drums, and he'd signed for them, and he hadn't asked. Then he sat here and heard somebody ring up and have the road shut, and he knew what they were for. Everybody else signed for their piece and went home to bed. He's the only one who got up. He ran four miles home to your mom in his work shoes. He's only ticked the second one.", got: (G) => {
       LNS(G).vents = 1;
       lnTell(G, "THE VENTS", "You know a way in he drew. There'll be a lot fewer people in it");
     }, pay: { cash: 0 } },
@@ -65165,12 +65218,22 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }),
     in19: opp({
       who: "The control room",
+      both: 1,
       ter: "waste",
       pic: "me_road",
       voice: "SOMEBODY",
       land: "The vent comes out behind a filing cabinet. It's a long room full of desks, with the ceiling gone and the snow coming in. All the chairs are pushed back from the desks, as if everybody had stood up at once.",
-      steps: [{ k: "use", at: "vent", n: 3, sec: 2.2, every: 12, wave: 4, label: "VENT", text: "Open the three vents he drew" }, { k: "look", at: "desk", n: 5, sec: 1.8, label: "DESK", found: "HIS CHAIR", every: 15, wave: ["grunt", "grunt", "runner"], miss: ["A name plate. MR. PELL. The plant's cat's in the photo.", "Four phones. One's still off the hook. There's a number next to it, for the Highway Patrol.", "Somebody's birthday cake. Nobody'd cut it yet.", "A coffee cup, with a ring under it, and a ring next to the ring."], text: "Find where he sat. Middle of the room" }],
-      end: { text: "There's a coffee cup, and a drawing taped to the desk, and a chair.", opts: [["Sit in it", "", { pick: "sit", say: "It goes down a bit when you sit in it. You can see all four phones from here. He'd have heard every word. You take the drawing off the desk, one corner at a time, and you put it inside your coat." }]] }
+      steps: [
+        { k: "use", at: "vent", n: 3, sec: 2.2, every: 12, wave: 4, label: "VENT", text: "Open the three vents he drew" },
+        { k: "use", at: "files", n: 1, sec: 2, label: "THE DRAWER", text: "One of the filing cabinets is open. Look in the drawer" },
+        { k: "ask", text: "Read it", ev: {
+          title: "RECEIVED IN GOOD ORDER",
+          text: `There's only one form in the drawer. ALDRICH DISPOSAL, it says. FOUR (4) DRUMS, WHITE. FOR THE HORNS. It's dated the week before. At the bottom there's a box for whoever was on shift. RECEIVED IN GOOD ORDER, and then there's a name. You know how he does his R's. He signed your report cards like that. There's a line that says WHAT IS IT FOR?, and he's put a dash. You think about the lady who shut the road, and the man who drove the truck. They each signed one piece of paper, and not one of them asked. You've been pretty hard on some of them.`,
+          opts: [[`"He didn't know what it was"`, "Say it out loud. There's nobody here", { pick: "form", go: "fight", say: `It sounds all right. It's what every one of them said, too. You fold the form up small, and then you fold it again, and you can still feel it in your pocket.` }], ["Shut the drawer", "Nobody has to see it", { pick: "drawer", go: "fight", say: `You shut it. The floor isn't level, so it rolls open again. You shut it, and it rolls open. You stand there for a while. Then you take the form out, and you put it in your coat.` }]]
+        } },
+        { k: "look", at: "desk", n: 5, sec: 1.8, label: "DESK", found: "HIS CHAIR", every: 15, wave: ["grunt", "grunt", "runner"], miss: ["A name plate. MR. PELL. The plant's cat's in the photo.", "Four phones. One's still off the hook. There's a number next to it, for the Highway Patrol.", "Somebody's birthday cake. Nobody'd cut it yet.", "A coffee cup, with a ring under it, and a ring next to the ring."], text: "Find where he sat. Middle of the room" }
+      ],
+      end: { text: "There's a coffee cup, and a drawing taped to the desk, and a chair.", opts: [["Sit in it", "He did, every night", { pick: "sit", say: "It goes down a bit when you sit in it. You can see all four phones from here. He'd have heard every word. You take the drawing off the desk, one corner at a time, and you put it inside your coat." }]] }
     })
   });
   Object.assign(OP_LAY, {
@@ -65240,6 +65303,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (const [x, y] of [[23, 8], [45, 11], [54, 7]]) h.put("ln_vent", x, y - 1, 0);
       h.put("pc_beams", 35, 10);
       h.put("pc_vat", 41, 2);
+      h.spots.files = [[28.5, 3.1]];
       h.spots.desk = [[27.6, 7], [37.6, 7], [47.6, 7], [28.6, 11], [40.6, 10]];
       h.spots.vent = [[24, 10], [46, 12.8], [54.6, 9.4]];
       h.spots.mid = [[42.6, 11]];
@@ -66093,6 +66157,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     bdc("tape4", "dad", "in11", "ic_cassette", "TAPE FOUR", "Nothing on the label", `"I run the horns. They told me it was to call the birds off the runway. It isn't for birds." He'd been unplugging things for a year. They kept plugging them back in.`),
     bdc("man", "dad", "hp10", "me_logbook", "MAN ON FOOT", "Post Nine, ten to nine", "MAN ON FOOT, IN A TIE, RUNNING. TOLD HIM ROAD WAS CLOSED. SAID HE KNEW."),
     bdc("sam", "dad", "probie", "pq_sam", "SAM ORTEGA", "White told you", "He went into your house three times. He came out with your mom, and he came out with your dad. The third time was for you."),
+    bdc("four", "dad", "in19", "ic_papers", "RECEIVED IN GOOD ORDER", "An open drawer, at the plant", "FOUR (4) DRUMS, WHITE. FOR THE HORNS. It's dated the week before, and it's his signature. WHAT IS IT FOR? He's put a dash."),
+    bdc("mine", "sign", "in19", "me_badge", "YOUR DAD", "He signed for the four", "You'd been pretty hard on the rest of them. He's the only one who got up."),
     bdc("list", "dad", "in19", "me_chair", "HIS LIST", "The desk in the middle", "SHUT IT OFF. THEN GO HOME. He's only ticked the second one."),
     bdc("lake", "dad", (G) => !!(G.hm && G.hm.car && G.hm.car.done && LNS(G).vents), "ic_map", "US, THEN THE LAKE", "Behind the door panel", "It's a map of every vent in the plant, and it's got an arrow on it. He'd worked out how to get everybody out."),
     bdc("rusk", "sign", "hp7", "pf_ip_4", "COLONEL RUSK", "She shut the road", "Somebody rang up and asked her to close 61, so she closed it. She's kept the paper for five years."),
@@ -75574,7 +75640,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         got.push(id);
       }
     }
-    if (got.length) (G.news = G.news || []).push({ text: got.length > 1 ? "YOUR PEOPLE GAVE YOU THEIR SPARE KEYS" : palNm9(got[0]).toUpperCase() + " GAVE YOU A KEY", sub: got.length > 1 ? got.slice(0, 4).map(palNm9).join(", ") + (got.length > 4 ? " and " + (got.length - 4) + " more" : "") + ". They're on your key ring, in your bag" : "It's for the " + VEHICLES[palVeh9(got[0])].name.toLowerCase() + ". It's on your key ring, in your bag", snd: "pick" });
+    if (got.length) (G.news = G.news || []).push({ text: got.length > 1 ? "YOUR PEOPLE GAVE YOU THEIR SPARE KEYS" : palNm9(got[0]).toUpperCase() + " GAVE YOU A KEY", sub: got.length > 1 ? got.slice(0, 4).map(palNm9).join(", ") + (got.length > 4 ? " and " + (got.length - 4) + " more" : "") + ". They're on your key ring, in your bag" : "It's for " + ((n) => /'S /i.test(n) ? n.charAt(0) + n.slice(1).toLowerCase().replace(/^'s/, "'s") : "the " + n.toLowerCase())(VEHICLES[palVeh9(got[0])].name) + ". It's on your key ring, in your bag", snd: "pick" });
     for (const s of (G.loot || []).filter((q) => q.id === "carkey")) {
       G.loot.splice(G.loot.indexOf(s), 1);
       if (s.to && !R.found.some((q) => q.to === s.to)) R.found.push({ to: s.to, nm: s.nm, at: s.at });
@@ -76087,7 +76153,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       land: `It's a house at the end of a lane, and the lane's full. They're just standing in it. "They don't mind a dog," says the old man. "They never did. I used to watch them out of the window, going round him." There's a hole in the fence. It's about so high. "There's a bell that was his," he says, "and there's a tin with my wife in. Her photographs, I mean. And there's a whistle. He'll know. He used to steal them." Dex has already gone. He's gone flat, and he's looking at the hole, and then he's looking at you.`,
       steps: [
         { k: "nose", at: "find", n: 3, text: "You're Dex. Follow the smell", say: "Go on, Captain. Go on, boy. Find.", pre: (G) => palHere(G, "dee", 13.5, 21) },
-        { k: "woof", at: "lane", v: 1.5, text: "Stand still to bark. Keep them off the old man", say: "He's going to call them off for me. He's going to call them off the lane. Look at him! LOOK at him!", lines: ["That'll do, Captain. That'll do.", "He never listened like this for the sheep.", "Is that a bark? He's got a big bark. He had a very small bark."] }
+        { k: "woof", at: "lane", v: 1.5, text: "Stand still to bark, and they'll come to you. Get them off his lane", say: "He's going to call them off for me. He's going to call them off the lane. Look at him! LOOK at him!", lines: ["That'll do, Captain. That'll do.", "He never listened like this for the sheep.", "Is that a bark? He's got a big bark. He had a very small bark."] }
       ],
       end: { text: `The old man's got his door open, and he's standing in it, and he's got the tin under his arm. He doesn't go in. Dex is sitting in the road. He's sitting exactly halfway. He looks at the old man, and he looks at D, and then he looks at the road. "He can't do it," says Mr. Oster. "It isn't fair to ask him." "Nobody's ASKING him," says D. She's got her sunglasses on. It's nearly dark.`, opts: [["Let Dex work it out", "However long he wants", { pick: "dex", karma: 1, say: `He's there for eleven minutes. Then he gets up, and he has a big stretch, and he goes in for his supper.` }], ['"He could have two houses"', "Some people do", { pick: "stay", karma: 1, say: `They both look at you. "I've got a spare bowl," says Mr. Oster, after a bit. D blows her nose. "Sundays," she says.` }]] }
     }),
@@ -146905,6 +146971,12 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function cvFind9(G, p, c, far = 0.95) {
     const L = G.L;
     if (!L || L.den || p.inCar || p.roof || p.down || p.vault || p.climb || p.swm || p.deck9 || G.dogP) return null;
+    {
+      const q = G.sos, S = q && sosStep(G);
+      if (S && S.k !== "clear" && SOS[q.kind].op) {
+        for (const m2 of opMarks(G, q, S) || []) if (Math.hypot(m2[0] - p.x, m2[1] - p.y) < 1.9 * T) return null;
+      }
+    }
     const tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), th = cvThreat9(G, p), m = Math.hypot(c.mx, c.my), td = th ? Math.hypot(th.x - p.x, th.y - p.y) || 1 : 1;
     let best = null, bs = 1e9;
     for (const [dx, dy] of DIRS) for (let k = 1; k <= 2; k++) {
@@ -162918,6 +162990,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     const R = L.rs9;
     return R && own > R.x - 21 && own < R.x + R.w + 6 ? R.ln : null;
   };
+  var RSF9 = { etha: [[3.87, 3.85, 2.95], [3.87, 4.3, 2.95], [11.4, 3.85, 2.95], [11.4, 4.3, 2.9], [3.87, 11.2, 2.95], [3.87, 11.6, 2.9], [8.05, 8.3, 11.5, 13.4], [8.1, 13.4, 11.4, 13.9], [12.35, 10.75, 0.75], [14.9, 9, 15.7, 13.4], [0.45, 4, 0.85, 11.4], [3.7, 0.4, 11.6, 0.9], [6.8, 4, 7.4, 10], [7.7, 3.7, 8.2, 7.3], [3, 7.5, 9.1, 8], [6.7, 11, 8.1, 11.5], [6.7, 11.9, 8.1, 12.4], [11.5, 11.5, 13, 11.9]], junk: [[0.4, 3.3, 2.2, 14.1], [16.7, 3.3, 18.6, 14.1], [2, 0.2, 16.6, 2], [2.6, 2.2, 1.6], [16, 2.3, 1.7], [2.5, 15.5, 1.7], [1.6, 14.6, 1.2], [3.9, 16, 7.6, 17.7], [5.6, 15.5, 7.9, 15.9], [7.6, 15.5, 7.9, 16.7], [11.4, 16, 15, 17.7], [11, 15.5, 13.6, 15.9], [11, 15.5, 11.3, 16.6], [16.5, 15.4, 1.7], [2.1, 2, 4.6, 4.5], [4, 1.8, 10.5, 2.8], [9.4, 4.1, 1.2], [3.4, 12.3, 1.7], [5.2, 13.2, 1.7], [3.4, 14, 1.5], [6.5, 14.7, 0.9], [14.4, 12.7, 1.8], [12.8, 14, 1.4], [15.7, 13.7, 1.4], [12.6, 3.7, 15.1, 6, 1.45], [13, 6.1, 14.4, 7.4, 0.7], [5.3, 7, 6.7, 8.8, 1.25], [7.6, 8.5, 8.1, 9, 0.4], [10.8, 10.9, 0.85], [15.4, 7.9, 0.45]], fact: [[4.5, 4, 17, 14.6], [4.8, 14.6, 16.7, 15.3], [1, 1.3, 8.1, 4.5], [1.1, 4.5, 4.5, 5.6], [8, 0.9, 16.5, 4], [1, 6.6, 4.6, 12.7], [1.9, 5.5, 2.5, 6.8], [3.4, 5.5, 4.1, 6.8], [8, 14.6, 13.1, 16], [14.3, 15, 15.6, 15.9], [1.3, 12.7, 1.6, 13.6], [4.1, 12.9, 4.7, 14.3], [16.9, 12, 17.4, 13.5], [16.5, 3.1, 17.1, 4.2]], farm: [[2.05, 0, 10.35, 6.3], [2.6, 6.3, 9.9, 6.95], [10.35, 2.6, 11.4, 4.8], [12.15, 1.95, 0.6], [15.75, 2.4, 2.35], [15.75, 3.5, 2.3], [12.9, 3.5, 13.7, 5.3], [0.5, 0.55, 2.1, 0.85], [10.35, 0.6, 12.9, 0.85], [0.5, 0.6, 0.8, 7.4], [0.5, 9.7, 0.8, 17.2], [0.9, 9.4, 3.3, 12.4], [1.4, 12.4, 2.5, 13], [0.6, 14.05, 3.1, 14.35], [2.95, 14.7, 3.2, 17], [0.5, 17, 6.2, 17.35], [2, 16, 1.1], [11.6, 11.6, 17.7, 15.6], [14.6, 10.6, 17.2, 11.6], [11.9, 15.4, 17.5, 16.8], [11.15, 12.1, 11.7, 13.1], [11.05, 14.1, 11.7, 15.8], [17.7, 14.1, 18.2, 15.1]], elev: [[2.2, 4.7, 1.72], [5.5, 4.7, 1.72], [8.8, 4.7, 1.72], [12.1, 4.7, 1.72], [15.4, 4.7, 1.72], [18.7, 4.7, 1.72], [2.2, 6.7, 1.66], [5.5, 6.7, 1.66], [8.8, 6.7, 1.66], [12.1, 6.7, 1.66], [15.4, 6.7, 1.66], [18.7, 6.7, 1.66], [1.4, 3.75, 19.6, 6], [8.9, 0.6, 12.6, 3.8], [8.1, 1.1, 8.9, 2], [12.6, 1, 13.3, 2.9], [2.1, 2.2, 2.5, 3.2], [9.1, 8.1, 11.8, 10.3]], ammo: [[3.1, 2.9, 14.8, 8.6], [6.6, 8.1, 11.3, 8.9], [6.9, 8.9, 5.3, 11.7, 0.35], [11.2, 8.9, 12.7, 11.7, 0.35], [0.7, 5.1, 3.2, 4.4, 0.22], [0.7, 7.6, 3.2, 7.1, 0.22], [14.8, 4.4, 17.3, 5.1, 0.22], [14.8, 7.1, 17.3, 7.6, 0.22]], armo: [[2.5, 0.9, 11.6, 12.6], [4, 0, 10, 13], [11.5, 3.6, 12.3, 5], [11.5, 5.8, 12.4, 7.3], [11.5, 9.2, 12.2, 10.3], [11.5, 10.6, 12.3, 11.8], [1.7, 3.9, 2.5, 5.8], [1.7, 7.2, 2.5, 9.6], [0.4, 0.4, 1.4, 3.9], [0.5, 0, 4, 1.2], [12.8, 0.4, 13.7, 3.9], [10, 0, 13.6, 1.2], [0.4, 9.9, 1.3, 13.6], [0.4, 12.5, 4.3, 13.8], [12.8, 9.9, 13.7, 13.6], [9.8, 12.5, 13.6, 13.8]], clin: [[4.65, 0.3, 11.35, 15.9], [0, 4.5, 16, 11], [0.4, 11, 15.6, 11.8]], drug: [[1.5, 6.8, 14.4, 14.9], [3, 3.6, 1.5], [3, 4.5, 1.45], [6.6, 3.6, 1.5], [6.6, 4.5, 1.4], [9.6, 3.6, 1.05], [9.6, 4.6, 1], [11.5, 2.6, 14.3, 5.8], [2.8, 5.7, 12.5, 6.8], [0.9, 4, 1.3, 8.2], [14.3, 3.3, 15.2, 8.5], [0.8, 10.8, 1.5, 13.4], [14.4, 10.8, 15.2, 12], [14.3, 13.3, 15, 14.5]], subs: [[0.3, 0.5, 16.6, 1.4], [0.3, 15, 16.7, 16.3], [0.3, 1, 0.7, 6.8], [0.3, 10, 0.7, 15.3], [16.1, 1, 16.6, 6.8], [16.1, 10, 16.6, 15.3], [6.4, 3.1, 10.5, 5.9], [6.4, 7.4, 10.5, 10.2], [7, 11.4, 10, 14], [4, 7.5, 5.8, 9.7], [5.8, 11.3, 6.9, 13.6], [10.1, 11.6, 10.6, 13.4], [2.1, 4.8, 4.4, 6.6], [12.6, 4.8, 14.9, 6.6], [2.1, 13, 4.4, 14.8], [12.6, 13, 14.9, 14.8], [12.4, 7.7, 14.8, 9.5]], damp: [[2.3, 0.3, 9.7, 17.4], [0.3, 3.2, 2.2, 5.9], [0.9, 1.6, 2.4, 3.2], [1, 6.7, 2.3, 9.3], [0.8, 9.9, 2.3, 11], [0.5, 13.6, 2.3, 15.8], [0.9, 12, 2.3, 13.6], [9.6, 1.5, 10.8, 6.2], [9.7, 9.3, 10.5, 11.9], [9.6, 12.8, 10.8, 16.4]], gass: [[10.7, 0.6, 15.7, 7.3], [10.9, 7.3, 15.5, 8.7], [10.5, 1.6, 11, 5.6], [15.4, 4.2, 16, 5.9], [1.5, 2.3, 7.6, 3.9], [1.5, 12.5, 7.6, 13.9], [1.8, 11.9, 2.4, 13], [6.5, 11.9, 7.1, 13]] };
   function rsPut9(G, L) {
     const n = G.fieldParty && G.fieldParty.rs9, k = n && RSN9[n];
     if (!k) return;
@@ -162925,9 +162998,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     bfClear9(L, x0 - 4, y0 - 2, x0 + w + 4, y0 + h + 6);
     const R = L.rs9 = { n, k, x: x0, y: y0, w, h, h0, ln: h / 2 + 3, hp: 260, dead: rsH9(G, n) < 1 ? 1 : 0, up: rsH9(G, n) };
     bfClear9(L, x0 - 21, L.H / 2 + R.ln - 2.6, x0 + w + 21, L.H / 2 + R.ln + 2.6);
+    void g;
+    const q = (RSF9[k] || []).map((o) => o.length === 4 ? [(x0 + o[0]) * T, (y0 + o[1]) * T, (x0 + o[2]) * T, (y0 + o[3]) * T] : o.length === 3 ? [(x0 + o[0]) * T, (y0 + o[1]) * T, o[2] * T] : [(x0 + o[0]) * T, (y0 + o[1]) * T, (x0 + o[2]) * T, (y0 + o[3]) * T, o[4] * T]), F = L.fine9 = { x0: x0 * T, y0: y0 * T, x1: (x0 + w) * T, y1: (y0 + h) * T, q };
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) / w, v = (y + 0.5) / h0;
-      if (g.S.some(([a, b, c, d]) => u > a && u < c && v > b && v < d) || g.C.some(([a, b, r]) => Math.hypot((u - a) * w, (v - b) * h0) < r * w)) L.g[(y0 + y) * L.W + x0 + x] = WALL;
+      const X = (x0 + x) * T, Y = (y0 + y) * T;
+      if (fineHit9(F, X + T / 2, Y + T / 2, 1) && [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]].filter(([a, b]) => fineHit9(F, X + a * T, Y + b * T, 1)).length >= 4) L.g[(y0 + y) * L.W + x0 + x] = WALL;
     }
     L.cv9 = null;
     L.low = null;
@@ -163154,6 +163229,11 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.drawImage(sd, x + 12, y + 15, w, h);
     ctx.restore();
     ctx.drawImage(im, x, y, w, h);
+    if (R.k === "subs") {
+      const u = im.width / R.w, v = im.height / R.h0;
+      ctx.drawImage(im, 1.05 * u, 7.1 * v, 1.05 * u, 2.6 * v, x + 0.02 * T, y + 7.1 * T, 1.05 * T, 2.6 * T);
+      ctx.drawImage(im, 1.05 * u, 7.1 * v, 1.05 * u, 2.6 * v, x + 15.75 * T, y + 7.1 * T, 1.05 * T, 2.6 * T);
+    }
     if (R.k === "gass") {
       ctx.fillStyle = "#8a867c";
       ctx.fillRect(x + w * 3e-3, y + h * 0.285, w * 0.553, h * 0.485);
@@ -183025,7 +183105,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "2401e24e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d7295eaa", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
