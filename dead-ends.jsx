@@ -3157,10 +3157,10 @@ function youMph(G) { // how fast you're moving where you are
   return (flies ? 60 : wMph(Wd, Math.floor(ws.x), Math.floor(ws.y))) * spdK;
 }
 function partyThink(G, p, night) {
-  const F = PFAC[p.fac], ws = G.wstate, me = myStrength(G), sight = F.sight * (night && !F.night ? 0.7 : 1) + (frFriends(G, "owls") && F.hunt && !F.friend ? 2 : 0);
+  const F = PFAC[p.fac], ws = G.wstate, me = myStrength(G), sight = F.sight * (night && !F.night ? 0.7 : 1) + (frFriends(G, "owls") && F.hunt && !F.friend ? 2 : 0); if (p.mode === "look") return;
   let threat = null, prey = null, td = 1e9, pd = 1e9;
   const want = wantsYou(G, p), dy = Math.hypot(ws.x - p.x, ws.y - p.y);
-  if (dy < sight && !safeSpot(G, ws.x, ws.y) && p.lostT < ws.time && p.paidT < ws.time) {
+  if (dy < (p.mode === "chase" && p.tgt === "you" && !ws.hide ? Math.max(spotR9(G, sight), Math.min(sight, 3)) : spotR9(G, sight)) && !safeSpot(G, ws.x, ws.y) && p.lostT < ws.time && p.paidT < ws.time) {
     if (want === "attack") { if (p.str >= me * 1.05 || p.fac === "horde") { prey = "you"; pd = dy; } else if (me > p.str * 1.5) { threat = "you"; td = dy; } }
     else if (want === "toll" && p.tollT < ws.time) { prey = "you"; pd = dy; }
   }
@@ -3171,7 +3171,7 @@ function partyThink(G, p, night) {
     else if (F.hunt && q.str < p.str * 0.85 && d < pd) { prey = q; pd = d; }
   }
   if (threat && td < pd + 2) { p.mode = "flee"; p.tgt = threat === "you" ? "you" : threat.id; p.path = null; p.act = null; return; }
-  if (prey) { if (p.mode !== "chase" || p.tgt !== (prey === "you" ? "you" : prey.id)) { p.mode = "chase"; p.tgt = prey === "you" ? "you" : prey.id; p.path = null; p.blocked = 0; p.act = null; } return; }
+  if (prey) { if (p.mode !== "chase" || p.tgt !== (prey === "you" ? "you" : prey.id)) { if (prey === "you" && G.area === "world" && !(ws.sawT > ws.time)) { ws.sawT = ws.time + 40; ws.msg = { text: F.name + (/S$/.test(F.name) ? " HAVE" : " HAS") + " SEEN YOU · " + (G.onFoot ? "HIDE" : "DRIVE, OR GET OUT AND HIDE"), t: 4 }; } p.mode = "chase"; p.tgt = prey === "you" ? "you" : prey.id; p.path = null; p.blocked = 0; p.act = null; } return; }
   if (p.mode === "chase" || p.mode === "flee") { p.mode = "idle"; p.wait = 10; p.path = null; p.goal = null; p.needPath = false; }
   if (p.mode === "idle" && p.wait <= 0 && !p.path && !p.needPath) pickGoal(G, p);
 }
@@ -3246,6 +3246,7 @@ function partiesUpdate(G, dm, dt) { // dm: world minutes that passed this frame.
     }
     p.think -= dm; if (p.think <= 0) { p.think = 8 + Math.random() * 8; partyThink(G, p, night); }
     const miles = partyMph(G, p, night) * dm / 60;
+    if (p.mode === "look") { lookTk9(G, p, miles); continue; }
     if (p.mode === "chase" || p.mode === "flee") {
       const t = p.tgt === "you" ? ws : G.parties.find((q) => q.id === p.tgt);
       if (!t) { p.mode = "idle"; continue; }
@@ -3586,7 +3587,7 @@ function updateWorld(G, dt, st, w, h) { const bus9 = sbRide(G); if (bus9 && sbOf
   const V = VEHICLES[G.vehicle || "car"], [spd0, fuelUse0] = V.world, fuelUse = fuelUse0 * thirst(G), flies = V.world[3] && !G.onFoot, foot = !!G.onFoot, limp = !foot && ws.fuel <= 0 && !isHz9(G) && palBig(G, "mechanic"), push = !foot && (ws.fuel <= 0 || hzT9(G)) && !limp; if (isHz9(G)) { if (ws.fuel <= 0 && !G.hzW) { G.hzW = 1; ws.msg = { text: "HE'S BLOWN. WALK HIM A WHILE, OR LET HIM STAND", t: 4 }; } if (G.hzW && ws.fuel > 9) G.hzW = 0; if (!ws.travelling && ws.fuel < 29.9 && !ws.waiting) { ws.fuel = Math.min(30, ws.fuel + dt * 2.6); ws.time += dt * 5; } else if (G.hzW) ws.fuel = Math.min(30, ws.fuel + dt * 1.5); } else if (G.hzW) G.hzW = 0; const spdK = (limp ? 0.5 : 1) * spd0 * (1 + (mountDrag(G) - 1) * 0.6) * tuneMap(G) * (hasComp(G, "mechanic") ? 1.12 : 1); // a roof gun drags
   const fuelK = spdK, pace = foot ? (G.wear === "iron" ? 3 : 1.5) : push ? 0.95 : 0; // miles a second on screen when nothing's running: walking, or leaning on the bumper
   const roll = (mph) => (pace ? pace * dt : (2 + mph / 8) * dt * fuelK); leftTick(G); standWorld(G);
-  if (push && !G.dryMsg) { G.dryMsg = true; ws.msg = { text: "OUT OF GAS · KEEP PUSHING, OR TAP WALK TO GET OUT", t: 5 }; } else if (ws.fuel > 0) G.dryMsg = false; if (push && isHz9(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "HE'S BLOWN. WALK HIM A WHILE, OR LET HIM STAND"; if (push && isEV(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "FLAT BATTERY · WAIT FOR THE SUN, OR KEEP PUSHING";
+  if (push && !G.dryMsg) { G.dryMsg = true; ws.msg = { text: "OUT OF GAS · KEEP PUSHING, OR TAP GET OUT AND WALK", t: 5 }; } else if (ws.fuel > 0) G.dryMsg = false; if (push && isHz9(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "HE'S BLOWN. WALK HIM A WHILE, OR LET HIM STAND"; if (push && isEV(G) && ws.msg && /OUT OF GAS/.test(ws.msg.text)) ws.msg.text = "FLAT BATTERY · WAIT FOR THE SUN, OR KEEP PUSHING";
   const drive = (dx, dy, amt) => {
     const tx = ws.x + dx * amt, ty = ws.y + dy * amt;
     if (!flies && !wPassable(Wd, Math.floor(tx), Math.floor(ty)) && !(boatOk(G) && tx >= 1 && ty >= 1 && tx < Wd.W - 1 && ty < Wd.H - 1)) return false;
@@ -3628,7 +3629,7 @@ function updateWorld(G, dt, st, w, h) { const bus9 = sbRide(G); if (bus9 && sbOf
   } else ws.travelling = false;
   if (ws.fl9) { const O = comps(G).out; if (!O || bus9) ws.fl9 = 0; else if (Math.hypot(O.x - ws.x, O.y - ws.y) < 1.2) return mtIn9(G); }
   // time keeps moving while you sit and look at the map (fast while you WAIT), and so does everyone else
-  if (!ws.travelling) ws.time += dt * (ws.waiting ? 60 : 3);
+  if (ws.travelling || !G.onFoot) ws.hide = 0; if (!ws.travelling) ws.time += dt * (ws.waiting ? (ws.hide ? 24 : 60) : 3);
   { const caught = partiesUpdate(G, ws.time - t0, dt); if (caught && !bus9) return startEncounter(G, caught, "caught"); }
   if (!bus9 && jobsTick(G) === "sos") { ws.path = null; ws.follow = null; ws.travelling = false; ws.waiting = false; return "wevent"; }
   if (!bus9 && wRoad9(G)) return "wevent"; if (!bus9 && sptRoad9(G)) return "wevent"; if (!bus9 && brStop9(G)) return "wevent"; if (!bus9 && syRoad(G)) return "wevent"; if (!bus9 && G.wevQ && G.wevQ.length) { ws.travelling = false; ws.waiting = false; G.wev = { id: G.wevQ.shift(), res: null }; if (WEVENTS[G.wev.id]) return "wevent"; G.wev = null; }
@@ -3661,6 +3662,7 @@ function updateWorld(G, dt, st, w, h) { const bus9 = sbRide(G); if (bus9 && sbOf
       else if (b.id === "mt9") return mtIn9(G); else if (b.id === "cbr") { MTAB9.v = "RADIO"; MENU_BACK.v = "world"; return "pause"; } else if (b.id === "trk") trkGo9(G); else if (b.id === "trkn") trkNext9(G); else if (b.id === "car") { ws.cam = { x: ws.x, y: ws.y }; }
       else if (b.id === "talk") { const L0 = worldLocAt(G), hf = L0 && FRIEND_HOME[L0.name]; if (hf && frep(G, hf) > -40) return homeTalk(G, L0, hf); const D = deskAt(G, L0); if (D) { L0.visited = true; if (TOWNS[L0.name]) qHit(G, "visit", L0.name); deskTalk(G, D); return "wevent"; } }
       else if (b.id === "foot") { if (!G.onFoot && !(G.borrow && rideAt(G, ws.x, ws.y))) leaveCar(G); else if (rideAt(G, ws.x, ws.y)) { backInCar(G); const sl = ws.fuel <= 0.02 && goods(G, true).find((q) => canGas(q) > 0); if (sl) pourCan(G, sl); ws.msg = { text: ws.fuel > 0 ? "BACK IN THE CAR" : "BACK IN THE CAR · STILL NO GAS", t: 2.5 }; } else ws.msg = { text: G.left ? (G.left.stolen ? "IT'S AT " + G.left.stolen.name + " NOW" : "YOUR CAR'S BACK WHERE YOU LEFT IT") : "NO CAR TO GET INTO · THE FIREHOUSE HAS MORE", t: 2.5 }; return null; }
+      else if (b.id === "hide9") { hidM9(G); return null; } else if (b.id === "lock9") { if (lockPut9(G)) { ws.msg = { text: "THE LOCK'S ON THE WHEEL", t: 2.5 }; sfx("open"); return null; } return lockPage9(G); }
       else if (b.id === "trunk") return trunkLootPage(G);
       else if (b.id === "camp") { const why = campBlock(G); if (why) { ws.msg = { text: why, t: 2.5 }; return null; } ws.path = null; ws.follow = null; ws.waiting = false; ws.travelling = false; return "campout"; }
       else if (b.id === "wait") { ws.waiting = !ws.waiting; if (ws.waiting) { ws.path = null; ws.follow = null; ws.msg = { text: "WAITING · TIME PASSES FAST", t: 1.5 }; } }
@@ -3942,7 +3944,8 @@ function renderWorld(ctx, G, w, h, dpr) {
   if (!G.onFoot && !isHz9(G)) { const im = ART.li_radio, k = im && im.width ? Math.min(30 / im.width, 32 / im.height) : 0; btn("radio", w - 58, h - 174, 46, 46, k ? "" : "♪", RAD9.id === "off" ? "#8a8a9a" : "#9db8f0"); if (k) { ctx.save(); if (RAD9.id === "off") ctx.globalAlpha = 0.4; ctx.drawImage(im, w - 35 - im.width * k / 2, h - 151 - im.height * k / 2, im.width * k, im.height * k); ctx.restore(); } }
   btn("wait", w - 112, h - 120, 46, 46, ws.waiting ? "GO" : "WAIT", ws.waiting ? "#ffd23f" : "#c8c8d8");
   if (mtNear9(G)) btn("mt9", (w - 210) / 2, h - (w < 700 ? 282 : 118), 210, 46, "GO AND SEE", "#ffd9a0");
-  { const at = (G.onFoot || G.borrow) && rideAt(G, ws.x, ws.y); btn("foot", w - 172, h - 66, 52, 46, G.onFoot ? "DRIVE" : at ? "SWAP" : "WALK", at || (!G.onFoot && ws.fuel <= 0) ? "#ffd23f" : G.onFoot ? "#6a6a78" : "#c8c8d8");
+  { const at = (G.onFoot || G.borrow) && rideAt(G, ws.x, ws.y); const hn9 = hunters9(G).length; if (G.onFoot && !G.borrow) { btn("hide9", w - 176, h - 174, 60, 46, ws.hide ? "GET UP" : "HIDE", ws.hide ? "#7dff8f" : hn9 ? "#ff8a5a" : "#c8c8d8"); if (at && !G.left.lock) btn("lock9", w - 242, h - 174, 62, 46, "LOCK IT", "#ffd23f"); }
+    btn("foot", w - 176, h - 66, 60, 46, G.onFoot ? "DRIVE" : at ? "SWAP" : "GET OUT", at || (!G.onFoot && (ws.fuel <= 0 || hn9)) ? "#ffd23f" : G.onFoot ? "#6a6a78" : "#c8c8d8");
     if (at && G.onFoot && !G.borrow && (G.left.trunk || []).some((it) => it.id || it.w)) { void ART.rn_trunk_open; btn("trunk", w - 232, h - 120, 54, 46, "TRUNK", "#ffd23f"); } }
   if (radioOk(G)) btn("wade", w - 232, h - 66, 54, 46, "WADE", "#7dff8f"); btn("facs", 10, h - 56, 104, 44, "FACTIONS", "#e2b854"); if (!(G.war9 && G.war9.hold)) btn("war9", 10, h - 156, 104, 44, whDot9(G) ? "THE WAR ●" : "THE WAR", whDot9(G) ? "#ff4d3a" : "#ff7a5a"); btn("menu", 10, h - 106, 104, 44, perksOpen(G) ? "MENU ●" : "MENU", perksOpen(G) ? "#7dff8f" : "#e2b854");
   btn("camp", w - 172, h - 120, 52, 46, "CAMP", tiredLv(G) ? "#ffd23f" : "#b8a8ff");
@@ -7366,20 +7369,46 @@ function doorDo(G, id) {
 const HOLD = 72; // hours to go and get it back
 const rideAt = (G, x, y) => G.left && !G.left.stolen && Math.hypot(G.left.x - x, G.left.y - y) < 1.4;
 const leftName = (G) => (G.left ? (G.left.paint && VEHICLES[G.left.vehicle].taken && !NO_PAINT.has(G.left.vehicle) && PAINT_NAME[G.left.paint] ? PAINT_NAME[G.left.paint] + " " : "") + VEHICLES[G.left.vehicle].name : "");
+const THIEF9 = new Set(["raider", "scav", "saints", "company", "outsiders", "cobras", "diggers"]);
+function lockPut9(G) { // the lock goes on the wheel, if you've got one
+  const K = G.left; if (!K || K.lock) return !!(K && K.lock); if (bagHas(G, "wheellock")) bagTake(G, "wheellock", 1); else { const i = (K.trunk || []).findIndex((q) => q.id === "wheellock"); if (i < 0) return false; K.trunk.splice(i, 1); } K.lock = 1; return true; }
+function stealLeft9(G, at) { // whose camp your car's at now
+  const K = G.left, Wd = G.worldMap, camps = Wd.locs.filter((l) => l.kind === "camp" && !["core", "choir", "arsenal", "club"].includes(GANG_HOME[l.name])).sort((a, b) => Math.hypot(a.x - K.x, a.y - K.y) - Math.hypot(b.x - K.x, b.y - K.y)), to = camps[Math.random() < 0.7 ? 0 : Math.min(1, camps.length - 1)]; if (!to) return null;
+  to.known = true; worldReveal(G, to.x, to.y, 3); K.stolen = { loc: to.id, name: to.name, at }; sfx("alarm"); return to; }
+function lockPage9(G) { // there's a bit of pipe, and a hook
+  const ok = (G.scrap || 0) >= 40; mePage(G, { pic: "ic_wheellock", title: "THE STEERING WHEEL", text: "Anybody could drive off with it. You've got a length of pipe in your head, with a hook on one end and a padlock on the other. It'd sit across the wheel. They could get in, and they could sit there, and they couldn't turn a corner.", opts: [["Make a wheel lock · 40 scrap", ok ? "Takes half an hour. It never wears out" : "You've got " + (G.scrap || 0) + " scrap", (g) => { if ((g.scrap || 0) < 40) return "You haven't got enough to make one. You need 40 scrap. The gun shop sells them, too."; g.scrap -= 40; evHours(g, 0.5); if (g.left) g.left.lock = 1; sfx("clank" in SFX_REAL ? "clank" : "open"); return "It isn't pretty. You put it on and you pull at it with both feet on the dash. It doesn't move. (The lock's on. It goes on by itself from now on)"; }], ["Leave it", "", () => ({ go: "world" })]] }); G.wantWev = false; G.wev.back = "world"; return "wevent"; }
+/* ----- getting out of sight. They look by the car first ----- */
+const cover9 = (Wd, x, y) => { const i = Math.floor(y) * Wd.W + Math.floor(x), k = Wd.ter[i]; return Wd.rd[i] ? 0 : k === WT.FOREST || k === WT.CORN || k === WT.TOWN ? 2 : k === WT.MARSH || k === WT.RUBBLE || k === WT.HILLS ? 1 : 0; };
+function spotR9(G, sight) { // how far off they can pick you out
+  const ws = G.wstate; if (!G.onFoot) return sight; if (G.wear === "iron") return ws.hide ? sight * 0.5 : sight; const c = cover9(G.worldMap, ws.x, ws.y); if (ws.hide) return c === 2 ? 0.25 : c ? 0.45 : 0.8; return sight * (c === 2 ? 0.3 : c ? 0.45 : G.worldMap.rd[Math.floor(ws.y) * G.worldMap.W + Math.floor(ws.x)] ? 0.8 : 0.6); }
+const hunters9 = (G) => (G.parties || []).filter((p) => p.mode === "chase" && p.tgt === "you");
+function hidM9(G) { // run for whatever's nearest
+  const ws = G.wstate, Wd = G.worldMap; if (ws.hide) { ws.hide = 0; ws.waiting = false; ws.msg = { text: "YOU GET UP AND LOOK BOTH WAYS", t: 2 }; return; }
+  const K = G.left, kx = K ? K.x : ws.x, ky = K ? K.y : ws.y, H = hunters9(G), x0 = ws.x, y0 = ws.y; let best = null, bs = -1e9;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.floor(x0) + dx, y = Math.floor(y0) + dy, d = Math.hypot(dx, dy); if (d > 2.3 || x < 2 || y < 2 || x > Wd.W - 3 || y > Wd.H - 3 || !wPassable(Wd, x, y) || Wd.rd[y * Wd.W + x]) continue; const away = Math.min(2, Math.hypot(x + 0.5 - kx, y + 0.5 - ky)), foe = H.length ? Math.min(...H.map((p) => Math.hypot(p.x - x - 0.5, p.y - y - 0.5))) : 9, s = cover9(Wd, x, y) * 2 + away * 1.6 - d * 0.5 + Math.min(4, foe) * 0.3; if (s > bs) { bs = s; best = [x + 0.5, y + 0.5]; } }
+  const was = [x0, y0]; if (best && cover9(Wd, x0, y0) < 2 || best && Math.hypot(x0 - kx, y0 - ky) < 1) { ws.x = best[0]; ws.y = best[1]; } const c = cover9(Wd, ws.x, ws.y); ws.path = null; ws.follow = null; ws.hide = 1; ws.waiting = true; ws.hideN = H.length; worldReveal(G, ws.x, ws.y, 5);
+  for (const p of H) { const d = Math.hypot(p.x - ws.x, p.y - ws.y); if (d < 1.1) continue; /* they're right on top of you */ const near = K && !K.stolen && Math.hypot(K.x - was[0], K.y - was[1]) < 3; p.look = { x: near ? K.x : was[0], y: near ? K.y : was[1], n: 0 }; p.mode = "look"; p.tgt = null; p.path = null; p.act = null; p.goal = null; p.needPath = false; }
+  const T9 = Wd.ter[Math.floor(ws.y) * Wd.W + Math.floor(ws.x)], wh = T9 === WT.FOREST ? "IN THE TREES" : T9 === WT.CORN ? "DOWN IN THE CORN" : T9 === WT.MARSH ? "IN THE REEDS" : T9 === WT.TOWN ? "BEHIND A WALL" : T9 === WT.RUBBLE ? "IN THE RUBBLE" : T9 === WT.HILLS ? "OVER THE RISE" : "FLAT IN THE GRASS"; ws.msg = { text: "YOU'RE " + wh + (c === 2 ? "" : ". IT ISN'T MUCH"), t: 3 }; sfx("rustle" in SFX_REAL ? "rustle" : "open"); }
+function lookTk9(G, p, miles) { // they've stopped where they last saw you, and they're having a look round
+  const ws = G.wstate, Q = p.look, K = G.left; if (!Q) { p.mode = "idle"; p.wait = 10; return; } if (!Q.at) { if (Q.path === undefined) { const r = wPath(G.worldMap, Math.floor(p.x), Math.floor(p.y), Math.floor(Q.x), Math.floor(Q.y)); Q.path = (r && r.path) || null; } let l = miles; while (l > 0.001 && Q.path && Q.path.length > 1) { const [cx, cy] = Q.path[0], u = partyMove(G, p, cx + 0.5, cy + 0.5, l, false); if (Math.hypot(cx + 0.5 - p.x, cy + 0.5 - p.y) < 0.05) Q.path.shift(); if (u <= 0) { Q.path = null; break; } l -= u; } if (!Q.path || Q.path.length < 2) { const u = partyMove(G, p, Q.x, Q.y, l, false); if (u <= 0) Q.n++; } if (Math.hypot(p.x - Q.x, p.y - Q.y) < 0.5 || Q.n > 6) { Q.at = ws.time + 14 + Math.random() * 14; } else return; }
+  if (ws.time < Q.at) return; const nm = PFAC[p.fac].name, s = /S$/.test(nm) ? 1 : 0, d = Math.hypot(ws.x - p.x, ws.y - p.y), c = cover9(G.worldMap, ws.x, ws.y), odds = !G.onFoot || !ws.hide ? 1 : d > 3.2 ? 0 : (c === 2 ? 0.1 : c ? 0.25 : 0.45) * (isNight(ws) ? 0.5 : 1) * (d < 1.2 ? 1.6 : 1) * (p.fac === "horde" ? 0.6 : 1); p.look = null;
+  if (wantsYou(G, p) && odds > 0 && Math.random() < odds && !(odds === 1 && d > spotR9(G, PFAC[p.fac].sight))) { p.mode = "chase"; p.tgt = "you"; p.path = null; ws.hide = 0; ws.waiting = false; ws.msg = { text: nm + (s ? " HAVE" : " HAS") + " FOUND YOU. RUN", t: 4 }; sfx("alarm"); return; }
+  p.mode = "idle"; p.wait = 4; p.lostT = ws.time + 200; let t = nm + (s ? " LOOK" : " LOOKS") + " AROUND FOR A BIT, AND " + (s ? "THEY GO" : "IT GOES"); if (K && !K.stolen && Math.hypot(K.x - p.x, K.y - p.y) < 1.3 && THIEF9.has(p.fac)) { if (K.lock) t = "THEY TRIED YOUR CAR. THE LOCK HELD"; else if (Math.random() < 0.35) { const to = stealLeft9(G, ws.time); if (to) t = "THEY TOOK YOUR " + leftName(G) + " · IT'S GOING TO " + to.name; } else t = "THEY LOOKED IN YOUR CAR, AND THEY LEFT IT"; }
+  if (ws.hide && !hunters9(G).length && !G.parties.some((q) => q.look)) { ws.waiting = false; t += ws.hideN ? " · ALL CLEAR" : ""; } ws.msg = { text: t, t: 5 }; }
 function leaveCar(G) {
   if (G.borrow) { const w0 = G.wstate; for (const it of G.trunk || []) if (it.id) bagAdd(G, it.id, it.n); G.trunk = []; G.borrow = 0; if (G.left) G.vehicle = G.left.vehicle; G.carHp = null; G.townCar = null; G.car = null; G.onFoot = true; w0.path = null; w0.follow = null; w0.waiting = false; tuneSync(G); w0.msg = { text: G.left ? "ON FOOT · YOUR CAR'S STILL ON THE MAP" : "ON FOOT", t: 4 }; return; }
-  const ws = G.wstate; G.left = { x: ws.x, y: ws.y, vehicle: G.vehicle || "car", paint: G.ridePaint || null, hp: G.carHp, trunk: G.trunk || [], carGun: G.carGun || 0, hardtop: !!G.hardtop, fuel: ws.fuel, at: ws.time, lastT: ws.time };
-  G.trunk = []; G.carGun = 0; G.carHp = null; G.townCar = null; G.car = null; G.onFoot = true; ws.path = null; ws.follow = null; ws.waiting = false; ws.msg = { text: "ON FOOT · DON'T LEAVE IT TOO LONG, SOMEBODY WILL TAKE IT", t: 4 };
+  const ws = G.wstate; G.left = { x: ws.x, y: ws.y, vehicle: G.vehicle || "car", paint: G.ridePaint || null, hp: G.carHp, trunk: G.trunk || [], carGun: G.carGun || 0, hardtop: !!G.hardtop, fuel: ws.fuel, at: ws.time, lastT: ws.time }; const lk9 = lockPut9(G);
+  G.trunk = []; G.carGun = 0; G.carHp = null; G.townCar = null; G.car = null; G.onFoot = true; ws.path = null; ws.follow = null; ws.waiting = false; ws.hide = 0; ws.msg = { text: lk9 ? "ON FOOT · THE LOCK'S ON THE WHEEL. IT'LL BE HERE" : "ON FOOT · DON'T LEAVE IT TOO LONG, SOMEBODY WILL TAKE IT", t: 4 };
 }
 function backInCar(G, fuel) { // you're reunited
-  const K = G.left, ws = G.wstate; if (!K) return; G.left = null; G.onFoot = false; G.borrow = 0; if (G.L) G.L.stolenCar = null; G.vehicle = K.vehicle; G.ridePaint = K.paint; G.carHp = K.hp; G.trunk = [...(K.trunk || []), ...(G.trunk || [])]; G.carGun = Math.max(K.carGun || 0, G.carGun || 0); G.hardtop = K.hardtop; useVehicle(G.vehicle); if (ws) ws.fuel = fuel ?? K.fuel;
+  const K = G.left, ws = G.wstate; if (!K) return; G.left = null; G.onFoot = false; G.borrow = 0; if (G.L) G.L.stolenCar = null; if (ws) ws.hide = 0; if (K.lock) { K.lock = 0; if (bagAdd(G, "wheellock", 1)) (K.trunk = K.trunk || []).push({ id: "wheellock", n: 1 }); } G.vehicle = K.vehicle; G.ridePaint = K.paint; G.carHp = K.hp; G.trunk = [...(K.trunk || []), ...(G.trunk || [])]; G.carGun = Math.max(K.carGun || 0, G.carGun || 0); G.hardtop = K.hardtop; useVehicle(G.vehicle); if (ws) ws.fuel = fuel ?? K.fuel;
 }
 function leftTick(G) { // an empty car on the road doesn't stay there forever
   const K = G.left, ws = G.wstate, Wd = G.worldMap; if (!K || !ws || !Wd) return; const tell = (text, sub) => { if (G.area === "world") ws.msg = { text: text + (sub ? " · " + sub : ""), t: 6 }; else G.qBanner = { text, sub, t: 4.5 }; };
   if (K.stolen) { if (ws.time - K.stolen.at > HOLD * 60) { if (!K.bare) { K.bare = 1; K.trunk = []; K.hp = Math.round((K.hp || 200) * 0.5); tell("THEY'VE EMPTIED YOUR " + leftName(G), "The car's still at " + K.stolen.name + ", if you want it"); } } return; }
   while (ws.time - K.lastT >= 60) {
     K.lastT += 60; if (G.onFoot && G.area === "world" && Math.hypot(K.x - ws.x, K.y - ws.y) < 2.5) continue; // not while you're standing next to it
-    const i = Math.floor(K.y) * Wd.W + Math.floor(K.x), h = (K.lastT / 60) % 24, odds = safeSpot(G, K.x, K.y) ? 0 : 0.014 * (Wd.rd[i] ? 1.9 : 1) * (h < 6 || h > 20 ? 1.4 : 1); if (Math.random() >= odds) continue;
+    const i = Math.floor(K.y) * Wd.W + Math.floor(K.x), h = (K.lastT / 60) % 24, odds = safeSpot(G, K.x, K.y) ? 0 : 0.014 * (Wd.rd[i] ? 1.9 : 1) * (h < 6 || h > 20 ? 1.4 : 1); if (Math.random() >= odds) continue; if (K.lock) { if (!(K.try9 > ws.time)) { K.try9 = ws.time + 1440; tell("SOMEBODY TRIED TO TAKE YOUR " + leftName(G), "The lock held. There's a scratch on the door"); } continue; }
     const camps = Wd.locs.filter((l) => l.kind === "camp" && !["core", "choir", "arsenal", "club"].includes(GANG_HOME[l.name])).sort((a, b) => Math.hypot(a.x - K.x, a.y - K.y) - Math.hypot(b.x - K.x, b.y - K.y)), to = camps[Math.random() < 0.7 ? 0 : Math.min(1, camps.length - 1)]; if (!to) return;
     to.known = true; worldReveal(G, to.x, to.y, 3); K.stolen = { loc: to.id, name: to.name, at: K.lastT }; tell("SOMEBODY TOOK YOUR " + leftName(G), "The tracks lead to " + to.name + ". Three days to get it back"); sfx("alarm"); return;
   }
@@ -9270,6 +9299,7 @@ ITEM.papers = { name: "ROLLING PAPERS", icon: "ic_papers", what: "for rolling he
 DEFAULT_ART.pr_lighter = "art/pr_lighter.png";
 Object.assign(ITEM.crowbar, { what: "pops the trunk on a locked car. Loud, and it never wears out" });
 ITEM.lockpick = { name: "LOCKPICKS", icon: "ic_lockpick", tool: 1, what: "open locked cars, doors and safes. A slip snaps one", price: 3, stack: 10 };
+ITEM.wheellock = { name: "WHEEL LOCK", icon: "ic_wheellock", tool: 1, what: "goes on the steering wheel when you get out. Nobody can steal your car or tow it", price: 30, stack: 1 };
 ITEM.carkey = { name: "CAR KEY", icon: "ic_carkey", what: "fits a car parked in town", price: 2, stack: 1 };
 ITEM.housekey = { name: "OLD KEY", icon: "ic_housekey", what: "opens one locked door", price: 2, stack: 3 };
 ITEM.firewood = { name: "FIREWOOD", icon: "ic_firewood", what: "one bundle lights a campfire", price: 2, stack: 5 };
@@ -31302,6 +31332,7 @@ const SHOP_ITEMS = [
   { id: "b_grapple", name: "Grapple hook", desc: "Climb any building. Zip line between roofs, for you and everybody with you. Never wears out", price: 95, icon: "ic_grapple" },
   { id: "siphon", name: "Siphon kit", desc: "Drain gas out of parked cars and wrecks", price: 45, icon: "ic_siphon" },
   { id: "b_lockpick", name: "Lockpicks (4)", desc: "For cars, doors and safes", price: 30, icon: "ic_lockpick" },
+  { id: "b_wheellock", name: "Wheel lock", desc: "Goes on by itself when you leave your car. Nobody can steal it or tow it. Never wears out", price: 60, icon: "ic_wheellock" },
   { id: "b_crowbar", name: "Crowbar", desc: "Pops the trunk on a locked car. Loud. Never wears out", price: 25, icon: "ic_crowbar" },
   { id: "w_shovel", name: "Shovel", desc: "Hold it and walk around. If something's buried, you'll know. Good for hitting things, too", price: 20, icon: "w_shovel" },
   { id: "b_dinnerbell", name: "Dinner Bell", desc: "Throw it. Zombies nearby go to it for 20 seconds", price: 28, icon: "ic_dinnerbell" },
