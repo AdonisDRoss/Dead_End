@@ -14099,6 +14099,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.fillText(GP9.msg || "LOADING", w / 2, y);
+    window.__ld7 = performance.now();
     const bw = Math.min(320, w * 0.5);
     ctx.fillStyle = "rgba(255,255,255,0.14)";
     ctx.fillRect(w / 2 - bw / 2, y + 12, bw, 7);
@@ -15450,7 +15451,7 @@
       ] })
     ] }) });
   }
-  var NAV_UI = /* @__PURE__ */ new Set(["title", "sim", "simr", "pause", "shop", "motor", "missions", "inv", "over", "roster", "encounter", "wevent", "intro", "build", "gun", "sleep", "campout", "cars", "door", "lock", "brief", "slots", "piano", "radio"]);
+  var NAV_UI = /* @__PURE__ */ new Set(["title", "sim", "oz", "simr", "pause", "shop", "motor", "missions", "inv", "over", "roster", "encounter", "wevent", "intro", "build", "gun", "sleep", "campout", "cars", "door", "lock", "brief", "slots", "piano", "radio"]);
   for (const k of ["tv_set", "tv_lower", "tv_badge"]) DEFAULT_ART[k] = "art/" + k + ".png";
   var TV_SCREEN = { l: 10.45, t: 30.54, w: 62.18, h: 54.08, aspect: 1.1506 };
   var INTRO = [
@@ -16398,6 +16399,7 @@
     ctx.restore();
   }
   function drawTalk(ctx, G, w, h) {
+    if (G.oz7 && !G.mga) return;
     ckStrip9(ctx, G, w, h);
     tacDraw7(ctx, G, w, h);
     if (G.tac7) return;
@@ -30672,6 +30674,10 @@
     return g0 + (G.players.filter((q) => !q.away && !q.down).every((q) => inTall(G, q)) ? 2 : 4);
   }
   function damagePlayer(G, p, d) {
+    if (G.oz7) {
+      if (p.id === 0) ozHurt7(G, p, d);
+      return;
+    }
     if (palBig(G, "champ") && p.id === 0 && p.hp < (p.max || 100) / 3) d *= 0.5;
     if (skyHigh(G, p) && !G.byShot) return;
     if (p.inCar && G.car) {
@@ -31342,6 +31348,7 @@
     if (keep6(G, e)) return;
     bfKill9(G, e);
     if (e.type === "hv_worm" || e.type === "hv_egg") return squish9(G, e, idx);
+    if (e.type === "oz_nest") return ozPop7(G, e, idx);
     if ((e.hunt9 || e.ko9) && keep9(G, e)) return;
     tbDrop9(G, e);
     skillKill(G, e);
@@ -34283,7 +34290,7 @@
     const why = big2 ? "big" : hp < 0.4 && crowd2 ? "hurt" : crowd2 > Math.max(2, us + 1) ? "crowd" : null;
     if (why) {
       s.holdT = G.time + 3;
-      if (s.mm !== 0 && !(s.saidT > G.time)) {
+      if (s.mm !== 0 && !G.oz7 && !(s.saidT > G.time)) {
         s.saidT = G.time + 14;
         addText(G, s.x, s.y - 40, { big: "BIG ONE", hurt: "NOT TODAY", crowd: "TOO MANY" }[why], "#ffd23f");
       }
@@ -35576,7 +35583,8 @@
     }
   }
   function update(G, dt, inp) {
-    if (G.vid7 || G.tac7) return;
+    if (G.oz7) ozTick7(G, G.vid7 ? 0 : G.tac7 && !G.tac7.live ? 0 : dt, inp);
+    if (G.vid7 || G.tac7 && !G.tac7.live) return;
     G.stk7 = inp && inp[0] ? Math.hypot(inp[0].mx || 0, inp[0].my || 0) : 0;
     if (G.L && G.L.start) okAt6(G);
     if (G.pro9) {
@@ -36215,6 +36223,10 @@
       }
       if (e.type === "hv_egg") {
         if (e.hp > 0) eggTick9(G, e, edt);
+        continue;
+      }
+      if (e.type === "oz_nest") {
+        if (e.hp > 0) ozNest7(G, e, edt);
         continue;
       }
       if (e.type === "hv_worm") {
@@ -42601,8 +42613,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function meArt(G) {
     if (!ME || !G.players || !G.players.some(isMe)) return;
-    const k = lookKey(ME);
-    if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k) return;
+    const k = lookKey(ME), oz = ART_ALL.pq_ortega;
+    if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k && (G.oz7 ? !(oz && oz.width) || ART_ALL.portrait_orange === oz : ART_ALL.portrait_orange !== oz)) return;
     GP9.mk = 1;
     let L = null;
     try {
@@ -42613,7 +42625,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!L) return;
     ART_ALL.agent_orange_top = L.top;
     ART_ALL.agent_orange_front = L.top;
-    ART_ALL.portrait_orange = L.face;
+    ART_ALL.portrait_orange = G.oz7 && oz && oz.width ? oz : L.face;
     ME.art = k;
     meArt.k = k;
   }
@@ -66205,7 +66217,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     bxGo9(G, x, y, R, 1);
   }
-  var lnWorn = (G, p) => p.id === 0 && G.sos && G.sos.kind === "ml14" && G.L && G.L.sos && ART.sq_sam && ART.sq_sam.width ? ART.sq_sam : null;
+  var lnWorn = (G, p) => G.oz7 && p.id === 0 ? ART.sq_ortega : p.id === 0 && G.sos && G.sos.kind === "ml14" && G.L && G.L.sos && ART.sq_ortega && ART.sq_ortega.width ? ART.sq_ortega : null;
   TAPES.dad4 = ["YOUR DAD", "NOTHING ON THE LABEL", ["Is it on? It's on. There's a light. Hello.", "I don't sell insurance. I'd like to start with that. I'm sorry about the pens.", "I run the horns. I sit in the middle and I turn a dial. They told me it was to call the birds off the runway.", "It isn't for birds. I've been unplugging things for a year. They plug them back in.", "There's a list for the night they do it. The first thing on it is somebody rings the Patrol, and they shut 61.", "If I ever hear them make that call, I'm getting up and I'm walking out.", "So I'm fixing the car. When it's done we're all getting in it.", "I'm going to tell you I got a new job. Somewhere with a lake.", "It's nearly done. I know I always say that.", "If I'm not there and it won't start, it's the brass bit. I put it somewhere safe.", "Your drawing's up over my desk. Everybody asks who did it."], null, "dad"];
   var lnProp = (G) => G.area === "settle" && G.L && G.L.home;
   var lnTalk = (G, id, x, y, label, r = 1.1) => {
@@ -66987,7 +66999,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     bdc("fore", "hum", "nw13", "ic_cassette", '"FORE!"', "The middle of the river", `You sent the tone back, and something answered. It wasn't Middletown. A long way behind it, on a nice day, a man shouted "Fore!"`),
     bdc("carbon", "road", "hp7", "ic_note", "CLOSE US-61", "Colonel Rusk's oven", "It's a carbon copy, and it's brown at one end. She put it in the oven, and then she took it out of the oven."),
     bdc("book", "road", "hp10", "me_logbook", "THE LOGBOOK", "Post Nine", "8:31 PM. CLOSE US-61, BOTH WAYS. PER PHONE. The Blowdown was at 9:30. She'd turned six hundred cars round by then."),
-    bdc("lange", "road", "hp11", "portrait_surv_31", "HE SAID PLEASE", "Mrs. Lange, night desk", "She took the call. He was ever so polite. They got four hundred calls a day, and she could count the pleases on one hand."),
+    bdc("lange", "road", "hp11", "pq_lange", "HE SAID PLEASE", "Mrs. Lange, night desk", "She took the call. He was ever so polite. They got four hundred calls a day, and she could count the pleases on one hand."),
     bdc("pass", "road", "hp12", "ic_badge", "ONE CAR'S PASS", "The gap in the line on 61", "LET THIS VEHICLE THROUGH. It's typed, and it's dated the week before. MR. AND MRS. W. ALDRICH, AND CLUBS."),
     bdc("trace", "road", "hp18", "fl_phone", "THE HALL PHONE", "Mrs. Lange kept him talking", "He rang again, to have the road shut on a Saturday. They traced it. It's the phone in the hall at the golf club."),
     bdc("tape3", "order", "mq3", "pq_marshal", "TAPE THREE", "The Arsenal", `"Lazarus dispersal confirmed. The dead will hold the valley for us." It's Colonel Thomas Kane. He calls himself the High Marshal now.`),
@@ -67384,11 +67396,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     qSet(G, "mq5", "active");
     lnMark(G, "THE PLANT CORE");
   }
-  var DOYLE = "pf_ip_0";
+  var DOYLE = "pq_doyle";
   Object.assign(SOS, {
     hp3: opp({
       who: "Stop four",
-      host: ["ip_trooper", "TROOPER DOYLE", "", 23, 14.2, DOYLE],
+      host: ["sq_doyle", "TROOPER DOYLE", "", 23, 14.2, DOYLE],
       ter: "corn",
       hwy: 1,
       pic: DOYLE,
@@ -67472,10 +67484,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       who: "The exchange",
       big: "exchange",
       ter: "ruins",
-      pic: "portrait_surv_31",
+      pic: "pq_lange",
       voice: "MRS. LANGE",
       land: "The telephone exchange has lost its roof, and most of its walls. There's one desk left, with snow on it, and one phone. There's a woman sitting at it in her hat and coat. She holds up a finger. She's listening.",
-      steps: [{ k: "talk", at: "desk", text: "Wait till she's off the phone", cast: [["surv_31", "MRS. LANGE", "It's the dial tone, dear. I like to check it's still there. Night desk, how may I direct you?"]] }, { k: "clear", at: "mid", spawn: ["grunt", "grunt", "runner", "grunt", "crawler", "grunt", "runner", "grunt", "grunt", "bloater"], text: "It's noon. The phone's ringing. Everything heard it", say: "That's only me. I ring it at noon, to see that it works. Do mind the cord." }, { k: "talk", at: "chair", text: "Ask her about the call", cast: [["surv_31", "MRS. LANGE", `8:31. It was a man. He said, "Close sixty-one, please, both ways, it's only a drill." He said please.`]] }],
+      steps: [{ k: "talk", at: "desk", text: "Wait till she's off the phone", cast: [["sq_lange", "MRS. LANGE", "It's the dial tone, dear. I like to check it's still there. Night desk, how may I direct you?", "pq_lange"]] }, { k: "clear", at: "mid", spawn: ["grunt", "grunt", "runner", "grunt", "crawler", "grunt", "runner", "grunt", "grunt", "bloater"], text: "It's noon. The phone's ringing. Everything heard it", say: "That's only me. I ring it at noon, to see that it works. Do mind the cord." }, { k: "talk", at: "chair", text: "Ask her about the call", cast: [["sq_lange", "MRS. LANGE", `8:31. It was a man. He said, "Close sixty-one, please, both ways, it's only a drill." He said please.`, "pq_lange"]] }],
       end: { text: `"I put it through," says Mrs. Lange. "I put it straight through to the Colonel, and then I went back to my crossword." She squares the phone up with the edge of the desk. "I thought he might ring back. To say it was over. You'd want somebody to pick up."`, opts: [["Sit with her a bit", "She's got half a crossword left", { pick: "sit", hours: 2, karma: 1, say: 'Seven letters, "sorry." You both know it. Neither of you writes it in. She says you can come again, if you ring first.' }], ["Ask what he sounded like", "Anything at all", { pick: "voice", rep: { patrol: 2 }, say: `"Like a man selling you something you'd already bought," she says. She'd know him anywhere. She's been practicing what she'll say.` }], ["Tell her she can go home", "It's been five years", { pick: "home", say: `"I know, dear," says Mrs. Lange. She pats your hand. The dial tone's still going. "But then who'd get it?"` }]] }
     }),
     hp12: opp({
@@ -67498,11 +67510,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       land: "Doyle's cruiser is parked across the road with its lights going round. He's in it. There are thirty people at the near end with shovels, and one of them's a woman who isn't holding anything.",
       steps: [
         { k: "talk", at: "line", text: "Find out what happened", cast: [["surv_44", "MR. HOLT", "It was a blue van. He followed it eleven miles. He knew by then. He must've known by then."], ["surv_42", "THE MAYOR", "He fixed my mother's fence in March. That's what I keep on about. He did it in the rain."], ["surv_22", "RUTH BASSETT", "My husband drove a blue van. That's all he did. That's the whole thing he did."]] },
-        { k: "talk", at: "cruiser", text: "Go and knock on Doyle's window", cast: [["ip_trooper", "TROOPER DOYLE", "He ran the stop. I thought it was him. I thought it was him till I had the door open.", DOYLE]] },
+        { k: "talk", at: "cruiser", text: "Go and knock on Doyle's window", cast: [["sq_doyle", "TROOPER DOYLE", "He ran the stop. I thought it was him. I thought it was him till I had the door open.", DOYLE]] },
         { k: "ask", ev: { text: `He's put his hat on the seat next to him. He's put his gun in the hat. "I took the tape off a lady's tail light once," says Doyle, "and did it again, because I hadn't got it straight." He's looking at the shovels. "What did they say to do with me?"`, opts: [["Walk him out, past all of them", "To the Colonel. He'll have to look at them", { pick: "walk", go: "fight", karma: 1, say: "You open the door and he gets out. It's a long bridge. He looks at every one of them. When he gets to Ruth Bassett he stops, and she lets him stand there. Then somebody at the back shouts, and it isn't about Doyle." }], ['"Ask her"', "It's Ruth Bassett's to say", { pick: "town", say: `It takes her a long time. "I want a well," says Ruth Bassett. "He was going to dig me a well." Doyle takes his coat off and folds it. Somebody hands him a shovel. It isn't how anybody thought they'd hand it to him.` }], ["Leave the far end open", "Look the other way", { pick: "go", karma: -2, rep: { patrol: 3 }, say: "You walk back toward the town with your hands up, talking. Behind you an engine starts. Nobody throws anything. They just look at you, the whole time you're getting in your car." }]] } },
         { k: "clear", at: "mid", spawn: ["grunt", "runner", "grunt", "grunt", "runner", "grunt", "bloater", "grunt", "runner", "grunt", "grunt"], text: "Thirty people shouting on a bridge. They've been heard", say: "Get behind the car! Everybody! ...Ma'am. Please. Get behind my car.", pre: (G) => {
           const [x, y] = G.L.spots.cruiser[0];
-          lnPal(G, "ip_trooper", "TROOPER DOYLE", "shotgun", x * T, y * T, 0, DOYLE);
+          lnPal(G, "sq_doyle", "TROOPER DOYLE", "shotgun", x * T, y * T, 0, DOYLE);
         } }
       ],
       done: "Doyle gives you his gun back, and holds out his wrists. Nobody's got any handcuffs. He walks to your car by himself."
@@ -67517,7 +67529,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       steps: [{ k: "use", at: "horse", n: 6, sec: 1.7, every: 9, wave: ["o_talon", "o_conscript", "o_talon", "o_scout"], label: "SAWHORSE", text: "Get six sawhorses across the road", say: `Two hundred and eleven crossroads, and they've all just said "ready." Whenever you like.`, pre: (G) => {
         lnClock(G, 22);
         const [x, y] = G.L.spots.mid[0];
-        [["ip_trooper", "TROOPER OLSEN", "shotgun", DOYLE], ["ip_rifle", "TROOPER VANCE", "assault", "pf_ip_3"], ["ip_sergeant", "SGT. WICK", "assault", "pf_ip_1"], ["ip_rifle", "TROOPER HALE, NO RELATION", "assault", "pf_ip_3"]].forEach((S, k) => lnPal(G, S[0], S[1], S[2], (x - 3 - k % 2 * 1.4) * T, (y + (k - 1.5) * 1.6) * T, 0, S[3]));
+        [["ip_trooper", "TROOPER OLSEN", "shotgun", "pf_ip_0"], ["ip_rifle", "TROOPER VANCE", "assault", "pf_ip_3"], ["ip_sergeant", "SGT. WICK", "assault", "pf_ip_1"], ["ip_rifle", "TROOPER HALE, NO RELATION", "assault", "pf_ip_3"]].forEach((S, k) => lnPal(G, S[0], S[1], S[2], (x - 3 - k % 2 * 1.4) * T, (y + (k - 1.5) * 1.6) * T, 0, S[3]));
       } }, { k: "clear", at: "mid", spawn: ["o_talon", "o_armor", "o_talon", "o_talon", "o_heavy", "o_talon", "o_medic", "o_armor", "o_talon", "o_mgun"], text: "They'd like to come through. They can't", say: "This is the Highway Patrol. The road's closed. All of it. Yes, all of it." }],
       done: "A truck comes up, slows down, reads the sign, and turns round. After that they all do. It's the sign that does it. It's always the sign."
     }),
@@ -67542,7 +67554,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       steps: [{ k: "flow", at: "road", n: 9, every: 6, wave: ["grunt", "grunt", "runner", "grunt"], label: "61", text: "Keep the road clear. Get nine cars through", say: "First car's rolling. She's a Buick. Nobody's to so much as scratch her.", pre: (G) => {
         lnClock(G, 20.5);
         const [x, y] = G.L.spots.mid[0];
-        lnPal(G, "ip_trooper", "TROOPER OLSEN", "shotgun", (x - 6) * T, (y - 3.4) * T, 0, DOYLE);
+        lnPal(G, "ip_trooper", "TROOPER OLSEN", "shotgun", (x - 6) * T, (y - 3.4) * T, 0, "pf_ip_0");
         lnPal(G, "ip_sergeant", "SGT. WICK", "assault", (x + 7) * T, (y + 3.4) * T, 0, "pf_ip_1");
       } }],
       done: "The last one's got a bicycle on the back, and the wheel's going round. You can see the lights for a long time. South's very flat."
@@ -68444,7 +68456,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var CALL = [[`"Good evening," says the phone. "I'm calling about sixty-one." It's a nice voice. Mrs. Lange has gone very white. She nods.`, [['"Night desk. How may I direct you?"', 1], ['"Who is this?"', 0], ['"We know what you did"', 0]]], [`"Oh, you're new," says the voice. "I'd like it closed again, please. Both ways. This Saturday. It's only a drill." Rusk's writing it all down. She holds up four fingers. Forty seconds.`, [['"What time on Saturday, sir?"', 1], [`"It wasn't a drill last time"`, 0], ['"No"', 0]]], [`"8:31," says the voice. "Would you believe it, it's always been 8:31? He likes it to be dark by the back nine." He laughs, a bit. You know that laugh. He bought you a coffee once, or he will.`, [['"And whose name shall I put it under?"', 1], ['"Hello, Mr. Loomis"', 0], ["Laugh as well", 1]]], [`"Oh, the usual," says the voice. "Mr. Aldrich's office. He'll want to be let through, naturally. Him and the clubs." There's a pause. "I'm sorry. Is there somebody else on this line?" Ten seconds.`, [[`"Only the crossword, sir. Seven letters, 'sorry'"`, 1], ["Say nothing", 0], ['"Yes. Me," says Rusk', 0]]]];
   function callPage(G) {
     const N = LNS(G), k = N.call || 0, [tx, op1] = CALL[k];
-    mePage(G, { pic: "portrait_surv_31", title: "HOLD, PLEASE \xB7 " + (k + 1) + " OF 4", text: tx, opts: op1.map(([l, good]) => [l, "", (g) => {
+    mePage(G, { pic: "pq_lange", title: "HOLD, PLEASE \xB7 " + (k + 1) + " OF 4", text: tx, opts: op1.map(([l, good]) => [l, "", (g) => {
       if (good) {
         LNS(g).call = k + 1;
         if (k + 1 >= CALL.length) callEnd(g);
@@ -68452,7 +68464,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         return lnAgain(g);
       }
       LNS(g).call = 0;
-      mePage(g, { pic: "portrait_surv_31", title: "THE DIAL TONE", text: `He's gone. The line's just humming. Rusk puts her pencil down very gently. "He'll ring back," says Mrs. Lange. "He's polite. He'll think it was the line." You all sit and look at it. It takes eleven minutes, and then it rings.`, opts: [["Pick it up", "", (h) => {
+      mePage(g, { pic: "pq_lange", title: "THE DIAL TONE", text: `He's gone. The line's just humming. Rusk puts her pencil down very gently. "He'll ring back," says Mrs. Lange. "He's polite. He'll think it was the line." You all sit and look at it. It takes eleven minutes, and then it rings.`, opts: [["Pick it up", "", (h) => {
         callPage(h);
         return lnAgain(h);
       }]] });
@@ -68460,7 +68472,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }]) });
   }
   function callEnd(G) {
-    mePage(G, { pic: "portrait_surv_31", title: "GOT HIM", text: `"ABSOLVE," says the voice. "No, that isn't it. Goodness, that's going to bother me." Rusk's man puts his thumb up. It's the golf club, the phone in the hall, by the coats. Mrs. Lange leans in to the mouthpiece. She's been practicing this for five years. "I'm sorry, sir," she says. "That road's no longer in service." And she hangs up on him.`, opts: [["Shake her hand", "", (g) => `"Oh, dear," says Mrs. Lange. Her hands are shaking. "I've never done that before." On Saturday, at 8:31, somebody's going to try and shut the road again. Rusk's already taking the sign down.` + lnFinish(g, "hp18")]] });
+    mePage(G, { pic: "pq_lange", title: "GOT HIM", text: `"ABSOLVE," says the voice. "No, that isn't it. Goodness, that's going to bother me." Rusk's man puts his thumb up. It's the golf club, the phone in the hall, by the coats. Mrs. Lange leans in to the mouthpiece. She's been practicing this for five years. "I'm sorry, sir," she says. "That road's no longer in service." And she hangs up on him.`, opts: [["Shake her hand", "", (g) => `"Oh, dear," says Mrs. Lange. Her hands are shaking. "I've never done that before." On Saturday, at 8:31, somebody's going to try and shut the road again. Rusk's already taking the sign down.` + lnFinish(g, "hp18")]] });
   }
   var LIST5 = [["portrait_surv_6", "HOMER TULL \xB7 BAKER", `ASSISTING, it says. He gave a loaf of bread to a man who turned out to have a radio. He's wrapped one up for you before you've said a word. "Is it about the bread?" he says.`, "He brings his apron. He asks if there's a kitchen where he's going.", `"No Homer here," says Homer. He's got HOMER on his hat.`], ["portrait_surv_24", "JACK DORSEY \xB7 WELDER", "He was told to weld a gate shut, and he did, with the Order's truck on the wrong side of it. He's still laughing about it. He tells you the whole thing, and he does the voices.", 'He holds his wrists out. "Worth it," he says.', 'You tell him he should think about a holiday. "From WHAT?" says Jack Dorsey, and that sets him off again.'], ["portrait_surv_37", "DR. LI \xB7 DENTIST", `She crosses the line on Thursdays. There's a town over there with four hundred people in it and about nine hundred teeth. "I've got somebody numb," she says. "Can it wait till he can feel his face?"`, "She finishes the tooth first. You hold the lamp.", `"You have a cavity," she tells you, at the door. "Lower left. I'd get that seen to. By somebody."`], ["portrait_surv_43", "SISTER RUTH \xB7 CHOIR", "It's an ordinary choir. It's nine people and a piano. Somebody heard the word and wrote it down. They've stopped in the middle of a line, and they're all looking at you with their mouths open.", "She comes without a fuss. The other eight finish the verse.", "You ask them to sing something that isn't a hymn, for a while. They do two songs about a train. They're awful at it."]];
   function listPage(G) {
@@ -68552,7 +68564,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const S = SOS.ol16.steps[0], LN1 = { white: "I see.", green: "Is that a pin? Is that one of THEIR pins? Take it off, you'll get a rash.", yellow: "I told them you were undercover. I've been telling everybody. ...You could say you were undercover.", blue: "Eleven trucks we were ready for. I had a whole plan. It was a good plan.", black: "I saw you from the roof. I had you the whole way in.", red: "I'd just fixed that gate. It doesn't stick now. You'd have noticed, if you'd come in the front." }, ids = ["white", ...lnFree5(G).filter((k) => k !== "white")].filter((k) => lnFree5(G).includes(k)).slice(0, 3);
     if (ids.length === 3) S.cast = ids.map((k) => [CSPR[k], colorName(k), G.indie && FH_IN.says[k] || LN1[k], "portrait_" + k]);
   }
-  var LNCORE = { patrol: { who: "COLONEL RUSK", list: () => [["ip_longcoat", "COLONEL RUSK", "shotgun", "pf_ip_4"], ["ip_sergeant", "SGT. WICK", "assault", "pf_ip_1"], ["ip_rifle", "TROOPER VANCE", "assault", "pf_ip_3"], ["ip_trooper", "TROOPER OLSEN", "shotgun", DOYLE]] }, order: { list: (G) => [["o_armor", "THE THIRD COMPANY", "lmg", "portrait_warden"], ["o_talon", "PRIVATE KELLER", "assault", "portrait_warden"], ["o_talon", "SOMEBODY'S BROTHER", "assault", "portrait_warden"], ["surv_18", "DENNIS", "pistol", "portrait_surv_18"]] } };
+  var LNCORE = { patrol: { who: "COLONEL RUSK", list: () => [["ip_longcoat", "COLONEL RUSK", "shotgun", "pf_ip_4"], ["ip_sergeant", "SGT. WICK", "assault", "pf_ip_1"], ["ip_rifle", "TROOPER VANCE", "assault", "pf_ip_3"], ["ip_trooper", "TROOPER OLSEN", "shotgun", "pf_ip_0"]] }, order: { list: (G) => [["o_armor", "THE THIRD COMPANY", "lmg", "portrait_warden"], ["o_talon", "PRIVATE KELLER", "assault", "portrait_warden"], ["o_talon", "SOMEBODY'S BROTHER", "assault", "portrait_warden"], ["surv_18", "DENNIS", "pistol", "portrait_surv_18"]] } };
   var LNEND = { militia: [`The horns tower over you, still humming. White's got the list out, the one she copied. Twelve lines, and six of them have a tick. She hasn't got a pen. "He did the first six," she says. "He'd want to know if we finished." The other five are standing behind her, and nobody's being funny.`, "Keep it for the valley", "", "Tick the other six"], patrol: [`The horns tower over you, still humming. Rusk's got her hat off. There's a sawhorse across the door, with a flare on it. "8:31," she says, looking at her watch. "I'd like to be asked, this time."`, "Keep it for the Patrol"], order: ["It's still humming. They're all still standing there, all the way to the edge of what you can see. Your hand's stuck to the switch with the cold. Nobody's told you to let go. Nobody's told you anything.", "Leave it on"] };
   function lnTick2(G) {
     const N = LNS(G), q = G.sos, L = G.L;
@@ -68563,7 +68575,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     if (q) {
       const k = q.kind;
-      if (LNWAR2[k] || /^jc_/.test(k)) {
+      if (LNWAR2[k] || /^(jc|oz)_/.test(k)) {
         if (N.oh == null) N.oh = G.orderHostile ? 1 : 0;
         G.orderHostile = true;
       }
@@ -73187,7 +73199,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var SORLEY = two5("sorley");
   var ALDER = two5("alder");
   var KANE = "pq_marshal";
-  for (const n of ["hale", "judge", "fitch", "winnie", "ames", "june", "hend", "mrsh", "sorley", "alder"]) {
+  for (const n of ["lange", "fish", "juror", "doyle", "hale", "judge", "fitch", "winnie", "ames", "june", "hend", "mrsh", "sorley", "alder"]) {
     DEFAULT_ART["sq_" + n] = "art/sq_" + n + ".png";
     DEFAULT_ART["pq_" + n] = "art/pq_" + n + ".png";
   }
@@ -73295,7 +73307,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ter: "prairie",
       hwy: 1,
       long: 104,
-      pic: "portrait_surv_41",
+      pic: "pq_juror",
       voice: "THE FOREMAN",
       land: `There's a rope, and there are twelve people holding on to it. They've got their good coats on. "We've been told not to discuss it," says the man at the front. He's the foreman. He was made foreman because he'd got a watch. "We've been told not to discuss anything. So we've been doing hymns." There's something shining, a long way off, in a bush. It goes out again.`,
       steps: [{ k: "jury", at: "path", v: 1.75, r: 8, every: 17, wave: 3, label: "THE JURY", text: "Walk them there. When somebody takes aim, get him, or get in the way", say: "Everybody hold on to the rope. Number seven, that's not the rope, that's my scarf.", lines: ["Number four needs the bathroom. Number four's needed it since Tuesday.", "We're not allowed to have an opinion till ten o'clock.", "Is it far? I'm only asking. I'm not discussing it.", "Number nine's a dentist. He says we could all stand to floss."] }],
@@ -73317,8 +73329,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       who: "The school gym",
       big: "ballot",
       ter: "ruins",
-      pic: "pf_gg_1",
+      pic: "pq_fish",
       voice: "THE LADY FROM FISHERIES",
+      host: ["sq_fish", "THE LADY FROM FISHERIES", "", 37, 13.4, "pq_fish"],
       land: `It's the yard of a school. There are four tables, and there's a wooden box on every one of them, and there's a line of people going all the way round the building, holding little bits of paper folded up very small. "One at a time," says a lady with a clipboard. She's from Fisheries. She's been lent. "There are some gentlemen across the street," she says, "who keep looking at my boxes."`,
       steps: [{ k: "snatch", at: "box", sec: 72, gap: 6.4, lose: 2, foe: "g_co_guard", every: 19, wave: 3, label: "BALLOT BOX", text: "Don't let them carry off the boxes. If they drop one, put it back", say: "He's got Box Two! Stop that man! He's got ELDORA!", lines: ["No, sir, you can't vote twice. No, sir, not in a hat either.", "He's going round the back! They always go round the back!", "It's just a cross. It doesn't matter what sort of a cross.", "I've got a whistle! I'm going to blow it!"] }],
       fail: "They've got two of them. It's half the vote, and it's going down the road in a truck",
@@ -73375,7 +73388,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ter: "prairie",
       hwy: 1,
       long: 330,
-      pic: "portrait_surv_35",
+      pic: "pq_fish",
       voice: "THE LADY FROM FISHERIES",
       land: `It's a mail jeep. The steering wheel's on the other side, so you can lean out. The lady from Fisheries is in the back with the bag. She's sorted it. "It's in order," she says. "So you mustn't skip one, or I'll have to do it all again." There's a line of mailboxes, all the way down the road, on both sides, with their flags up. Somebody's been putting them up. There's been no mail for five years.`,
       steps: [{ k: "use", at: "door", n: 1, sec: 0.8, label: "THE JEEP", text: "Get in on the wrong side" }, { k: "post", v: 9.6, hit: 15, meter: "truck", need: 11, ob: ["mbox", "wreck", "mbox", "mbox", "dead", "mbox", "wreck", "mbox"], ot: 1.05, lines: ["Got it! GOT it! Right in the slot!", "That was a dog, dear. That was a dog house.", "There's a lady waving! Wave! Wave back!", "Mind the... never mind."], text: "Go close to the mailboxes, so she can reach. Mind the wrecks", say: "Box 114! On the left! YOUR left! No, the OTHER side of the car!" }],
@@ -73795,7 +73808,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   LNK.jury = (G, dt, q, S) => {
     const at = G.L.spots[S.at], J = q.ju = q.ju || { i: 1, h: [], v: [], out: 0, t: 6, n: 0 };
     if (!J.v.length) for (let k = 0; k < 12; k++) {
-      const v = opActor(G, ["surv_" + [41, 22, 35, 8, 17, 38, 26, 12, 30, 40, 19, 33][k], "NO. " + (k + 1), "I'm not allowed to say."], (at[0][0] - k * 0.62) * T, at[0][1] * T);
+      const v = opActor(G, [k ? "surv_" + [41, 22, 35, 8, 17, 38, 26, 12, 30, 40, 19, 33][k] : "sq_juror", k ? "NO. " + (k + 1) : "THE FOREMAN", "I'm not allowed to say."], (at[0][0] - k * 0.62) * T, at[0][1] * T);
       v.still = 1;
       J.v.push(v);
     }
@@ -85403,7 +85416,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var tacAp7 = (u) => u.ap7 == null ? TAP7 : u.ap7;
   var tacU7 = (G, c) => c === "orange" ? G.players[0] : tacAll7(G).find((v) => v.cm7 === c);
   var tacCan7 = (G) => !!(G.L && !G.mga && !G.mcA && !G.vid7 && !G.wev && G.area !== "world" && !G.L.inside && mgIn9(G) && !G.players[0].down && tacAll7(G).length);
-  var tacLv7 = (G) => 1 + 0.07 * ((((G.jc7 || {}).cur || {}).lv || 1) - 1);
+  var tacLv7 = (G) => G.oz7 ? ozMul7(G) : 1 + 0.07 * ((((G.jc7 || {}).cur || {}).lv || 1) - 1);
   var tacQ7 = (u) => u.q7 = u.q7 || [];
   var tacFull7 = (G) => {
     const A = tacAll7(G);
@@ -85428,6 +85441,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   }
   function tacShut7(G) {
+    if (G.oz7 && G.tac7) {
+      G.tac7.live = G.tac7.live ? 0 : 1;
+      G.tac7.m = "";
+      G.tac7.sp = 0;
+      sfx(G.tac7.live ? "go" : "open");
+      return;
+    }
     G.tac7 = null;
     tacEl7(G, false);
     sfx("go");
@@ -85543,6 +85563,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return m ? [m.x, m.y] : [u.x, u.y];
   };
   function tacTap7(G, sx, sy) {
+    if (G.oz7 && ozTap7(G, sx, sy)) return;
     const K = G.tac7, B = (K.b || []).find((b) => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
     K.m = "";
     let u = tacU7(G, K.c);
@@ -85648,7 +85669,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return;
     }
     if (x < T || y < T || x > (G.L.W - 1) * T || y > (G.L.H - 1) * T) return;
-    const [fx, fy] = tacFrom7(u), d = Math.hypot(x - fx, y - fy) / T, [px, py] = putNear(G.L, x, y, 24);
+    const [fx, fy] = tacFrom7(u), d = Math.hypot(x - fx, y - fy) / T, [px, py] = putNear(G.L, x, y, G.oz7 && !(G.oz7.eng > 0) ? 14 : 24);
+    if (G.oz7) {
+      ozMv7(G, u, px, py);
+      sfx("buy");
+      return;
+    }
     if (tacPay7(G, u, d > 9 ? 2 : 1, { k: "mv", x: px, y: py })) K.m = d > 9 ? "That's a long way. Two points." : "";
   }
   function tacHit7(G, e, d, a, push, st) {
@@ -85671,7 +85697,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     fx6(G, { k: "rail", x0: x, y0: y, x1: e.x, y1: e.y });
     burst(G, e.x, e.y, "rgb(" + ENG7[c][1].join(",") + ")", 14, 230);
     sfx(c === "blue" ? "mcslam" : c === "white" ? "bell" : "heavy");
-    addText(G, u.x, u.y - 62, ARM7[c], CKC9[c] || "#ffd23f");
+    addText(G, u.x, u.y - 62, G.oz7 && !(G.oz7.eng > 0) ? "BIG SHOT" : ARM7[c], CKC9[c] || "#ffd23f");
     tacHit7(G, e, TDM7[c], a, c === "blue" || c === "yellow" ? 60 : 20, 0.5);
   }
   function tacSpec7(G, u, c, o) {
@@ -85728,9 +85754,29 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       sfx("boom");
     }
   }
+  function tacRnd7(G, u, x, y, v, dt) {
+    const L = G.L, k = Math.floor(x / T) + "," + Math.floor(y / T);
+    u.det7 -= dt;
+    if (!u.nv7 || u.nv7.L !== L || u.nv7.k !== k) u.nv7 = { L, k, f: bfs(L, [[Math.floor(x / T), Math.floor(y / T)]]) };
+    const d = flowStep(L, u.nv7.f, u, -1);
+    if (!d) return walk9(G, u, x, y, v, dt);
+    const ox = u.x, oy = u.y, s = Math.min(v * dt, Math.hypot(x - u.x, y - u.y));
+    moveCircle(L, u, d.x * s, d.y * s);
+    if (Math.hypot(u.x - ox, u.y - oy) < s * 0.3) {
+      const g = Math.floor(G.time * 1.5) % 2 ? 1 : -1;
+      moveCircle(L, u, -d.y * s * g, d.x * s * g);
+    }
+    const mv = Math.hypot(u.x - ox, u.y - oy);
+    u.ang = Math.atan2(d.y, d.x);
+    u.walk = (u.walk || 0) + mv * 0.085;
+    u.walkAmt = (u.walkAmt || 0) + ((mv / dt > 15 ? 1 : 0) - (u.walkAmt || 0)) * Math.min(1, dt * 10);
+    u.face += angDiff(u.ang, u.face) * Math.min(1, dt * 6);
+    return mv;
+  }
   function tacDo7(G, u, c, dt) {
     const Q = tacQ7(u), o = Q[0], go = (x, y, v) => {
-      const mv = walk9(G, u, x, y, v, dt);
+      const mv = u.det7 > 0 ? tacRnd7(G, u, x, y, v, dt) : walk9(G, u, x, y, v, dt);
+      if (u.sk7 > 0.22 && !(u.det7 > 0)) u.det7 = 1.4;
       u.sk7 = mv < v * dt * 0.25 ? (u.sk7 || 0) + dt : 0;
       return Math.hypot(x - u.x, y - u.y);
     }, next = () => {
@@ -85850,9 +85896,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } catch (e) {
       }
     }
-    for (const u of [p, ...A]) if (!u.dn7 && !tacQ7(u).length && tacAp7(u) < TAP7) u.ap7 = Math.min(TAP7, tacAp7(u) + dt / TAG7);
+    for (const u of [p, ...A]) if (!u.dn7 && !tacQ7(u).length && tacAp7(u) < TAP7) u.ap7 = Math.min(TAP7, tacAp7(u) + dt / TAG7 * (G.oz7 ? 1 + 0.2 * ozUp7(G, "rad") : 1));
     if (tacQ7(p).length) {
-      if (!mgIn9(G) || p.down || G.stk7 > 0.3) p.q7 = [];
+      if (!mgIn9(G) && !G.oz7 || p.down || G.stk7 > 0.3) p.q7 = [];
       else tacDo7(G, p, "orange", dt);
     }
     if (G.zn7) {
@@ -85888,7 +85934,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.fillRect(x + 1, y + (TAP7 - 1 - i) * (r + 2) + 1 + (r - 2) * (1 - f), r - 2, (r - 2) * f);
       }
     };
-    if (ckMe9(G) && !G.mcA) A.forEach((c, i) => {
+    if ((ckMe9(G) || G.oz7) && !G.mcA) A.forEach((c, i) => {
       const u2 = tacU7(G, c);
       if (u2) pips(u2, 11 + s0, 96 + i * (s0 + 4) + 1, (s0 - 6) / 3);
     });
@@ -85914,22 +85960,24 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return;
     }
     K.b = [];
-    ctx.fillStyle = "rgba(30,60,90,0.16)";
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(140,200,240,0.13)";
-    ctx.lineWidth = 1;
-    {
-      const g = 2 * T * VW9.s, ax = (VW9.ox % g + g) % g, ay = (VW9.oy % g + g) % g;
-      ctx.beginPath();
-      for (let x = ax; x < w; x += g) {
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h);
+    if (!K.live) {
+      ctx.fillStyle = "rgba(30,60,90,0.16)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(140,200,240,0.13)";
+      ctx.lineWidth = 1;
+      {
+        const g = 2 * T * VW9.s, ax = (VW9.ox % g + g) % g, ay = (VW9.oy % g + g) % g;
+        ctx.beginPath();
+        for (let x = ax; x < w; x += g) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+        }
+        for (let y = ay; y < h; y += g) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+        }
+        ctx.stroke();
       }
-      for (let y = ay; y < h; y += g) {
-        ctx.moveTo(0, y);
-        ctx.lineTo(w, y);
-      }
-      ctx.stroke();
     }
     for (const e of G.enemies) {
       if (e.hp <= 0 || e.roof) continue;
@@ -85949,11 +85997,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const c of A) {
       const u2 = tacU7(G, c);
       if (!u2) continue;
-      const sel = c === K.c, x = X(u2.x), y = Y(u2.y);
+      const sel = c === K.c || K.all, x = X(u2.x), y = Y(u2.y);
       ctx.strokeStyle = col(c);
       ctx.lineWidth = sel ? 4 : 2;
       ctx.beginPath();
-      ctx.arc(x, y, (sel ? 58 + 3 * Math.sin(performance.now() / 200) : 50) * VW9.s, 0, 6.283);
+      ctx.arc(x, y, (sel ? 58 + 3 * Math.sin(performance.now() / 200) : 50) * VW9.s * (G.oz7 && !(G.oz7.eng > 0) ? 0.6 : 1), 0, 6.283);
       ctx.stroke();
       let [ax, ay] = [x, y];
       for (const o of tacQ7(u2)) {
@@ -86033,18 +86081,29 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.fillText(b, x + bw2 / 2, y + bh2 / 2 + 9);
       }
     };
-    const x0 = s0 + 36, W = w - x0 - 10, gw = 84, bh = 46, y0 = h - bh - 10, rest = W - gw - 8, n = 4, bw = (rest - (n - 1) * 6) / n, ap = u ? tacAp7(u) : 0;
+    const nr = w < 620, x0 = nr ? 10 : s0 + 36, W = w - x0 - 10, gw = nr ? (W - 12) / 3 : 84, bh = 46, y0 = h - bh - 10 - (nr ? bh + 6 + Math.min(18, h * 0.02) : 0), y1 = nr ? y0 + bh + 6 : y0, rest = W - gw - 8, n = nr ? 3 : 4, bw = ((nr ? W : rest) - (n - 1) * 6) / n, mx = nr ? x0 : x0 + (bw + 6) * 3, mb = nr ? W - gw - 6 : bw, ap = u ? tacAp7(u) : 0;
     bt("sp", x0, y0, bw, bh, K.sp ? "TAP WHERE" : S[0], (K.c === "orange" ? 3 : 2) + " points", ap >= (K.c === "orange" ? 3 : 2) - 0.01 && !(u && u.dn7), col(K.c));
     bt("undo", x0 + (bw + 6), y0, bw, bh, "UNDO", "last order", !!(u && tacQ7(u).length), "#ffd23f");
     bt(K.c === "orange" ? "all" : "back", x0 + (bw + 6) * 2, y0, bw, bh, K.c === "orange" ? "ALL ON ME" : "ON ME", K.c === "orange" ? "everybody" : "stop holding", K.c === "orange" ? tacAll7(G).some((v) => v.hl7) : !!(u && u.hl7), "#9dffb0");
-    {
+    if (G.oz7 && !(G.oz7.eng > 0 && tacAll7(G).length >= 6)) {
+      const Z = G.oz7, on = Z.eng > 0;
+      bt("mega", mx, y1, mb, bh, "ENGINES", on ? Math.ceil(Z.eng) + " seconds" : Z.en >= 1 ? "call them in" : Math.floor(Z.en * 100) + "%", Z.en >= 1 || on, "#ff8c42");
+      if (!on && Z.en < 1) {
+        ctx.fillStyle = "rgba(255,140,66,0.3)";
+        ctx.fillRect(mx, y1, mb * Z.en, bh);
+      }
+    } else {
       const ok = tacFull7(G) && !(G.mgR > 0) && mgOk9(G), F = [G.players[0], ...tacAll7(G)].filter((v) => !v.dn7 && tacAp7(v) >= TAP7 - 0.01).length;
-      bt("mega", x0 + (bw + 6) * 3, y0, bw, bh, "SEVEN-ALARM", ok ? "ready" : F + "/" + A.length + " full", ok, "#ff6a4a");
+      bt("mega", mx, y1, mb, bh, "SEVEN-ALARM", ok ? "ready" : F + "/" + A.length + " full", ok, "#ff6a4a");
     }
-    bt("go", w - gw - 10, y0, gw, bh, "GO", "", true, "#7dff8f");
-    const nm = ENG7[K.c][0] + "  \xB7  " + ARM7[K.c], m = K.m || "Tap the ground: move, 1 point.   Tap one of them: shoot, 1 point.";
+    bt("go", w - gw - 10, y1, gw, bh, K.live ? "STOP" : "GO", K.live ? "give orders" : "", true, K.live ? "#8fd0ff" : "#7dff8f");
+    const nm = G.oz7 ? K.all ? "EVERYBODY" : OZNM7(K.c).toUpperCase() + (G.oz7.eng > 0 ? "  \xB7  " + ENG7[K.c][0] : "") : ENG7[K.c][0] + "  \xB7  " + ARM7[K.c], m = K.m || G.oz7 && (K.live && G.oz7.t > 9 ? "" : "Tap the ground to send them. Tap one of them for a big shot, 1 point.") || (G.oz7 ? "" : "Tap the ground: move, 1 point.   Tap one of them: shoot, 1 point.");
     ctx.font = "700 13px system-ui, sans-serif";
     const mw = Math.min(W, Math.max(ctx.measureText(m).width, ctx.measureText(nm).width) + 24);
+    if (!m) {
+      ctx.restore();
+      return;
+    }
     ctx.fillStyle = "rgba(16,14,12,0.9)";
     ctx.fillRect(x0, y0 - 48, mw, 42);
     ctx.fillStyle = col(K.c);
@@ -86511,7 +86570,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return mc9(ctx, G, k, e.x, e.y, e.face, { W: k === "marshal" ? 156 : k === "warden" ? 126 : 114, walk: e.walk, amt: e.walkAmt, arm: d.gun === "minigun" || d.gun === "lmg" ? "mg" : d.gun === "flamer" ? "fl" : d.gun === "rocket" ? "rk" : "gun", flash: e.flash });
   }
   function mcReed9(ctx, G, sv) {
-    if (sv.cm7) {
+    if (sv.cm7 && !sv.ft7) {
       const [n92, C9] = cmKit9(sv.cm7);
       if (!mc9(ctx, G, n92, sv.x, sv.y, sv.face, { W: 112, tint: C9, walk: sv.walk, amt: sv.walkAmt, arm: sv.cm7, kick: clamp(sv.recoil || 0, 0, 1) })) return false;
       ctx.save();
@@ -91001,7 +91060,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const L = G.L, at = L.spots[S.at], P = G.players[0], K = q.cy7 = L.cy7 = q.cy7 || { v: null, n: 0, z: 0, w: WIN8.map(() => 0), h: null, ht: 0 };
     q.t += dt;
     if (!K.v) {
-      const N = [["surv_34", "DOUGLAS"], ["surv_18", "THE MAN FROM PARKING"], ["surv_7", "THE NIGHT CLERK"], ["surv_24", "THE JANITOR"], ["surv_37", "THE LADY FROM FISHERIES"], ["surv_45", "THE MAN FROM LAKES"]];
+      const N = [["surv_34", "DOUGLAS"], ["surv_18", "THE MAN FROM PARKING"], ["surv_7", "THE NIGHT CLERK"], ["surv_24", "THE JANITOR"], ["sq_fish", "THE LADY FROM FISHERIES"], ["surv_45", "THE MAN FROM LAKES"]];
       K.v = at.map(([x, y], k) => {
         const v = opActor(G, [N[k][0], N[k][1], pick(["It's nice in here.", "Is it Friday? It feels like Friday.", "Sit down a minute."])], x * T, y * T);
         v.still = 1;
@@ -140837,6 +140896,1371 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return lnAgain(g);
     }], bye]);
   }
+  var OZK7 = "deadends_ortega";
+  var OZRG7 = { burl: ["BURLINGTON", 81, 78], ced: ["CEDAR RAPIDS", 67, 43], dub: ["DUBUQUE", 85, 24], ames: ["AMES", 46, 42], ott: ["OTTUMWA", 60, 71], mas: ["MASON CITY", 52, 13], cou: ["COUNCIL BLUFFS", 11, 69], sio: ["SIOUX CITY", 9, 27] };
+  var OZV7 = {
+    // who's doing it, what they bring, and who's in charge of them
+    order: { n: "THE ORDER", c: "#8fa26a", lg: "lg_order", t: ["o_talon", "o_conscript", "o_talon", "o_armor", "o_medic", "o_talon", "o_heavy"], big: "o_iron", boss: "o_warden", bn: "WARDEN PRICE", at: "THE WARDEN'S DEPOT", says: `"They've built a second wall behind the first one," says White. "So they're scared. Good."` },
+    company: { n: "THE COMPANY", c: "#c9a227", lg: "lg_company", t: ["g_co_guard", "g_co_rifle", "g_co_guard", "g_co_overseer", "g_co_rifle"], big: "g_co_overseer", boss: "g_co_foreman", bn: "THE FOREMAN", at: "NO. 12 MINE", says: `"They've got two hundred people down that hole, and a clock for each of them," says Green. "I'd like to break the clocks."` },
+    saints: { n: "THE RUST SAINTS", c: "#c8642f", lg: "lg_saints_alt", t: ["g_rs_brawler", "g_rs_rifle", "g_rs_brawler", "r_gunner", "r_bruiser"], big: "r_bruiser", boss: "g_rs_leader", bn: "FATHER RUST", at: "THE BIG YARD", says: `"He prays over the engines," says Yellow. "Out loud. I don't mind that bit. It's the rest of it."` },
+    ash: { n: "THE ASH EATERS", c: "#b8b0a8", lg: "lg_asheaters", t: ["g_ae_zealot", "g_ae_molotov", "g_ae_zealot", "g_ae_handler", "g_ae_zealot"], big: "g_ae_handler", boss: "g_ae_prophet", bn: "THE ASH PROPHET", at: "THE OLD CHAPEL", says: `"They set fire to things," says Red. "We put them out. It's like we've been introduced already."` },
+    reaper: { n: "THE REAPERS", c: "#9a7ac8", lg: "lg_reapers", t: ["c_scythe", "c_fork", "c_archer", "c_fork", "c_lantern", "c_scythe"], big: "c_brute", boss: "c_harvester", bn: "THE HARVESTER", at: "THE LAST FIELD", says: `"The corn's ten feet high, and it's January," says Black. "I don't like that. I don't like that at all."` }
+  };
+  var OZH7 = [["hv_two", "THE COUSINS", 11, "It's two people. It used to be two people."], ["mu_bull", "NUMBER FORTY", 4.2, "It's a bull. It's got a tag in its ear. It's eaten the barn."], ["abom", "THE PILE", 2.6, "Somebody counted the arms. They stopped."], ["hv_guard", "THE SHELL", 9, "You can hear it before you see it. It sounds like plates."], ["hc_conductor", "THE CONDUCTOR", 3, "They all turn round when he does. All of them, at once."], ["hv_lum", "NOBODY'S HEAD", 15, "He hasn't got one. He's still looking for somebody."]];
+  var OZT7 = {
+    // the sorts of night
+    sab: ["SABOTAGE", "ic_wrench", "Blow up three things they can't do without, and get back to the truck"],
+    home: ["HOLD THE HOUSE", "ic_house", "Somebody's still in there. Keep it standing till it's quiet"],
+    horror: ["HORROR", "ic_skull", "There's one of something. Find it, and make it none"],
+    ext: ["EXTERMINATE", "ic_gun", "Every last one of them in the field"],
+    hive: ["BURN THE HIVE", "ic_fire", "Three nests. They don't stop coming till the nests do"],
+    res: ["GET THEM OUT", "ic_key", "Open the cages, and walk them home"],
+    boss: ["FINISH THEM", "ic_star", "All seven of you. This is where they live"],
+    fin: ["THE OTHER SIX", "ic_star", "Middletown. Twelve horns, and you only got to six of them"]
+  };
+  var OZU7 = {
+    // what Red'll build, if somebody brings him the metal
+    plate: ["THICKER PLATE", "Everybody takes a fifth more before they go down", [40, 80, 130]],
+    guns: ["BIGGER BOLTS", "Everybody hits a seventh harder", [40, 80, 130]],
+    rad: ["BIGGER RADIATORS", "Points come back a fifth faster", [60, 120]],
+    seat: ["ANOTHER BAY", "One more of them can come along", [90, 160]],
+    bag: ["SANDBAGS", "Houses stand up to a third more", [30, 70]],
+    tool: ["BOLT CUTTERS", "Charges, cages and switches a third quicker", [35, 75]],
+    med: ["SPARE PARTS", "Get back up quicker, and a day less in the shop", [50, 100]]
+  };
+  var OZN7 = ["orange", "red", "blue", "yellow", "green", "black", "white"];
+  var OZNM7 = (c) => c === "orange" ? "Ortega" : colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase();
+  var OZPC7 = (c) => c === "orange" ? DEFAULT_ART.pq_ortega ? "pq_ortega" : "pq_sam" : "portrait_" + c;
+  var OZLV7 = [0, 2, 5, 9, 14, 20];
+  var ozLvl7 = (x) => OZLV7.filter((v) => x >= v).length;
+  var OZF7 = { burl: [["THE PELLS", `"It's my mother, and my mother's piano," says Mr. Pell. "She won't leave the piano."`], ["MULBERRY STREET", `"There's nine of us in one kitchen," says somebody. "We've done the windows. We've run out of doors."`]], ced: [["THE HOFFS", `"We can hear them on the porch," says Mrs. Hoff. "They're being very patient."`]], dub: [["LORETTA'S SISTER", `"I've a shotgun and two shells," she says. "I'd like to keep the shells."`]], ames: [["THE STUDENTS", `"There's a test on Friday," says one of them. "Is there still a test on Friday?"`]], ott: [["THE BAKERS", `"We've got bread," says Mr. Baker. "If that helps. We've got a LOT of bread."`]], mas: [["GRANDPA OLE", '"I built this house," says Ole. "They can have it when it falls on them."']], cou: [["THE TWINS", '"Mom said call the firehouse," says a very small voice. "So we did. Hi."']], sio: [["THE OLSENS", `"The barn's gone," says Mr. Olsen. "I think it was the barn they wanted. I hope it was."`]] };
+  var ozNew7 = () => {
+    const O = { v: 1, d: 1, n: 0, sc: 40, f: {}, vi: {}, cr: {}, up: {}, hv: {}, hz: 0, sv: 0, m: [], last: null, seen: 0, done: 0, s: Math.floor(Math.random() * 1e6) };
+    for (const k in OZRG7) O.f[k] = 1;
+    for (const k in OZV7) O.vi[k] = { s: 2, p: 0, x: 0 };
+    for (const c of OZN7) O.cr[c] = { x: 0, h: 0 };
+    ozDeal7(O);
+    return O;
+  };
+  var ozLoad7 = () => {
+    try {
+      const o = JSON.parse(localStorage.getItem(OZK7) || "null");
+      return o && o.v === 1 && o.f && o.cr ? o : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  var ozKeep7 = (O) => {
+    try {
+      localStorage.setItem(OZK7, JSON.stringify(O));
+    } catch (e) {
+    }
+  };
+  var ozHard7 = (O) => 1 + Math.floor(O.n * 0.55);
+  var ozSeats7 = (O) => 4 + (O.up.seat || 0);
+  var ozAlive7 = (O) => Object.keys(OZV7).filter((k) => !O.vi[k].x);
+  var ozLostN7 = (O) => Object.keys(OZRG7).filter((k) => O.f[k] >= 5).length;
+  function ozDeal7(O) {
+    const R = mulberry(O.s + O.d * 977 + 5), pick7 = (A) => A[Math.floor(R() * A.length)], al = ozAlive7(O), rg = Object.keys(OZRG7).filter((k) => O.f[k] < 5), out = [];
+    for (const k of al) if (O.vi[k].s <= 0) out.push({ k: "boss", v: k, r: pick7(rg) });
+    if (!al.length) {
+      O.m = [{ k: "fin", v: "order", r: "burl", id: O.d * 10 }];
+      return;
+    }
+    const K = ["home", "sab", "ext", "horror", "res", "sab", "home"];
+    if (O.d === 1) K.splice(0, K.length, "home", "sab", "ext");
+    const hv = Object.keys(O.hv).filter((k) => O.hv[k] && O.f[k] < 5);
+    if (hv.length) K.unshift("hive");
+    const left = [...rg];
+    let n = 0;
+    while (n < 3 && left.length) {
+      const k = n === 0 && hv.length ? "hive" : O.d === 1 ? K[n] : K.splice(Math.floor(R() * K.length), 1)[0];
+      if (k === "hive" && n) continue;
+      const r = k === "hive" ? pick7(hv) : left[Math.floor(R() * left.length)];
+      left.splice(left.indexOf(r), 1);
+      const sb = al.filter((q) => O.vi[q].s > 0), v = k === "sab" || k === "res" ? pick7(sb.length ? sb : al) : k === "home" && R() < 0.35 ? pick7(al) : null;
+      out.push({ k, r, v, w: k === "horror" ? (O.hz + n) % OZH7.length : Math.floor(R() * 9) });
+      n++;
+    }
+    out.forEach((q, i) => {
+      q.id = O.d * 10 + i;
+    });
+    O.m = out;
+  }
+  function ozText7(O, m) {
+    const V = OZV7[m.v];
+    return m.k === "sab" ? pick4(m.id, [`"They've got fuel, they've got shells, and they've got a radio," says J. "I'd like them to have none of those."`, `"They're about to start something," says J. "I've found out where they keep the something."`]) : m.k === "home" ? OZF7[m.r][m.w % OZF7[m.r].length][1] : m.k === "ext" ? pick4(m.id, [`"It's a field," says J. "I've counted it twice. It's mostly people."`, `"They've stopped walking," says J. "They're just standing there, all of them. I liked it better when they walked."`]) : m.k === "horror" ? OZH7[m.w % OZH7.length][3] : m.k === "hive" ? `"The ground's warm," says J. "There's nothing on fire. It's just warm."` : m.k === "res" ? `"Six people, three cages," says J. "They took them on Sunday. I've been counting the days, because somebody in there is."` : m.k === "boss" ? V.says : `"I got six of them," says Ortega. He's got the page out, the one in his own writing. "I've thought about the other six every night for five years."`;
+  }
+  var pick4 = (n, A) => A[n % A.length];
+  var ozWho7 = (m) => m.k === "home" ? OZF7[m.r][m.w % OZF7[m.r].length][0] + (m.v ? " \xB7 " + OZV7[m.v].n : " \xB7 THE DEAD") : m.k === "horror" ? OZH7[m.w % OZH7.length][1] : m.k === "ext" ? "THE DEAD" : m.k === "hive" ? "THE HIVE" : m.k === "boss" ? OZV7[m.v].bn : m.k === "fin" ? "THE MARSHAL" : OZV7[m.v].n;
+  var ozPay7 = (O, m) => Math.round(({ sab: 34, home: 26, ext: 24, horror: 40, hive: 36, res: 28, boss: 70, fin: 0 }[m.k] || 20) * (1 + 0.08 * (ozHard7(O) - 1)));
+  function ozAfter7(O, m, E) {
+    const N = [], up = (r, n) => {
+      const a = O.f[r];
+      O.f[r] = clamp(a + n, 0, 5);
+      if (O.f[r] >= 5 && a < 5) N.push("We've lost " + niceName(OZRG7[r][0]) + ". Nobody's picking up there any more.");
+    }, pay = E.won ? ozPay7(O, m) : 0;
+    O.n += E.won ? 1 : 0;
+    O.sc += pay;
+    O.sv += E.sv || 0;
+    if (E.won) {
+      up(m.r, m.k === "home" || m.k === "res" ? -2 : -1);
+      if (m.k === "sab") {
+        const V = O.vi[m.v];
+        V.s--;
+        V.p = Math.max(0, V.p - 2);
+        N.push(V.s <= 0 ? niceName(OZV7[m.v].n) + " have got nothing left but the one place. J knows where it is." : niceName(OZV7[m.v].n) + " are going to be walking for a while.");
+      }
+      if (m.k === "res") O.vi[m.v].p = Math.max(0, O.vi[m.v].p - 1);
+      if (m.k === "hive") O.hv[m.r] = 0;
+      if (m.k === "horror") O.hz++;
+      if (m.k === "boss") {
+        O.vi[m.v].x = 1;
+        N.push(niceName(OZV7[m.v].n) + " are finished.");
+        for (const r in OZRG7) if (O.f[r] < 5) O.f[r] = Math.max(0, O.f[r] - 1);
+      }
+      if (m.k === "fin") O.done = 1;
+    } else up(m.r, 1);
+    for (const q of O.m) {
+      if (q.id === m.id || q.k === "boss" || q.k === "fin") continue;
+      if (m.k !== "boss") up(q.r, 1);
+      if (q.v) O.vi[q.v].p++;
+    }
+    for (const k of ozAlive7(O)) {
+      if (!E.won || k !== m.v) O.vi[k].p += 0.5;
+      if (O.vi[k].p >= 5) {
+        O.vi[k].p = 0;
+        const A = Object.keys(OZRG7).filter((r) => O.f[r] < 5);
+        const a = A[O.d * 3 % A.length], b = A[(O.d * 3 + 2) % A.length];
+        N.push(niceName(OZV7[k].n) + " did what they'd been planning to do. It was " + niceName(OZRG7[a][0]) + (a !== b ? " and " + niceName(OZRG7[b][0]) : "") + ".");
+        up(a, 1);
+        if (a !== b) up(b, 1);
+      }
+    }
+    const med = O.up.med || 0;
+    for (const c of OZN7) {
+      const C = O.cr[c];
+      if (C.h > 0) C.h--;
+      if (E.who.includes(c)) {
+        const l0 = ozLvl7(C.x);
+        C.x += E.won ? m.k === "boss" ? 3 : 2 : 1;
+        if (ozLvl7(C.x) > l0) N.push(OZNM7(c) + "'s gotten better at this. Level " + ozLvl7(C.x) + ".");
+      }
+      if ((E.dn || []).includes(c) && c !== "orange") {
+        C.h = Math.max(1, (E.won ? 2 : 3) - med);
+        N.push(ENG7[c][0] + "'s in the shop for " + C.h + (C.h === 1 ? " day." : " days."));
+      }
+    }
+    O.d++;
+    for (const r in O.hv) if (O.hv[r]) {
+      O.hv[r]++;
+      if (O.hv[r] % 2 === 1) up(r, 1);
+    }
+    if (O.d % 4 === 0) {
+      const A = Object.keys(OZRG7).filter((r2) => !O.hv[r2] && O.f[r2] < 5), r = A[(O.d * 7 + O.s) % A.length];
+      if (r) {
+        O.hv[r] = 1;
+        N.push("The ground's gone warm outside " + niceName(OZRG7[r][0]) + ". There's a hive in it.");
+      }
+    }
+    O.last = { k: m.k, r: m.r, v: m.v, w: m.w, won: !!E.won, pay, why: E.why || "", sv: E.sv || 0, N };
+    if (ozLostN7(O) >= 3) O.done = 2;
+    if (!O.done) ozDeal7(O);
+    ozKeep7(O);
+    return O;
+  }
+  DEFAULT_ART.pq_ortega = "art/pq_ortega.png";
+  DEFAULT_ART.sq_ortega = "art/sq_ortega.png";
+  QUESTS.oz7 = { giver: "ln", ln: 1, auto: 1, part: 1, who: "J", pic: "portrait_jj", pic0: "portrait_jj", title: "Ortega's Seven", goal: "", back: "", intro: "", done: "", reward: { cash: 0 } };
+  ENEMY.oz_nest = { r: 30, hp: 190, spd: 0, dmg: 0, color: "#c8c870", score: 400, H: 90, title: "A NEST" };
+  var OZW7 = 78;
+  var OZTR7 = { burl: "ruins", ced: "corn", dub: "woods", ames: "prairie", ott: "farm", mas: "prairie", cou: "waste", sio: "farm" };
+  var OZTG7 = { sab: ["THE FUEL", "THE SHELLS", "THE RADIO"], res: ["A CAGE", "A CAGE", "A CAGE"], fin: ["HORN SEVEN", "HORN EIGHT", "HORN NINE", "HORN TEN", "HORN ELEVEN", "HORN TWELVE"] };
+  var ozLay7 = (kind) => (L, h) => {
+    const R = h.R || Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), W = L.W;
+    h.drop(3, 7, 24, 29);
+    h.put("bo_truckp", 3, 9);
+    h.spots.mine = [[14, 17]];
+    h.spots.mid = [[48, 18]];
+    h.spots.tg = [];
+    for (const [n, x, y] of [["prop_sandbags", 22, 11], ["prop_barrel", 24, 24], ["prop_sandbags", 30, 22], ["fp_hay_round", 33, 9], ["prop_sandbags", 37, 15], ["prop_barrel", 29, 15]]) {
+      h.drop(x - 1, y - 1, x + 3, y + 2);
+      h.put(n, x, y + ri(-1, 1));
+    }
+    if (kind === "sab" || kind === "boss" || kind === "fin") {
+      const big2 = kind === "fin";
+      h.drop(40, 3, W - 3, 32);
+      const P = big2 ? [[44, 5], [57, 4], [69, 9], [69, 23], [57, 28], [44, 26]] : [[46, 6 + ri(0, 2)], [66, 14 + ri(-2, 2)], [49, 25 + ri(0, 2)]], N = big2 ? Array(6).fill("no_tower") : ["no_gen", "gg_crates", "no_tower"];
+      if (kind !== "boss") P.forEach(([x, y], i) => {
+        h.put(N[i], x, y);
+        h.spots.tg.push([x + 1.5, y + (big2 ? 3.6 : i === 2 ? 3.6 : 2.6), x, y]);
+        h.put("prop_sandbags", x - 4, y + 1);
+        h.put("prop_sandbags", x + 4, y + 2);
+      });
+      for (const [n, x, y] of [["ip_crates", 54, 12], ["ln_truck", 58, 21], ["prop_barrel", 61, 10], ["prop_sandbags", 54, 18], ["prop_sandbags", 60, 16], ["ip_crates", 72, 6], ["prop_barrel", 42, 19], ["ln_truck", 70, 28], ["prop_sandbags", 42, 12], ["prop_sandbags", 42, 24]]) if (!big2 || x > 48 && x < 66) h.put(n, x, y);
+      h.spots.mid = [[58, 18]];
+    }
+    if (kind === "home") {
+      h.drop(30, 2, 60, 32);
+      h.floor("gt_farmyard", 34, 5, 54, 26);
+      h.bld(pick4(ri(0, 2), ["house_a", "house_a", "burned_house"]), 40, 6);
+      h.spots.house = [[40, 6, 9, 10]];
+      h.spots.door = [[44.5, 17.2]];
+      for (const [n, x, y] of [["fp_fence_h", 34, 24], ["fp_fence_h", 50, 24], ["prop_sandbags", 39, 19], ["prop_sandbags", 48, 19], ["fp_pump", 36, 12], ["fp_hay_stack", 54, 9], ["prop_barrel", 52, 15]]) h.put(n, x, y);
+      h.spots.mid = [[44, 20]];
+    }
+    if (kind === "ext") {
+      h.drop(34, 6, 74, 30);
+      for (let i = 0; i < 8; i++) h.put(pick4(ri(0, 9), ["fp_hay_round", "prop_barrel", "prop_sandbags", "fp_wagon", "prop_tree"]), ri(34, 71), ri(7, 27));
+    }
+    if (kind === "hive") {
+      h.drop(34, 4, 75, 31);
+      h.spots.nest = [[42 + ri(0, 3), 8 + ri(0, 2)], [66 + ri(0, 4), 15 + ri(-3, 3)], [47 + ri(0, 4), 26 + ri(-1, 1)]];
+      for (let i = 0; i < 7; i++) h.put(pick4(ri(0, 9), ["fp_hay_round", "prop_tree", "fp_wagon"]), ri(36, 71), ri(6, 27));
+    }
+    if (kind === "horror") {
+      h.drop(32, 4, 75, 31);
+      const A = [[43, 9], [68, 8], [45, 27], [69, 26]];
+      h.spots.lair = [A.splice(ri(0, 3), 1)[0], ...A];
+      for (let i = 0; i < 14; i++) h.put(pick4(ri(0, 9), ["fp_hay_round", "prop_tree", "prop_tree", "fp_wagon", "prop_barrel"]), ri(34, 72), ri(5, 28));
+    }
+    if (kind === "res") {
+      h.drop(38, 3, W - 3, 32);
+      [[47, 7], [65, 12], [50, 24]].forEach(([x, y]) => {
+        h.put("ln_cell", x, y);
+        h.spots.tg.push([x + 1.2, y + (PROPS.ln_cell ? PROPS.ln_cell[1] : 4) + 0.5, x, y]);
+      });
+      for (const [n, x, y] of [["ip_crates", 57, 9], ["prop_sandbags", 56, 18], ["ln_truck", 60, 22], ["prop_sandbags", 43, 16], ["prop_barrel", 68, 22]]) h.put(n, x, y);
+      h.spots.mid = [[57, 17]];
+    }
+  };
+  for (const k of Object.keys(OZT7)) {
+    for (const r of ["ruins", "corn", "woods", "prairie", "farm", "waste"]) {
+      SOS["oz_" + k + "_" + r] = opp({ who: "Ortega's Seven", ter: r, hwy: r === "ruins" ? 1 : 0, pic: "portrait_jj", voice: "J", long: OZW7, land: "", steps: [{ k: "oz7", at: "mid", text: OZT7[k][0] }], done: "" });
+      OP_LAY["oz_" + k + "_" + r] = ozLay7(k);
+    }
+  }
+  var ozO7 = (G) => G.oz7.O;
+  var ozUp7 = (G, k) => ozO7(G).up[k] || 0;
+  var ozAll7 = (G) => [G.players[0], ...tacAll7(G)];
+  var ozOn7 = (G) => ozAll7(G).filter((u) => !u.dn7 && u.hp > 0);
+  var ozMul7 = (G) => (1 + 0.15 * ozUp7(G, "guns")) * (G.oz7.eng > 0 ? 1.15 : 0.6);
+  var ozC7 = (G, u) => u.cm7 || "orange";
+  var ozD7 = (u, x, y) => Math.hypot(u.x - x, u.y - y) / T;
+  var OZGN7 = { red: "assault", blue: "lmg", yellow: "shotgun", green: "mpistol", black: "crossbow", white: "lpistol" };
+  var ozHp7 = (G, c) => Math.round((G.oz7.eng > 0 ? 300 : 100) * (1 + 0.2 * ozUp7(G, "plate")) * (1 + 0.08 * (ozLvl7(ozO7(G).cr[c].x) - 1)) * (c === "blue" ? 1.25 : c === "black" ? 0.9 : 1));
+  function ozGo7(G, O, m, who) {
+    G.saveOn = false;
+    proEnd(G);
+    G.pro9 = null;
+    G.survivors = [];
+    G.news = [];
+    G.sim9 = { oz: 1, md: "w", a: { f: "me" }, b: { f: "order" } };
+    G.noVid7 = m.k !== "boss" && m.k !== "fin";
+    G.day = 20;
+    G.tipsOff = 1;
+    G.quests = { ...G.quests || {}, ml21: "done", oz7: "active" };
+    G.onFoot = false;
+    G.vehicle = "car";
+    G.orderRep = -90;
+    ensureWorld(G);
+    G.wstate.time = Math.floor(G.wstate.time / 1440) * 1440 + (m.k === "home" || m.k === "horror" || m.k === "hive" ? 19 : 15) * 60;
+    G.wstate.fuel = 40;
+    const Z = G.oz7 = { O, m, who: ["orange", ...who.filter((c) => c !== "orange")], lv: ozHard7(O), eng: m.k === "boss" || m.k === "fin" ? 0 : 0, en: m.k === "boss" || m.k === "fin" ? 1 : 0.3, t: 0, k0: G.kills || 0, dn: {}, sv: 0, say: [], sel: null };
+    G.fits = G.fits || {};
+    G.fits.iron = 1;
+    cmGive9(G);
+    G.wear = null;
+    comps(G).shod = 1;
+    enterSOS(G, { id: (O.s + m.id * 31) % 99991, sk: "oz_" + m.k + "_" + OZTR7[m.r], q: "oz7", kind: "op", out: "real", x: 0, y: 0, until: G.wstate.time + 1e6, title: "", sub: "" });
+    const [x, y] = G.L.spots.mine[0], p = G.players[0];
+    for (const q of G.players.slice(1)) {
+      q.away = true;
+      q.down = true;
+    }
+    G.survivors = G.survivors.filter((v) => v.actor && !v.sos);
+    Object.assign(p, { x: x * T, y: y * T, lastX: x * T, lastY: y * T, inCar: false, down: false, hp: 1, prim: null, face: 0, ang: 0 });
+    G.car = null;
+    G.L.doors = [];
+    cmPals9(G, G.L, [x, y]);
+    G.survivors = G.survivors.filter((v) => !v.cm7 || Z.who.includes(v.cm7));
+    const A = tacAll7(G);
+    A.forEach((v, i) => {
+      const [a, b] = putNear(G.L, (x + 1.8 - i % 3 * 1.9) * T, (y + (i < 3 ? 2.4 : -2.4)) * T, 16);
+      v.x = a;
+      v.y = b;
+      v.hl7 = [a, b];
+      v.face = v.ang = 0;
+    });
+    ozKit7(G, 1);
+    G.tac7 = { c: "orange", cx: p.x + 4 * T, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 0, z: 0.86 };
+    G.tacSeen7 = 1;
+    ozStart7(G, G.sos);
+    G.cam.x = G.tac7.cx;
+    G.cam.y = G.tac7.cy;
+    G.banner = null;
+    G.talk = null;
+    tacEl7(G, true);
+    return { go: "play" };
+  }
+  function ozKit7(G, full) {
+    const Z = G.oz7, on = Z.eng > 0, p = G.players[0];
+    for (const u of ozAll7(G)) {
+      const c = ozC7(G, u), f = full ? 1 : clamp((u.hp || 0) / (u.max || 1), 0, 1);
+      u.max = ozHp7(G, c);
+      u.hp = Math.max(1, u.max * (on ? 1 : f));
+      if (on) u.dn7 = 0;
+      if (c === "orange") continue;
+      u.ft7 = on ? 0 : 1;
+      u.nameSet = on ? ENG7[c][0] : colorName(c);
+      u.r = on ? 22 : 13;
+      u.gun = { w: on ? "m_" + c : OZGN7[c], ammo: null };
+      u.tough = 0;
+      u.lastHp = u.hp;
+    }
+    p.maxHp = p.max;
+    G.wear = on ? "iron" : null;
+    const S = suitSt(G);
+    S.kind = "orange";
+    S.gas = SUITGAS;
+    S.at = on ? "on" : "home";
+    S.pk = null;
+    p.sut6 = 0;
+  }
+  function ozEng7(G) {
+    const Z = G.oz7;
+    if (Z.eng > 0 || Z.en < 1) {
+      G.tac7.m = "They're still warming up. " + Math.floor(Z.en * 100) + "%.";
+      sfx("nope");
+      return;
+    }
+    Z.eng = 42 + 4 * ozUp7(G, "rad");
+    Z.en = 0;
+    ozKit7(G);
+    for (const u of ozAll7(G)) {
+      u.ap7 = TAP7;
+      burst(G, u.x, u.y, CKC9[ozC7(G, u)] || "#ff8c42", 26, 260);
+      for (let i = 0; i < 8; i++) puff(G, u.x, u.y, Math.cos(i * 0.785) * 120, Math.sin(i * 0.785) * 90, 0.9, "rgba(190,180,160,0.6)", 12);
+    }
+    G.shake = Math.max(G.shake || 0, 0.5);
+    sfx("mcstart");
+    sfx("bell");
+    sfx("mcslam");
+    ozSay7(G, "orange", pick(["Everybody up. Bring the big ones.", "All right. Engines.", "J. Send them in."]));
+    G.tac7.m = "";
+  }
+  function ozSay7(G, c, t) {
+    const Z = G.oz7;
+    Z.say.push({ c, t, n: 0 });
+    if (Z.say.length > 2) Z.say.splice(1, Z.say.length - 2);
+    sfx(c === "jj" ? "jj" : "open");
+  }
+  function ozHurt7(G, p, d) {
+    if (G.mga || p.dn7 || p.inv > 0) return;
+    p.hp -= d * (G.oz7.eng > 0 ? 0.5 : 0.85);
+    p.inv = 0.25;
+    p.hurt = 0.25;
+    sfx("hurt");
+    if (p.hp <= 0) {
+      p.hp = 1;
+      p.dn7 = 1;
+      p.q7 = [];
+      addText(G, p.x, p.y - 60, "ORTEGA IS DOWN", "#ff7a5a");
+      ozSay7(G, "white", "Sam's down. Sam's DOWN. Somebody get over there.");
+      sfx("mcoff");
+    }
+  }
+  function ozTick7(G, dt, inp) {
+    const Z = G.oz7, p = G.players[0];
+    if (!Z || !p) return;
+    G.wev = null;
+    G.wantWev = false;
+    G.news = [];
+    G.cd9 = null;
+    Z.t += dt;
+    G.stk7 = 0;
+    if (G.banner) G.banner = null;
+    if (G.talk && !G.mga) {
+      const c = /portrait_(red|blue|yellow|green|black|white|orange)/.exec(G.talk.pic || "");
+      if (c) ozSay7(G, c[1], G.talk.text);
+      G.talk = null;
+    }
+    if (G.mga) {
+      if (G.tac7) {
+        tacEl7(G, false);
+        G.tac7 = null;
+      }
+      Z.eng = Math.max(Z.eng, 4);
+      return;
+    }
+    if (!G.tac7) {
+      G.tac7 = { c: "orange", cx: p.x, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 1, z: 0.8 };
+      tacEl7(G, true);
+    }
+    const K = G.tac7, i0 = inp && inp[0] || {};
+    if (i0.mx || i0.my) {
+      K.cx = clamp(K.cx + i0.mx * 900 * dt, 0, G.L.W * T);
+      K.cy = clamp(K.cy + i0.my * 900 * dt, 0, G.L.H * T);
+    }
+    for (const q of inp || []) if (q) for (const k2 in q) q[k2] = typeof q[k2] === "number" ? 0 : typeof q[k2] === "boolean" ? false : q[k2];
+    for (const s of Z.say) s.n += dt;
+    if (Z.say[0] && Z.say[0].n > (Z.say[1] ? 2.4 : 4.6)) Z.say.shift();
+    const k = (G.kills || 0) - Z.k0;
+    Z.k0 = G.kills || 0;
+    if (Z.eng > 0) {
+      Z.eng -= dt;
+      if (Z.eng <= 0) {
+        Z.eng = 0;
+        ozKit7(G);
+        for (const u of ozAll7(G)) puff(G, u.x, u.y, 0, -30, 1.2, "rgba(120,120,118,0.6)", 16);
+        sfx("mcoff");
+        ozSay7(G, "jj", "That's all the gas. They're walking home. So are you.");
+      }
+    } else Z.en = Math.min(1, Z.en + dt / 75 + k * 0.016);
+    suitSt(G).gas = SUITGAS;
+    p.maxHp = p.max;
+    p.stam = 100;
+    p.down = false;
+    p.inv = Math.max(0, (p.inv || 0) - dt);
+    if (G.players[1]) G.players[1].away = true;
+    p.recoil = Math.max(0, (p.recoil || 0) - dt * 6);
+    for (const u of ozAll7(G)) if (u.dn7) Z.dn[ozC7(G, u)] = 1;
+    if (p.dn7) {
+      p.q7 = [];
+      p.hp = 1;
+      p.walkAmt = 0;
+      if (Math.random() < dt * 6) puff(G, p.x + (Math.random() - 0.5) * 30, p.y - 8, 0, -30, 1, "rgba(70,68,66,0.6)", 6);
+      const near2 = tacAll7(G).some((v) => !v.dn7 && Math.hypot(v.x - p.x, v.y - p.y) < 2.6 * T);
+      if (near2 || !G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T)) p.dn7 += dt / (near2 ? 4 : 7) * (1 + 0.4 * ozUp7(G, "med"));
+      if (p.dn7 >= 2) {
+        p.dn7 = 0;
+        p.hp = p.max * 0.45;
+        addText(G, p.x, p.y - 60, "BACK UP", "#9dffb0");
+        sfx("mcstart");
+      }
+      return;
+    }
+    p.oz = (p.oz || 0) - dt;
+    if (!tacQ7(p).length || tacQ7(p)[0].k === "mv") {
+      let b = null, bd = (Z.eng > 0 ? 9 : 8) * T;
+      for (const e of G.enemies) {
+        if (!(e.hp > 0) || calmOrder(G, e) || !e.awake && !tacQ7(p).length) continue;
+        const d = Math.hypot(e.x - p.x, e.y - p.y);
+        if (d < bd && hasLOS(G.L, p.x, p.y, e.x, e.y, true)) {
+          bd = d;
+          b = e;
+        }
+      }
+      if (b && !tacQ7(p).length) p.face = p.ang = Math.atan2(b.y - p.y, b.x - p.x);
+      if (b && p.oz <= 0) {
+        p.oz = Z.eng > 0 ? 0.42 : 0.5;
+        p.recoil = 1;
+        const a = Math.atan2(b.y - p.y, b.x - p.x);
+        fx6(G, { k: "rail", x0: p.x + Math.cos(a) * 30, y0: p.y + Math.sin(a) * 30, x1: b.x, y1: b.y, d: 0.1, c: "255,150,70" });
+        burst(G, b.x, b.y, "#ffb070", 4, 110);
+        tacHit7(G, b, Z.eng > 0 ? 4.5 : 3.6, a, 8, 0);
+        if (!shotSnd(G, "assault", p.x, p.y, { key: "oz", k: 0.5 })) sfx("shoot");
+      }
+    }
+    if (!tacQ7(p).length) p.walkAmt = 0;
+  }
+  var ozPut7 = (G, x, y, types, g, o = {}) => types.forEach((ty, k) => {
+    if (!ENEMY[ty] || G.enemies.length > 70) return;
+    const a = k * 2.4 + g, R = (1 + k % 5 * 1.05) * (o.sp || 1), e = sosPut(G, ty, clamp(x + Math.cos(a) * R * 1.2, 2, G.L.W - 3) * T, clamp(y + Math.sin(a) * R, 3, G.L.H - 4) * T, { sq: 1 });
+    e.hp *= (1 + 0.11 * (G.oz7.lv - 1)) * (o.hp ? o.hp * 3 : 2.1);
+    e.max = e.hp;
+    e.g7 = g;
+    e.awake = !!o.up;
+    e.face = Math.random() * 6.28;
+    if (o.nm) {
+      e.tag = o.nm;
+      e.bs7 = 1;
+    }
+    if (o.mk) e.mk7 = 1;
+  });
+  var ozMix7 = (n, A) => Array.from({ length: Math.max(1, Math.round(n)) }, (_, i) => A[i % A.length]);
+  var OZD7 = ["grunt", "grunt", "runner", "grunt", "crawler", "runner", "brute", "grunt", "shooter"];
+  var OZHV7 = ["hv_mouth", "grunt", "hv_wrap", "runner", "hv_throat", "hv_pale"];
+  function ozWave7(G, n, A, sd, o = {}) {
+    const L = G.L, X = sd === 0 ? L.W - 3 : sd === 1 ? 3 : null, Y = sd === 2 ? 4 : sd === 3 ? L.H - 5 : null, M = (L.spots.door || L.spots.mid)[0];
+    for (let k = 0; k < n && G.enemies.length < 64; k++) {
+      const x = X != null ? X : clamp(M[0] + (k - n / 2) * 2.4, 3, L.W - 3), y = Y != null ? Y : clamp(18 + (k - n / 2) * 2, 4, L.H - 5), e = sosPut(G, A[k % A.length], x * T, y * T, { sq: 2 });
+      e.hp *= 2.1 * (1 + 0.11 * (G.oz7.lv - 1));
+      e.max = e.hp;
+      e.awake = true;
+      e.wv7 = 1;
+      if (o.house) e.oh7 = 1;
+    }
+  }
+  function ozStart7(G, q) {
+    const Z = G.oz7, m = Z.m, S = G.L.spots, lv2 = Z.lv, V = OZV7[m.v] || null, D = q.oz = { k: m.k, st: 0, t: 0, tg: [], wt: 24, wn: 0, h: 0 };
+    G.enemies = [];
+    const nf = 4 + lv2 * 0.5;
+    if (m.k === "sab" || m.k === "res") {
+      D.tg = S.tg.map(([x, y, px, py], i) => ({ x: x * T, y: y * T, px, py, p: 0, dn: 0, n: OZTG7[m.k][i % 3] }));
+      D.tg.forEach((o, i) => ozPut7(G, o.x / T, o.y / T + 0.5, [...ozMix7(nf, V.t), ...lv2 > 2 + i ? [V.big] : []], i + 1));
+      ozPut7(G, S.mid[0][0] - 2, 18, ozMix7(2 + lv2 * 0.3, V.t), 9);
+    } else if (m.k === "home") {
+      D.H = S.house[0];
+      D.mx = D.h = Math.round((420 + 30 * lv2) * (1 + 0.34 * ozUp7(G, "bag")));
+      D.wn = 3 + Math.min(3, Math.floor(lv2 / 3));
+      D.w = 0;
+      D.wt = 13;
+      D.f = OZF7[m.r][m.w % OZF7[m.r].length][0];
+      const v = opActor(G, [pick4(m.w, ["surv_12", "surv_31", "surv_10"]), D.f, "Are they gone?", ""], S.door[0][0] * T, (S.door[0][1] - 0.4) * T);
+      v.still = 1;
+      v.hp = v.max = 999;
+      v.gun = null;
+      D.v = v;
+    } else if (m.k === "ext") {
+      const A = [[38, 9], [52, 24], [60, 8], [70, 19], [43, 20], [69, 28]].slice(0, 4 + Math.min(2, Math.floor(lv2 / 3)));
+      A.forEach(([x, y], i) => ozPut7(G, x, y, ozMix7(7 + lv2 * 0.8, OZD7), i + 1, { mk: 1, sp: 1.25 }));
+      D.n0 = G.enemies.length;
+    } else if (m.k === "hive") {
+      S.nest.forEach(([x, y], i) => {
+        const e = sosPut(G, "oz_nest", x * T, y * T, { sq: 1 });
+        e.hp = e.max = Math.round(ENEMY.oz_nest.hp * (1 + 0.14 * (lv2 - 1)));
+        e.awake = false;
+        e.bx = e.x;
+        e.by = e.y;
+        e.ng7 = i;
+        e.g7 = 0;
+        ozPut7(G, x, y, ozMix7(5 + lv2 * 0.5, OZHV7), i + 1, { sp: 1.6 });
+      });
+    } else if (m.k === "horror") {
+      const [ty, nm, hk] = OZH7[m.w % OZH7.length], [x, y] = S.lair[0];
+      D.nm = nm;
+      ozPut7(G, x, y, [ty], 1, { nm, hp: hk * 1.15 });
+      S.lair.forEach(([a, b], i) => {
+        if (i) ozPut7(G, a, b, ozMix7(3 + lv2 * 0.5, OZD7), i + 1);
+      });
+      const e = G.enemies[0];
+      e.sq = 1;
+      D.wt = 18;
+    } else {
+      const [x, y] = S.mid[0], fin = m.k === "fin", W2 = V || OZV7.order;
+      ozPut7(G, x, y, [fin ? "o_marshal2" : W2.boss], 1, { nm: fin ? "THE MARSHAL" : W2.bn, hp: fin ? 3.4 : 2.6 });
+      ozPut7(G, x - 8, y - 6, ozMix7(nf + 2, W2.t), 2);
+      ozPut7(G, x - 8, y + 7, ozMix7(nf + 2, W2.t), 3);
+      ozPut7(G, x + 6, y, [...ozMix7(nf, W2.t), W2.big, W2.big], 1);
+      if (fin) {
+        ozPut7(G, x + 9, y - 8, ["o_iron", "o_talon", "o_medic"], 4);
+        ozPut7(G, x + 9, y + 8, ["o_iron", "o_talon", "o_talon"], 5);
+        D.tg = S.tg.map(([a, b, px, py], i) => ({ x: a * T, y: b * T, px, py, p: 0, dn: 0, n: OZTG7.fin[i] }));
+      }
+    }
+    ozSay7(G, "jj", { sab: "Three things, and they're all marked. They haven't seen you. You could keep it that way for a bit.", home: "Thirteen seconds till the first lot. Put somebody at the front door.", ext: "They're asleep, if that's the word. One bunch at a time, I'd say.", hive: "Three nests. Don't stand next to them. I don't know why I said that. Don't, though.", horror: "It's in one of those four corners. I can't tell which. Listen for it.", res: "Three cages, two in each. Walk them back to me when they're out.", boss: "That's all seven of you. I've never had all seven of you. Engines are warm.", fin: "Twelve horns. Six of them are already off. I think you know which six." }[m.k]);
+  }
+  var ozWake7 = (G, g) => {
+    for (const e of G.enemies) if (e.g7 === g && !e.awake && e.type !== "oz_nest") e.awake = true;
+  };
+  function ozEnd7(G, won, why) {
+    const Z = G.oz7;
+    if (Z.end) return;
+    Z.end = { won, why: why || "", at: 0, sv: Z.sv, who: Z.who, dn: Object.keys(Z.dn) };
+    sfx(won ? "win" : "alarm");
+    if (won) ozSay7(G, "orange", pick({ sab: ["That'll hold them. Home."], home: ["Still standing. Look at that. It's still standing."], ext: ["Listen. ...Nothing. Good."], hive: ["Ground's going cold. Good."], horror: ["It's down. Don't touch it, Blue."], res: ["That's all of them. Count them again anyway."], boss: ["That's that, then. Somebody turn their lights off."], fin: ["Twelve."] }[Z.m.k] || ["Home."]));
+  }
+  LNK.oz7 = (G, dt, q) => {
+    const Z = G.oz7, L = G.L;
+    if (!Z) return true;
+    if (Z.end) {
+      Z.end.at += dt;
+      if (Z.end.at > 3.2 && !Z.end.out) {
+        Z.end.out = 1;
+        G.wantOz7 = 1;
+      }
+      return true;
+    }
+    if (!q.oz) ozStart7(G, q);
+    const D = q.oz, m = Z.m, U = ozOn7(G), lv2 = Z.lv, V = OZV7[m.v] || OZV7.order, [tx, ty] = L.spots.mine[0];
+    D.t += dt;
+    if (!U.length) {
+      ozEnd7(G, false, "Nobody was left standing. J dragged all of you out by the boots.");
+      return true;
+    }
+    D.sc = (D.sc || 0) - dt;
+    if (D.sc <= 0) {
+      D.sc = 0.3;
+      for (const e of G.enemies) {
+        if (e.awake || e.hp <= 0 || e.type === "oz_nest") continue;
+        if (e.hp < e.max - 0.1 || U.some((u) => {
+          const d = Math.hypot(u.x - e.x, u.y - e.y) / T;
+          return d < (Z.eng > 0 ? 8.5 : 6) && (d < 3 || hasLOS(L, u.x, u.y, e.x, e.y, true));
+        })) {
+          ozWake7(G, e.g7);
+          if (!D.loud) {
+            D.loud = 1;
+            if (m.k === "sab" || m.k === "res") ozSay7(G, pick(Z.who.filter((c) => c !== "orange").concat("orange")), pick(["They've seen us.", "Well. That's that.", "So much for quiet."]));
+          }
+        }
+      }
+    }
+    const work = (o, sec) => {
+      const u = U.find((v) => ozD7(v, o.x, o.y) < 2.1);
+      if (u) {
+        o.p += dt / (sec * (1 - 0.3 * ozUp7(G, "tool"))) * (U.filter((v) => ozD7(v, o.x, o.y) < 2.6).length > 1 ? 1.4 : 1);
+        o.by = u;
+      } else o.p = Math.max(0, o.p - dt * 0.3);
+      return o.p >= 1;
+    }, foes = (f) => G.enemies.filter((e) => e.hp > 0 && (!f || f(e))), gone = (o, n) => {
+      const pr = L.props.find((p) => p.x === o.px && p.y === o.py && p.name);
+      if (pr) {
+        const P = PROPS[pr.name];
+        L.props.splice(L.props.indexOf(pr), 1);
+        for (let y = pr.y; y < pr.y + P[1]; y++) for (let x = pr.x; x < pr.x + P[0]; x++) L.g[y * L.W + x] = FLOOR;
+        L.low = null;
+      }
+      void n;
+    };
+    for (const o of D.tg) if (o.dn && o.sm) {
+      if (Math.random() < dt * 9) puff(G, (o.px + 1 + Math.random()) * T, (o.py + 1.4) * T, (Math.random() - 0.5) * 18, -46, 1.8, "rgba(50,46,44,0.6)", 13);
+    }
+    if (m.k === "sab" || m.k === "res") {
+      if (!D.st) {
+        for (const o of D.tg) {
+          if (o.dn) {
+            if (o.f != null && (o.f -= dt) <= 0) {
+              o.f = null;
+              gone(o);
+              o.sm = 1;
+              opBoom(G, (o.px + 1.2) * T, (o.py + 1.2) * T, 2.4 * T);
+              for (const e of [...G.enemies]) if (e.hp > 0 && ozD7(e, o.x, o.y) < 4) tacHit7(G, e, 40, Math.atan2(e.y - o.y, e.x - o.x), 120, 1.4);
+              for (let g = 1; g < 10; g++) if (g === 9 || D.tg[g - 1] === o) ozWake7(G, g);
+              sfx("bomb");
+            }
+            continue;
+          }
+          if (work(o, m.k === "sab" ? 3.2 : 2.4)) {
+            o.dn = 1;
+            if (m.k === "sab") {
+              o.f = 2.6;
+              ozSay7(G, ozC7(G, o.by), pick(["It's lit. Move.", "Charge is down. Everybody back.", "Three seconds. Two and a half. Move."]));
+            } else {
+              for (let k = 0; k < 2; k++) {
+                jcSv7(G, { x: o.x + (k - 0.5) * 40, y: o.y - 6 });
+                const c = G.survivors[G.survivors.length - 1];
+                c.hp = c.max = 120;
+              }
+              sfx("door");
+              G.talk = null;
+              ozSay7(G, ozC7(G, o.by), pick(["You're all right. Hold on to my coat.", "Out you come. Both of you.", "We're the fire department. Sort of."]));
+            }
+          }
+        }
+        if (D.tg.every((o) => o.dn && o.f == null)) {
+          D.st = 1;
+          D.wt = 6;
+          ozSay7(G, "jj", m.k === "sab" ? "Lovely. Now come home. They've called somebody." : "That's six. Bring them to the truck. I've got the kettle on.");
+        }
+      } else {
+        D.wt -= dt;
+        if (D.wt <= 0) {
+          D.wt = Math.max(8, 15 - lv2 * 0.5);
+          if (foes().length < 9) ozWave7(G, 3 + Math.floor(lv2 * 0.5), V.t, D.wn++ % 2 ? 0 : 3);
+        }
+        const C = G.survivors.filter((v) => v.cv7 && v.hp > 0), at = (u) => ozD7(u, tx * T, ty * T) < 6.5;
+        for (const c of C) {
+          const ld = U.reduce((a, u) => ozD7(u, c.x, c.y) < ozD7(a, c.x, c.y) ? u : a, U[0]);
+          if (ozD7(ld, c.x, c.y) > 1.8) walk9(G, c, ld.x, ld.y, 150, dt);
+        }
+        if (m.k === "res" && !C.length) {
+          ozEnd7(G, false, "You got the doors open. None of them got to the truck.");
+          return true;
+        }
+        D.in = U.filter(at).length + C.filter(at).length;
+        D.all = U.length + C.length;
+        if (D.in >= D.all && !ozAll7(G).some((u) => u.dn7)) {
+          Z.sv = C.length;
+          ozEnd7(G, true);
+        }
+      }
+    } else if (m.k === "home") {
+      const [hx, hy, hw, hh] = D.H, x0 = hx * T, x1 = (hx + hw) * T, y0 = (hy + 2) * T, y1 = (hy + hh) * T;
+      if (D.v) {
+        D.v.hp = D.v.max;
+      }
+      let bite = 0;
+      for (const e of foes()) {
+        const dx = Math.max(x0 - e.x, 0, e.x - x1), dy = Math.max(y0 - e.y, 0, e.y - y1), d = Math.hypot(dx, dy);
+        if (d < 1.15 * T) {
+          bite += ENEMY[e.type].dmg || 6;
+          if (Math.random() < dt * 2.4) burst(G, clamp(e.x, x0, x1), clamp(e.y, y0, y1), "#8a6a48", 5, 90);
+        } else if (e.oh7 && !U.some((u) => Math.hypot(u.x - e.x, u.y - e.y) < 5 * T)) walk9(G, e, (hx + hw / 2) * T, y1 + 24, 46, dt);
+      }
+      if (bite) {
+        D.h -= bite * dt * 0.62;
+        D.hit = 1;
+        if (D.h < D.mx * 0.5 && !D.s5) {
+          D.s5 = 1;
+          ozSay7(G, "jj", "That's half a house. Could we keep the other half?");
+        }
+      } else D.hit = 0;
+      if (D.h <= 0) {
+        D.h = 0;
+        for (let i = 0; i < 5; i++) opBoom(G, x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), 2 * T);
+        ozEnd7(G, false, "The house came down.");
+        return true;
+      }
+      D.wt -= dt;
+      const up = foes((e) => e.awake).length;
+      if (D.w < D.wn && (D.wt <= 0 || D.w && !up && D.wt > 4 && (D.wt = 4) && 0)) {
+        const A = m.v ? V.t : OZD7, n = Math.round((m.v ? 4 : 7) + lv2 * (m.v ? 0.6 : 0.9) + D.w * 1.5), sd = [0, 3, 1, 2, 0, 1][(D.w + m.id) % 6];
+        ozWave7(G, n, A, sd, { house: 1 });
+        if (D.w > 1) ozWave7(G, Math.ceil(n * 0.5), A, (sd + 2) % 4, { house: 1 });
+        D.w++;
+        D.wt = 24;
+        D.sd = null;
+        sfx("alarm");
+        ozSay7(G, "jj", "From the " + ["east", "west", "north", "south"][sd] + "." + (D.w === D.wn ? " That's the last of them." : ""));
+      }
+      D.nx = D.w < D.wn ? [0, 3, 1, 2, 0, 1][(D.w + m.id) % 6] : null;
+      if (D.w >= D.wn && !up) {
+        Z.sv = 3;
+        ozEnd7(G, true);
+      }
+    } else if (m.k === "ext") {
+      const n = foes((e) => e.mk7).length;
+      D.n = n;
+      if (n <= 5) for (const e of foes((e2) => e2.mk7)) e.awake = true;
+      if (!n) ozEnd7(G, true);
+    } else if (m.k === "hive") {
+      const N = foes((e) => e.type === "oz_nest");
+      D.n = N.length;
+      for (const e of N) {
+        e.sp7 = (e.sp7 ?? 5 + e.ng7 * 2) - dt * (U.some((u) => ozD7(u, e.x, e.y) < 14) || D.t > 40 ? 1 : 0.15);
+        if (e.sp7 <= 0) {
+          e.sp7 = Math.max(4, 8 - lv2 * 0.25);
+          e.pu7 = 1;
+          if (G.enemies.length < 52) ozPut7(G, e.x / T, e.y / T + 1.6, ozMix7(1 + Math.floor(lv2 / 4) + (Math.random() < 0.5 ? 1 : 0), [pick(OZHV7), pick(OZHV7)]), 50, { up: 1 });
+          sndAt(G, "squish", e.x, e.y, { key: "nest", gap: 0.4, vol: 0.8 });
+        }
+      }
+      if (!N.length) {
+        for (const e of foes()) e.awake = true;
+        if (!D.st) {
+          D.st = 1;
+          ozSay7(G, "green", "That's the last nest. Now whatever's still standing.");
+        }
+        if (!foes().length) ozEnd7(G, true);
+      }
+    } else if (m.k === "horror") {
+      const b = foes((e) => e.bs7)[0];
+      D.b = b;
+      if (b && b.awake && !D.seen) {
+        D.seen = 1;
+        sfx("mcroar");
+        G.shake = 0.4;
+        ozSay7(G, pick(Z.who.filter((c) => c !== "orange").concat("orange")), pick(["Oh. Oh, no. There it is.", "That's it. That's the one. Nobody get near it.", "I'd like to go home now, please."]));
+        G.tac7.cx = b.x;
+        G.tac7.cy = b.y;
+        G.tac7.live = 0;
+      }
+      if (b && b.awake) {
+        D.wt -= dt;
+        if (D.wt <= 0) {
+          D.wt = Math.max(10, 18 - lv2 * 0.5);
+          ozWave7(G, 3 + Math.floor(lv2 * 0.4), OZD7, rnd(4));
+        }
+      }
+      if (!b) ozEnd7(G, true);
+    } else {
+      const b = foes((e) => e.bs7)[0], n = foes().length;
+      D.b = b;
+      D.n = n;
+      if (!D.st) {
+        D.wt -= dt;
+        if (b && b.awake && D.wt <= 0) {
+          D.wt = 20;
+          ozWave7(G, 3 + Math.floor(lv2 * 0.3), V.t, rnd(4));
+        }
+        if (!b) {
+          for (const e of foes()) e.awake = true;
+          if (m.k === "fin") {
+            D.st = 1;
+            D.wt = 12;
+            ozSay7(G, "orange", "Six switches. I know where they are. I've always known where they are.");
+          } else if (!n) ozEnd7(G, true);
+        }
+      } else {
+        for (const o of D.tg) if (!o.dn && work(o, 2.6)) {
+          o.dn = 1;
+          o.sm = 1;
+          sfx("mcoff");
+          G.shake = 0.2;
+          const k = D.tg.filter((z) => z.dn).length;
+          ozSay7(G, "orange", ["Seven.", "Eight.", "Nine. That's the one I couldn't reach.", "Ten.", "Eleven.", "Twelve."][k - 1]);
+        }
+        D.wt -= dt;
+        if (D.wt <= 0) {
+          D.wt = 13;
+          ozWave7(G, 5 + Math.floor(lv2 * 0.4), [...OZD7, "o_talon"], D.wn++ % 4);
+        }
+        if (D.tg.every((o) => o.dn)) ozEnd7(G, true);
+      }
+    }
+    return true;
+  };
+  function ozNest7(G, e, dt) {
+    e.x = e.bx;
+    e.y = e.by;
+    e.flash = Math.max(0, (e.flash || 0) - dt);
+    e.wob = (e.wob || 0) + dt;
+    e.pu7 = Math.max(0, (e.pu7 || 0) - dt * 1.6);
+  }
+  function ozPop7(G, e, i) {
+    G.enemies.splice(i, 1);
+    G.kills = (G.kills || 0) + 1;
+    for (let k = 0; k < 26; k++) burst(G, e.x + (Math.random() - 0.5) * 70, e.y + (Math.random() - 0.5) * 50, pick(["#c8c870", "#a9c84a", "#8a5a4a"]), 3, 240);
+    G.shake = Math.max(G.shake || 0, 0.4);
+    sndAt(G, "squish", e.x, e.y, { key: "sq", gap: 0.05, vol: 1 });
+    sfx("bomb");
+    G.splats.push({ x: e.x, y: e.y, r: 46, a: Math.random() * 6.283, red: rnd(6) });
+    addText(G, e.x, e.y - 50, "NEST DOWN", "#c8e070");
+    for (const q of G.enemies) if (q.g7 === e.ng7 + 1) q.awake = true;
+  }
+  function ozNestDraw7(ctx, G, e) {
+    const t = G.time, A = ART.hd_coc, B = ART.hw_eggs, C = ART.hd_egg, b = beat9(t * 0.9 + (e.ng7 || 0) * 0.3), pu = e.pu7 || 0, k = 1 + 0.035 * b + 0.14 * Math.sin(pu * Math.PI);
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.fillStyle = "rgba(20,14,8,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(4, 16, 66, 32, 0, 0, 6.283);
+    ctx.fill();
+    const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 92);
+    g.addColorStop(0, "rgba(190,210,80," + (0.2 + 0.2 * b) + ")");
+    g.addColorStop(1, "rgba(190,210,80,0)");
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = g;
+    ctx.fillRect(-92, -92, 184, 184);
+    ctx.globalCompositeOperation = "source-over";
+    if (e.flash > 0) ctx.globalAlpha = 0.6;
+    const im = (q, x, y, w, r) => {
+      if (!q || !q.width) return;
+      const h = w * q.height / q.width;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(r || 0);
+      ctx.scale(k, k);
+      ctx.drawImage(q, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    };
+    im(B, 0, 6, 128);
+    for (const [x, y, w, r] of [[-34, -10, 46, -0.2], [32, -14, 50, 0.25], [-14, 20, 42, 0.1], [20, 16, 46, -0.15], [0, -26, 58, 0]]) im(C || A, x, y, w, r);
+    ctx.restore();
+  }
+  function ozGoal7(G) {
+    const q = G.sos, D = q && q.oz, m = G.oz7.m;
+    if (!D) return ["", "", 0];
+    const P = OZT7[m.k][0];
+    if (G.oz7.end) return [G.oz7.end.won ? "DONE" : "IT'S LOST", G.oz7.end.why || "Everybody back on the truck", 1];
+    const n = D.tg.filter((o) => o.dn).length, L = D.tg.length;
+    if (m.k === "sab") return [P, D.st ? "Back to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand somebody next to each one. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
+    if (m.k === "res") return [P, D.st ? "Walk them to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Open the cages. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
+    if (m.k === "home") return [D.f, D.w < D.wn ? (D.w ? "Wave " + D.w + " of " + D.wn + ". Next: " : "They're coming from the " + ["EAST", "WEST", "NORTH", "SOUTH"][D.nx ?? 0] + ": ") + Math.max(0, Math.ceil(D.wt)) + "s" : "Last of them", clamp(D.h / (D.mx || 1), 0, 1)];
+    if (m.k === "ext") return [P, D.n + " left", 1 - D.n / (D.n0 || 1)];
+    if (m.k === "hive") return [P, D.st ? "Finish off what's left" : D.n + (D.n === 1 ? " nest left" : " nests left"), 1 - D.n / 3];
+    if (D.b) return [D.b.tag || P, D.b.awake ? m.k === "horror" ? "Put it down" : "Get past their people, and finish it" : m.k === "horror" ? "It's in one of the four corners" : G.enemies.some((e) => e.awake && e.hp > 0) || D.n < (D.n0b || (D.n0b = D.n)) ? "Get through their people" : "They don't know you're here", D.b.awake ? clamp(D.b.hp / D.b.max, 0, 1) : 1];
+    if (D.st) return ["THE OTHER SIX", "Turn them off. " + n + " of 6", n / 6];
+    return [P, "Clear out the rest. " + (D.n || 0), 0];
+  }
+  function ozHud7(ctx, G, w, h) {
+    const Z = G.oz7, K = G.tac7, D = G.sos && G.sos.oz, X = (x) => x * VW9.s + VW9.ox, Y = (y) => y * VW9.s + VW9.oy, col = (c) => CKC9[c] || "#ff8c42";
+    ctx.save();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.setTransform(ctx.getTransform());
+    if (!K) {
+      ctx.restore();
+      return;
+    }
+    if (D && D.H) {
+      const [hx, hy, hw] = D.H, x = X((hx + hw / 2) * T), y = Y(hy * T) - 8, W = hw * T * VW9.s * 0.8;
+      ctx.fillStyle = "rgba(10,8,6,0.85)";
+      ctx.fillRect(x - W / 2 - 2, y - 2, W + 4, 11);
+      ctx.fillStyle = D.hit ? "#ff5a48" : D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a";
+      ctx.fillRect(x - W / 2, y, W * clamp(D.h / D.mx, 0, 1), 7);
+    }
+    const mark = (x, y, c, t, p) => {
+      let sx = X(x), sy = Y(y);
+      const in9 = sx > 60 && sx < w - 40 && sy > 70 && sy < h - 110;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (!in9) {
+        const cx = w / 2, cy = (h - 40) / 2, a = Math.atan2(sy - cy, sx - cx), r = Math.min((w / 2 - 104) / Math.max(0.01, Math.abs(Math.cos(a))), (h / 2 - (w < 620 ? 180 : 92)) / Math.max(0.01, Math.abs(Math.sin(a))));
+        sx = cx + Math.cos(a) * r;
+        sy = cy + Math.sin(a) * r;
+        for (let i = 0; t && i < 5; i++) {
+          const q = (mark.a = mark.a || []).find((z) => Math.abs(z[0] - sx) < 70 && Math.abs(z[1] - sy) < 38);
+          if (!q) break;
+          sy = q[1] + (sy >= q[1] ? 40 : -40);
+        }
+        if (t) (mark.a = mark.a || []).push([sx, sy]);
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(a);
+        ctx.fillStyle = c;
+        ctx.strokeStyle = "rgba(0,0,0,0.8)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(15, 0);
+        ctx.lineTo(-8, -10);
+        ctx.lineTo(-3, 0);
+        ctx.lineTo(-8, 10);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.restore();
+      } else {
+        const b = Math.sin(performance.now() / 220) * 3;
+        ctx.fillStyle = c;
+        ctx.strokeStyle = "rgba(0,0,0,0.8)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 14 + b);
+        ctx.lineTo(sx - 9, sy - 28 + b);
+        ctx.lineTo(sx + 9, sy - 28 + b);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+        ctx.strokeStyle = c;
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 2 * T * VW9.s, 1.5 * T * VW9.s, 0, 0, 6.283);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (p > 0) {
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 22, -1.571, -1.571 + 6.283 * clamp(p, 0, 1));
+          ctx.stroke();
+        }
+      }
+      ctx.font = "800 11px system-ui, sans-serif";
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      const ty = in9 ? sy - 38 : sy + 18;
+      ctx.strokeText(t, sx, ty);
+      ctx.fillStyle = c;
+      ctx.fillText(t, sx, ty);
+    };
+    if (D && !Z.end) {
+      if (D.tg.length && !(D.k === "fin" && !D.st)) {
+        for (const o of D.tg) if (!o.dn && !(D.st && D.k !== "fin")) mark(o.x, o.y, "#ffd23f", o.n, o.p);
+      }
+      if (D.st && (D.k === "sab" || D.k === "res")) {
+        const [a, b] = G.L.spots.mine[0];
+        mark(a * T, b * T, "#9dffb0", "THE TRUCK", 0);
+      }
+      if (D.k === "hive") {
+        for (const e of G.enemies) if (e.type === "oz_nest") mark(e.x, e.y - 20, "#c8e070", "NEST", 0);
+      }
+      if (D.k === "horror") {
+        if (D.b && D.b.awake) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.nm, 0);
+        else if (!D.seen) G.L.spots.lair.forEach(([a, b]) => mark(a * T, b * T, "#ff9a7a", "?", 0));
+      }
+      if (D.k === "home" && D.nx != null && D.wt < 13) {
+        const P = [[G.L.W - 3, 18], [3, 18], [44, 3], [44, G.L.H - 4]][D.nx];
+        mark(P[0] * T, P[1] * T, "#ff6a4a", Math.ceil(D.wt) + "s", 0);
+      }
+      if (D.b && D.b.awake && D.k !== "horror") mark(D.b.x, D.b.y - 30, "#ff6a4a", D.b.tag, 0);
+      if (D.k === "ext" && D.n <= 8) {
+        for (const e of G.enemies) if (e.mk7 && e.hp > 0) mark(e.x, e.y - 10, "#ff9a7a", "", 0);
+      }
+    }
+    tacDraw7(ctx, G, w, h);
+    K.ob = [];
+    ctx.textBaseline = "middle";
+    const A = ["orange", ...new Set(tacAll7(G).map((v) => v.cm7))], s0 = Math.min(40, (h - 128) / A.length - 4);
+    A.forEach((c, i) => {
+      const u = tacU7(G, c), x = 8, y = 96 + i * (s0 + 4), im = ART[OZPC7(c)], f = u ? clamp(u.hp / (u.max || 1), 0, 1) : 0, on = K.all || K.c === c;
+      ctx.save();
+      ctx.fillStyle = "#15120f";
+      ctx.fillRect(x, y, s0, s0);
+      ctx.beginPath();
+      ctx.rect(x, y, s0, s0);
+      ctx.clip();
+      if (im && im.width) {
+        const k = s0 * 1.16 / im.width;
+        if (u && u.dn7) ctx.globalAlpha = 0.35;
+        ctx.drawImage(im, x - s0 * 0.08, y, im.width * k, im.height * k);
+      }
+      ctx.restore();
+      ctx.fillStyle = "rgba(0,0,0,0.75)";
+      ctx.fillRect(x, y + s0 - 5, s0, 5);
+      ctx.fillStyle = f > 0.5 ? "#7dff8f" : f > 0.25 ? "#ffd23f" : "#ff5a48";
+      ctx.fillRect(x + 1, y + s0 - 4, (s0 - 2) * (u && u.dn7 ? 0 : f), 3);
+      ctx.strokeStyle = on ? "#fff" : col(c);
+      ctx.lineWidth = on ? 3 : 2;
+      ctx.strokeRect(x, y, s0, s0);
+      if (u && u.dn7) {
+        ctx.fillStyle = "#ff7a5a";
+        ctx.font = "800 9px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("DOWN", x + s0 / 2, y + s0 / 2);
+      }
+    });
+    const bt = (id, x, y, bw, bh, t, on, cl) => {
+      K.ob.push({ id, x, y, w: bw, h: bh });
+      ctx.fillStyle = on ? cl : "rgba(24,20,16,0.85)";
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = cl;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, bw, bh);
+      ctx.fillStyle = on ? "#15120f" : cl;
+      ctx.font = "800 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(t, x + bw / 2, y + bh / 2 + 1);
+    };
+    bt("all", 8, 62, s0 + 16, 28, "ALL", !!K.all, "#ffd23f");
+    bt("zo", w - 44, 62, 36, 32, "\u2212", 0, "#c8bca8");
+    bt("zi", w - 44, 98, 36, 32, "+", 0, "#c8bca8");
+    bt("quit", w - 62, 10, 54, 28, K.qt > performance.now() ? "SURE?" : "LEAVE", K.qt > performance.now(), "#ff8a6a");
+    {
+      const [a, b, f] = ozGoal7(G), W = Math.min(330, w - 150), x = w / 2 - W / 2 - (w < 600 ? 26 : 0);
+      ctx.fillStyle = "rgba(14,12,10,0.86)";
+      ctx.fillRect(x, 8, W, 46);
+      ctx.fillStyle = "#ffb066";
+      ctx.font = "400 14px 'Bungee', system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(a, x + 10, 20, W - 20);
+      ctx.fillStyle = "#f2e8d4";
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillText(b, x + 10, 36, W - 20);
+      ctx.fillStyle = "#2a241e";
+      ctx.fillRect(x + 10, 46, W - 20, 4);
+      ctx.fillStyle = D && D.b ? "#ff5a48" : D && D.H ? D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a" : "#ffd23f";
+      ctx.fillRect(x + 10, 46, (W - 20) * clamp(f, 0, 1), 4);
+      if (!K.live) {
+        ctx.fillStyle = "#8fd0ff";
+        ctx.font = "800 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("STOPPED. Give your orders, then GO", w / 2, 66 + (w < 600 ? 62 : 0));
+      }
+    }
+    const S = Z.say[0];
+    if (S) {
+      const im = ART[S.c === "jj" ? "portrait_jj" : OZPC7(S.c)], W = Math.min(340, w - 130), x = w < 600 ? s0 + 42 : w - W - 56, y = w < 600 ? 62 : 62;
+      ctx.font = "600 13px system-ui, sans-serif";
+      const ws = S.t.split(" "), ln = [];
+      let l = "";
+      for (const q of ws) {
+        if (ctx.measureText(l + q).width > W - 66) {
+          ln.push(l);
+          l = "";
+        }
+        l += q + " ";
+      }
+      ln.push(l);
+      const H = Math.max(50, 26 + ln.length * 16);
+      ctx.globalAlpha = Math.min(1, S.n * 5);
+      ctx.fillStyle = "rgba(14,12,10,0.9)";
+      ctx.fillRect(x, y, W, H);
+      ctx.strokeStyle = S.c === "jj" ? CKC9.jj : col(S.c);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, W, H);
+      if (im && im.width) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + 5, y + 5, 40, 40);
+        ctx.clip();
+        const k = 44 / im.width;
+        ctx.drawImage(im, x + 3, y + 5, 44, im.height * k);
+        ctx.restore();
+      }
+      ctx.textAlign = "left";
+      ctx.fillStyle = S.c === "jj" ? CKC9.jj : col(S.c);
+      ctx.font = "800 11px system-ui, sans-serif";
+      ctx.fillText(S.c === "jj" ? "J" : S.c === "orange" ? "ORTEGA" : colorName(S.c), x + 54, y + 13);
+      ctx.fillStyle = "#f2e8d4";
+      ctx.font = "600 13px system-ui, sans-serif";
+      ln.forEach((q, i) => ctx.fillText(q, x + 54, y + 30 + i * 16));
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+  function ozTap7(G, sx, sy) {
+    const Z = G.oz7, K = G.tac7, B = (K.ob || []).find((b) => sx >= b.x - 2 && sx <= b.x + b.w + 2 && sy >= b.y - 2 && sy <= b.y + b.h + 2);
+    if (Z.end || performance.now() - (window.__ld7 || 0) < 250) return true;
+    if (B) {
+      if (B.id === "all") {
+        K.all = !K.all;
+        K.sp = 0;
+        sfx("hum");
+        K.m = K.all ? "Everybody. Tap where." : "";
+      } else if (B.id === "zi" || B.id === "zo") {
+        K.z = clamp(K.z * (B.id === "zi" ? 1.2 : 1 / 1.2), 0.36, 1.1);
+        sfx("hum");
+      } else if (B.id === "quit") {
+        if (K.qt > performance.now()) ozEnd7(G, false, "You pulled everybody out.");
+        else {
+          K.qt = performance.now() + 2600;
+          sfx("nope");
+        }
+      }
+      return true;
+    }
+    const b2 = (K.b || []).find((b) => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
+    if (b2) {
+      if (b2.id === "mega" && !(Z.eng > 0 && tacAll7(G).length >= 6)) {
+        ozEng7(G);
+        return true;
+      }
+      if (b2.c) K.all = false;
+      return false;
+    }
+    if (!K.all) return false;
+    const x = (sx - VW9.ox) / VW9.s, y = (sy - VW9.oy) / VW9.s, U = ozOn7(G);
+    let e = null, ed = 1e9;
+    for (const q of G.enemies) {
+      if (q.hp <= 0) continue;
+      const d = Math.hypot(q.x - x, q.y - y);
+      if (d < (q.r || 14) + 26 && d < ed) {
+        ed = d;
+        e = q;
+      }
+    }
+    if (e) {
+      let n = 0;
+      for (const u of U) if (tacAp7(u) >= 0.99) {
+        u.ap7 = tacAp7(u) - 1;
+        tacQ7(u).push({ k: "at", e, n: 1 });
+        n++;
+      }
+      K.m = n ? n + " of them on it." : "Nobody's got a point. They come back.";
+      sfx(n ? "buy" : "nope");
+      return true;
+    }
+    if (x < T || y < T || x > (G.L.W - 1) * T || y > (G.L.H - 1) * T) return true;
+    const c0 = U.reduce((a2, u) => [a2[0] + u.x / U.length, a2[1] + u.y / U.length], [0, 0]), a = Math.atan2(y - c0[1], x - c0[0]), F = [[0, 0], [0, 1.5], [0, -1.5], [-1.5, 0.8], [-1.5, -0.8], [-1.5, 2.4], [-1.5, -2.4]], g = Z.eng > 0 ? 1.5 : 1;
+    U.sort((p, q) => (ozC7(G, p) === "blue" ? -1 : 0) - (ozC7(G, q) === "blue" ? -1 : 0)).forEach((u, i) => {
+      const [fx, fy] = F[i % 7];
+      const tx = x + (Math.cos(a) * fx - Math.sin(a) * fy) * T * g, ty = y + (Math.sin(a) * fx + Math.cos(a) * fy) * T * g, [px, py] = putNear(G.L, clamp(tx, T, (G.L.W - 1) * T), clamp(ty, T, (G.L.H - 1) * T), u.r || 14);
+      ozMv7(G, u, px, py);
+    });
+    sfx("buy");
+    return true;
+  }
+  function ozMv7(G, u, x, y) {
+    if (G.tac7.live) u.q7 = tacQ7(u).filter((o) => o.k !== "mv");
+    tacQ7(u).push({ k: "mv", x, y, n: 0 });
+    u.sk7 = 0;
+  }
+  function OzPic7({ k, s, st }) {
+    const [, t] = (0, import_react.useState)(0);
+    (0, import_react.useEffect)(() => {
+      void ART[k];
+      let n = 0;
+      const i = setInterval(() => {
+        if (ART_ALL[k] && ART_ALL[k].width || ++n > 60) clearInterval(i);
+        t((v) => v + 1);
+      }, 180);
+      return () => clearInterval(i);
+    }, [k]);
+    const im = ART[k];
+    return im && im.width ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(im), style: { width: s, height: s, objectFit: "cover", objectPosition: "50% 0", display: "block", ...st } }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { width: s, height: s, display: "block", background: "#1c1713", ...st } });
+  }
+  var ozB7 = (c, on, x) => ({ border: "2px solid " + c, background: on ? c : "rgba(24,19,15,0.95)", color: on ? "#15120f" : c, borderRadius: 7, fontWeight: 800, fontSize: 14, minHeight: 42, padding: "7px 12px", fontFamily: "system-ui, sans-serif", cursor: "pointer", ...x });
+  function OzMap7({ O, sel, pick: pk }) {
+    const C = { sab: "#ffd23f", home: "#9dffb0", ext: "#ff9a7a", horror: "#ff5a48", hive: "#c8e070", res: "#8fd0ff", boss: "#ff8c42", fin: "#ff8c42" };
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", { viewBox: "-3 2 106 92", style: { width: "100%", maxHeight: "min(66vh, 560px)", display: "block", background: "#14181a", borderRadius: 10, border: "2px solid #3a332b" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 8 L79 8 L82 17 L88 25 L91 34 L97 44 L96 52 L89 58 L86 68 L85 78 L80 91 L77 84 L16 84 L12 71 L9 56 L4 39 L1 24 Z", fill: "#26301f", stroke: "#8a9a6a", strokeWidth: "0.7" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M79 8 L82 17 L88 25 L91 34 L97 44 L96 52 L89 58 L86 68 L85 78 L80 91", fill: "none", stroke: "#4a8ab0", strokeWidth: "1.8", strokeLinejoin: "round" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 8 L1 24 L4 39 L9 56 L12 71 L16 84", fill: "none", stroke: "#4a8ab0", strokeWidth: "1.4", strokeLinejoin: "round" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M36 8 L42 26 L45 44 L54 62 L66 76 L80 90", fill: "none", stroke: "#3a6a88", strokeWidth: "0.8" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M12 62 L46 54 L96 53 M46 8 L46 84 M68 53 L68 30 L52 14 M68 53 L84 77", fill: "none", stroke: "#6a6252", strokeWidth: "0.55", strokeDasharray: "1.6 1" }),
+      Array.from({ length: 9 }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M" + (8 + i * 9) + " 9 V83", stroke: "rgba(160,180,120,0.09)", strokeWidth: "0.4" }, i)),
+      Array.from({ length: 7 }, (_, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 " + (18 + i * 10) + " H92", stroke: "rgba(160,180,120,0.09)", strokeWidth: "0.4" }, i)),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", { x: "46", y: "65.4", textAnchor: "middle", fontSize: "2.6", fill: "#8a7e68", fontFamily: "system-ui", fontWeight: "700", children: "THE CRATER" }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: "46", cy: "59.4", r: "3", fill: "#15120f", stroke: "#6a6252", strokeWidth: "0.5" }),
+      Object.keys(OZRG7).map((k) => {
+        const [n, x, y] = OZRG7[k], f = O.f[k], lost = f >= 5, M = O.m.filter((q) => q.r === k);
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { opacity: lost ? 0.5 : 1, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: x, cy: y, r: "5.4", fill: "rgba(" + (f > 3 ? "255,70,50" : f > 1 ? "255,170,60" : "140,220,140") + "," + (0.12 + f * 0.07) + ")" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: x - 1.3, y: y - 1.3, width: "2.6", height: "2.6", fill: lost ? "#4a2a24" : "#f2e8d4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", { x, y: y + 7.2, textAnchor: "middle", fontSize: "2.9", fontWeight: "800", fill: lost ? "#ff6a50" : "#f2e8d4", fontFamily: "system-ui", stroke: "#14181a", strokeWidth: "0.7", paintOrder: "stroke", children: lost ? n + " \xB7 LOST" : n }),
+          [0, 1, 2, 3, 4].map((i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: x - 5.6 + i * 2.3, y: y + 8.5, width: "1.9", height: "1.5", fill: i < f ? f > 3 ? "#ff5a48" : "#ffb84a" : "#3a332b" }, i)),
+          O.hv[k] ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", { x: x - 6, y: y + 1, fontSize: "4.4", textAnchor: "middle", fill: "#c8e070", fontWeight: "900", children: "\u25C9" }) : null,
+          M.map((q, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { onClick: () => pk(q), style: { cursor: "pointer" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", { cx: x + i * 6, cy: y - 6.4, r: sel && sel.id === q.id ? 4.4 : 3.5, fill: C[q.k], stroke: sel && sel.id === q.id ? "#fff" : "#14181a", strokeWidth: "0.8" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", { x: x + i * 6, y: y - 4.9, textAnchor: "middle", fontSize: "4.4", fontWeight: "900", fill: "#15120f", fontFamily: "system-ui", children: { sab: "\u2715", home: "\u2302", ext: "!", horror: "?", hive: "\u25C9", res: "\u26BF", boss: "\u2605", fin: "\u2605" }[q.k] })
+          ] }, q.id))
+        ] }, k);
+      })
+    ] });
+  }
+  function OzHq7({ go, back }) {
+    (0, import_react.useEffect)(() => {
+      for (const k of ["pq_ortega", "sq_ortega", "head_ortega", "portrait_jj", "portrait_red", "portrait_blue", "portrait_yellow", "portrait_green", "portrait_black", "portrait_white"]) void ART[k];
+    }, []);
+    const [O, setO] = (0, import_react.useState)(ozLoad7), [tab, setTab] = (0, import_react.useState)("map"), [m, setM] = (0, import_react.useState)(null), [sq, setSq] = (0, import_react.useState)([]), [sure, setSure] = (0, import_react.useState)(0), [, redo] = (0, import_react.useState)(0), tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth, wrap = (c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: c }) }), H = (t, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: c || "#ffb066" }, children: t }), tap = (fn) => () => {
+      sfx("pick");
+      fn();
+    };
+    const fresh = () => {
+      const o = ozNew7();
+      o.seen = 1;
+      ozKeep7(o);
+      setO(o);
+      setM(null);
+      setSq([]);
+      setTab("map");
+      setSure(0);
+    };
+    if (!O) return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 22, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "center", paddingTop: tall ? 8 : 4 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: "sq_ortega", s: tall ? 210 : 250, st: { objectFit: "contain" } }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 320px", maxWidth: 520 }, children: [
+        H("Ortega's Seven"),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: "He went into the plant, and he got to six of the twelve switches, and the floor went. That's how it goes, in the other one." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: "In this one it held." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: "It's five years later. Sam Ortega runs the colors out of an old school on a hill in Burlington. There's a robot who answers the phone. There are seven machines in the gym. And there are eight towns that still call." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true), onClick: tap(fresh), children: "Put the coat on" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "Back" })
+        ] })
+      ] })
+    ] }));
+    const L = O.last;
+    if (L) {
+      const C = () => {
+        const o = { ...O, last: null };
+        ozKeep7(o);
+        setO(o);
+        setM(null);
+        setSq([]);
+      };
+      return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 620, margin: "0 auto" }, children: [
+        H(L.won ? "GOT IT DONE" : "IT DIDN'T WORK", L.won ? "#9dffb0" : "#ff8a6a"),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: [
+          OZT7[L.k][0].charAt(0) + OZT7[L.k][0].slice(1).toLowerCase() + ", near " + niceName(OZRG7[L.r][0]) + ". ",
+          L.why,
+          L.won ? " You brought back " + L.pay + " scrap." : "",
+          L.sv ? " " + L.sv + (L.sv === 1 ? " person is" : " people are") + " having soup because of it." : ""
+        ] }),
+        L.N.length ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", { style: { paddingLeft: 20, lineHeight: 1.55, fontSize: 15 }, children: L.N.map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { style: { marginBottom: 5 }, children: t }, i)) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true, { marginTop: 8 }), onClick: tap(C), children: O.done ? "Go on" : "Next day" })
+      ] }));
+    }
+    if (O.done) return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 22, flexWrap: "wrap", justifyContent: "center" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: "sq_ortega", s: tall ? 200 : 240, st: { objectFit: "contain", filter: O.done === 2 ? "grayscale(0.8)" : "none" } }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 320px", maxWidth: 540 }, children: [
+        H(O.done === 1 ? "TWELVE" : "NOBODY'S CALLING", O.done === 1 ? "#9dffb0" : "#ff8a6a"),
+        (O.done === 1 ? ["He does the last one with his eyes shut. It's just a switch. It goes down like any other switch. And then there's a noise he's not heard for five years, and it takes him a minute, and it's nothing. It's what nothing sounds like.", "They walk out. White's got the list, and she ticks the other six. Nobody says anything clever. Blue has a go at it, and then he doesn't.", "On Sunday there's pot roast. There are seven places, and there's somebody in every one of them.", O.sv + " people got home. It took " + (O.d - 1) + " days."] : ["Three towns have stopped picking up. J still rings them, at noon, every day. He says it's in case.", `"We could start again," says White. She's already got her coat.`]).map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: t }, i)),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true), onClick: tap(fresh), children: "Start again" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "Title menu" })
+        ] })
+      ] })
+    ] }));
+    const all = m && (m.k === "boss" || m.k === "fin"), cap = ozSeats7(O), who = all ? OZN7.slice(1) : sq.filter((c) => !O.cr[c].h), vil = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 6 }, children: Object.keys(OZV7).map((k) => {
+      const V = OZV7[k], S = O.vi[k];
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 9, opacity: S.x ? 0.45 : 1 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: V.lg, s: 30, st: { objectFit: "contain", background: "none" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: 1, minWidth: 0 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 13, color: V.c, textDecoration: S.x ? "line-through" : "none" }, children: V.n }),
+          S.x ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12 }, children: "Finished" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", fontSize: 11.5, color: "#c8bca8" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: S.s > 0 ? S.s + (S.s === 1 ? " more hit" : " more hits") : "Ready to finish" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { flex: 1, maxWidth: 110, height: 6, background: "#2a241e", borderRadius: 3, overflow: "hidden" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { display: "block", height: 6, width: Math.min(100, S.p * 20) + "%", background: S.p >= 3.5 ? "#ff5a48" : "#ffb84a" } }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: S.p >= 3.5 ? "about to do something" : "planning" })
+          ] })
+        ] })
+      ] }, k);
+    }) });
+    const card = (q) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(() => {
+      setM(q);
+      setSq((s) => s.length ? s : OZN7.slice(1).filter((c) => !O.cr[c].h).slice(0, cap));
+    }), style: { ...ozB7(m && m.id === q.id ? "#ffd23f" : "#5a4e40"), textAlign: "left", width: "100%", display: "block", color: "#efe6d6", background: m && m.id === q.id ? "#2c241a" : "rgba(24,19,15,0.95)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: q.k === "boss" || q.k === "fin" ? "#ff8c42" : "#ffd23f" }, children: OZT7[q.k][0] }),
+      " \xB7 " + niceName(OZRG7[q.r][0]),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12.5, color: "#c8bca8" }, children: niceName(ozWho7(q)) + (ozPay7(O, q) ? " \xB7 " + ozPay7(O, q) + " scrap" : "") })
+    ] }, q.id);
+    const crew = OZN7.map((c) => {
+      const C = O.cr[c], lv2 = ozLvl7(C.x), on = c === "orange" || who.includes(c), full = !on && who.length >= cap;
+      return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: c === "orange" || all || !!C.h || !m, onClick: tap(() => setSq(on ? who.filter((q) => q !== c) : full ? [...who.slice(1), c] : [...who, c])), style: { border: "2px solid " + (on && m ? CKC9[c] || "#ff8c42" : "#3a332b"), background: on && m ? "#2c241a" : "#17130f", borderRadius: 8, padding: 4, width: 62, textAlign: "center", color: "#efe6d6", opacity: C.h && !all ? 0.5 : 1, cursor: "pointer", fontFamily: "inherit" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: OZPC7(c), s: 50, st: { borderRadius: 5, margin: "0 auto" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 12.5, color: CKC9[c] || "#ff8c42" }, children: OZNM7(c) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 11, color: "#c8bca8" }, children: C.h ? "In the shop, " + C.h + "d" : "Level " + lv2 })
+      ] }, c);
+    });
+    const tabs = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, flexWrap: "wrap", margin: "8px 0 10px" }, children: [["map", "The board"], ["shop", "The workshop"], ["who", "Who's out there"]].map(([k, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7(tab === k ? "#ffb066" : "#7a6c5a", tab === k), onClick: tap(() => setTab(k)), children: t }, k)) });
+    return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "\u25C2" }),
+        H("Ortega's Seven"),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { marginLeft: "auto", fontWeight: 800, fontSize: 14, color: "#ffd23f" }, children: [
+          "Day ",
+          O.d,
+          " \xB7 ",
+          O.sc,
+          " scrap \xB7 ",
+          ozLostN7(O),
+          " of 3 towns lost"
+        ] })
+      ] }),
+      tabs,
+      tab === "map" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 14, flexDirection: tall ? "column" : "row" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 52%", minWidth: 0 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzMap7, { O, sel: m, pick: (q) => {
+          setM(q);
+          if (!sq.length) setSq(OZN7.slice(1).filter((c) => !O.cr[c].h).slice(0, cap));
+          sfx("pick");
+        } }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 48%", minWidth: 0 }, children: !m ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 9, alignItems: "center", marginBottom: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: "portrait_jj", s: 46, st: { borderRadius: 6 } }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 14, lineHeight: 1.4 }, children: O.m.length === 1 && O.m[0].k === "fin" ? `"There aren't any calls," says J. "There's just the one you've been putting off."` : '"' + pick4(O.d, ["That's three. You can do one of them. I'm sorry. I don't make the nights any longer.", "They're all bad. I've put them in order, but it's only alphabetical.", "Pick one. The other two will still be out there in the morning, and they'll be worse."]) + '"' })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 7 }, children: O.m.map(card) })
+        ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#7a6c5a"), onClick: tap(() => setM(null)), children: "\u25C2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, color: "#ffd23f" }, children: OZT7[m.k][0] + " \xB7 " + niceName(OZRG7[m.r][0]) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12.5, color: "#c8bca8" }, children: niceName(ozWho7(m)) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { disabled: !who.length, style: ozB7("#7dff8f", true, { marginLeft: "auto", fontSize: 15, whiteSpace: "nowrap", opacity: who.length ? 1 : 0.5 }), onClick: tap(() => go(O, m, who)), children: "Roll out" })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, lineHeight: 1.45, margin: "9px 0 4px" }, children: ozText7(O, m) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 13, color: "#c8bca8", margin: "0 0 9px" }, children: [
+            OZT7[m.k][2],
+            "."
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 13, fontWeight: 700, marginBottom: 6 }, children: all ? "Everybody goes" : "Who's going: " + who.length + " of " + cap }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap" }, children: crew })
+        ] }) })
+      ] }),
+      tab === "shop" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, margin: "0 0 9px" }, children: `"Bring me metal," says Red, "and I'll bring you back in one piece." You've got ` + O.sc + " scrap." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }, children: Object.keys(OZU7).map((k) => {
+          const [n, d, c] = OZU7[k], l = O.up[k] || 0, cst = c[l];
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: cst == null || O.sc < cst, onClick: tap(() => {
+            const o = { ...O, sc: O.sc - cst, up: { ...O.up, [k]: l + 1 } };
+            ozKeep7(o);
+            setO(o);
+            sfx("mclock");
+          }), style: { ...ozB7(cst == null ? "#9dffb0" : O.sc >= cst ? "#ffd23f" : "#5a4e40"), textAlign: "left", color: "#efe6d6", opacity: cst != null && O.sc < cst ? 0.65 : 1 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffb066" }, children: n }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { float: "right", color: cst == null ? "#9dffb0" : "#ffd23f" }, children: cst == null ? "All done" : cst }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12.5, color: "#c8bca8" }, children: d }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { letterSpacing: 3, color: "#ffd23f" }, children: "\u25A0".repeat(l) + "\u25A1".repeat(c.length - l) })
+          ] }, k);
+        }) })
+      ] }),
+      tab === "who" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 18, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 300px" }, children: vil }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 280px", fontSize: 14, lineHeight: 1.5 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 8px" }, children: "Hit each of them twice where it hurts, and J will find out where they live. Then everybody goes." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 8px" }, children: "Every town you don't get to gets more frightened. At five, they stop calling. Three of those, and it's over." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { margin: "0 0 12px" }, children: "When somebody's bar fills up, they do the thing they've been planning." }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7(sure ? "#ff5a48" : "#7a6c5a", !!sure), onClick: tap(() => sure ? fresh() : setSure(1)), children: sure ? "Really start again?" : "Start the whole thing again" })
+        ] })
+      ] })
+    ] }));
+  }
   var pc6 = (ctx) => (n, a, b, w, z, o = {}) => {
     const im = ART[n];
     if (!im || !im.width) return;
@@ -150316,6 +151740,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     }
   }
   function drawEnemy(ctx, G, e) {
+    if (e.type === "oz_nest") return ozNestDraw7(ctx, G, e);
     if (e.bo9 || e.tpr9 && !TKD9) return;
     if (e.tz9 && tzDo9(ctx, G, e, () => drawEnemy(ctx, G, e))) return;
     if (e.ir9 && jjDraw9(ctx, G, e, () => ilFoe9(ctx, G, e))) return;
@@ -186788,7 +188213,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "49d645b2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a49ab9ca", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -197170,7 +198595,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (G.w9f && L.field) s *= G.w9f.spec ? w < 700 ? 0.82 : 0.6 : w < 700 ? 1 : 0.76;
     if (L.yard8) s *= G.cr7 ? 0.7 : 0.86;
     if (G.mode !== "local") s *= G.ws9 ? G.ws9.zc : camFit(G);
-    if (G.tac7) s *= 0.66;
+    if (G.tac7) s *= G.oz7 ? G.tac7.z || 0.62 : 0.66;
     if (ghOn9(G) && G.ghc) {
       s = ghS9(G, w, h);
       G.ghc.s = s;
@@ -198082,7 +199507,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     {
       const p = G.players[0], t9 = p.talk, car9 = G.car && Math.hypot(p.x - G.car.x, p.y - G.car.y) < CAR.len / 2 + 50;
-      if (t9 && !G.fl9 && !p.act && !p.inCar && !car9 && !G.talk && (p.walkAmt || 0) < 0.35) {
+      if (t9 && !G.oz7 && !G.fl9 && !p.act && !p.inCar && !car9 && !G.talk && (p.walkAmt || 0) < 0.35) {
         const t = "TALK: " + t9.nm.toUpperCase();
         ctx.font = "bold 11px system-ui, sans-serif";
         ctx.textAlign = "center";
@@ -198095,7 +199520,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     G.digI = null;
     for (const p of G.players) if (p.human && (p.dig9 || p.act && p.act.kind === "dig")) digIcon(ctx, G, p, dpr);
-    for (const p of G.players) if (p.act && p.act.kind !== "dig" && p.human && !p.climb && !p.inCar && !p.door && !p.loot && !p.stab) {
+    for (const p of G.players) if (!G.oz7 && p.act && p.act.kind !== "dig" && p.human && !p.climb && !p.inCar && !p.door && !p.loot && !p.stab) {
       const t = HOOK_SAY[p.act.kind] || (p.act.kind === "climb" ? "CLIMB" : p.act.kind === "down" ? "LADDER DOWN" : "JUMP DOWN");
       ctx.font = "bold 11px system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -198637,6 +200062,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
     HUD_G = G;
+    if (G.oz7 && !G.mga) return ozHud7(ctx, G, w, h);
     const nm = (p) => (agentBy(p.agent) || { name: "?" }).name;
     drawPanel(ctx, p1, 10, 10, (local ? "P1 \xB7 " : "") + nm(p1), G.time, "portrait_" + p1.agent);
     if (!p2.away) drawPanel(ctx, p2, 10, 60, local ? "P2 \xB7 " + nm(p2) : nm(p2) + " (AI)", G.time, "portrait_" + p2.agent);
@@ -198672,8 +200098,8 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.fillText(Math.floor(cpOf9(G.w9f, 1)) + " pts", w / 2 - 118, h - 17);
       ctx.textAlign = "center";
     }
-    const inv = ["$" + G.cash];
-    if ((G.loot || []).length) inv.push("BAG " + G.loot.length + "/" + bagCap(G));
+    const inv = G.oz7 ? [] : ["$" + G.cash];
+    if (!G.oz7 && (G.loot || []).length) inv.push("BAG " + G.loot.length + "/" + bagCap(G));
     if (G.boozeT > 0) inv.push("\u{1F943} " + Math.ceil(G.boozeT) + "s");
     if (G.players.some((p) => p.baby != null)) inv.push("CARRYING A BABY");
     if (L.town && G.wstate && G.car) inv.push(isHz9(G) ? "WIND " + Math.round(G.wstate.fuel / 0.3) + "%" : "FUEL " + Math.round(G.wstate.fuel * 10) + " mi");
@@ -199389,6 +200815,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     };
     api.current.gameOver = () => {
       const g = G.current;
+      if (g.oz7) {
+        g.over = false;
+        const p = g.players[0];
+        p.down = false;
+        p.hp = 1;
+        p.dn7 = p.dn7 || 1;
+        return;
+      }
       if (g.sim9) {
         g.over = false;
         simEnd9(g, g.sim9.md === "a" ? "b" : "a");
@@ -199447,6 +200881,13 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       const u92 = g.ui9 || "play";
       g.ui9 = null;
       setUi(u92);
+    };
+    const ozRun = (O, m, who) => {
+      ME_NEXT = Object.assign(meNew(), { name: "ORTEGA", f: false, head: 13, skin: 2, hair: 11, rank: "solo", mentor: "blue", ab: "bomb", les: {}, n: {}, indie: 1, own9: 1, pro9: 1 });
+      setHeroMode("ai");
+      start("ai", null, "orange");
+      ozGo7(G.current, O, m, who);
+      setUi("play");
     };
     const simUc = (0, import_react.useRef)(null), simRun = (C, md) => {
       const r = resume && resume.v === 1 ? resume : null, m = r && r.me || {}, k0 = {};
@@ -200045,6 +201486,22 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               st.wantPause = true;
             }
           } else update(g, dt, inp);
+          if (g.wantOz7) {
+            g.wantOz7 = 0;
+            st.sticks = { L: null, R: null };
+            const Z = g.oz7;
+            tacEl7(g, false);
+            g.tac7 = null;
+            try {
+              ozAfter7(Z.O, Z.m, Z.end);
+            } catch (e) {
+              oops(e);
+            }
+            g.oz7 = null;
+            g.sim9 = null;
+            G.current = newGame("ai");
+            api.current.setUi("oz");
+          }
           if (g.wantSim9) {
             g.wantSim9 = 0;
             st.sticks = { L: null, R: null };
@@ -201555,6 +203012,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setHeroMode("ai");
             ME_NEXT = meNew();
             newRun("maker");
+          } }, { t: "Ortega's Seven", s: "Run the colors, all over Iowa", fn: () => {
+            unlockAudio();
+            setUi("oz");
           } }, { t: "Battle sim", s: "Pick two armies. Fight, or just watch", fn: () => {
             unlockAudio();
             setUi("sim");
@@ -203096,11 +204556,15 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           ] })
         ] }) });
       })(),
+      ui === "oz" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzHq7, { go: ozRun, back: () => {
+        G.current = newGame("ai");
+        setUi("title");
+      } }),
       ui === "sim" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SimPage, { go: simRun, back: () => {
         G.current = newGame("ai");
         setUi("title");
       } }),
-      (ui === "simr" || ui === "pause" && G.current && G.current.sim9) && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SimOver, { G: G.current, play: () => setUi("play"), again: () => {
+      (ui === "simr" || ui === "pause" && G.current && G.current.sim9 && !G.current.oz7) && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SimOver, { G: G.current, play: () => setUi("play"), again: () => {
         const C = G.current.sim9;
         simRun({ a: C.a, b: C.b, at: C.at, nt: C.nt, uc: C.uc }, C.md);
       }, change: () => setUi("sim"), title: () => {
