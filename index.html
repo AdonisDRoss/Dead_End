@@ -16146,6 +16146,7 @@
       color = "#ff9a7a";
     }
     if (G.sos && VCR9.has(G.sos.kind) && SOS[G.sos.kind].voice === name && !/[,·]/.test(name)) name += " \xB7 ON THE RADIO";
+    else if (G.sos && name === "MAMA HOOT" && SOS[G.sos.kind].voice !== name && !(G.survivors || []).some((v) => v.nameSet === name)) name += " \xB7 ON THE RADIO";
     G.talk = { pic, name, text, color: color || "#ffffff", t: 4.2 };
     if (G.sos) vcSay9(G, pic, name);
     noteDown(G, name, text, { pic });
@@ -16186,8 +16187,21 @@
       cbBub9(ctx, w, h, tk, Math.min(1, tk.t * 3));
       return;
     }
-    const bw = Math.min(540, w - 260), bh = 74, x = (w - bw) / 2, y = h - bh - 14;
+    const bw = Math.min(540, w - 260), ph9 = 74, ls9 = [];
     ctx.save();
+    ctx.font = "14px system-ui, sans-serif";
+    {
+      let l = "";
+      for (const wd of String(tk.text).split(" ")) {
+        const t2 = l ? l + " " + wd : wd;
+        if (ctx.measureText(t2).width > bw - ph9 - 16 && l) {
+          ls9.push(l);
+          l = wd;
+        } else l = t2;
+      }
+      if (l) ls9.push(l);
+    }
+    const bh = Math.max(ph9, 38 + ls9.length * 18), x = (w - bw) / 2, y = h - bh - 14;
     ctx.globalAlpha = Math.min(1, tk.t * 3);
     ctx.fillStyle = "rgba(10,10,18,0.88)";
     rr(ctx, x, y, bw, bh, 10);
@@ -16196,24 +16210,14 @@
     ctx.lineWidth = 2;
     rr(ctx, x, y, bw, bh, 10);
     ctx.stroke();
-    drawPortrait(ctx, tk.pic, x + 8, y + 8, bh - 16, tk.color);
+    drawPortrait(ctx, tk.pic, x + 8, y + 8, ph9 - 16, tk.color);
     ctx.textAlign = "left";
     ctx.fillStyle = tk.color;
     ctx.font = "bold 13px system-ui, sans-serif";
-    ctx.fillText(tk.name, x + bh + 4, y + 24);
+    ctx.fillText(tk.name, x + ph9 + 4, y + 24);
     ctx.fillStyle = "#f0f0f8";
     ctx.font = "14px system-ui, sans-serif";
-    const words = tk.text.split(" "), maxW = bw - bh - 16;
-    let line = "", ly = y + 44;
-    for (const wd of words) {
-      const t2 = line ? line + " " + wd : wd;
-      if (ctx.measureText(t2).width > maxW && line) {
-        ctx.fillText(line, x + bh + 4, ly);
-        line = wd;
-        ly += 18;
-      } else line = t2;
-    }
-    if (line) ctx.fillText(line, x + bh + 4, ly);
+    ls9.forEach((l, k) => ctx.fillText(l, x + ph9 + 4, y + 44 + k * 18));
     ctx.restore();
   }
   var AGENTS = [
@@ -34138,7 +34142,7 @@
       }
       if (sv.gun && !sv.riding && !sv.climb) survFight(G, sv, dt);
       const dp = Math.hypot(p.x - sv.x, p.y - sv.y);
-      if ((sv.stuckT > 2 || dp > 22 * T) && !p.climb && !(sv.w9 && G.w9f && G.w9f.bf)) {
+      if ((sv.stuckT > 2 || dp > 22 * T) && !sv.lnPin && !p.climb && !(sv.w9 && G.w9f && G.w9f.bf)) {
         burst(G, sv.x, sv.y, "#c9b48f", 8, 90);
         const a0 = (sv.seq || 0) * 1.3;
         sv.x = p.x - Math.cos(a0) * 36;
@@ -86677,7 +86681,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: HOOTP,
       voice: "MAMA HOOT",
       land: `It's a town with one street, and everybody's outside. They're in their robes and their slippers, and they're all sitting very still, so that they don't miss it. "It's a hum," says a man with a blanket. "It's more of a ringing," says his wife. "It's out in the field," says a kid, and nobody tells him to go to bed. You look at the field. There are dead people in it. There must be thirty of them. They aren't walking around, and they aren't looking at you. They're just standing there in the stubble, all facing the same way, like people waiting for a bus. "West," says the man. "They've been like that since the horns quit. We've kind of gotten used to them." He pulls the blanket up. "Don't bump one," he says.`,
-      steps: [{ k: "hark7", pre: (G) => lnClock(G, 3), at: "noise", text: "Stop and listen. Don't bump the dead", say: "Walk a little, and then stop, baby. You can't hear a thing with those boots going.", lines: ["Stop. Now listen.", "A little to the left? I don't know. I'm on the radio.", "Don't touch them. Somebody in Mediapolis touched one."] }],
+      steps: [{ k: "hark7", pre: (G) => lnClock(G, 3), at: "noise", text: "Stop, and walk to where the rings are. Don't bump the dead", say: "Walk a little, and then stop, baby. You can't hear a thing with those boots going.", lines: ["Stop. Now listen.", "A little to the left? I don't know. I'm on the radio.", "Don't touch them. Somebody in Mediapolis touched one."] }],
       end: {
         text: `It's a phone booth. It's out in the field by itself, where there used to be a gas station, and the light's on in it. There hasn't been a phone line in this county for five years, and it's ringing. You pick it up. "Hello," says a man. He's got a really nice voice. It's the kind of voice that tells you your flight's on time. "I hope I didn't wake you. Is everybody asleep?" You look back at the street, at all those porches, and all those people sitting up in the dark. Behind you, thirty dead people turn their heads. They do it all at once. They aren't looking at you. They're looking at the phone.`,
         opts: [['"No," you tell him. "Nobody is"', "It's the truth", { pick: "no", say: `"Oh, that's a shame," says the man. He means it. You can hear him writing something down. "They must be so tired. Well. We'll see what we can do." He hangs up, very gently. Out in the field, they've all gone back to looking west.` }], ["Don't say anything", "Just breathe", { pick: "hush", say: `"That's all right," he says, after a while. "You don't have to talk. It's late." You can hear a clock on his end, and somebody putting a cup down on a saucer. "Try lying on your left side," says the man, and then he's gone. Out in the field, they've all gone back to looking west.` }]]
@@ -86693,7 +86697,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       land: `There it goes. It's four cars and an engine, and they're cream colored, and somebody's WASHED them. You drive along next to it for a while. The last car's got a ladder on the side. You've seen people do this in movies. In movies, there's a guy with a mustache who tells you when. You look at the ladder. You put a brick on the gas, and you jump. "There are bridges between you and the depot," says Mama Hoot, "and they're all low. When you see one coming, get down in between the cars. I had an uncle who didn't."`,
       steps: [
         { k: "rail7", pre: (G) => lnClock(G, 5), text: "Get to the engine. Duck between cars", say: "Go, go, go! Up front! Somebody's got to be up front!", lines: ["Thirty-one years, I've been telling people to get off the tracks.", "There's a lady down there with a pie table. She won't move. She says she paid for the spot.", "DUCK! ...Sorry. I can't see it. I just figured it was about time."] },
-        { k: "brake7", at: "cab", text: "Brake. Let it cool", say: "Is there a brake? There's got to be a brake. It'll be the big one.", lines: ["They can see you! They're waving! They're not MOVING, but they're waving!", "If it's smoking, that's bad. I know that much."] }
+        { k: "brake7", at: "cab", text: "Stand on the brake. Step off before it catches fire", say: "Is there a brake? There's got to be a brake. It'll be the big one.", lines: ["They can see you! They're waving! They're not MOVING, but they're waving!", "If it's smoking, that's bad. I know that much."] }
       ],
       end: {
         text: `It takes its time about it. The nose comes in under the depot roof, and it slides past the man with the radishes, and it slides past the man who fixes watches, and it goes "tssss," and it stops about a foot short of a lady with a pie table. She hasn't moved. She's got her arms folded. "I PAID for this spot," she says. You're still holding on to the brake. There's a brown boot wedged on the lever next to it. It's only the one, and somebody's tied the lace in a bow. There's a cup of coffee, and it's warm. There's a timetable, and it's only got two lines on it. DES MOINES 12:01, it says. BURLINGTON 5:10. "Well, that's wrong," says the lady, reading it over your arm. "There ISN'T a Des Moines."`,
@@ -86741,11 +86745,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       land: `It's the nicest street you've ever seen. The lawns are green, and the mailboxes match. There's a sprinkler going. Everybody's out in their yards, and they all look up, and they all smile at you, and they've all got their eyes about half shut. "Evening," says the man with the car. His hands are raw. He doesn't seem to know. The door of number nine isn't locked. It's warm in there, and it smells like somebody's got the iron on. There's a clock, and there's a lamp, and there's a phone on the hall table, with the receiver lying next to it. You look out the window. The man with the car's come a little closer. You didn't see him walk. He's just closer.`,
       steps: [
         { k: "seek7", pre: (G) => lnClock(G, 19.4), at: "look", sec: 1.9, nice: 7, what: ["NINE SUITS. THEY'RE ALL THE SAME", "SIXTY-FOUR LITTLE WHITE PINS", "A LIST OF NAMES. YOU'RE ON IT", `A TAPE. IT'S LABELED "MOTHERS"`, "DINNER FOR ONE. IT'S HOT"], text: "Search. They move if you don't look", say: "What do you mean, closer? ...Well, LOOK at him, then!", lines: ["Don't turn around. No. DO turn around.", "What are they doing? ...I don't like it when you don't say anything.", "Is it a nice house? It sounds like a nice house."] },
+        { k: "use", at: "phone", n: 1, sec: 0.8, label: "ANSWER IT", text: "Pick up the phone in the hall", say: "Is that the PHONE? Who's on it? ...Well, don't just let it lie there." },
         { k: "ask", text: "Pick up the phone", ev: {
           text: `You pick up the phone. It's been off the hook this whole time. He's been THERE this whole time. "Hello," says Cole. "You found the house. I'm so glad. Did you eat?" You look at the table. There's a plate, and a candle, and a napkin folded like a swan. "It's only set for one," you tell him. "Well, yes," says Cole. "It's for you." You can see your own face in the window. There are seven others behind it, and they're all smiling. "I wanted to thank you for the train," he says. "Somebody could have gotten hurt. I'd have felt terrible." You ask him what he wants. He thinks about it. He really does. "I'd like everybody to get some rest," says Cole. "Wouldn't you? You must be exhausted. You've been looking after everybody for such a long time." And that's the awful thing. You are.`,
           opts: [['"Where are the barrels?"', "All sixty-four", { pick: "where", go: "fight", say: `"Oh, here and there," says Cole. "I gave them to people to look after. You'd be surprised how nice everybody was about it. A lot of them are friends of yours." You don't like that, and he can tell. "Eat something," he says. "It's getting cold." When you turn around, the front door's open.` }], ['"You killed a whole town"', "Four hundred and six people", { pick: "said", go: "fight", say: `"That was Warren," says Cole. "It was such a waste. They're no good to anybody like that, are they? They just stand there." He sounds really sorry about it. "This is much nicer. Nobody's hungry. Nobody gets hurt. You just stop being so WORRIED." The line clicks. When you turn around, the front door's open.` }], ["Eat the dinner", "You're hungry", { pick: "ate", go: "fight", say: `It's meatloaf. It's the best you've had in five years. It's your mother's. It isn't LIKE your mother's. It's got the thing with the crackers, that she never told anybody. "There," says Cole, in your ear. "Isn't that better?" You put the fork down, very slowly, because your eyes are about half shut. When you turn around, the front door's open.` }]]
         } },
-        { k: "out7", at: "car", text: "Get back to your car. Don't hurt them", say: "Get OUT of there! Don't shake hands with anybody!" }
+        { k: "out7", at: "car", text: "Get out of there, and back to your ride. Don't hurt them", say: "Get OUT of there! Don't shake hands with anybody!" }
       ],
       done: "They've all stopped at the end of the street, in a row, with their toes on the line. They're waving."
     })
@@ -87574,7 +87579,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const [x, y] = K.hold ? L.spots.him[0] : L.spots.item[K.i];
       groundRing(ctx, G, x * T, y * T, (K.hold ? 2.1 : 1.4) * T, "#ffd23f", 0, K.hold ? "GIVE" : "PICK UP");
     } },
-    out7: { line: () => "  \xB7 RUN", marks: (G, q, S) => [[G.L.spots.car[0][0] * T, G.L.spots.car[0][1] * T, "YOUR CAR", "#7dff8f"]], rings: () => {
+    out7: { line: () => "  \xB7 RUN", marks: (G, q, S) => [[G.L.spots.car[0][0] * T, G.L.spots.car[0][1] * T, "RUN", "#7dff8f"]], rings: () => {
     } }
   });
   function trainCar(ctx, n, x0, w, h) {
@@ -87915,7 +87920,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: JOSP,
       voice: "JOSIE",
       land: `Nobody's mowed it. It's only been a few weeks, and there's a deer asleep on the ninth green. The flags are still up. Josie's got a bag with two clubs in it, and half a sandwich. "Okay," says Josie. "So you stand next to it, and you think about it, and the longer you think, the farther it goes. And then you step away. Don't think for TOO long. That's what my dad does, and then he yells at a tree." She puts a ball down, and she swings. It goes straight up, and it comes straight down. "See?" says Josie. "You do it."`,
-      steps: [{ k: "golf7", at: "cup", text: "Stand by the ball. Step away to hit it", say: "Get behind it. It goes the way you're facing. It's SUPPOSED to.", lines: ["That's fine. My dad cheats, too. He uses his foot.", "Preston hit a duck once. He sent it flowers.", "My dad says that golf's a conversation with yourself. He always loses."] }],
+      steps: [{ k: "golf7", pre: (G) => lnClock(G, 15), at: "cup", text: "Stand by the ball. Step away to hit it", say: "Get behind it. It goes the way you're facing. It's SUPPOSED to.", lines: ["That's fine. My dad cheats, too. He uses his foot.", "Preston hit a duck once. He sent it flowers.", "My dad says that golf's a conversation with yourself. He always loses."] }],
       end: {
         text: `That's three holes, and three tin boxes. They're the blue kind that cookies come in. They're full of receipts. Every one's got a number at the top, and at the bottom there's a name, in somebody's own handwriting. Josie's reading them out loud, and she's getting slower. "Grange Hall, one," says Josie. "The River King, three. The Capitol..." She stops, and she reads that one again. "These aren't bad people," she says. "I've had SOUP with these people." There's a little card clipped to each of them. Thank you so much for looking after this. It's only for a few years. C. Josie turns one over, and there's nothing on the back. "He taught me to ride a bike," she says. "Cole did. My dad was busy. He ran along behind me, holding the seat, and he kept saying, 'I've got you.'" She's looking at the deer. "He'd let go AGES ago," says Josie.`,
         opts: [[`"You don't have to come to the rest of these"`, "She's done enough", { pick: "rest", karma: 1, say: `"I know I don't," says Josie. She picks up the bag. "But somebody's got to go around and say sorry, and nobody else in my family knows how." There's one ball left. She hits it on the way out, without stopping. It goes two hundred yards, dead straight, and it rolls up to the pin. She doesn't even look.` }], ['"Is he a bad man?"', "Cole", { pick: "bad", say: `She thinks about it for a long time. "He never forgot my birthday," says Josie. "I think that's the problem. I think he really does want everybody to be okay." She shuts the tin. "He just doesn't think we're any good at it," she says.` }]]
@@ -87974,7 +87979,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       voice: "THE GUTTER GALS",
       land: `It's a nice old barn. They've lined the barrels up in rows, and somebody's chalked a number on every one. The bowling league's got matching shirts. THE GUTTER GALS, it says on the back. There are four of them, and the youngest one's about seventy. "We had one under lane six," says the one with the shotgun. "We're giving our trophies back." There are headlights coming along the road. They aren't speeding. They slow down at the end of the drive, and they put their turn signal on, and they pull in. The door folds open, and a man gets down. He's got a flashlight, and a very white pair of gloves. "Good evening, ladies," he says. "We're just here to pick up a few things."`,
       steps: [
-        { k: "steal7", at: "bus", sec: 85, max: 10, pre: (G) => lnClock(G, 20.5), text: "Stop the ones with barrels", say: "That's a foot fault! Knock him down!", lines: ["STRIKE! ...Sorry. It's a habit.", "That's a spare, hon! Get the other one!", "Did he just say EXCUSE me?"] },
+        { k: "steal7", at: "bus", sec: 85, max: 10, pre: (G) => lnClock(G, 20.5), text: "Stop the ones with barrels. Bump a dropped one to roll it back", say: "That's a foot fault! Knock him down!", lines: ["STRIKE! ...Sorry. It's a habit.", "That's a spare, hon! Get the other one!", "Did he just say EXCUSE me?"] },
         { k: "use", at: "row", n: 4, sec: 1.3, label: "COUNT", text: "Count them", say: "Whew. Somebody'd better count them. Not Doreen. Doreen counts by feel." }
       ],
       end: {
@@ -89384,7 +89389,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const w = who15(G), D = SOS.os15, [he, him, his] = w.h;
     D.land = `There are hundreds of them. It's foggy, and it's just starting to get light, and they're coming over the hill and down the other side with their eyes half shut. You can see the edge from here. They don't stop at the edge. There's a ramp. You're looking for ${w.n}, and from the back, everybody looks the same. So you start turning people around, so you can see their faces. "Good morning," they say, one after another. "Good morning. Good morning." You've got a pair of boots under your arm.`;
     D.steps[0].text = "Find " + w.n + ". Look at their faces";
-    D.steps[1].text = "Hold on to " + w.n + ". Get back to the car";
+    D.steps[1].text = "Hold on to " + w.n + ", and keep walking. Get back to your ride";
     D.pic = HOOTP;
     D.voice = "MAMA HOOT";
     D.steps[1].say = "You've got " + him + "? Don't let go! Whatever it says, don't let GO!";
@@ -89415,7 +89420,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: BANJP,
       voice: "THE MAN WITH THE BANJO",
       land: `They've got a fire, and there's a creek, and there's a coffee pot the size of a bucket. There are people all over the place in blankets, leaning on each other. They've got that look. There's a kid poking his brother with a stick. "He ASKED me to," says the kid. The man with the banjo starts the song again, and everybody groans, and then everybody sings it, because you have to do something. "Keep moving around," he tells you. "There's coffee, and there's cold water, and there's always wood to get. If somebody gets up and starts walking, go and turn them around. And if you see a couch out there, don't sit on it." You ask him why there'd be a couch. "There ISN'T one," he says. "That's what I'm telling you."`,
-      steps: [{ k: "awake8", nights: 3, sec: 34, pre: (G) => lnClock(G, 22), text: "Stay up. Coffee, creek, firewood", say: "Everybody know the words? You'd BETTER know the words.", lines: ["Somebody poke Walter.", "I know one other song. It's a lullaby. I'm not going to play it.", "What's the capital of Nebraska? No! Don't close your eyes to think!", "Who brought a PILLOW? Give me that."] }],
+      steps: [{ k: "awake8", nights: 3, sec: 34, pre: (G) => lnClock(G, 22), text: "Don't nod off. Coffee, the creek, wood for the fire. Turn sleepwalkers around", say: "Everybody know the words? You'd BETTER know the words.", lines: ["Somebody poke Walter.", "I know one other song. It's a lullaby. I'm not going to play it.", "What's the capital of Nebraska? No! Don't close your eyes to think!", "Who brought a PILLOW? Give me that."] }],
       end: {
         text: `The sun comes up, and it's only the sun. The wind's changed. You can smell manure, and it's beautiful. "I believe that's it," says the man with the banjo. He's got two strings left. All over the camp, people are lying down right where they are, like coats falling off a hook. He goes around and counts them, and he puts their hats over their faces. You'd like to lie down, too. You'd like it more than anything that you've ever wanted. There's a kid standing in front of you with a stick. "Do you want me to poke you?" says the kid.`,
         opts: [['"Yes, please"', "You've still got to drive home", { pick: "poke", say: `He rides along with you for the first six miles, and he does it every time you go over a bump, and he never once smiles. He's the best there is. You let him out at his grandmother's, and you wave, and you drive another mile or so. There's a light on, way out in a field. That's nice. Somebody's left their porch light on.` }], [`"I'm okay. I'm just resting my eyes"`, "Only for a second", { pick: "rest", say: `"That's what Walter said," says the kid. You look around for Walter. There's a hat. You sit in the car for a while before you start it. When you do start it, the road's got corners in it that you don't remember. There's a light on, way out in a field. That's nice. Somebody's left their porch light on.` }]]
@@ -89428,7 +89433,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "me_os13",
       voice: "A VOICE",
       land: `It's just like it was. There's the porch, and there's the step, and there's a moth going around the bulb. You walk toward it, and it doesn't get any closer. It's fog, all the way around, and now there's more than one light. "Over here, sweetheart," says your mom. "Over HERE," says your mom, from the other side. "And wipe your feet." You stop. They're both her. They've both got the voice exactly right. You stand there in the wet grass, and you try to think. It isn't what she sounded like. Anybody could do that. It's what she'd actually SAY.`,
-      steps: [{ k: "mom8", n: 6, pre: (G) => lnClock(G, 23), text: "Go to the one that's really her" }],
+      steps: [{ k: "mom8", n: 6, pre: (G) => lnClock(G, 23), text: "Read what they say. Go to the one that sounds like your mom" }],
       end: {
         text: `You're on the porch. The step's loose, just the way it ought to be. The door's open, and it's warm in there, and you can smell the iron. She's standing there with the light behind her, so you can't quite see her face. "There's my baby," says your mom. "Come on in. You're so tired." You've got one hand on the rail. It's one more step. It's all you've wanted, every single night, for five years. "Mom?" you say. "What's wrong with my hair?" There's a wait. It isn't a long one. "Nothing, honey," she says. "It looks PERFECT." And it goes right through you, all the way down. There was never one day, in your entire life, when your mother thought there was nothing wrong with your hair.`,
         opts: [[`"You're not her"`, "You know. You've known the whole time", { pick: "not", say: `The light goes out. It isn't a porch. It's a fence post, with a cream-colored speaker nailed to it, and you're up to your shins in a ditch, and it's raining. There's a tape going around. You put your ear up to it. There aren't any words on it. It's just a man, humming. You did all the rest of it yourself.` }], ["Stay another minute", "You know. Just one more minute", { pick: "stay", say: `She doesn't say anything else. She stands there with the light behind her, and you look. You get to look for a really long time. Then you reach out, and you feel around for the wire, and you close your hand on it. "Bye, Mom," you say. It's a fence post. It's raining. There's a tape going around, and there's nothing on it but a man, humming.` }]]
@@ -89442,7 +89447,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: "pq_ushf",
       voice: "THE LADY IN THE GLOVES",
       land: `It's two in the morning, and you're standing at the side of the road in somebody else's pajamas. There are five other people waiting. They've all got their eyes half shut, and one of them's brought her cat. The bus is right on time. It hardly makes a sound. The doors fold open, and there's a lady in white gloves at the top of the steps. "Good evening," she says. "Watch your step. There's plenty of room." You find a seat, all the way in the back. It's a really comfortable seat. There's an usher in the aisle, with a flashlight, and he's walking up and down, shining it in people's faces. The doors close. You'd like to see where you're going. That means getting to the front.`,
-      steps: [{ k: "sneak8", pre: (G) => lnClock(G, 2), text: "Move up when he isn't looking", say: "Everybody comfortable? Lovely.", lines: ["Nearly there, folks.", "Is somebody HUMMING? ...Oh, good. It's ours.", "We'll be coming around with water.", "Row nine looks awfully alert. ...No. He's just got big eyes."] }],
+      steps: [{ k: "sneak8", pre: (G) => lnClock(G, 2), text: "Move up an empty seat at a time. Sit still when he looks", say: "Everybody comfortable? Lovely.", lines: ["Nearly there, folks.", "Is somebody HUMMING? ...Oh, good. It's ours.", "We'll be coming around with water.", "Row nine looks awfully alert. ...No. He's just got big eyes."] }],
       end: {
         text: `The driver's asleep. He's smiling, and his hands are at ten and two, and he's doing forty-five. Past him there's the windshield, and there's a hill, and you go over it, and then you can see. It's the crater. There are lights in it. They go around, and around, and down, like water going down a drain. It's all headlights. It's all white buses, and every one of them has got its turn signal on. And at the very bottom there's something square and bright, with doors in it, and people are going in. They're going in two by two. They're holding hands. Nobody's pushing. Behind you, the usher's stopped walking. "Excuse me," he says. "I believe you're in the wrong seat."`,
         opts: [["Take the wheel, and turn it around", "There are forty people on here", { pick: "turn", karma: 1, say: `You lean across the driver, and you turn the whole bus around in a field of beans. Things fall off the racks. People fall off the seats. "HEY!" says somebody, and it's the best sound you've ever heard. The usher goes all the way down the aisle on his back, very politely, right to the end. The cat's furious. So that's forty people, and a cat, and a bus.` }], ["One more turn. Count the doors", "You'll only get one look", { pick: "look", say: `You stay for one more time around. You count three doors, and two elevators, and there's a man standing up on the roof, in a dark suit, with a cup of coffee. He's watching the buses come in. He looks tired. Then you pull the emergency brake, and you kick the back door open, and you start helping people off into the beans.` }]]
@@ -89455,7 +89460,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       pic: HOOTP,
       voice: "MAMA HOOT",
       land: "",
-      steps: [{ k: "find8", pre: (G) => lnClock(G, 5.2), text: "", say: "What would make them turn around, baby? THINK. You know them better than he does.", lines: ["Look at their hands. You'd know their hands.", "Say something STUPID. Say something they'd have to correct.", "Keep looking. I'm right here. I'm not going anywhere."] }, { k: "lead8", at: "car", text: "" }],
+      steps: [{ k: "find8", pre: (G) => {
+        lnClock(G, 5.2);
+        sync15(G);
+      }, text: "", say: "What would make them turn around, baby? THINK. You know them better than he does.", lines: ["Look at their hands. You'd know their hands.", "Say something STUPID. Say something they'd have to correct.", "Keep looking. I'm right here. I'm not going anywhere."] }, { k: "lead8", at: "car", text: "" }],
       end: { text: "", opts: [[`"Don't you ever do that again"`, "You're not angry. You're something, though", { pick: "never", karma: 1, say: "" }], ["Don't say anything. Just drive", "It'll keep", { pick: "drive", say: "" }]] }
     })
   });
@@ -89479,10 +89487,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.water(30, 1, 57, 4);
       for (const [x, y] of [[14, 6], [16, 26], [50, 27], [52, 17], [24, 29], [38, 30]]) h.put("fp_tree_l", x, Math.min(29, y));
       for (const [x, y] of [[21, 9], [53, 9], [46, 29]]) h.put("fp_tree_m", x, y);
-      h.put("fp_log", 32, 21);
-      h.put("fp_log", 41, 13);
-      h.put("prop_logs", 20, 19);
-      h.put("prop_logs2", 52, 23);
+      for (const [k, x, y] of [["fp_log", 32, 21], ["fp_log", 41, 13], ["prop_logs", 20, 19], ["prop_logs2", 52, 23]]) {
+        h.put(k, x, y);
+        L.props[L.props.length - 1].looted = true;
+      }
       h.spots.fire = [[37.5, 17.6]];
       h.spots.pot = [[30.6, 14.6]];
       h.spots.creek = [[43, 6.2]];
@@ -90141,7 +90149,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, marks: (G, q, S) => {
       const K = q.ld8, v = G.L.me8;
       if (!K || !v) return [];
-      return K.hold ? [[G.L.spots.car[0][0] * T, G.L.spots.car[0][1] * T, "YOUR CAR", "#7dff8f"]] : [[v.x, v.y, who15(G).n.toUpperCase(), "#ff8c42"]];
+      return K.hold ? [[G.L.spots.car[0][0] * T, G.L.spots.car[0][1] * T, "BACK", "#7dff8f"]] : [[v.x, v.y, who15(G).n.toUpperCase(), "#ff8c42"]];
     }, rings: () => {
     } }
   });
@@ -90341,6 +90349,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           ctx.fillRect(P.x - W / 2 - 2, P.y - 80, W + 4, 10);
           ctx.fillStyle = K.z > 0.7 ? "#ff5a3a" : K.z > 0.4 ? "#ffb03a" : "#cfe0ff";
           ctx.fillRect(P.x - W / 2, P.y - 78, W * K.z, 6);
+          if (k === "os12" && K.z <= 0.7) {
+            ctx.font = "bold 10px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#fff4d8";
+            ctx.fillText("SLEEPY", P.x, P.y - 84);
+          }
           if (K.z > 0.7) {
             ctx.font = "bold 10px system-ui, sans-serif";
             ctx.textAlign = "center";
@@ -90380,8 +90394,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           ctx.arc(o.x * T + 24 + m, (o.y - 2.4) * T + Math.cos(G.time * 4 + o.y) * 9, 2.4, 0, 6.283);
           ctx.fill();
         }
-        const vis = 7.2 * T, dx = o.x * T - c.x, dy = o.y * T - c.y, tx = c.x + clamp(dx, -vis, vis), ty = c.y + clamp(dy, -3.1 * T, 4.2 * T);
-        thought8(ctx, tx, ty - 74, o.t);
         ctx.globalAlpha = 1;
       }
       if (K && K.fl > 0) {
@@ -105624,7 +105636,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     gdnPic9(ctx, G, K, at, P, w * 0.5 - W / 2, h - H - 20, W, H, 0);
   }
   var VCR9 = new Set("rig thunder barrage fogfires ml4 ks3 os1 os2 os3 os5 os15 os16 os18 os19 os21 os23 nw3 my19x".split(" "));
-  var VCX9 = new Set("ml14 hp6 hp8 hu5 hu6 hu8 hu9 hu18 nw6 nw8 gv3 gv5 os13 os22 os25 rv16".split(" "));
+  var VCX9 = new Set("ml14 hp6 hp8 hu5 hu6 hu8 hu9 hu18 nw6 nw8 gv3 gv5 os10 os13 os14 os22 os25 rv16".split(" "));
   var VCV9 = new Set("drive ride row ice pirate post furrow dive7 rail7 brake7 canoe6 ferry7 tug7 wave7 catch race6 sling6".split(" "));
   var VCS9 = { pf_gg_1: "gg_clerk", pf_gg_4: "sq_hale", pf_gr_1: "gr_farmer", pf_gr_4: "sq_june", pf_hl_0: "hl_rider", pf_hl_2: "hl_mech", pf_hl_4: "hl_boss", pf_ip_0: "ip_trooper", pf_ip_1: "ip_sergeant", pf_ip_3: "ip_rifle", pf_ip_4: "ip_longcoat", pf_mc_0: "mc_doctor", pf_mc_1: "mc_nurse", pf_no_0: "no_lookout", pf_no_1: "no_tech", pf_no_4: "sq_hoot", pf_rk_2: "rk_gunner", pf_rk_4: "sq_king", pq_clerk6: "sq_clerk6", portrait_red: "p1_full" };
   var vcNm9 = (s) => String(s || "").replace(/\s*[,·].*$/, "").replace(/^(SGT\.|DR\.|MR\.|MRS\.|MISS|CORPORAL|THE)\s+/, "").trim();
@@ -183013,7 +183025,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "16ffc930", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "2401e24e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -194696,13 +194708,55 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         const [sx, sy] = toScreen(L.stolenCar.x, L.stolenCar.y);
         drawArrow(ctx, w, h, sx, sy, "#ffd23f", "YOUR CAR");
       }
-      if (G.car && G.car.alive && !G.players.some((p) => p.inCar)) {
+      if (G.car && G.car.alive && !G.players.some((p) => p.inCar) && !(G.sos && !G.sos.done && /^os(2|8|14)$/.test(G.sos.kind))) {
         const [sx, sy] = toScreen(G.car.x, G.car.y);
         drawArrow(ctx, w, h, sx, sy, "#7fb2ff", sbRide(G) ? "BUS" : rdLb9(G));
       }
       if (G.zip9 && G.zip9.st === "up" && G.zip9.L === L && !G.players[0].climb) {
         const z = G.zip9, p = G.players[0], e = Math.hypot(p.x - z.A[0], p.y - z.A[1]) < Math.hypot(p.x - z.B[0], p.y - z.B[1]) ? z.A : z.B, [sx, sy] = toScreen(e[0], e[1]);
         drawArrow(ctx, w, h, sx, sy, "#e8c078", "HOOK");
+      }
+      if (L.hk7 && L.hk7.r && L.hk7.r.length && G.sos && G.sos.kind === "os1" && !G.sos.done && !G.wev) {
+        const [sx, sy] = toScreen(G.players[0].x, G.players[0].y);
+        ctx.save();
+        ctx.lineCap = "round";
+        for (const r of L.hk7.r) for (let n = 0; n < 3; n++) {
+          const u = r.t / 1.5 - n * 0.1;
+          if (u < 0 || u > 1) continue;
+          ctx.strokeStyle = "rgba(255,226,140," + (1 - u) * (1 - n * 0.25) + ")";
+          ctx.lineWidth = 5 - n;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 104 - u * 58 - n * 13, r.a - 0.4, r.a + 0.4);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (L.mm8 && L.mm8.o && G.sos && G.sos.kind === "os13" && !G.sos.done && !G.wev) {
+        const K = L.mm8, used = [];
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, K.ot * 1.6);
+        for (const o of K.o) {
+          const [sx, sy] = toScreen(o.x * T, (o.y - 2.6) * T), x = clamp(sx, 128, w - 128);
+          let y = clamp(sy, w < 600 ? 196 : 172, h - 34);
+          const dn = y > h / 2 ? -62 : 62;
+          for (let z = 0; z < 4 && used.some(([a2, b]) => Math.abs(a2 - x) < 226 && Math.abs(b - y) < 58); z++) y += dn;
+          used.push([x, y]);
+          const a = Math.atan2(sy - y, sx - x), off = Math.hypot(sx - x, sy - y) > 20;
+          thought8(ctx, x, y, o.t);
+          if (off) {
+            ctx.save();
+            ctx.translate(x + Math.cos(a) * 114, y - 26 + Math.sin(a) * 42);
+            ctx.rotate(a);
+            ctx.fillStyle = "#ffe2a0";
+            ctx.beginPath();
+            ctx.moveTo(9, 0);
+            ctx.lineTo(-7, -7);
+            ctx.lineTo(-7, 7);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
       }
       if (L.pres9) {
         const [sx, sy] = toScreen(L.pres9.x, L.pres9.y);
@@ -198326,7 +198380,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setUi(nx);
           }
         };
-        const opts = v.res != null ? [[v.enc ? "Fight" : v.back ? "Go on" : "Drive on", ""]] : E.opts;
+        const long9 = !E.low && !E.big && String(v.res != null ? v.res : E.text || "").length > 560, opts = v.res != null ? [[v.enc ? "Fight" : v.back ? "Go on" : "Drive on", ""]] : E.opts;
         if (E.wheel && v.res == null) return E.wheel(g, () => {
           if (g.goUi9) {
             const u9g = g.goUi9;
@@ -198335,7 +198389,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             setUi(u9g);
           } else setEncTick((t) => t + 1);
         });
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: E.low ? "flex-end" : "center", justifyContent: "center", background: E.bg ? "#000 url(" + E.bg + ") center 35% / cover no-repeat" : E.low ? "transparent" : "rgba(0,0,0,0.55)", zIndex: 30 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: E.low ? "min(760px, 88vw)" : E.big ? "min(690px, 94vw)" : "min(560px, 94vw)", marginBottom: E.low ? "max(6px, env(safe-area-inset-bottom))" : 0, maxHeight: "92vh", overflowY: "auto", background: "#17120d", border: "2px solid #d8b060", borderRadius: 12, padding: "12px 14px", color: "#eee", fontFamily: "system-ui, sans-serif", boxSizing: "border-box" }, children: [
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, display: "flex", alignItems: E.low ? "flex-end" : "center", justifyContent: "center", background: E.bg ? "#000 url(" + E.bg + ") center 35% / cover no-repeat" : E.low ? "transparent" : "rgba(0,0,0,0.55)", zIndex: 30 }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { width: E.low ? "min(760px, 88vw)" : E.big || long9 ? "min(730px, 94vw)" : "min(560px, 94vw)", marginBottom: E.low ? "max(6px, env(safe-area-inset-bottom))" : 0, maxHeight: "94vh", overflowY: "auto", background: "#17120d", border: "2px solid #d8b060", borderRadius: 12, padding: long9 ? "9px 14px" : "12px 14px", color: "#eee", fontFamily: "system-ui, sans-serif", boxSizing: "border-box" }, children: [
           ART["ev_" + v.id] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART["ev_" + v.id]), style: { width: "100%", maxHeight: "34vh", objectFit: "cover", borderRadius: 8, marginBottom: 8, display: "block" } }),
           E.band && ART[E.band] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[E.band]), style: { width: "100%", maxHeight: "36vh", objectFit: "cover", borderRadius: 8, marginBottom: 8, display: "block" } }),
           E.pic && ART[E.pic] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART[E.pic]), style: { float: "right", width: 92, height: 88, objectFit: "contain", margin: "0 0 6px 10px", borderRadius: 8, border: "2px solid #d8b060", background: "#000" } }),
@@ -198349,7 +198403,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               setEncTick((t) => t + 1);
             } }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : 15, lineHeight: E.low ? 1.25 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: lk6(g, v.res != null ? v.res : E.text) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: E.low ? 13 : long9 ? 14.5 : 15, lineHeight: E.low ? 1.25 : long9 ? 1.33 : 1.4, margin: E.low ? "0 0 6px" : "8px 0 10px", color: v.res != null ? "#f2e6c8" : "#e8dcc8", fontStyle: v.res != null ? "normal" : "italic", whiteSpace: E.who6 ? "pre-line" : void 0 }, children: lk6(g, v.res != null ? v.res : E.text) }),
           v.res == null && E.node && E.node(g, () => {
             if (g.goUi9) {
               const u9g = g.goUi9;
@@ -198362,7 +198416,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             S.current.sticks = { L: null, R: null };
             setUi("play");
           }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: E.low ? "repeat(" + opts.length + ", 1fr)" : opts.length > 1 ? "1fr 1fr" : "1fr", gap: 8 }, children: opts.map((o, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-back": k === exitOf(opts) ? "" : void 0, onClick: () => pick2(k), style: { background: "#26201a", color: "#f2ece2", border: "1px solid #5a4e40", borderRadius: 8, padding: "8px 10px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gridTemplateColumns: E.low ? "repeat(" + opts.length + ", 1fr)" : long9 && opts.length === 3 && window.innerWidth > 640 ? "1fr 1fr 1fr" : opts.length > 1 ? "1fr 1fr" : "1fr", gap: 8 }, children: opts.map((o, k) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { "data-back": k === exitOf(opts) ? "" : void 0, onClick: () => pick2(k), style: { background: "#26201a", color: "#f2ece2", border: "1px solid #5a4e40", borderRadius: 8, padding: "8px 10px", textAlign: "left", minHeight: 44, fontFamily: "inherit" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 14 }, children: o[0] }),
             o[1] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8, marginTop: 2 }, children: o[1] })
           ] }, k)) })
