@@ -34222,7 +34222,8 @@
       wpSmk9(G, (sv.x + tgt.x) / 2, (sv.y + tgt.y) / 2);
       return;
     }
-    const n = W.beam ? 1 : W.pellets || 1, sp = W.beam ? 950 : W.spd, ck = C ? palShot(G, C) : 1, cs = C && palHas(G, C, "steady") ? 0.75 : 1;
+    const set9 = sv.gun.w === "fullset" && (sv.n10 = (sv.n10 || 0) + 1) % 10 === 0;
+    const n = W.beam ? 1 : W.pellets || 1, sp = W.beam ? 950 : W.spd, ck = (C ? palShot(G, C) : 1) * (set9 ? 5 : 1), cs = C && palHas(G, C, "steady") ? 0.75 : 1;
     for (let k = 0; k < n; k++) {
       const ang = a + (n > 1 ? (k / (n - 1) - 0.5) * W.spread * cs : (Math.random() - 0.5) * ((W.spread || 0) + 0.11 * (1 - lv2 / 10) + 0.01) * cs);
       G.bullets.push({
@@ -34243,10 +34244,11 @@
         fx9: W.fx9,
         nl9: W.nl9,
         src9: sv,
+        fs9: sv.gun.w === "fullset" ? set9 ? 2 : 1 : 0,
         age: 0,
         r: W.boom ? 6 : 4,
-        color: "#9dffb0",
-        pierce: (W.pierce || 0) + (C && !W.boom && palHas(G, C, "through") ? 1 : 0),
+        color: set9 ? "#ff5ab4" : "#9dffb0",
+        pierce: (W.pierce || 0) + (set9 ? 2 : 0) + (C && !W.boom && palHas(G, C, "through") ? 1 : 0),
         boom: W.boom,
         boomDmg: W.boomDmg,
         hitIds: null,
@@ -48066,7 +48068,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     const gn = sv.gun && hands9(sv), g = gn ? gn.w === "claws" || gn.w === "lclaw" ? null : ART["w_" + gn.w] : sv.tool && (sv.atWork || sv.atWork === void 0) && ART[sv.tool];
     if (!g || !g.width) return null;
-    const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : D.hands === 2 ? 38 : 19;
+    const D = gn ? WEAPONS[gn.w] : null, len = !D ? TOOL_LEN[sv.tool] || 26 : D.cls === "melee" ? 26 : gn.w === "fullset" ? 46 : D.hands === 2 ? 38 : 19;
     return holdGun(ctx, g, D || { hands: 1, grip: 0.2 }, len, W, H, top, { dg: gn && DNG9[gn.w] && [gn.w, sv], two: !D && (TOOL_LEN[sv.tool] || 0) > 30, kick: (sv.recoil || 0) * 3, swing: sv.swing > 0 ? -sv.swing * 6 : 0, extra: sv.tool === "t_pan" && sv.atWork ? (l, th, gr) => {
       ctx.fillStyle = dishOf(HUD_G)[1];
       ctx.beginPath();
@@ -49072,9 +49074,10 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var hasComp = (G, id) => !!(G && G.comp && G.comp.with && G.comp.with.includes(id));
   var compHurt = (G, id) => (comps(G).hurt || {})[id] > wNow(G);
   var COMP_MAX = 2;
+  var cGun9 = (G, id) => id === "dee" && (comps(G).nlg9 || qState(G, "dd4") === "done") ? "fullset" : COMP[id].gun;
   function mkComp(G, id, x, y) {
     const C = COMP[id], s = mkSurvivor(x, y, false);
-    Object.assign(s, { comp: id, nameSet: C.name, spr: "co_" + id, qPic: "pq_co_" + id, state: "comp", story: true, leader: 0, seq: 9e5, hp: 1e3, max: 1e3, chp: palMax(G, id), kid: false, type: 10, tint: 10, voice: id === "clerk" || /raider|pilot|choir|mechanic|kes/.test(id) ? "f" : "m", gun: C.gun ? { w: C.gun, ammo: 9999 } : null, tough: 3, incar: false, riding: false });
+    Object.assign(s, { comp: id, nameSet: C.name, spr: "co_" + id, qPic: "pq_co_" + id, state: "comp", story: true, leader: 0, seq: 9e5, hp: 1e3, max: 1e3, chp: palMax(G, id), kid: false, type: 10, tint: 10, voice: id === "clerk" || /raider|pilot|choir|mechanic|kes/.test(id) ? "f" : "m", gun: C.gun ? { w: cGun9(G, id), ammo: 9999 } : null, tough: 3, incar: false, riding: false });
     return s;
   }
   var placeFac = (G) => {
@@ -51306,7 +51309,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   for (const k of ["stand", "sit", "sleep"]) DEFAULT_ART["dx_" + k] = "art/dx_" + k + ".png";
   DEFAULT_ART.pq_dex = "art/pq_dex.png";
-  COMP.dee.lines.push("Dex likes you. Dex likes everybody. It's a real problem for a guard dog.", "He sleeps on the seat tops. I've tried moving him. He just looks at you.");
+  COMP.dee.lines.push("Dex likes you. Dex likes everybody. It's a real problem for a guard dog.", "He rides up front. I've tried moving him. He just looks at you.");
   var DEX_WANT = { any: ["ANYTHING", 0.8], food: ["FOOD", 0.62], med: ["MEDICINE", 0.45], ammo: ["AMMO", 0.55], scrap: ["SCRAP", 0.65], gas: ["GAS", 0.4], part: ["CAR PARTS", 1] };
   var DEX_ITEM = { food: () => pickItem((i) => i.food), med: () => pickItem((i) => i.heal && !i.food && !i.booze) };
   var pickItem = (f) => {
@@ -51679,44 +51682,48 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       if (K.trunk === 1 && G.area !== "world") K.trunk = 2;
       return;
     }
-    if (!K.dexSaid) {
+    if (!K.drv9) {
+      K.drv9 = 1;
       K.dexSaid = 1;
-      say(G, "pq_co_dee", "D", "Don't move the dog. He called it.", "#ffd9a0");
-      G.talk.t = 5;
+      say(G, "pq_co_dee", "D", "Keys, mijo. I drive. You point. Dex has the front. He called it.", "#ffd9a0");
+      G.talk.t = 6;
       return;
     }
     if (K.with.length > 1 && !K.trunk) {
       K.trunk = 1;
-      say(G, "pq_co_dee", "D", "There's two seats. Dex has the top. You're in the trunk. It's a nice trunk, I vacuumed.", "#ffd9a0");
+      say(G, "pq_co_dee", "D", "There's room for two back there. It's the trunk. It's a nice trunk, I vacuumed.", "#ffd9a0");
       G.talk.t = 6;
     }
   }
+  var deeDr9 = (G) => dexIn(G) ? compSeats(G).find((q) => q.comp === "dee") || null : null;
   function drawRoadster(ctx, G, Lc, Wc, who) {
-    const K = comps(G);
     let { d, p, back } = who;
-    if (K.trunk === 1 && back && p) {
-      const you = d;
-      d = p;
-      p = back;
-      back = you;
+    const her = d && deeDr9(G);
+    let rear = back ? [back] : [];
+    if (her) {
+      rear = [d, p, back].filter((q) => q && q !== her && q.comp !== "dee").slice(0, 2);
+      d = her;
+      p = null;
     }
-    if (back) {
+    if (rear.length) {
       ctx.fillStyle = "#0e0c12";
       ctx.beginPath();
-      rr(ctx, -Lc * 0.485, -Wc * 0.3, Lc * 0.135, Wc * 0.6, 5);
+      rr(ctx, -Lc * 0.485, -Wc * 0.33, Lc * 0.135, Wc * 0.66, 5);
       ctx.fill();
       ctx.save();
       ctx.beginPath();
-      ctx.rect(-Lc * 0.485, -Wc * 0.32, Lc * 0.15, Wc * 0.64);
+      ctx.rect(-Lc * 0.485, -Wc * 0.35, Lc * 0.15, Wc * 0.7);
       ctx.clip();
-      const im = personArt(G, back);
-      if (im && im.width) drawSeated(ctx, im, -Lc * 0.475, 0, Wc * 0.5);
+      rear.forEach((q, k) => {
+        const im = personArt(G, q);
+        if (im && im.width) drawSeated(ctx, im, -Lc * 0.475, rear.length > 1 ? (k ? 0.165 : -0.165) * Wc : 0, Wc * (rear.length > 1 ? 0.38 : 0.5));
+      });
       ctx.restore();
       ctx.fillStyle = "#1c50e0";
       ctx.strokeStyle = "#0b1440";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      rr(ctx, -Lc * 0.355, -Wc * 0.31, Lc * 0.03, Wc * 0.62, 3);
+      rr(ctx, -Lc * 0.355, -Wc * 0.34, Lc * 0.03, Wc * 0.68, 3);
       ctx.fill();
       ctx.stroke();
     }
@@ -51728,6 +51735,18 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!im || !im.width) return;
     const t = performance.now() / 1e3, len = Wc * 0.86, w = len * im.width / im.height;
     ctx.save();
+    if (deeDr9(G)) {
+      const sit = ART.dx_sit, h = Wc * 0.62;
+      if (sit && sit.width) {
+        const sw = h * sit.width / sit.height;
+        ctx.translate(-Lc * 0.125, Wc * 0.2);
+        ctx.rotate(Math.PI / 2 + Math.sin(t * 2.1) * 0.05);
+        ctx.transform(1, 0, Math.sin(t * 8) * 0.03, 1, 0, 0);
+        ctx.drawImage(sit, -sw / 2, -h * 0.52, sw, h);
+      }
+      ctx.restore();
+      return;
+    }
     ctx.translate(-Lc * 0.205, Wc * 0.03);
     ctx.rotate(Math.PI + Math.sin(t * 3) * 0.03);
     ctx.transform(1, 0, Math.sin(t * 7) * 0.05, 1, 0, 0);
@@ -62712,6 +62731,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }, 300);
   };
+  Object.assign(DEFAULT_ART, { w_fullset: "art/nw_fullset.png", w_fullset_s: "art/nw_fullset_s.png" });
   Object.assign(DEFAULT_ART, { end_order2: "art/end_order2.jpg", end_neighbors: "art/end_neighbors.jpg", end_order3: "art/end_order3.jpg", end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
     haulers: ["MILE 61", "The highway has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
@@ -63640,7 +63660,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
             " up"
           ] }),
           !isD && KY9[id] && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { onClick: () => trGo9("L:" + id), style: { marginTop: 8, minHeight: 40, width: "100%", borderRadius: 8, border: "1px solid #8a6a2c", background: "#2a2118", color: "#ffd58a", font: "700 13px system-ui, sans-serif", cursor: "pointer" }, children: "Family" }),
-          isD && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 6, color: "#a89c8a" }, children: "White, one gray patch, blue bandana. Sleeps on the seat tops." }),
+          isD && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { marginTop: 6, color: "#a89c8a" }, children: "White, one gray patch, blue bandana. Rides up front." }),
           isD && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
             "Has found ",
             found,
@@ -75352,9 +75372,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         const pk = qPicked(G, e.id), txt = e.afterBy && e.afterBy[pk] || e.after;
         mePage(G, { pic, title: e.t.toUpperCase(), text: txt, opts: [["All right", e.gotL || "", (g) => {
           qSet(g, e.id, "done");
-          if (e.got) e.got(g);
+          const pg = e.got && e.id === "dd4" ? e.got(g) : e.got && (e.got(g), 0);
           indieSave(g);
-          return { go: "play" };
+          return pg ? lnAgain(g) : { go: "play" };
         }]] });
         return true;
       }
@@ -76522,9 +76542,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         op: { k: "dd3", at: "MARSHALLTOWN", r: [6, 14] },
         yes: `"Let's hear him out"`,
         say: `"He's MY dog," says D. She's said it four times.`,
-        ask: `There's an old man at the side of the road with a stick and a sack. He looks up as you go by, and he says, "Captain?" He doesn't even say it loud. And Dex, who doesn't come when he's called, and never has, sits up on the seat tops with both his ears straight. D stops the car. "No," she says. "No, no. That's Dex." "Is it?" says the old man. "He had a gray patch, my one. He was four months old. He was terrible with the sheep." Dex is standing on D's lap. "He was my dog," says the old man. "I put him out the back the night they came, so he'd run. I've never known if that was a kindness."`,
+        ask: `There's an old man at the side of the road with a stick and a sack. He looks up as you go by, and he says, "Captain?" He doesn't even say it loud. And Dex, who doesn't come when he's called, and never has, sits up in the front seat with both his ears straight. D stops the car. "No," she says. "No, no. That's Dex." "Is it?" says the old man. "He had a gray patch, my one. He was four months old. He was terrible with the sheep." Dex is standing on D's lap. "He was my dog," says the old man. "I put him out the back the night they came, so he'd run. I've never known if that was a kindness."`,
         after: "",
-        afterBy: { dex: `The old man goes to bed at eight, and Dex goes with him, right up on the quilt. D sits in the car. She doesn't turn the radio on. She's got his blanket on her knees. At four in the morning there's a scratch on the door, and he gets in over her, and he turns round three times on the seat tops, and he's asleep. He smells of sheep. "Well," says D, after a long while. "I wasn't worried."`, stay: `D drives him over every other Sunday. "It's called shared custody," she says. "It's very modern." Dex gets a ham bone at one end and a ham bone at the other, and he's never told either of them.` }
+        afterBy: { dex: `The old man goes to bed at eight, and Dex goes with him, right up on the quilt. D sits in the car. She doesn't turn the radio on. She's got his blanket on her knees. At four in the morning there's a scratch on the door, and he gets in over her, and he turns round three times in the front seat, and he's asleep. He smells of sheep. "Well," says D, after a long while. "I wasn't worried."`, stay: `D drives him over every other Sunday. "It's called shared custody," she says. "It's very modern." Dex gets a ham bone at one end and a ham bone at the other, and he's never told either of them.` }
       },
       {
         id: "dd4",
@@ -76534,9 +76554,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         yes: `"I'll go in first"`,
         say: `"And tell me about their feet," says D. "Don't tell me about anything else."`,
         ask: `D's done her nails. She's done all ten, and then she's taken it off, and then she's done them again. "The Owls had a guy on," she says. "He came through Muscatine after dark. He said the whole town's black, there's nothing. Except there's a hand. A pink one. In a window." She holds her own hand up and looks at it. "It's neon," says D. "It buzzes. She never would get it fixed." You wait. "I've driven past it six times," she says. "I can't go in and look at the floor. I can't, mijo. I'd know. I'd just know."`,
-        after: `She doesn't talk until you're past Wapello. "There were forty seats on that bus," says D. "The lady with the light bulb told me. My mother counted them on. Then she counted them again, and she got off." She's got the brown shoes on her knees, the ones with the strap. "She'd have been so mad about the shoes," says D. "All of them out there in FOAM." She laughs, and then she stops the car for a bit, and Dex gets down off the seat tops, which he never does, and gets in her lap.`,
-        gotL: "Drive her home",
-        got: (G) => up6(G, "dee", 1)
+        after: `She doesn't talk until you're past Wapello. "There were forty seats on that bus," says D. "The lady with the light bulb told me. My mother counted them on. Then she counted them again, and she got off." She's got the brown shoes on her knees, the ones with the strap. "She'd have been so mad about the shoes," says D. "All of them out there in FOAM." She laughs, and then she stops the car for a bit, and Dex gets up out of the front seat, which he never does, and gets in her lap. There's something next to you that wasn't there on the way down. It's wrapped in a salon towel.`,
+        gotL: "What's in the towel?",
+        got: (G) => {
+          up6(G, "dee", 1);
+          comps(G).nlg9 = 1;
+          for (const s of G.survivors || []) if (s.comp === "dee") s.gun = { w: "fullset", ammo: 9999 };
+          mePage(G, { big: 1, side: () => ART.w_fullset_s ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "D's nail gun", src: artSrc(ART.w_fullset_s), style: { width: "min(270px, 38vw)", display: "block" } }) : null, title: "THE FULL SET", text: `It was under the counter. D put her hand straight on it, without looking, and she carried it out like a baby. It's a nail gun. It's blue, with a pink stripe, and somebody's stuck rhinestones down the barrel, very neatly, in a row. There's a little pink hand on a chain, off the sign. "It says NAILS on the sign," says D. "My mother was very literal." She takes it off you, and checks it, and blows on it, like it's still wet. "Every tenth one's got a stone on it," she says. "She said that's how they know you care."`, opts: [[`"She'd have liked you to have it"`, "D carries this now. It nails the dead to the floor", () => ({ go: "play" })]] });
+          return 1;
+        }
       }
     ],
     top: { t: "GOOD BOY", nm: "GOOD BOY", gives: "Dex always finds something now, and he's back in half the time", text: `D's got Dex by the collar, and there's a new tag on it. CAPTAIN DEXTER, it says, and there's a phone number on the back that hasn't worked in five years. "He's been slacking," she says. "He goes behind a tree for thirty seconds and he comes back with a stick. I know because I followed him." Dex looks at a wall. "We've had a talk," says D. "He knows what you like. He's always known what you like. He just didn't want you to get used to it."` }
@@ -100860,7 +100886,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (const k of on) list.push([W8[k], k, compLine(W.id, k)]);
       list.push([closeTo(G, W) ? 4 : 3, "mood" + Math.sign(m) + (m >= 3), compLine(W.id, m < 0 ? "cold" : m < 3 ? "new" : closeTo(G, W) ? "close" : "warm")]);
       for (const o of others9(G, W)) list.push(o.id && D2[19][o.id] ? [5, "w" + o.id, D2[19][o.id]] : [2, "o" + o.nm, compLine(W.id, "on", o.nm)]);
-      COMP[W.id].lines.forEach((t, i) => list.push([0.8, "l" + i, t]));
+      COMP[W.id].lines.forEach((t, i) => {
+        if (!(W.id === "dee" && G.vehicle === "roadster" && /You drive like|Not the driving/.test(t))) list.push([0.8, "l" + i, t]);
+      });
+      if (W.id === "dee" && G.vehicle === "roadster") ["Sit down back there. You're in my mirror.", "He isn't going to move, mijo. I've asked him.", "You point, I drive. That's the whole system. It's a good system."].forEach((t, i) => list.push([0.8, "rd" + i, t]));
       return pickNew(H, list);
     }
     if (W.k === "color") {
@@ -101225,10 +101254,16 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (it.n <= 0) H.bag.splice(H.bag.indexOf(it), 1);
   };
   function armComp(G, s) {
-    const own = COMP[s.comp].gun, H = packRec(G, s), it = H && H.bag.find((q) => q.on && q.w && WEAPONS[q.w] && (q.ammo == null || q.ammo > 0));
+    const own = cGun9(G, s.comp);
+    if (own === "fullset" && !comps(G).nlg9 && G.area !== "world" && !G.talk) {
+      comps(G).nlg9 = 1;
+      say(G, "pq_co_dee", "D", "I went back for something. It was under my mother's counter. It's a nail gun, mijo. She was very literal.", "#ffd9a0");
+      G.talk.t = 7;
+    }
+    const H = packRec(G, s), it = H && H.bag.find((q) => q.on && q.w && WEAPONS[q.w] && (q.ammo == null || q.ammo > 0));
     if (it) {
       if (s.gun !== it) s.gun = it;
-    } else if (own ? !s.gun || s.gun.own9 !== 1 : s.gun) s.gun = own ? { w: own, ammo: 9999, own9: 1 } : null;
+    } else if (own ? !s.gun || s.gun.own9 !== 1 || s.gun.w !== own : s.gun) s.gun = own ? { w: own, ammo: 9999, own9: 1 } : null;
   }
   function patchSelf(G, s, hp, max) {
     if (hp > max * 0.4 || (s.pillT || 0) > G.time) return 0;
@@ -137389,6 +137424,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Tick(G, dt) {
     const L = G.L;
     if (!dt || !L) return;
+    for (const e of G.enemies) if (e.pnd9) {
+      if (e.pnd9[0] > G.time && e.hp > 0) {
+        e.x = e.pnd9[1];
+        e.y = e.pnd9[2];
+      } else e.pnd9 = null;
+    }
     const p = G.players[0];
     hkTick6(G, dt);
     kesTick6(G, dt);
@@ -139010,7 +139051,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       s.sits = 0;
       s.pose9 = null;
       if (hasComp(G, id)) {
-        Object.assign(s, { mt9: 0, comp: id, state: "comp", still: 0, home: 0, mute9: 0, talkT: 2, seq: 9e5, gun: COMP[id].gun ? { w: COMP[id].gun, ammo: 9999 } : null });
+        Object.assign(s, { mt9: 0, comp: id, state: "comp", still: 0, home: 0, mute9: 0, talkT: 2, seq: 9e5, gun: COMP[id].gun ? { w: cGun9(G, id), ammo: 9999 } : null });
         if (hitsWall(L, s.x, s.y, 12)) [s.x, s.y] = putNear(L, s.x, s.y, 14);
         M.done = 1;
         if (M.heli && K.fly9) G.wantWorld = L.field ? 0 : G.wantWorld;
@@ -183742,7 +183783,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "3c8715ec", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "d82ec213", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -190293,13 +190334,14 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (v.gun.w !== w) v.gun = { w, ammo: 900 };
     return null;
   }
-  for (const [k, f] of [["harpoon", "harp1"], ["harpoon0", "harp0"], ["dart", "dart"], ["hush", "hush"], ["hunt", "hunt"], ["nail", "nail"], ["hose", "water"], ["smg", "smg"], ["chain", "chain"], ["iron", "iron"], ["dyna", "dyna"], ["smoke", "smokec"]]) DEFAULT_ART["w_" + k] = "art/nw_" + f + ".png";
+  for (const [k, f] of [["harpoon", "harp1"], ["harpoon0", "harp0"], ["dart", "dart"], ["hush", "hush"], ["hunt", "hunt"], ["nail", "nail"], ["fullset", "fullset"], ["hose", "water"], ["smg", "smg"], ["chain", "chain"], ["iron", "iron"], ["dyna", "dyna"], ["smoke", "smokec"]]) DEFAULT_ART["w_" + k] = "art/nw_" + f + ".png";
   for (const k of ["spear", "dartp", "nailp", "rope", "shield", "dyna", "smokec", "shovel"]) DEFAULT_ART["nw_" + k] = "art/nw_" + k + ".png";
   Object.assign(WEAPONS, {
     harpoon: { name: "HARPOON GUN", cls: "rifle", hands: 2, grip: 0.24, support: 0.6, rate: 1.7, dmg: 7, spd: 640, spread: 0.02, life: 0.62, ammo: 20, scale: 0.95, fx9: "harp" },
     dart: { name: "DART RIFLE", cls: "rifle", hands: 2, grip: 0.24, support: 0.6, rate: 0.85, dmg: 1.4, spd: 820, spread: 0.02, ammo: 40, silent: true, scale: 0.95, fx9: "dart" },
     hush: { name: "SILENCED RIFLE", cls: "rifle", hands: 2, grip: 0.24, support: 0.56, rate: 0.42, dmg: 3.4, spd: 900, spread: 0.015, life: 1.1, ammo: 70, silent: true, scale: 0.95 },
     hunt: { name: "HUNTING RIFLE", cls: "rifle", hands: 2, grip: 0.24, support: 0.56, rate: 0.9, dmg: 6.5, spd: 1e3, spread: 0.01, life: 1.2, ammo: 45, scale: 0.95, pierce: 1 },
+    fullset: { name: "THE FULL SET", cls: "rifle", hands: 2, grip: 0.3, support: 0.66, rate: 0.16, dmg: 1.6, spd: 800, spread: 0.06, life: 0.72, ammo: 9999, scale: 0.8, nl9: 1, fx9: "nail" },
     nail: { name: "NAIL GUN", cls: "rifle", hands: 2, grip: 0.3, support: 0.66, rate: 0.15, dmg: 1.25, spd: 760, spread: 0.09, life: 0.62, ammo: 160, scale: 0.8, nl9: 1, fx9: "nail" },
     hose: { name: "WATER CANNON", cls: "heavy", hands: 2, grip: 0.3, support: 0.6, rate: 0.06, dmg: 0.08, spd: 560, spread: 0.2, life: 0.5, ammo: 500, scale: 0.82, pierce: 9, silent: true, fx9: "hose" },
     smg: { name: "GREASE GUN", cls: "rifle", hands: 2, grip: 0.36, support: 0.62, rate: 0.085, dmg: 0.95, spd: 700, spread: 0.12, life: 0.62, ammo: 200, scale: 0.72 },
@@ -190308,13 +190350,13 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     chain: { name: "HOOK AND CHAIN", cls: "melee", hands: 1, grip: 0.12, rate: 0.8, dmg: 4.5, reach: 104, arc: 6.28, scale: 0.82 },
     iron: { name: "TIRE IRON", cls: "melee", hands: 1, grip: 0.18, rate: 0.42, dmg: 4, reach: 62, arc: 2.2, scale: 0.72 }
   });
-  for (const [k, o] of [["harpoon", "crossbow"], ["dart", "crossbow"], ["hush", "sniper"], ["hunt", "sniper"], ["nail", "assault"], ["hose", "assault"], ["smg", "mpistol"], ["dyna", "grenade"], ["smoke", "grenade"]]) for (const M of [SHOT_FX, GUN_AMMO, GUN_SND, AIM_GUN]) if (M[o] !== void 0 && M[k] === void 0) M[k] = M[o];
+  for (const [k, o] of [["harpoon", "crossbow"], ["dart", "crossbow"], ["hush", "sniper"], ["hunt", "sniper"], ["nail", "assault"], ["fullset", "assault"], ["hose", "assault"], ["smg", "mpistol"], ["dyna", "grenade"], ["smoke", "grenade"]]) for (const M of [SHOT_FX, GUN_AMMO, GUN_SND, AIM_GUN]) if (M[o] !== void 0 && M[k] === void 0) M[k] = M[o];
   SHOT_FX.hose = [null, 0, null, 0];
   SHOT_FX.dyna = ["nw_dyna", 30, null, 0];
   SHOT_FX.harpoon = ["nw_spear", 44, null, 0];
   SHOT_FX.dart = ["nw_dartp", 24, null, 0];
-  SHOT_FX.nail = ["nw_nailp", 20, "flash_pistol", 10];
-  Object.assign(LOUD9, { harpoon: 9, hunt: 17, nail: 10, smg: 12 });
+  SHOT_FX.nail = SHOT_FX.fullset = ["nw_nailp", 20, "flash_pistol", 10];
+  Object.assign(LOUD9, { harpoon: 9, hunt: 17, nail: 10, fullset: 10, smg: 12 });
   var WPF9 = {
     // what most of them have, what some have, the odd one out, whoever's in charge, and what's left when the bullets run out
     order: ["lrifle", "lpistol", "minigun", "lrifle", "lsword"],
@@ -190481,8 +190523,20 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
       return;
     }
+    if (b.fs9 === 2) {
+      burst(G, u.x, u.y, "#ff5ab4", 16, 200);
+      addText(G, u.x, u.y - 40, "\u2726", "#ff8ccc");
+    }
     if (wpBig9(G, u) || u.hp <= 0) return;
     const t = G.time;
+    if (b.fs9 && !pl) {
+      if (!(u.pnd9 && u.pnd9[0] > t) && !(u.pnc9 > t)) {
+        u.pnd9 = [t + (b.fs9 === 2 ? 2.2 : 0.9), u.x, u.y];
+        u.pnc9 = t + 1.6;
+        burst(G, u.x, u.y + 10, "#d8dce4", 4, 90);
+      }
+      return;
+    }
     if (b.fx9 === "harp") {
       const s = b.src9 || b.src || (b.by ? G.players[0] : null);
       if (!s || u.hkc9 > t || u.stnd9) return;
