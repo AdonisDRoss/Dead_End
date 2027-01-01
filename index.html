@@ -15639,6 +15639,7 @@
       coat: G.coat || 0,
       web: G.web || null,
       jc7: G.jc7 || null,
+      as7: G.as7 || null,
       kit: G.kit || null,
       roofs: G.roofs || null,
       me: G.me ? { ...G.me, art: 0 } : null,
@@ -16015,7 +16016,7 @@
       const t = G.garrison[i];
       if (t && g0) Object.assign(t, { bk: g0.bk, sk: g0.sk || {}, xp: g0.xp || 0, duty: g0.duty, scoutFor: g0.scoutFor, wounded: g0.wounded || 0 });
     });
-    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, xt9: d.xt9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, news6: d.news6 || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, jc7: d.jc7 || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
+    Object.assign(G, { loot: splitCans(d.loot).filter((sl) => ITEM[sl.id]), bagLv: d.bagLv || 0, carGun: d.carGun || 0, hardtop: !!d.hardtop, onFoot: !!d.onFoot, ln: d.ln || null, notes: d.notes || [], borrow: d.borrow || 0, tune: d.tune || {}, need: d.need || null, sk: d.sk || null, indie: d.indie || 0, bolts: d.bolts || {}, boltShelf: d.boltShelf || {}, nosN: null, slickN: null, wear: d.wear || null, fits: d.fits || {}, hat9: d.hat9 || null, hats9: d.hats9 || {}, broke: d.broke || {}, join: d.join || null, heat: d.heat || {}, paid: d.paid || {}, hit: d.hit || null, hm: d.hm || null, stash: d.stash || [], dug9: d.dug9 || {}, trk9: d.trk9 || null, xt9: d.xt9 || null, war9: d.war9 ? { ...d.war9, map: 0, bt: (d.war9.bt || []).map((q) => ({ ...q, you: 0 })) } : null, w9f: null, cb9: d.cb9 || null, top9: d.top9 || 0, cbc9: null, cbw9: null, ring: d.ring || null, palCar: d.palCar || null, fuelOf: d.fuelOf || {}, hpOf: d.hpOf || {}, mechXp: d.mechXp || 0, hitNext: d.hitNext || 0, warrant: d.warrant || null, arrNext: d.arrNext || 0, trbDay: d.trbDay ?? null, locker: d.locker || null, weak: d.weak || 0, tapes: d.tapes || {}, wm9: d.wm9 || 0, den9: d.den9 || null, wx9: d.wx9 || null, gaveDeck: d.gaveDeck || 0, news6: d.news6 || 0, comp: d.comp || null, rc7: d.rc7 || null, sb9: d.sb9 || null, ot9: d.ot9 || null, impound: (d.impound || []).filter((q) => VEHICLES[q.vehicle]), hy: d.hy || null, mh: d.mh || null, vl: d.vl || null, rm: d.rm || null, left: d.left && VEHICLES[d.left.vehicle] ? d.left : null, ridePaint: d.ridePaint || null, garage: d.garage || {}, lostRides: d.lostRides || {}, takenCars: d.takenCars || {}, unlocked: d.unlocked || {}, tips: d.tips || {}, light: d.light || null, batt: d.batt || {}, cloakT: d.cloakT ?? 60, cloakLock: d.cloakLock || 0, coat: d.coat || 0, web: d.web || null, jc7: d.jc7 || null, as7: d.as7 || null, kit: d.kit || null, roofs: d.roofs || null, aimX: d.aimX || null, cigLeft: d.cigLeft || 0, gaveLight: d.gaveLight || 0, drained: d.drained || {}, wokeAt: d.wokeAt ?? null, lastDayAt: d.lastDayAt ?? null, seeds: d.seeds || {}, lastSiege: d.lastSiege || 0, sieges: d.sieges || 0, guns: d.guns || {}, mainSide: d.mainSide || null, gameWon: !!d.gameWon, evSeen: d.evSeen || {}, karma: d.karma || 0, lore: d.lore || {}, quests: d.quests || {}, jobs: d.jobs || [], jobId: d.jobId || 0, frep: d.frep || {}, bounty: d.bounty || 0, riverPass: d.riverPass || 0, orderRep: d.orderRep || 0, orderGoneUntil: d.orderGoneUntil || 0, gas: d.gas ?? 60, scrap: d.scrap || 0, meds: d.meds || 0, builds: d.builds || {}, caches: d.caches || [], cacheId: d.cacheId || 0, haul: d.haul || [] });
     if (d.vehicle) G.vehicle = d.vehicle;
     if (d.carHp != null) G.carHp = d.carHp;
     if (d.turretAmmo != null) G.turretAmmo = d.turretAmmo;
@@ -16169,8 +16170,18 @@
     for (const [a, b] of NMIL9) s = s.replace(a, b);
     return s;
   };
+  var gvW7 = (G, s) => {
+    if (typeof s !== "string" || !s.startsWith("There's a rug, and there's a flag.")) return s;
+    const Q = G.quests || {};
+    if (Q.gv5_pick === "keep") s = s.replace("There's marshmallow on the flag.", "Six scouts have brought it back for the afternoon, and there's marshmallow on it.");
+    if (Q.gv8_pick === "arrest") s = s.replace("and a printer,", "and a printer she'd had arrested,");
+    if (Q.gv7_pick === "hide") s = s.replace('"I signed the paper', `Judge Abernathy's parked her bus across the lawn. Nobody sent for her. "I heard there was somebody in this building who'd say no," she says, and she looks at you over her glasses. "I signed the paper`);
+    return s;
+  };
+  var calW7 = (G, s) => typeof s === "string" && /Caleb|CALEB/.test(s) && !/Ruth Ann|Saints|his mother|my boy/i.test(s) && qState(G, "caleb") !== "done" && (G.join === "grange" || G.sos && /^gf/.test(G.sos.kind)) ? s.replace(/Caleb/g, "Dale").replace(/CALEB/g, "DALE") : s;
   function say(G, pic, name, text, color) {
-    text = ownW(G, text);
+    text = calW7(G, ownW(G, text));
+    name = calW7(G, name);
     if (G.area === "base" && typeof pic === "string" && /^portrait_(red|blue|yellow|green|black|white)$/.test(pic) && chGn9(G) && !G.players.some((p) => !p.away && "portrait_" + p.agent === pic)) {
       pic = "br_face";
       name = "CHIEF BRANNIGAN";
@@ -20387,6 +20398,10 @@
       enterAp7(G, L0);
       return "play";
     }
+    if (L0.kind === "aspen") {
+      enterAs7(G, L0);
+      return "play";
+    }
     if (L0.kind === "cobra") {
       enterCob9(G, L0);
       return "play";
@@ -23668,6 +23683,7 @@
       else if (here.kind === "ranch") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "RIDE IN", K.color);
       else if (here.kind === "table") btn2("enter", (w - 240) / 2, h - 62, 240, 48, tbS(G).done ? "LOOK AROUND" : "WALK INTO TOWN", K.color);
       else if (here.kind === "axe") btn2("enter", (w - 240) / 2, h - 62, 240, 48, tbSup(G) && !tbS(G).done ? "GO UP TO THE HOUSE" : "LOOK AT THE HOUSE", K.color);
+      else if (here.kind === "aspen") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "DRIVE OVER", K.color);
       else if (here.kind === "apollo") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "UP THE HILL", K.color);
       else if (here.kind === "greaser") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "PULL IN", K.color);
       else if (here.kind === "valet") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "PULL UP TO THE ROPE", K.color);
@@ -34947,7 +34963,7 @@
   function recruitSprite(sv, masked) {
     const key = sv.tint + (masked ? "|m" : "");
     if (RECRUIT_CACHE.has(key)) return RECRUIT_CACHE.get(key);
-    const B = ART.troop_female_mil10, Hd = survHead(sv.tint), M = masked ? tintedMask("mask_top", MASK_TINT.recruit) : null;
+    const B = ART.troop_fit_fdreg && ART.troop_fit_fdreg.width ? ART.troop_fit_fdreg : ART.troop_female_mil10, Hd = survHead(sv.tint), M = masked ? tintedMask("mask_top", MASK_TINT.recruit) : null;
     if (!B || !B.width || !Hd || masked && !M) return null;
     const hw = B.width * 0.47, hh = Hd.height * hw / Hd.width, cy = B.height * 0.17;
     const mTop = M ? MASK_DOME.cy * (hw * 1.12 / MASK_DOME.w) * M.height / M.width : 0;
@@ -39449,6 +39465,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
     if (id.startsWith("bo:")) return boPg9(G, id.slice(3));
     if (id.startsWith("ap:")) return apPg7(G, id.slice(3));
+    if (id.startsWith("as:")) return asPg7(G, id.slice(3));
     if (id.startsWith("iw:")) return iwPg6(G, { plat: null, arm: "arm", paint: "paint", up: "up" }[id.slice(3)]);
     if (id === "hb:bench") return hbPg6(G);
     if (id.startsWith("rd:")) return rdPg6(G, id === "rd:make" ? "make" : null);
@@ -42728,6 +42745,8 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     }
   }
   function mePage(G, E) {
+    if (G && E && G.join === "grange") E = { ...E, text: calW7(G, E.text), title: calW7(G, E.title) };
+    if (G && E && G.join === "guard") E = { ...E, text: gvW7(G, E.text) };
     WEVENTS.nb = { w: 0, ...E };
     G.wev = { id: "nb", res: null, back: "play" };
     G.wantWev = true;
@@ -84793,6 +84812,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   function mgTick9(G, dt) {
     tacRun7(G, dt);
+    asTk7(G);
     {
       const A = (G.survivors || []).filter((v) => v.cm7 && v.hp > 0);
       if (A.length && dt) for (let i = 0; i < A.length; i++) for (const o of [...A.slice(i + 1), G.players[0]]) {
@@ -140330,6 +140350,415 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return a ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(a), style: { height: "min(210px, 44vh)", display: "block" } }) : null;
     }, text: ARM7[c] + ". Special: " + S[0] + ", " + (c === "orange" ? 3 : 2) + " points. " + S[1] + ".", opts: [["Next", ENG7[TAC7[(i + 1) % 7]][0], turn((i + 1) % 7)], ["That'll do", "", () => ({ go: "play" })]] });
   }
+  var ASN7 = "ASPEN LANDING";
+  var ASB7 = 44 / 2427;
+  var asP7 = (x, y) => [11 + x * ASB7, 2.89 + y * ASB7];
+  var ASC7 = { rifle: ["A RIFLE TEAM", 10, 190, 2, "Ten of them, and they bring their own lunch"], platoon: ["A PLATOON", 24, 420, 4, "Twenty-four, two trucks, and somebody with a whistle"], big: ["THE BIG ONES", 16, 380, 2, "There are only four. They count as sixteen. Don't stand behind them"] };
+  for (const n of ["rep", "man", "wom", "big", "boat", "gun", "can1", "can2", "plank", "gang", "patrol", "tent", "dock", "toll", "arm", "icon"]) DEFAULT_ART["as_" + n] = "art/as_" + n + ".png";
+  DEFAULT_ART.pq_as_rep = "art/pq_as_rep.jpg";
+  PROPS.as_tent = [5, 5, 1, 5.5, 6.35];
+  PROPS.as_patrol = [3, 7, 0, 3.1, 7.7];
+  PROPS.as_dock = [4, 6, 0, 3.7, 6.4];
+  WLOCS.push([ASN7, "aspen", 0.93, 0.775, "A casino riverboat, tied up to an island that wasn't on the map before. There's a tan flag with a leaf on it. Everybody on it gets paid on Fridays."]);
+  WICON[ASN7] = "as_icon";
+  WICON_SIZE[ASN7] = 1.5;
+  WLOC_KIND.aspen = { color: "#d8b070", label: "ASPEN MERC" };
+  var asS7 = (G) => G.as7 = G.as7 || { m: 0, due: 0, c: null, n: 0 };
+  var asOn7 = (G) => {
+    const c = asS7(G).c;
+    return c && c.d > dayNo(G) ? c : null;
+  };
+  var asWar7 = (G) => !!(G.war9 && G.war9.me && G.war9.me.on || G.join && G.join !== "militia" || G.indie === false);
+  var ASLAND7 = (x, y) => {
+    const e = Math.hypot((x - 33) / 25, (y - 27) / 11.5) + 0.05 * Math.sin(x * 0.7) + 0.04 * Math.cos(y * 1.1 + x * 0.3);
+    return e < 1 || y > 34 && Math.abs(x - 32) < 3.6;
+  };
+  var ASDK7 = (x, y) => {
+    const bx = (x - 11) / ASB7, by = (y - 2.89) / ASB7, R = (a, b, c, d) => bx > a && bx < c && by > b && by < d;
+    return R(350, 34, 2050, 118) || R(350, 484, 2050, 582) || R(345, 34, 540, 582) || R(1800, 34, 2060, 582) || R(2050, 150, 2270, 520);
+  };
+  var ASLOT7 = { id: "aspen", name: ASN7, W: 66, H: 46, gate: { x: 29, w: 5 }, ground: "gt_river", lamps: [[27, 20], [38, 20], [20, 9], [46, 9], [29, 36], [14, 26], [52, 26]], fill: ({ fl, wall, put, talk }) => {
+    const W = 66, H = 46;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const c = [x + 0.5, y + 0.5], land = ASLAND7(...c), dk = ASDK7(...c), gg = x >= 31 && x <= 32 && y >= 13 && y <= 17;
+      if (land) fl("gt_farmyard", x, y, x, y);
+      if (!land && !dk && !gg) wall(x, y, 1, 1);
+    }
+    for (const [n, x, y] of [["as_tent", 14, 21], ["as_tent", 21, 20], ["as_tent", 39, 20], ["as_tent", 46, 22], ["ip_crates", 24, 30], ["prop_sandbags", 26, 33], ["prop_sandbags", 36, 33], ["prop_barrel", 36, 20], ["prop_barrel", 37, 20], ["ip_crates", 43, 30], ["prop_tree", 11, 30], ["prop_tree", 52, 31], ["ln_truck", 16, 30]]) put(n, x, y);
+    talk("as:rep", 32, 20.6, "MRS. VANCE", 1.5);
+    talk("as:cards", 27.5, 27.6, "THE CARD TABLE", 1.3);
+    talk("as:deck", 48.6, 8.6, "THE VIEW", 1.4);
+  } };
+  function enterAs7(G, loc) {
+    yardGo(G, loc, ASLOT7, "Wipe your feet. She'll have noticed if you don't");
+    const L = G.L;
+    L.noFence = 1;
+    L.sub9 = "Everybody's very polite";
+    asS7(G).seen = 1;
+    stand8(G, "as_rep", "MRS. VANCE", "pq_as_rep", 32, 19.4, pick(["You came to us. That's always cheaper.", "It's a maple leaf. We know. The man who did the flags had only ever seen the one leaf.", "We don't have enemies. We have people who haven't called yet."]));
+    for (const [s, n, x, y, f, l] of [["as_man", "CORPORAL", 28.4, 37.4, 1.57, ["Papers. ...I'm kidding. We don't do papers.", "I was in the Order. Then I saw what these people were paying."]], ["as_wom", "GATE", 35.6, 37.4, 1.57, ["You're on the list. Everybody's on the list. It's a list of customers.", "It's a maple leaf. Yes. I know. I've said."]], ["as_big", "TINY'S COUSIN", 29, 14.6, 1.57, ["...", "Mind the gangway. I broke it. They fixed it."]], ["as_man", "GUNNER", 20.5, 12.4, -1.57, ["Left gun's mine. I call her Left Gun."]], ["as_wom", "LOOKOUT", 45.6, 4.6, -1.57, ["You can see King's Landing from up here. He waves. We don't wave."]], ["as_man", "OFF DUTY", 26, 27.4, 0, ["I've fought for four different people since March. I liked the food at the second one.", "He's got a pair. He always looks at his boots when he's got a pair."]], ["as_wom", "OFF DUTY", 29, 27.4, 3.14, ["I'm not looking at my boots."]], ["as_big", "ASLEEP", 42, 27.6, 1.57, ["Zzz. ...Two hundred and ninety a week. ...Zzz."]]]) {
+      const v = stand8(G, s, n, s, x, y, pick(l));
+      v.face = v.ang = f;
+      v.qPic = null;
+    }
+    L.as7 = { w: 0, a: [-0.3, 0.7], arm: 0 };
+  }
+  var asOut7 = (G) => !!(G.L && G.L.yard8 === "aspen");
+  function asBuy7(k) {
+    return (g) => {
+      const A = asS7(g), [nm, n, c] = ASC7[k];
+      if (g.cash < c) return again7(g, `"That's all right," says Mrs. Vance. "We'll be here. We're very good at being here." It's $` + c + ".");
+      g.cash -= c;
+      cashSound();
+      const on = g.war9 && g.war9.me && g.war9.me.on;
+      if (on) g.war9.pow.me = (g.war9.pow.me || 0) + n;
+      A.c = { k, d: dayNo(g) + 5, w: on ? n : 0 };
+      A.n++;
+      A.put = null;
+      return again7(g, `You sign it in three places. She's already signed it. "` + nm.charAt(0) + nm.slice(1).toLowerCase() + `, five days," says Mrs. Vance. "They'll be at your gate before you are."` + (on ? " (+" + n + " fighters in your army)" : ""));
+    };
+  }
+  function again7(g, t) {
+    asPg7(g, "rep", t);
+    g.wantWev = false;
+    return { again: true };
+  }
+  function asPg7(G, id, msg) {
+    const play = () => ({ go: "play" }), A = asS7(G), C = asOn7(G);
+    if (id === "cards") return mePage(G, { title: "THE CARD TABLE", text: "It's five-card draw, and it's twenty dollars. They're all armed, and nobody's ever cheated. They're very proud of that.", opts: [["Sit in \xB7 $20", "", (g) => {
+      if (g.cash < 20) {
+        g.wev.text = "They let you hold the cards for a minute. It's nice.";
+      } else {
+        g.cash -= 20;
+        const r = Math.random();
+        if (r < 0.42) {
+          g.cash += 45;
+          cashSound();
+          g.wev.text = pick([`Three nines. "He looked at his boots," says somebody. You didn't know you did that. (+$45)`, "You win with a pair of fours. Nobody says anything. One of them salutes. (+$45)"]);
+        } else g.wev.text = pick(["Two pair. She's got a better two pair. She shows you them one at a time.", "You fold. They all tell you that you shouldn't have.", "A flush. It's not your flush."]);
+      }
+      g.wantWev = false;
+      return { again: true };
+    }], ["Get up", "", play]] });
+    if (id === "deck") return mePage(G, { title: "THE VIEW", text: "You can see both states. You can see who's got their lights on. There's a brass telescope, and there's a list next to it, in very neat handwriting, of everybody's gates and how many people are standing at them. Yours is on it. It's got a tick.", opts: [["Put it back how it was", "", play]] });
+    A.m = 1;
+    if (G.wstate) lnMark(G, ASN7);
+    const first = !A.talk;
+    A.talk = 1;
+    return mePage(G, { title: "MRS. VANCE \xB7 ASPEN MERC", pic: "pq_as_rep", big: 1, text: msg || (C ? `"They're behaving?" says Mrs. Vance. She's got them down for ` + (C.d - dayNo(G)) + (C.d - dayNo(G) === 1 ? " more day." : " more days.") + ' "' + pick(["If one of them breaks something, send me the bill. I'll send it back.", "They like you. They put it in a report.", "You'll tell me if anybody's rude."]) + '"' : first ? `She's got a clipboard, and a very good coat, and mud on nothing. "I hear you've gone and joined the war," she says. "Congratulations. I'm so sorry." She gives you a card. ASPEN, it says. There's a maple leaf on it. "We know," says Mrs. Vance. "We're not with the Militia, or the Order, or anybody. We're with whoever's paid. This week there's a space."` : `"You've come back," says Mrs. Vance. She sounds pleased. She always sounds exactly that pleased. "Who'd you like at your gate?"`), opts: [...C ? [["Keep them five more days \xB7 $" + ASC7[C.k][2], ASC7[C.k][0], (g) => {
+      const c = ASC7[C.k][2];
+      if (g.cash < c) return again7(g, `"Friday, then," says Mrs. Vance. It's $` + c + ".");
+      g.cash -= c;
+      cashSound();
+      asS7(g).c.d += 5;
+      return again7(g, "She adds a five to the page. She doesn't have to look for the pen.");
+    }]] : Object.keys(ASC7).map((k) => [ASC7[k][0] + " \xB7 $" + ASC7[k][2], ASC7[k][4] + ". Five days", asBuy7(k)]), [`"It's a maple leaf"`, "", (g) => again7(g, pick([`"It is," says Mrs. Vance. "The man who did the flags had only ever seen the one leaf. We'd paid for two hundred."`, '"Everybody tells me that once," says Mrs. Vance. "Then they ask what it costs."']))], ['"Who else are you working for?"', "", (g) => again7(g, `"I couldn't possibly say," says Mrs. Vance. She turns the clipboard round, so you can't see it. Then she turns it back a bit. "But if you ever see one of mine on the other side of a field, do wave. They'll miss you. On purpose. It's in the contract."`)], [asOut7(G) ? "That's all" : "Not today", asOut7(G) ? "" : "She'll leave a card", (g) => {
+      if (!asOut7(g)) {
+        asS7(g).gone = 1;
+      }
+      return play();
+    }]] });
+  }
+  function asTk7(G) {
+    const L = G.L, A = G.as7;
+    if (!L || !G.players || G.pro9 || G.op9 || G.sim9) return;
+    if (A && A.c && A.c.d <= dayNo(G)) {
+      const c = A.c;
+      A.c = null;
+      if (c.w && G.war9) G.war9.pow.me = Math.max(0, (G.war9.pow.me || 0) - c.w);
+      G.survivors = (G.survivors || []).filter((v2) => !v2.as7);
+      lnTell(G, "ASPEN WENT HOME", "Five days, to the minute. They've left the gate nicer than they found it");
+    }
+    if (!L.home || L.homeIn || L.inside || G.area === "world") return;
+    if (L.asK7 !== 1) {
+      L.asK7 = 1;
+      L.asR7 = 0;
+    }
+    const C = asOn7(G), gx = L.gate ? L.gate.x + L.gate.w / 2 : L.W / 2, gy = (L.yardH || L.H) - 3.2;
+    if (C && !(G.survivors || []).some((v2) => v2.as7) && !G.raid0) {
+      const [, , , n] = ASC7[C.k];
+      for (let i = 0; i < n; i++) {
+        const big2 = C.k === "big" || C.k === "platoon" && i === 3, w = (L.gate ? L.gate.w / 2 : 2) + 1.3 + (i >> 1) * 1.7, [x2, y2] = putNear(L, (gx + (i % 2 ? w : -w)) * T, gy * T, 16), v2 = lnPal(G, big2 ? "as_big" : i % 2 ? "as_wom" : "as_man", "ASPEN", big2 ? "lmg" : i % 2 ? "sniper" : "assault", x2, y2, 1);
+        v2.as7 = 1;
+        v2.gun.ammo = null;
+        v2.hp = v2.max = big2 ? 420 : 220;
+        v2.tough = 0;
+        v2.line = pick(["Evening.", "Nobody's been. We'd have said.", "Your gate squeaked. It doesn't now."]);
+      }
+    }
+    if (A && (A.m || A.gone)) return;
+    if (L.asR7 && L.asV7 && !(G.survivors || []).includes(L.asV7)) G.survivors.push(L.asV7);
+    if (!asWar7(G) || L.asR7) return;
+    const S = asS7(G);
+    if (!S.due) {
+      S.due = wNow(G) + 600;
+      return;
+    }
+    const hr = wNow(G) / 60 % 24;
+    if (wNow(G) < S.due || hr < 7.5 || hr > 19 || G.raid || G.siege || G.wev || G.talk || (G.news || []).length) return;
+    L.asR7 = 1;
+    const [x, y] = putNear(L, (gx + (L.gate ? L.gate.w / 2 : 2) + 2.6) * T, (gy - 1.4) * T, 16), v = stand8(G, "as_rep", "MRS. VANCE", "pq_as_rep", x / T, y / T, "Lovely place. Who's guarding it?");
+    v.as8 = 1;
+    L.asV7 = v;
+    (L.talks = L.talks || []).push({ id: "as:rep", x, y: y + 34, r: 1.5, label: "MRS. VANCE" });
+    G.banner = { text: "SOMEBODY'S AT YOUR GATE", sub: "She's got a clipboard, and a very good coat", t: 4.5 };
+    sfx("open");
+  }
+  function floorAs7(ctx, G) {
+    if (!asOut7(G)) return;
+    const t = G.time, c = G.cam, im = ART.as_boat, [bx, by] = asP7(0, 0), V = G.view && G.view.w / G.view.s / 2 + 40 || 900, W = 44 * T, H = 676 * ASB7 * T, L = G.L;
+    ctx.save();
+    ctx.lineCap = "round";
+    for (let i = 0; i < 150; i++) {
+      const x = (i * 137.5 + t * (9 + i % 5 * 3)) % 68 - 1, y = i * 61.8 % L.H;
+      if (Math.abs(x * T - c.x) > V || ASLAND7(x, y)) continue;
+      ctx.strokeStyle = "rgba(206,224,214," + (0.1 + 0.1 * Math.sin(t * 1.4 + i)) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x * T, y * T);
+      ctx.quadraticCurveTo((x + 0.6) * T, (y - 0.12) * T, (x + 1.2 + i % 3 * 0.5) * T, y * T);
+      ctx.stroke();
+    }
+    {
+      const P = [];
+      for (let a = 0; a <= 120; a++) {
+        const th = a / 120 * 6.283;
+        let r = 1;
+        for (let i = 0; i < 5; i++) {
+          const x = 33 + Math.cos(th) * 25 * r, y = 27 + Math.sin(th) * 11.5 * r;
+          r = 1 - 0.05 * Math.sin(x * 0.7) - 0.04 * Math.cos(y * 1.1 + x * 0.3);
+        }
+        P.push([33 + Math.cos(th) * 25 * r, 27 + Math.sin(th) * 11.5 * r]);
+      }
+      const go = (w, col, d) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = w;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        let on = 0;
+        for (const [x, y] of P) {
+          if (y > 36.4 && Math.abs(x - 32) < 3.4) {
+            on = 0;
+            continue;
+          }
+          const X = (33 + (x - 33) * d) * T, Y = (27 + (y - 27) * d) * T;
+          on ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+          on = 1;
+        }
+        ctx.stroke();
+      };
+      go(74, "#2c4248", 1.05);
+      go(62, "#4a3e2c", 1.015);
+      go(44, "#655539", 0.998);
+      go(20, "#75643f", 0.975);
+      ctx.strokeStyle = "#4a3e2c";
+      ctx.lineWidth = 16;
+      ctx.beginPath();
+      ctx.moveTo(28.1 * T, 37.6 * T);
+      ctx.lineTo(28.1 * T, L.H * T);
+      ctx.moveTo(35.9 * T, 37.6 * T);
+      ctx.lineTo(35.9 * T, L.H * T);
+      ctx.stroke();
+      for (let i = 0; i < 46; i++) {
+        const [x, y] = P[i * 29 % 120];
+        if (y > 35 && Math.abs(x - 32) < 5) continue;
+        ctx.strokeStyle = i % 3 ? "#5d6a34" : "#7c7a3c";
+        ctx.lineWidth = 2.4;
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.moveTo((x + k * 0.1) * T, (y + 0.2) * T);
+          ctx.quadraticCurveTo((x + k * 0.1) * T, (y - 0.3) * T, (x + k * 0.16 - 0.2 + Math.sin(t * 1.2 + i) * 0.05) * T, (y - 0.5 - k % 2 * 0.2) * T);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.strokeStyle = "rgba(226,236,224,0.35)";
+    ctx.lineWidth = 5;
+    for (let k = 0; k < 2; k++) {
+      ctx.globalAlpha = 0.7 - k * 0.35;
+      ctx.beginPath();
+      for (let a = 0; a <= 64; a++) {
+        const th = a / 64 * 6.283, r = 1.07 + 0.02 * Math.sin(t * 1.3 + a) + k * 0.03, x = 33 + Math.cos(th) * 25 * r, y = 27 + Math.sin(th) * 11.5 * r;
+        if (y > 36.5 && Math.abs(x - 32) < 5) {
+          ctx.stroke();
+          ctx.beginPath();
+          continue;
+        }
+        ctx.lineTo(x * T, y * T);
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const bob = Math.sin(t * 0.9) * 1.5;
+    ctx.fillStyle = "rgba(6,16,18,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(bx * T + W * 0.5, by * T + H * 0.56, W * 0.5, H * 0.53, 0, 0, 6.283);
+    ctx.fill();
+    {
+      const [x0, y0] = asP7(5, 158), [x1, y1] = asP7(310, 528), cx = (x0 + x1) / 2 * T, R = (x1 - x0) / 2 * T * 0.97, Y = y0 * T, h = (y1 - y0) * T, P = ART.as_plank, wt = t * 0.55;
+      ctx.fillStyle = "#0e1a1c";
+      ctx.fillRect(x0 * T, Y, (x1 - x0) * T, h);
+      for (let i = 0; i < 5; i++) {
+        const q = (t * 0.9 + i * 0.2) % 1;
+        ctx.fillStyle = "rgba(220,236,230," + 0.35 * (1 - q) + ")";
+        ctx.beginPath();
+        ctx.ellipse((x0 - q * 1.4) * T, Y + h * (0.15 + 0.18 * i), (0.3 + q) * T, 0.22 * T, 0, 0, 6.283);
+        ctx.fill();
+      }
+      const bar = (y, f) => {
+        ctx.fillStyle = "#14080a";
+        ctx.fillRect(cx - R, y - 7, R * 2, 14);
+        ctx.fillStyle = f;
+        ctx.fillRect(cx - R + 2, y - 4.5, R * 2 - 4, 9);
+      }, pl = (front) => {
+        const A = [];
+        for (let i = 0; i < 9; i++) {
+          const a = wt + i * 0.698, z = Math.cos(a);
+          if (z > 0 === front) A.push([z, Math.sin(a)]);
+        }
+        A.sort((p, q) => p[0] - q[0]);
+        for (const [z, s] of A) {
+          const w = (5 + 17 * Math.abs(s)) * 1, x = cx + s * R * 0.94;
+          ctx.fillStyle = "#14080a";
+          ctx.fillRect(x - w / 2 - 2, Y, w + 4, h);
+          if (P && P.width) ctx.drawImage(P, x - w / 2, Y + 2, w, h - 4);
+          else {
+            ctx.fillStyle = "#9a3a34";
+            ctx.fillRect(x - w / 2, Y + 2, w, h - 4);
+          }
+          ctx.fillStyle = front ? "rgba(0,0,0," + 0.28 * (1 - z) + ")" : "rgba(6,6,10,0.62)";
+          ctx.fillRect(x - w / 2, Y, w, h);
+        }
+      };
+      pl(false);
+      for (const k of [0.1, 0.9]) bar(Y + h * k, "#5e2420");
+      ctx.fillStyle = "#101214";
+      ctx.fillRect(cx - 12, Y - 10, 24, h + 20);
+      ctx.fillStyle = "#5c6468";
+      ctx.fillRect(cx - 9, Y - 10, 18, h + 20);
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fillRect(cx - 5 + 3 * Math.sin(wt * 2), Y - 10, 4, h + 20);
+      pl(true);
+      for (const k of [0.03, 0.36, 0.66, 0.97]) bar(Y + h * k, "#a8423a");
+    }
+    if (im && im.width) ctx.drawImage(im, bx * T, by * T + bob * 0, W, H);
+    const g = ART.as_gang;
+    if (g && g.width) {
+      ctx.drawImage(g, 30.7 * T, 12.9 * T, 2.6 * T, 5.4 * T);
+    }
+    for (const [n, x, y, w] of [["as_patrol", 3.4, 20, 3.1], ["as_dock", 57.6, 15, 3.8]]) {
+      const q = ART[n];
+      if (q && q.width) {
+        ctx.fillStyle = "rgba(6,16,18,0.4)";
+        ctx.fillRect((x + 0.3) * T, (y + 0.5) * T, w * T * 0.9, w * T * q.height / q.width * 0.95);
+        ctx.drawImage(q, x * T + Math.sin(t * 0.8 + x) * 2, y * T, w * T, w * T * q.height / q.width);
+      }
+    }
+    {
+      const q = ART.as_toll;
+      if (q && q.width) ctx.drawImage(q, 26.1 * T, 35.4 * T, 2.1 * T, 2.1 * T * q.height / q.width);
+    }
+    {
+      ctx.fillStyle = "#4e3a26";
+      ctx.beginPath();
+      ctx.arc(27.5 * T, 28.4 * T, 0.85 * T, 0, 6.283);
+      ctx.fill();
+      ctx.fillStyle = "#3e6a46";
+      ctx.beginPath();
+      ctx.arc(27.5 * T, 28.4 * T, 0.72 * T, 0, 6.283);
+      ctx.fill();
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.translate((27.5 + Math.cos(i * 1.3) * 0.42) * T, (28.4 + Math.sin(i * 1.3) * 0.42) * T);
+        ctx.rotate(i * 1.9);
+        ctx.fillStyle = "#f2ead8";
+        ctx.fillRect(-5, -7, 10, 14);
+        ctx.fillStyle = i % 2 ? "#b02a20" : "#1a1a1e";
+        ctx.fillRect(-2, -2, 4, 4);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  function skyAs7(ctx, G) {
+    if (!asOut7(G)) return;
+    const t = G.time, p = G.players[0], cx = G.cam.x, cy = G.cam.y, K = G.L.as7 = G.L.as7 || { w: 0, a: [-0.3, 0.7], arm: 0 }, px = p.x / T, py = p.y / T;
+    ctx.save();
+    {
+      const A = ART.as_arm, near2 = Math.hypot(px - 30.5, py - 36.6) < 5.2 || py < 33, d = near2 ? 1 : 0;
+      K.arm += (d - K.arm) * 0.05;
+      if (A && A.width) {
+        ctx.save();
+        ctx.translate(28 * T, 35.9 * T);
+        ctx.rotate(-1.35 * K.arm);
+        ctx.fillStyle = "rgba(0,0,0,0.25)";
+        ctx.fillRect(4, 12, 5.6 * T, 6);
+        ctx.drawImage(A, -0.3 * T, -0.24 * T, 6.2 * T, 6.2 * T * A.height / A.width);
+        ctx.restore();
+      }
+    }
+    for (const [n, x, y, w, h] of [["as_can1", 728, 0, 384, 145], ["as_can2", 728, 442, 384, 152]]) {
+      const q = ART[n];
+      if (!q || !q.width) continue;
+      const [a, b] = asP7(x, y), W = w * ASB7, H = h * ASB7, under = px > a - 0.3 && px < a + W + 0.3 && py > b - 0.3 && py < b + H + 0.6, [X, Y, k] = u9(cx, cy, a, b, 1.15);
+      ctx.fillStyle = "rgba(0,0,0,0.24)";
+      ctx.fillRect((a + 0.3) * T, (b + 0.4) * T, (W - 0.2) * T, (H - 0.3) * T);
+      ctx.globalAlpha = under ? 0.45 : 1;
+      ctx.drawImage(q, X, Y + Math.sin(t * 1.7 + x) * 1.2, W * T * k, H * T * k);
+      ctx.globalAlpha = 1;
+    }
+    const gun = ART.as_gun;
+    [[1648, 133, -0.3], [1594, 463, 0.7]].forEach(([x, y, a0], i) => {
+      const [a, b] = asP7(x, y), d = Math.hypot(px - a, py - b), want = d < 20 && !ASDK7(px, py) ? Math.atan2(py - b, px - a) : a0 + Math.sin(t * 0.35 + i * 2.1) * 1.2;
+      K.a[i] += angDiff(want, K.a[i]) * 0.025;
+      if (!gun || !gun.width) return;
+      const [X, Y, k] = u9(cx, cy, a, b, 0.12), s = ASB7 * T * k * 1.07;
+      ctx.save();
+      ctx.translate(X, Y);
+      ctx.rotate(K.a[i]);
+      ctx.drawImage(gun, -60 * s, -60 * s, gun.width * s, gun.height * s);
+      ctx.restore();
+    });
+    for (const [x, y] of [[1302, 185], [1302, 383]]) {
+      const [a, b] = asP7(x, y);
+      for (let i = 0; i < 6; i++) {
+        const q = (t * 0.22 + i / 6 + y * 0.01) % 1, [X, Y] = u9(cx, cy, a + q * 2.4 + Math.sin(i * 2 + t * 0.4) * 0.2, b - q * 1.2, 1.5 + q * 3);
+        ctx.fillStyle = "rgba(70,68,70," + 0.26 * (1 - q) + ")";
+        ctx.beginPath();
+        ctx.arc(X, Y, (0.3 + q * 1.1) * T, 0, 6.283);
+        ctx.fill();
+      }
+    }
+    {
+      const a = 24.4, b = 32.6, k = u9(cx, cy, a, b, 3.2), w = t * 3.4;
+      ctx.strokeStyle = "#1e1710";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(a * T, b * T);
+      ctx.lineTo(k[0], k[1]);
+      ctx.stroke();
+      ctx.strokeStyle = "#7a5c3c";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      const X = (u) => k[0] + u * 62, Y = (u, v) => k[1] + v * 38 + Math.sin(u * 4 - w) * 4 * u;
+      ctx.beginPath();
+      for (let i = 0; i <= 8; i++) ctx.lineTo(X(i / 8), Y(i / 8, 0));
+      for (let i = 8; i >= 0; i--) ctx.lineTo(X(i / 8), Y(i / 8, 1));
+      ctx.closePath();
+      ctx.fillStyle = "#b08a58";
+      ctx.fill();
+      ctx.strokeStyle = "#1e1710";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#f2ead8";
+      ctx.beginPath();
+      const LF = [[0, -14], [3, -8], [7, -10], [6, -3], [13, -5], [10, 1], [12, 3], [4, 7], [4, 9], [1, 8], [1, 14], [-1, 14], [-1, 8], [-4, 9], [-4, 7], [-12, 3], [-10, 1], [-13, -5], [-6, -3], [-7, -10], [-3, -8]];
+      LF.forEach(([x, y]) => ctx.lineTo(X(0.5) + x, Y(0.5, 0.5) + y));
+      ctx.fill();
+    }
+    ctx.restore();
+  }
   var pc6 = (ctx) => (n, a, b, w, z, o = {}) => {
     const im = ART[n];
     if (!im || !im.width) return;
@@ -186267,7 +186696,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "9234655a", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "a205313e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -196766,6 +197195,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (L.yard8 === "fort" || L.yard8 === "bunker") drawFort9(ctx, G);
     if (L.yard8 === "valet" || L.yard8 === "club") floorV(ctx, G);
     if (L.yard8 === "apollo") floorAp7(ctx, G);
+    if (L.yard8 === "aspen") floorAs7(ctx, G);
     if (L.yard8 === "greaser") floorO9(ctx, G);
     if (L.yard8 === "cobra") floorC9(ctx, G);
     floorT(ctx, G);
@@ -197425,6 +197855,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     skyCg9(ctx, G);
     skyV(ctx, G);
     skyAp7(ctx, G);
+    skyAs7(ctx, G);
     skyO9(ctx, G);
     skyC9(ctx, G);
     skyT(ctx, G);
