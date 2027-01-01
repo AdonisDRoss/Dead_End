@@ -13475,7 +13475,7 @@ const opGl9 = (G) => { const Q = G.op9, p = G.players[0], tc = typeof window !==
 const opLn9 = (G) => { const g = opGl9(G); return g ? g[0] + "   ·   " + g[2] : ""; }, opAt9 = (G, k) => (k === "drop" ? G.op9.drop : k === "guard" ? (() => { const e = G.enemies.find((q) => q.op9 && !q.op9.way) || G.enemies[0]; return e ? [e.x, e.y] : OPA9.guard.map((v) => v * T); })() : OPA9[k].map((v) => v * T));
 function cgDoor9(ctx, G, cx, t) { // the lock drops, and then the door swings out on its hinge, and comes back a bit
   const F = ART.mp_gfr, D = ART.mp_gleaf, K9 = ART.mp_lock; if (!F || !F.width || !D || !D.width) return; const W = 3.35 * T, k = W / F.width, H = F.height * k, x = (cx + 1.5) * T - W / 2, y = 8.56 * T, u = clamp((t - 0.35) / 1.15, 0, 1), s = u * u * (3 - 2 * u), a = t < 0 ? 0 : (s * 1.12 + (u >= 1 ? Math.sin(Math.min(1, (t - 1.5) / 0.7) * Math.PI) * -0.11 : 0)), hx = 40 * k;
-  ctx.save(); ctx.translate(x, y); if (a > 0) { ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = "#000"; ctx.beginPath(); ctx.ellipse(hx + Math.cos(a) * W * 0.36, H * 0.9 + Math.sin(a) * W * 0.36, 8 + Math.abs(Math.cos(a)) * W * 0.36, 7 + Math.sin(a) * W * 0.3, 0, 0, 6.283); ctx.fill(); ctx.restore(); } ctx.save(); ctx.translate(hx, 0); ctx.transform(Math.cos(a), Math.sin(a), 0, 1, 0, 0); ctx.drawImage(D, -hx, 0, W, H); ctx.restore(); ctx.drawImage(F, 0, 0, W, H);
+  ctx.save(); ctx.translate(x, y); if (a > 0) { ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = "#000"; ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(hx + 5, H * 0.8); ctx.lineTo(hx + 5 + Math.cos(a) * W * 0.7, H * 0.8 + Math.sin(a) * W * 0.7); ctx.stroke(); ctx.restore(); } ctx.save(); ctx.translate(hx, 0); ctx.transform(Math.cos(a), Math.sin(a), 0, 1, 0, 0); ctx.drawImage(D, -hx, 0, W, H); ctx.restore(); ctx.drawImage(F, 0, 0, W, H);
   if (t >= 0 && K9 && K9.width) { const f = Math.min(1, t / 0.4), b = t > 0.4 && t < 0.7 ? Math.sin((t - 0.4) / 0.3 * Math.PI) * 5 : 0; ctx.translate(W * 0.63, H * 0.7 + f * f * 17 - b); ctx.rotate(f * 1.2); ctx.drawImage(K9, -8, -9, 16, 17); } ctx.restore(); }
 function opDraw9(ctx, G) { const Q = G.op9, L = G.L; if (!Q || !L || !L.opn9) return; cgDoor9(ctx, G, 4, Q.st > 0 ? G.time - Q.dt : -1); cgDoor9(ctx, G, 10, Q.hen ? G.time - Q.ht : -1);
   const im = Q.sc ? ART.moped9b : ART.moped9, [mx, my] = opAt9(G, "moped"); if (im && im.width) { ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(mx + 5, my + 8, 56, 20, 0, 0, 6.283); ctx.fill(); ctx.drawImage(im, mx - 59, my - 26, 118, 118 * im.height / im.width); ctx.restore(); }
@@ -30020,6 +30020,17 @@ function leanXf(ctx, L, cx, cy, x, y, h = 1) { // move something standing on a t
   const nx = info ? x + (cx + (x - cx) * leanK(info) - x) * h : x, ny = info ? y + (cy + (y - cy) * leanK(info) - y) * h : y;
   ctx.translate(nx, ny); ctx.scale(k, k); ctx.translate(-x, -y);
 }
+/* ----- a cage has a top on it, and you're underneath ----- */
+const isCg9 = (b) => (b.sprite === "camp_cage9" || b.sprite === "camp_cage" || b.art9 === "bld_camp_cage" || /^g[a-z]+_cage$/.test(b.sprite || "")) && !b.rot, CGH9 = 1.5;
+function cgFlr9(ctx, b, im) { // what's on the ground: the rail round the outside, with the way in left open
+  const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, iw = im.width, ih = im.height, m = 0.105, g = b.sprite === "camp_cage9" ? 0 : 0.27, S = (u0, v0, u1, v1) => ctx.drawImage(im, u0 * iw, v0 * ih, (u1 - u0) * iw, (v1 - v0) * ih, x + u0 * w, y + v0 * h, (u1 - u0) * w, (v1 - v0) * h);
+  ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.16)"; ctx.fillRect(x + 7, y + 9, w, h); ctx.restore(); S(0, 0, 1, m); S(0, m, m, 1 - m); S(1 - m, m, 1, 1 - m); if (g) { S(0, 1 - m, g, 1); S(1 - g, 1 - m, 1, 1); } else S(0, 1 - m, 1, 1); }
+function skyCg9(ctx, G) { // the bars come up out of the rail, and the top goes over everybody
+  const L = G.L; if (!L || !L.buildings || !CAM7 || G.area === "world") return;
+  for (const b of L.buildings) { if (!isCg9(b)) continue; const im = zkBw9(b); if (!im || !im.width) continue; const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i = 0.045; if (Math.abs(x + w / 2 - CAM7.x) > 20 * T || Math.abs(y + h / 2 - CAM7.y) > 15 * T) continue;
+    const k = LEAN.Z / (LEAN.Z - CGH9 * T), up = (a, c) => [CAM7.x + (a - CAM7.x) * k, CAM7.y + (c - CAM7.y) * k], P = [], n = 9; for (let q = 0; q <= n; q++) { const f = i + (1 - 2 * i) * q / n, e = q === 0 || q === n; P.push([x + f * w, y + i * h, e]); if (e || f < 0.27 || f > 0.73) P.push([x + f * w, y + (1 - i) * h, e]); if (!e) P.push([x + i * w, y + f * h, 0], [x + (1 - i) * w, y + f * h, 0]); }
+    ctx.save(); ctx.lineCap = "round"; for (const [c, d] of [["#15151b", 3], ["#6d6d7a", 0], ["rgba(190,190,205,0.55)", -2]]) for (const [a, v, e] of P) { const [u, z] = up(a, v), lw = (e ? 7 : 3.4) + d; if (lw < 1) continue; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a, v); ctx.lineTo(u, z); ctx.stroke(); } ctx.restore();
+    const tp = ART.bld_camp_cage; lift7(ctx, CGH9, () => ctx.drawImage(tp && tp.width ? tp : im, x, y, w, h)); } }
 function drawBuilding(ctx, b, time) {
   const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T;
   const img = zkBw9(b);
@@ -30029,6 +30040,7 @@ function drawBuilding(ctx, b, time) {
     ctx.drawImage(img, -b.sw * T / 2, -b.sh * T / 2, b.sw * T, b.sh * T); ctx.restore();
     return;
   }
+  if (img && isCg9(b)) { cgFlr9(ctx, b, img); return; }
   if (img) {
     ctx.drawImage(img, x, y, w, h);
     if (b.kind === "shop") { // keep the neon glow on the shop
@@ -30819,7 +30831,7 @@ function renderB9(ctx, lctx, light, G, w, h, dpr, S, ui) {
     ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(e.x + 6, e.y + 8, e.r, e.r * 0.6, 0, 0, 6.283); ctx.fill();
     drawEnemy(ctx, G, e); ctx.restore();
   }
-  drawLasers(ctx, G, L, camX, camY); skyLine4(ctx, G, camX, camY); skyLine5(ctx, G); skyPal(ctx, G); skyPal2(ctx, G); skyPal3(ctx, G); skyPal4(ctx, G); skyPal5(ctx, G); skyMain1(ctx, G); skyMain2(ctx, G); skyHaul(ctx, G); skyFort9(ctx, G); skyBunk9(ctx, G); skyHunt9(ctx, G); galBk9(ctx, G); skyV(ctx, G); skyO9(ctx, G); skyC9(ctx, G); skyT(ctx, G); skyLr9(ctx, G); skyR(ctx, G); skyMain3(ctx, G); skyGs(ctx, G); if (!G.sos) drawT4(ctx, G, 1, camX, camY); snowSky(ctx, G, camX, camY); wxSky9(ctx, G);
+  drawLasers(ctx, G, L, camX, camY); skyLine4(ctx, G, camX, camY); skyLine5(ctx, G); skyPal(ctx, G); skyPal2(ctx, G); skyPal3(ctx, G); skyPal4(ctx, G); skyPal5(ctx, G); skyMain1(ctx, G); skyMain2(ctx, G); skyHaul(ctx, G); skyFort9(ctx, G); skyBunk9(ctx, G); skyHunt9(ctx, G); galBk9(ctx, G); skyCg9(ctx, G); skyV(ctx, G); skyO9(ctx, G); skyC9(ctx, G); skyT(ctx, G); skyLr9(ctx, G); skyR(ctx, G); skyMain3(ctx, G); skyGs(ctx, G); if (!G.sos) drawT4(ctx, G, 1, camX, camY); snowSky(ctx, G, camX, camY); wxSky9(ctx, G);
   for (const sv of G.survivors || []) if (sv.roof || sv.climb || deckUp9(L, sv) > 0.01) {
     if (airy9(sv.climb)) { airDraw9(ctx, L, sv, camX, camY, () => drawSurvivor(ctx, G, sv)); continue; } const h = sv.roof && !sv.climb ? 1 : lift(sv);
     ctx.save(); leanXf(ctx, L, camX, camY, sv.x, sv.y, h); drawSurvivor(ctx, G, sv); ctx.restore();

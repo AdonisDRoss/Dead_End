@@ -61906,10 +61906,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (a > 0) {
       ctx.save();
       ctx.globalAlpha = 0.28;
-      ctx.fillStyle = "#000";
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 11;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.ellipse(hx + Math.cos(a) * W * 0.36, H * 0.9 + Math.sin(a) * W * 0.36, 8 + Math.abs(Math.cos(a)) * W * 0.36, 7 + Math.sin(a) * W * 0.3, 0, 0, 6.283);
-      ctx.fill();
+      ctx.moveTo(hx + 5, H * 0.8);
+      ctx.lineTo(hx + 5 + Math.cos(a) * W * 0.7, H * 0.8 + Math.sin(a) * W * 0.7);
+      ctx.stroke();
       ctx.restore();
     }
     ctx.save();
@@ -183106,7 +183109,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "a45368e7", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "eae91b16", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -192170,6 +192173,55 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ctx.scale(k, k);
     ctx.translate(-x, -y);
   }
+  var isCg9 = (b) => (b.sprite === "camp_cage9" || b.sprite === "camp_cage" || b.art9 === "bld_camp_cage" || /^g[a-z]+_cage$/.test(b.sprite || "")) && !b.rot;
+  var CGH9 = 1.5;
+  function cgFlr9(ctx, b, im) {
+    const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, iw = im.width, ih = im.height, m = 0.105, g = b.sprite === "camp_cage9" ? 0 : 0.27, S = (u0, v0, u1, v1) => ctx.drawImage(im, u0 * iw, v0 * ih, (u1 - u0) * iw, (v1 - v0) * ih, x + u0 * w, y + v0 * h, (u1 - u0) * w, (v1 - v0) * h);
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.16)";
+    ctx.fillRect(x + 7, y + 9, w, h);
+    ctx.restore();
+    S(0, 0, 1, m);
+    S(0, m, m, 1 - m);
+    S(1 - m, m, 1, 1 - m);
+    if (g) {
+      S(0, 1 - m, g, 1);
+      S(1 - g, 1 - m, 1, 1);
+    } else S(0, 1 - m, 1, 1);
+  }
+  function skyCg9(ctx, G) {
+    const L = G.L;
+    if (!L || !L.buildings || !CAM7 || G.area === "world") return;
+    for (const b of L.buildings) {
+      if (!isCg9(b)) continue;
+      const im = zkBw9(b);
+      if (!im || !im.width) continue;
+      const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T, i = 0.045;
+      if (Math.abs(x + w / 2 - CAM7.x) > 20 * T || Math.abs(y + h / 2 - CAM7.y) > 15 * T) continue;
+      const k = LEAN.Z / (LEAN.Z - CGH9 * T), up = (a, c) => [CAM7.x + (a - CAM7.x) * k, CAM7.y + (c - CAM7.y) * k], P = [], n = 9;
+      for (let q = 0; q <= n; q++) {
+        const f = i + (1 - 2 * i) * q / n, e = q === 0 || q === n;
+        P.push([x + f * w, y + i * h, e]);
+        if (e || f < 0.27 || f > 0.73) P.push([x + f * w, y + (1 - i) * h, e]);
+        if (!e) P.push([x + i * w, y + f * h, 0], [x + (1 - i) * w, y + f * h, 0]);
+      }
+      ctx.save();
+      ctx.lineCap = "round";
+      for (const [c, d] of [["#15151b", 3], ["#6d6d7a", 0], ["rgba(190,190,205,0.55)", -2]]) for (const [a, v, e] of P) {
+        const [u, z] = up(a, v), lw = (e ? 7 : 3.4) + d;
+        if (lw < 1) continue;
+        ctx.strokeStyle = c;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(a, v);
+        ctx.lineTo(u, z);
+        ctx.stroke();
+      }
+      ctx.restore();
+      const tp = ART.bld_camp_cage;
+      lift7(ctx, CGH9, () => ctx.drawImage(tp && tp.width ? tp : im, x, y, w, h));
+    }
+  }
   function drawBuilding(ctx, b, time) {
     const x = b.x * T, y = b.y * T, w = b.w * T, h = b.h * T;
     const img = zkBw9(b);
@@ -192183,6 +192235,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ctx.rotate(b.rot);
       ctx.drawImage(img, -b.sw * T / 2, -b.sh * T / 2, b.sw * T, b.sh * T);
       ctx.restore();
+      return;
+    }
+    if (img && isCg9(b)) {
+      cgFlr9(ctx, b, img);
       return;
     }
     if (img) {
@@ -194188,6 +194244,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     skyBunk9(ctx, G);
     skyHunt9(ctx, G);
     galBk9(ctx, G);
+    skyCg9(ctx, G);
     skyV(ctx, G);
     skyO9(ctx, G);
     skyC9(ctx, G);
