@@ -16156,14 +16156,14 @@
     [/The Militia and its friends lead/g, "You and your friends lead"],
     [/wants to join the Valley Militia when he's older/g, "wants to go out on the road when he's older"],
     [/([Ll]oaded[^.]*?) for the Firehouse/g, "$1 to take home"],
-    [/\b(sends?|sent) ([\w ]+?) to the Firehouse/g, "$1 $2 to your place"],
-    [/gas at the Firehouse/g, "gas at your place"],
-    [/raiders (get )?near the Firehouse/g, "raiders $1near your place"],
+    [/\b(sends?|sent) ([\w ]+?) to the Firehouse/gi, "$1 $2 to your place"],
+    [/gas at the firehouse/gi, "gas at your place"],
+    [/raiders (get )?near the Firehouse/gi, "raiders $1near your place"],
     [/Three more at the Firehouse/g, "Three more at your place"],
     [/unload at the Firehouse/g, "unload at home"]
   ];
   var ownW = (G, s) => {
-    if (!G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/.test(s)) return s;
+    if (!G || !G.indie || typeof s !== "string" || !/Militia|Firehouse/i.test(s)) return s;
     for (const [a, b] of NMIL9) s = s.replace(a, b);
     return s;
   };
@@ -18092,10 +18092,16 @@
       const w = G.web;
       if (w && w.met) ENDING_TXT.neighbors = nbBad(w.mob) ? ["THE SCORCHED DOORS", "Somebody repaints the cellar doors on Third Street every spring. Nobody in Burlington will say who does it. There's always bread on the step."] : pick2 === "down" ? ["THE NEIGHBORS", 'When the siren stops, everyone under Burlington lets go of the wall. It takes a while. Some of them have been holding on for five years. Then Pip says, "Is it always this quiet?" and nobody can answer him.'] : ["THE NEIGHBORS", "The horns still hum, a long way off. Under Burlington they've strung a rope along the walls, at two heights, so there's always something to hold. They've put bells on the short one, for Pip."];
     }
+    if (LNS(G).lock === "order") {
+      const K = LNS(G).head === "kane";
+      const E9 = pick2 === "down" ? K ? ["THE MARSHAL'S CHAIR", "Nobody's holding the line now. The Marshal takes a chair out to the edge of the last road in Iowa, and he sits in it, and he looks west. He's there every day. He's got four thousand people waiting for him to say he was right. So far nothing's come."] : ["FOUR MINUTES, AND THEN THE SWITCH", "Adler asked for four minutes. She got them, and then you broke the switch off. She has the trial in the spring, and the first one to give evidence is her. About half the army stays on. They don't march anywhere. They're mostly fixing roofs."] : K ? ["THE ORDER'S MACHINE", "The siren belongs to the Eagle. The factories run day and night, and the dead stand along the border, shoulder to shoulder, facing west. It's never been so safe. You can hear the hum from anywhere in Iowa. After a while, you can't."] : ["JUST UNTIL IT'S SAFE", "Adler asked for four minutes. You told her it'd be a waste to turn it off now, and she looked at you for a long time. She still asks, on the first of every month. You tell her soon. She writes it down, with the date."];
+      ENDING_TXT[pick2 === "down" ? "order2" : "order"] = E9;
+    }
+    if (LNS(G).lock === "river") ENDING_TXT.river = ["FIFTEEN DOLLARS, IF YOU'VE GOT IT", "There's a lantern on every post of the bridge, and a box for the money. You put it in yourself, and nobody counts it. The King sits out on his boat in the evening with his hat on. On Sundays Mags ties up next to him. She's still got the number on the side. He's asked her twice if he can touch up the paint."];
     const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
     if (pick2 === "choir") return ["choir", ...dc];
     if (pick2 === "down") c.push("deadstop");
-    c.push(side === "order" ? "order" : side === "guard" || LNS(G).lock === "guard" ? "governor" : endSide(G, "free"));
+    c.push(side === "order" ? LNS(G).lock === "order" && pick2 === "down" ? "order2" : "order" : side === "guard" || LNS(G).lock === "guard" ? "governor" : endSide(G, "free"));
     if (side !== "order" && all5) c.push("porch");
     if (G.web && G.web.met) c.push("neighbors");
     if (G.clubPick) c.push(clubCard(G));
@@ -19750,6 +19756,47 @@
   ];
   var WRAIL = [[[0, 0.48], [0.2, 0.47], [0.405, 0.46], [0.6, 0.44], [0.8, 0.43], [1, 0.42]]];
   var WCITIES = [["DES MOINES", 0.47, 0.56, 8], ["CEDAR RAPIDS", 0.725, 0.45, 5], ["QUAD CITIES", 0.915, 0.6, 5], ["SIOUX CITY", 0.06, 0.3, 4], ["COUNCIL BLUFFS", 0.045, 0.635, 4], ["WATERLOO", 0.625, 0.3, 4], ["IOWA CITY", 0.75, 0.6, 3], ["AMES", 0.475, 0.425, 3], ["DUBUQUE", 0.9, 0.29, 3], ["MASON CITY", 0.52, 0.06, 3], ["FORT DODGE", 0.32, 0.3, 2], ["OTTUMWA", 0.69, 0.85, 3], ["BURLINGTON", 0.905, 0.84, 3], ["FORT MADISON", 0.845, 0.9, 2], ["MOUNT PLEASANT", 0.79, 0.8, 1], ["KEOKUK", 0.775, 0.975, 2], ["MARSHALLTOWN", 0.585, 0.43, 2]];
+  function linkLoc9(Wd) {
+    const { W, H, ter, rd, bridge: bridge2, locs } = Wd, I = (x, y) => y * W + x, N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], on = new Uint8Array(W * H), fill = (s) => {
+      const q = [s];
+      on[s] = 1;
+      while (q.length) {
+        const i = q.pop(), x = i % W, y = i / W | 0;
+        for (const [a, b] of N4) {
+          const nx = x + a, ny = y + b, j = I(nx, ny);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || on[j] || ter[j] === WT.WATER && !bridge2[j]) continue;
+          on[j] = 1;
+          q.push(j);
+        }
+      }
+    };
+    const h = locs.find((l) => l.kind === "home") || locs[0];
+    fill(I(h.x, h.y));
+    for (const l of locs) {
+      if (l.off || l.x < 1 || l.y < 1 || l.x >= W - 1 || l.y >= H - 1 || on[I(l.x, l.y)]) continue;
+      const s = I(l.x, l.y), from = /* @__PURE__ */ new Map([[s, -1]]), q = [s];
+      let end = -1;
+      for (let k = 0; k < q.length && end < 0; k++) {
+        const i = q[k], x = i % W, y = i / W | 0;
+        for (const [a, b] of N4) {
+          const nx = x + a, ny = y + b, j = I(nx, ny);
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || from.has(j)) continue;
+          from.set(j, i);
+          if (on[j]) {
+            end = j;
+            break;
+          }
+          q.push(j);
+        }
+      }
+      for (let i = end; i >= 0; i = from.get(i)) {
+        if (ter[i] === WT.WATER) bridge2[i] = 1;
+        if (!rd[i]) rd[i] = RD.GRAVEL;
+      }
+      fill(s);
+    }
+    return Wd;
+  }
   function genWorld(seed) {
     const W = 300, H = 200, I = (x, y) => y * W + x, R = mulberry(seed), ri = (n) => Math.floor(R() * n);
     const ter = new Uint8Array(W * H), rd = new Uint8Array(W * H), bridge2 = new Uint8Array(W * H);
@@ -19871,7 +19918,7 @@
     }
     for (let k = 1; k < 4; k++) locs.push({ id: locs.length, name: "-", kind: "camp", x: -999, y: -999, blurb: "", known: false, visited: false, off: 1, slot9: k });
     for (let k = 1; k < 3; k++) locs.push({ id: locs.length, name: "-", kind: "den", x: -999, y: -999, blurb: "", known: false, visited: false, off: 1, slot8: k });
-    return plLoc9({ W, H, ter, rd, bridge: bridge2, locs, towns });
+    return linkLoc9(plLoc9({ W, H, ter, rd, bridge: bridge2, locs, towns }));
   }
   function wPassable(Wd, x, y) {
     if (x < 0 || y < 0 || x >= Wd.W || y >= Wd.H) return false;
@@ -21269,7 +21316,7 @@
         if (p.atHome) o.push(...lnEnc(G, p.fac));
         if (p.atHome && ["active", "return"].includes(qState(G, "ml16")) && !(LNS(G).sup || {})[p.fac]) o.push({ id: "ln:sup", label: "\u2605 Ask them to supper", sub: "At the Firehouse. It's pot roast" });
         if (p.atHome) o.push(...webEnc(G, p.fac));
-        if (p.atHome && CREED[p.fac] && G.join !== p.fac && frep(G, p.fac) >= 30) o.push({ id: "join", label: "\u2605 Sign on with them", sub: "You'd ride for " + PFAC[p.fac].name });
+        if (p.atHome && CREED[p.fac] && G.join !== p.fac && frep(G, p.fac) >= 30) o.push({ id: "join", label: "\u2605 Sign on with them", sub: "You'd ride for " + facIn9(p.fac) });
         if (p.atHome && G.join === p.fac && !LNS(G).lock) o.push({ id: "quit", label: "Walk out on them", sub: "They won't forgive it" });
         o.push({ id: "gift", label: "Bring them supplies \xB7 $40", sub: "Standing: " + frepStatus(G, p.fac) + " " + repTxt(rep1(G, p.fac)) + (fr ? " \xB7 " + FRIEND[p.fac].perk : " \xB7 Friends: " + FRIEND[p.fac].perk.toLowerCase()), dis: G.cash < 40 });
       }
@@ -22315,7 +22362,7 @@
           ws.cam = { x: ws.x, y: ws.y };
         } else if (b.id === "talk") {
           const L0 = worldLocAt(G), hf = L0 && FRIEND_HOME[L0.name];
-          if (hf && frep(G, hf) > -40) return homeTalk(G, L0, hf);
+          if (hf && frep(G, hf) > -40 && !cutOff(G, hf)) return homeTalk(G, L0, hf);
           const D = deskAt(G, L0);
           if (D) {
             L0.visited = true;
@@ -23324,7 +23371,8 @@
       const hf = FRIEND_HOME[here.name];
       if (hf) {
         btn2("enter", w / 2 - 206, h - 62, 200, 48, "ENTER", K.color);
-        btn2("talk", w / 2 + 6, h - 62, 200, 48, frep(G, hf) <= -40 ? "AT WAR WITH THEM" : "TALK TO " + FRIEND[hf].leader, frep(G, hf) <= -40 ? "#ff6a4a" : PFAC[hf].col);
+        const wr9 = frep(G, hf) <= -40 || cutOff(G, hf);
+        btn2("talk", w / 2 + 6, h - 62, 200, 48, wr9 ? "AT WAR WITH THEM" : "TALK TO " + FRIEND[hf].leader, wr9 ? "#ff6a4a" : PFAC[hf].col);
       } else if (deskAt(G, here)) {
         const D = deskAt(G, here);
         btn2("enter", w / 2 - 206, h - 62, 200, 48, here.kind === "order" ? "ENTER THE OUTPOST" : "ENTER", K.color);
@@ -47940,6 +47988,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     river: ["Nothing's free. At least we say so", ["haulers", "patrol", "grange"], []],
     order: ["Strong people decide. Everybody else gets to be safe", ["guard", "mercy", "owls", "grange"], []]
   };
+  var facIn9 = (f) => f === "river" ? "the River Kings" : (FNM6[f] || []).find((n) => /^the /.test(n)) || "the " + niceName(f === "order" ? "ORDER" : PFAC[f] ? PFAC[f].name : f);
   var fName = (f) => f === "order" ? "THE ORDER" : f === "neighbors" ? "THE NEIGHBORS" : PFAC[f] ? PFAC[f].name : f.toUpperCase();
   var cutOff = (G, f) => !!(G.broke && G.broke[f]);
   var repTxt = (n) => {
@@ -48020,9 +48069,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var backTo = (g) => ({ go: g.area === "world" ? "world" : "play" });
   function joinPage(G, f) {
     if (LNS(G).lock) return lnShut(G, f);
-    const [creed, foes, pals] = CREED[f], cur = G.join, lose = foes.filter((r) => !cutOff(G, r)).map((r) => fName(r));
-    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + fName(f) + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (lose.length ? lose.join(", ").replace(/, ([^,]*)$/, " and $1") + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + fName(cur) + " won't forgive you for walking out." : "") + ((W9) => W9.length ? " " + W9.join(", ").replace(/, ([^,]*)$/, " and $1") + " won't stay, if you do." : "")([.../* @__PURE__ */ new Set([...comps(G).with, ...Object.keys(comps(G).home || {})])].filter((q) => COMP[q] && !comps(G).gone[q] && (COMP[q].no || []).includes(f) && !wedTo(G, q)).map((q) => niceName(COMP[q].name))), opts: [
-      ["Sign on", "-10 with everybody who hates them" + (cur ? ", and " + fName(cur) + " is done with you" : ""), (g) => {
+    const [creed, foes, pals] = CREED[f], cur = G.join, lose = foes.filter((r) => !cutOff(G, r)).map((r) => facIn9(r));
+    mePage(G, { ...DEFAULT_ART["me_j_" + f] ? big("j_" + f) : { pic: PFAC[f].pics[0] }, title: "SIGN ON WITH " + facIn9(f).toUpperCase() + "?", text: '"' + creed + `. That's the whole speech." You'd ride with them. ` + (lose.length ? lose.join(", ").replace(/, ([^,]*)$/, " and $1").replace(/^t/, "T") + " will hear by morning, and they'll take it badly." : "") + (cur ? " And " + facIn9(cur) + " won't forgive you for walking out." : "") + ((W9) => W9.length ? " " + W9.join(", ").replace(/, ([^,]*)$/, " and $1") + " won't stay, if you do." : "")([.../* @__PURE__ */ new Set([...comps(G).with, ...Object.keys(comps(G).home || {})])].filter((q) => COMP[q] && !comps(G).gone[q] && (COMP[q].no || []).includes(f) && !wedTo(G, q)).map((q) => niceName(COMP[q].name))), opts: [
+      ["Sign on", "-10 with everybody who hates them" + (cur ? ", and " + facIn9(cur) + (/s$/i.test(facIn9(cur)) ? " are" : " is") + " done with you" : ""), (g) => {
         if (cur) {
           g.join = null;
           repSet(g, cur, Math.min(BREAK, rep1(g, cur)));
@@ -48042,7 +48091,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   }
   function quitPage(G) {
     const f = G.join;
-    mePage(G, { pic: PFAC[f].pics[0], title: "WALK OUT ON " + fName(f) + "?", text: "Nobody quits. You know that. They know you know that.", opts: [["Hand the coat back", "They're done with you, for good", (g) => {
+    mePage(G, { pic: PFAC[f].pics[0], title: "WALK OUT ON " + facIn9(f).toUpperCase() + "?", text: "Nobody quits. You know that. They know you know that.", opts: [["Hand the coat back", "They're done with you, for good", (g) => {
       g.join = null;
       repSet(g, f, Math.min(BREAK, rep1(g, f)));
       return "Nobody says anything. Somebody opens the gate. You've got about an hour before it matters.";
@@ -62565,7 +62614,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     patrol: ["CLEAR ROAD", "You can drive from one side of Iowa to the other and nobody will bother you. There's a trooper every mile. They wave. They write down when you went by."],
     indie: ["YOUR PLACE", "People keep walking up the driveway. You never put a sign out. Half the house is black and half of it's new, and the car starts every time now. He always said it was nearly done."]
   });
-  var endSide = (G, side) => LNS(G).lock === "patrol" ? "patrol" : G.indie ? "indie" : G.join && ENDING_TXT[G.join] && G.join !== "guard" && G.join !== "order" ? G.join : side;
+  var endSide = (G, side) => LNS(G).lock && LNS(G).lock !== "indie" && LNS(G).lock !== "order" && LNS(G).lock !== "guard" && ENDING_TXT[LNS(G).lock] ? LNS(G).lock : G.indie ? "indie" : G.join && ENDING_TXT[G.join] && G.join !== "guard" && G.join !== "order" ? G.join : side;
   var TT = { W: 1344, H: 756, fires: [[527, 298, 34, 50], [706, 246, 40, 54], [873, 262, 32, 52], [751, 330, 38, 46], [953, 357, 38, 54], [1025, 428, 36, 56]], dead: [[640, 492], [838, 566], [905, 498], [590, 420], [735, 590], [800, 345]], six: [[1001, 566, 1], [1037, 566, 2], [968, 588, 0], [1064, 592, 5], [990, 616, 3], [1030, 620, 4]] };
   function titleDraw(cv, im, sh, G0, t, st) {
     const x = cv.getContext("2d"), k = cv.width / TT.W;
@@ -89983,7 +90032,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.floor("gt_burnt", 10, 1, 57, 35);
       L.critters = [];
       h.put("wreck_sedan", 26, 9);
-      h.put("wreck_van", 38, 24);
+      h.put("wreck_pickup", 38, 24);
       h.put("fp_tree_dead", 20, 27);
       h.put("fp_rock_m", 47, 12);
       h.spots.car = [[13.4, 18]];
@@ -94254,6 +94303,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   for (const n of ["tk_manhunt", "wp_stunprod", "it_cuffs", "wp_manhunt_rifle", "it_badge_manhunt", "po_wanted", "po_repo", "mh_gate_l", "mh_gate_r", "mh_t1", "mh_t2", "mh_t3", "mh_t4", "mh_r1", "mh_r2"]) DEFAULT_ART[n] = "art/" + n + ".png";
   DEFAULT_ART.mh_fort = "art/mh_fort.webp";
   PROPS.tk_manhunt = [5, 2, 1, 4.7, 2.07];
+  PROPS.tk_river = [2, 5, 1, 1.95, 4.6];
+  PROPS.gp_gd_grave = [2, 2, 0, 2.3, 2.07];
+  PROPS.kp_wagon = [4, 2, 1, 4.2, 2.17];
+  PROPS.kp_bpole = [2, 2, 1, 2, 1.97];
   {
     const len = Math.round(4.7 * T), wid2 = 2.07 * T;
     VEHICLES.tk_manhunt = { ...VEHICLES.car_pickup, name: "THE HUNTERS' TRUCK", who: "THE FORT", body: "tk_manhunt", flip: 1, len, aspect: 2.07 / 4.7, maxSpd: 540, acc: 430, hp: 320, circles: [-0.33, -0.11, 0.11, 0.33].map((u) => u * len), cr: Math.round(wid2 * 0.36), wallR: Math.min(24, Math.round(wid2 * 0.25)), world: [1.1, 1.25, 3, false], trunk: 12, desc: "There's a ring welded to the bed. You don't have to ask what for." };
@@ -183553,7 +183606,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "ad45a02e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "2ed323ce", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -194062,6 +194115,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     const drawProp = (pr) => {
       if (pr.gone9) return;
       const P = PROPS[pr.name], img = pr.paint && !NO_PAINT.has(pr.name) ? tinted(pr.name, pr.paint) : ART[pr.name];
+      if (!P && pr.name !== "fountain" && (pr.fw == null || pr.dw == null)) return;
       if (pr.name === "fountain") {
         const cx2 = (pr.x + 1) * T, cy2 = (pr.y + 1) * T;
         ctx.fillStyle = "#6f6a62";
@@ -198862,7 +198916,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8 }, children: sb })
           ] }, k)) })
         ] }) });
-        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
+        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "order2" ? ART.me_j_order : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onClick: next, style: { position: "absolute", inset: 0, background: "#000", zIndex: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [
           img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: tx.length > 230 ? "60vh" : "74vh", objectFit: "contain" } }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, padding: "10px 18px", color: "#f2e6c8", fontFamily: "Georgia, serif", textAlign: "center" }, children: [
