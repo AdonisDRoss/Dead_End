@@ -18095,13 +18095,13 @@
     if (LNS(G).lock === "order") {
       const K = LNS(G).head === "kane";
       const E9 = pick2 === "down" ? K ? ["THE MARSHAL'S CHAIR", "Nobody's holding the line now. The Marshal takes a chair out to the edge of the last road in Iowa, and he sits in it, and he looks west. He's there every day. He's got four thousand people waiting for him to say he was right. So far nothing's come."] : ["FOUR MINUTES, AND THEN THE SWITCH", "Adler asked for four minutes. She got them, and then you broke the switch off. She has the trial in the spring, and the first one to give evidence is her. About half the army stays on. They don't march anywhere. They're mostly fixing roofs."] : K ? ["THE ORDER'S MACHINE", "The siren belongs to the Eagle. The factories run day and night, and the dead stand along the border, shoulder to shoulder, facing west. It's never been so safe. You can hear the hum from anywhere in Iowa. After a while, you can't."] : ["JUST UNTIL IT'S SAFE", "Adler asked for four minutes. You told her it'd be a waste to turn it off now, and she looked at you for a long time. She still asks, on the first of every month. You tell her soon. She writes it down, with the date."];
-      ENDING_TXT[pick2 === "down" ? "order2" : "order"] = E9;
+      ENDING_TXT[pick2 !== "down" ? "order" : K ? "order3" : "order2"] = E9;
     }
     if (LNS(G).lock === "river") ENDING_TXT.river = ["FIFTEEN DOLLARS, IF YOU'VE GOT IT", "There's a lantern on every post of the bridge, and a box for the money. You put it in yourself, and nobody counts it. The King sits out on his boat in the evening with his hat on. On Sundays Mags ties up next to him. She's still got the number on the side. He's asked her twice if he can touch up the paint."];
     const dd = dadEnd9(G, pick2), dc = dd ? [dd] : [];
     if (pick2 === "choir") return ["choir", ...dc];
     if (pick2 === "down") c.push("deadstop");
-    c.push(side === "order" ? LNS(G).lock === "order" && pick2 === "down" ? "order2" : "order" : side === "guard" || LNS(G).lock === "guard" ? "governor" : endSide(G, "free"));
+    c.push(side === "order" ? LNS(G).lock === "order" && pick2 === "down" ? LNS(G).head === "kane" ? "order3" : "order2" : "order" : side === "guard" || LNS(G).lock === "guard" ? "governor" : endSide(G, "free"));
     if (side !== "order" && all5) c.push("porch");
     if (G.web && G.web.met) c.push("neighbors");
     if (G.clubPick) c.push(clubCard(G));
@@ -62604,7 +62604,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }, 300);
   };
-  Object.assign(DEFAULT_ART, { end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
+  Object.assign(DEFAULT_ART, { end_order2: "art/end_order2.jpg", end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
     haulers: ["MILE 61", "The interstate has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
     mercy: ["THE LAST TENT", "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."],
@@ -183606,7 +183606,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "2ed323ce", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "582896ac", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -198916,7 +198916,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8 }, children: sb })
           ] }, k)) })
         ] }) });
-        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "order2" ? ART.me_j_order : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
+        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "order3" ? ART.me_j_order : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onClick: next, style: { position: "absolute", inset: 0, background: "#000", zIndex: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [
           img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: tx.length > 230 ? "60vh" : "74vh", objectFit: "contain" } }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, padding: "10px 18px", color: "#f2e6c8", fontFamily: "Georgia, serif", textAlign: "center" }, children: [
