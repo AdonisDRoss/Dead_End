@@ -16141,7 +16141,7 @@
   }
   for (const n of ["red", "blue", "yellow", "green", "black", "white"]) DEFAULT_ART["portrait_" + n] = "art/portrait_" + n + ".png";
   for (let k = 0; k < 60; k++) DEFAULT_ART["portrait_surv_" + k] = "art/portrait_surv_" + k + ".png";
-  for (let k = 0; k < 36; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
+  for (let k = 0; k < 41; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
   var NMIL9 = [
     [/, Militia(?=[.,!?"\u201d])/g, ""],
     [/\bValley Militia, huh\? /g, "What's your name? "],
@@ -16452,7 +16452,7 @@
   var AGENT_KIT = {
     red: { side: "assault", ability: "turret", hp: 100, spd: 1, ui: "#ff3b3b", desc: "Assault rifle. B / bomb drops his auto-turret." },
     blue: { side: "lmg", ability: "bomb", hp: 140, armor: 50, spd: 0.94, ui: "#3d8bff", desc: "Light machine gun. Toughest of the squad, starts armored." },
-    yellow: { side: "shotgun", prim: "grenade", ammo: 16, ability: "bomb", hp: 110, spd: 1, ui: "#ffd23f", desc: "Shotgun + grenade launcher. Vehicles burn less fuel and ram harder with her." },
+    yellow: { side: "shotgun", prim: "grenade", ammo: 16, ability: "bomb", hp: 110, spd: 1, ui: "#ffd23f", desc: "Shotgun + grenade launcher. Vehicles burn less fuel and ram harder with him." },
     green: { side: "mpistol", ability: "heal", hp: 100, spd: 1.05, ui: "#5fd35f", desc: "Machine pistol. B / bomb is a heal burst that patches up everyone nearby." },
     black: { side: "crossbow", prim: "sniper", ammo: 30, ability: "bomb", hp: 90, spd: 1.18, ui: "#b8b8d0", desc: "Silent crossbow + scoped rifle. Fastest. Sees every enemy on the minimap." },
     white: { side: "lpistol", prim: "lrifle", ammo: 70, ability: "bomb", hp: 120, spd: 1, ui: "#f2f2f2", desc: "Laser pistol + laser rifle. The commander. Earned, not given." }
@@ -17266,8 +17266,8 @@
   var MIL_BODIES = ["male_mil1", "female_mil2", "male_mil3", "male_mil4", "male_mil5", "male_mil6", "male_mil7", "male_mil8", "female_mil10", "female_mil11", "female_mil12", "female_mil13", "male_mil10", "male_mil11", "male_mil12", "male_mil13"];
   for (const n of MIL_BODIES) DEFAULT_ART["troop_" + n] = "art/troop_" + n + ".png";
   for (let k = 0; k < 4; k++) DEFAULT_ART["bag_" + k] = "art/bag_" + k + ".png";
-  for (let k = 31; k < 36; k++) DEFAULT_ART["tpo_" + k] = "art/tpo_" + k + ".png";
-  for (let k = 0; k < 36; k++) DEFAULT_ART["head_" + k] = "art/head_" + k + ".png";
+  for (let k = 31; k < 41; k++) DEFAULT_ART["tpo_" + k] = "art/tpo_" + k + ".png";
+  for (let k = 0; k < 41; k++) DEFAULT_ART["head_" + k] = "art/head_" + k + ".png";
   var SKIN_TONES = [[240, 206, 170], [226, 180, 136], [198, 134, 90], [150, 95, 60], [104, 64, 40], [70, 43, 30]];
   var HAIR_TONES = [null, [120, 80, 45], [205, 170, 105], [130, 45, 25]];
   for (let h = 0; h < 4; h++) {
@@ -17292,11 +17292,11 @@
     d[i + 1] = Math.min(255, tone[1] * k);
     d[i + 2] = Math.min(255, tone[2] * k);
   }
-  var HEAD_FACE = [[0.968, 0.506], [0.953, 0.736], [0.548, 0.744], [0.968, 0.512], [0.469, 0.769], [0.969, 0.69], [0.873, 0.701], [0.969, 0.494], [0.886, 0.679], [0.847, 0.678], [0.969, 0.698], [0.954, 0.696], [0.886, 0.517], [0.938, 0.552], [0.969, 0.637], [0.938, 0.754], [0.54, 0.775], [0.693, 0.478], [0.824, 0.54], [0.762, 0.581], [0.924, 0.531], [0.685, 0.755], [0.968, 0.654], [0.938, 0.791], [0.53, 0.816], [0.598, 0.745], [0.772, 0.752], [0.938, 0.527], [0.693, 0.634], [0.968, 0.705], [0.635, 0.758], [0.851, 0.775], [0.64, 0.55], [0.79, 0.735], [0.889, 0.785], [0.738, 0.604]];
+  var HEAD_FACE = [[0.968, 0.506], [0.953, 0.736], [0.548, 0.744], [0.968, 0.512], [0.469, 0.769], [0.969, 0.69], [0.873, 0.701], [0.969, 0.494], [0.886, 0.679], [0.847, 0.678], [0.969, 0.698], [0.954, 0.696], [0.886, 0.517], [0.938, 0.552], [0.969, 0.637], [0.938, 0.754], [0.54, 0.775], [0.693, 0.478], [0.824, 0.54], [0.762, 0.581], [0.924, 0.531], [0.685, 0.755], [0.968, 0.654], [0.938, 0.791], [0.53, 0.816], [0.598, 0.745], [0.772, 0.752], [0.938, 0.527], [0.693, 0.634], [0.968, 0.705], [0.635, 0.758], [0.851, 0.775], [0.64, 0.55], [0.79, 0.735], [0.889, 0.785], [0.738, 0.604], [0.98, 0.754], [0.8, 0.766], [0.98, 0.784], [0.87, 0.755], [0.98, 0.739]];
   var HEADS_W = [2, 8, 9, 12, 15, 16, 17, 18, 23, 24, 25, 26, 10, 4];
   var HEADS_M = [0, 1, 3, 30, 5, 6, 21, 14, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29];
   var PICK_W = [31, 32, 33, 34, 35, 2, 4, 8, 9, 10, 12, 15, 16, 17, 18, 25, 26, 7];
-  var PICK_M = [0, 1, 3, 5, 6, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29, 30];
+  var PICK_M = [36, 37, 38, 39, 40, 0, 1, 3, 5, 6, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29, 30];
   var FITS_W = ["female_mil10", "female_mil11", "female_mil12", "female_mil13"];
   var FITS_M = ["male_mil10", "male_mil11", "male_mil12", "male_mil13"];
   var LONG_HAIR = /* @__PURE__ */ new Set([2, 6, 9, 12, 14, 17, 18, 19, 27, 28, 31, 32, 35]);
@@ -17311,13 +17311,13 @@
     return h % n === 0;
   };
   var helmetOn = (G, t) => G.siege ? !oddOne(t.name + t.head, 6) : t.mode === "tower" && oddOne(t.name + t.skin, 3);
-  var HDK9 = { k: 0.85 };
+  var HDK9 = { k: 0.85, up: 0.1 };
   function troopSprite(t, masked) {
     const key = [t.body, t.head, t.skin, t.hair].join("|") + (masked ? "|m" : "");
     if (TROOP_CACHE.has(key)) return TROOP_CACHE.get(key);
     const B = ART["troop_" + t.body], Hd = ART["head_" + t.head];
     if (!B || !Hd || !B.width || !Hd.width) return null;
-    const [ff, fcy] = HEAD_FACE[t.head] || [0.95, 0.5];
+    const [ff, fcy0] = HEAD_FACE[t.head] || [0.95, 0.5], fcy = fcy0 + HDK9.up;
     const female = t.body.startsWith("female"), fit = t.body.startsWith("fit_"), face = B.width * (fit ? /^fit_(rn|rmpjf|rmdate|rmgown)/.test(t.body) ? 0.405 : 0.46 : t.body.includes("female_mil1") ? 0.45 : female ? 0.48 : 0.43);
     const mil = t.body.includes("_mil"), hw = Math.round(face / ff * (mil ? 0.96 : 1) * HDK9.k), hh = Math.round(Hd.height * hw / Hd.width), neckY = (fit ? NKY9[t.body.slice(4)] ?? (t.body.startsWith("fit_sb") ? 0.245 : 0.19) : /_mil9[ab]$/.test(t.body) ? 0.15 : t.body.includes("_mil9") ? 0.2 : t.body.includes("female_mil1") ? 0.185 : /male_mil1\d/.test(t.body) ? 0.135 : mil ? 0.255 : 0.12) * B.height;
     const pad = Math.max(0, Math.round(fcy * hh - neckY)) + 2;
@@ -22658,6 +22658,12 @@
         } else if (b.id === "talk") {
           const L0 = worldLocAt(G), hf = L0 && FRIEND_HOME[L0.name];
           if (hf && frep(G, hf) > -40 && !cutOff(G, hf)) return homeTalk(G, L0, hf);
+          if (hf === "owls" && waltOn7(G)) {
+            waltPg7(G);
+            G.wantWev = false;
+            G.wev.back = "world";
+            return "wevent";
+          }
           const D = deskAt(G, L0);
           if (D) {
             L0.visited = true;
@@ -23666,8 +23672,8 @@
       const hf = FRIEND_HOME[here.name];
       if (hf) {
         btn2("enter", w / 2 - 206, h - 62, 200, 48, "ENTER", K.color);
-        const wr9 = frep(G, hf) <= -40 || cutOff(G, hf);
-        btn2("talk", w / 2 + 6, h - 62, 200, 48, wr9 ? "AT WAR WITH THEM" : "TALK TO " + FRIEND[hf].leader, wr9 ? "#ff6a4a" : PFAC[hf].col);
+        const wr9 = frep(G, hf) <= -40 || cutOff(G, hf), wt7 = wr9 && hf === "owls" && waltOn7(G);
+        btn2("talk", w / 2 + 6, h - 62, 200, 48, wt7 ? "\u2605 FIND WALTER" : wr9 ? "AT WAR WITH THEM" : "TALK TO " + FRIEND[hf].leader, wr9 ? "#ff6a4a" : PFAC[hf].col);
       } else if (deskAt(G, here)) {
         const D = deskAt(G, here);
         btn2("enter", w / 2 - 206, h - 62, 200, 48, here.kind === "order" ? "ENTER THE OUTPOST" : "ENTER", K.color);
@@ -65398,7 +65404,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     { id: "ml2", t: "Night watch", bigA: "field", by: "chief", goal: "Watch the field off 61 until ten past three", op: { k: "ml2", at: "BURLINGTON", r: [5, 11] }, ask: `The Chief's got three weeks of watch reports on the table. Three different people, three different roofs. They've all written the same thing at 3:10, and then two of them have crossed it out. "Go and sit on the rise off 61," she says. "Tell me I need to let them get more sleep."`, back: "Tell the Chief what you saw", after: 'The Chief reads your note, and then she reads it again. "All of them," she says. "Same way. Same time." She gets out the map and lays a ruler on it, from the rise, the way they were looking. It goes through four fields and a creek and stops at Middletown.', pay: { cash: 80 } },
     { id: "ml3", t: "River pump", by: "yellow", goal: "Get the river pump going again", op: { k: "ml3", at: "FERRY TOWN", r: [4, 11] }, ask: `"Pump's froze," says Yellow. "No pump, no showers. No showers, and I have to live with Red." He gives you a wrench as long as your arm. "There's a trick to it. You hit it. That's the trick."`, back: "Tell Yellow it's running", after: `"What size?" says Yellow. You hold your fingers apart. He looks at them for a while. "There's nobody that size on the roster," he says. He goes and turns the shower on, and stands there with his hand in it.`, afterBy: { food: `"What size?" says Yellow. You hold your fingers apart. "And you left the beans," he says. "With an opener?" You hadn't thought of the opener. He's already got his coat on.`, follow: `"Somebody's feeding people," you tell Yellow. "There were twenty different boots on that road, and all of them were going the same way, and none of them were running." He writes ST. PAUL'S? on the back of a gas receipt.` }, pay: { cash: 80, scrap: 15 } },
     { id: "ml4", t: "Missing patrol", by: "green", goal: "Find Green's people. Their radio's still on", op: { k: "ml4", at: "MOUNT PLEASANT", r: [5, 14] }, ask: `Green's got a radio on the bed in the sick room, turned up. It's four of his people, and they aren't talking. It's just the button, going click, and click. "They stopped at the rest area to change a tire," he says. "That was yesterday. Somebody's still holding it down."`, back: "Take the news to Green", after: `Troy sits on the edge of the bed with a blanket on. "They were in a line," he tells Green. "Forty of them. Like for lunch. We were in the way, that's all. We were just in the way of the line." Green turns the radio off. It's the first time it's been quiet in there all day.`, pay: { cash: 100, meds: 2 } },
-    { id: "probie", t: "Earn your color", goal: "Go to the farm next door to your house, alone", quiet: 1, fin: (G) => !lnMe(G) || ME.rank === "orange" },
+    { id: "probie", t: "Earn your color", by: "white", goal: "Go to the farm next door to your house, alone", quiet: 1, fin: (G) => !lnMe(G) || ME.rank === "orange" },
     { id: "ml6", t: "Soup line", by: "green", goal: "Help Josie feed ninety people at St. Paul's", op: { k: "ml6", at: "FORT MADISON", r: [4, 13] }, ask: `"There's a woman cooking for ninety people in a church," says Green, "and she's got two pots and a cold." He's packing you a bag while he says it. "Don't be a hero. Stir things."`, back: "Tell Green where the food's coming from", after: `You put the lid of the crate on the table. There's an eagle on it, and a number. "The Order's leaving food at a church," says Green. "In the middle of the night. For free." Nobody says anything. "I liked it better when they were stealing it," says Blue.`, pay: { cash: 90, rep: { mercy: 6 } } },
     { id: "mq1", t: "The Plant Man", by: "white", goal: "Mama Hoot knows a man who was there. Night Owl Tower", soft: 8, gone: (G) => !!qState(G, "mq1") || !QUESTS.mq1.cond(G), yesL: "I'll go and see him", yes: "It's Night Owl Tower. It's on your map, with the biggest antenna in Iowa on it.", start: (G) => {
       lnMark(G, "NIGHT OWL TOWER");
@@ -65454,14 +65460,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (!mcHave9(G).have.orange) cmGive9(G);
       lnTell(G, "ONE MORE IS YOURS", "It's parked at your place. Walk up to it and climb in");
     }, pay: { cash: 150, gas: 20 } },
-    { id: "ml21", t: "Seven-Alarm", by: "white", goal: "Find out if it still stands up", yesL: "Let's see", op: { k: "ml21", at: "THE AMMO PLANT", r: [5, 12] }, ask: `White's got a drawing out on the table. It's on the back of a pancake menu, and it's in seven colors of crayon. "Red's an arm. Green's the other arm. Blue's most of it. I'm the head." She waits, in case anybody's got something to say about that. "Sam was the middle. It doesn't stand up without a middle. We tried it with six, once, and it sat down on a car wash." She folds the menu up. ""We'll take the truck. Blue calls it the Big One. It's got a bay for everybody, and bunks, and there's coffee. J drives it. He used to be the computer that answered the phones, till Red built him some legs." You didn't know there was a truck. "Nobody's needed the truck," she says. "The Order's put a whole company across the plant road. I'd like to go and ask them to move."`, yes: "She rings the bell. You hear six engines start, and then you hear them all waiting for you.", back: "Talk to White about what you just did", after: `It's in seven pieces again and it's all been hosed down. White's on the front bumper of hers with a cup of coffee. Nobody's stopped smiling yet. Green's pulled something and he doesn't care. "Five years," says White. "I'd forgotten how high up it is. You can see the river from up there." She drinks her coffee. "He'd have been unbearable about it," she says. Then she throws you a key. It's for the truck. "Everybody gets a turn driving," she says. "Not Blue."`, got: (G) => {
+    { id: "ml21", t: "Seven-Alarm", by: "white", goal: "Find out if it still stands up", yesL: "Let's see", op: { k: "ml21", at: "THE AMMO PLANT", r: [5, 12] }, ask: `White's got a drawing out on the table. It's on the back of a pancake menu, and it's in seven colors of crayon. "Red's an arm. Green's the other arm. Blue's most of it. I'm the head." She waits, in case anybody's got something to say about that. "Sam was the middle. It doesn't stand up without a middle. We tried it with six, once, and it sat down on a car wash." She folds the menu up. "We'll take the truck. Blue calls it the Big One. It's got a bay for everybody, and bunks, and there's coffee. J drives it. He used to be the computer that answered the phones, till Red built him some legs." You didn't know there was a truck. "Nobody's needed the truck," she says. "The Order's put a whole company across the plant road. I'd like to go and ask them to move."`, yes: "She rings the bell. You hear six engines start, and then you hear them all waiting for you.", back: "Talk to White about what you just did", after: `It's in seven pieces again and it's all been hosed down. White's on the front bumper of hers with a cup of coffee. Nobody's stopped smiling yet. Green's pulled something and he doesn't care. "Five years," says White. "I'd forgotten how high up it is. You can see the river from up there." She drinks her coffee. "He'd have been unbearable about it," she says. Then she throws you a key. It's for the truck. "Everybody gets a turn driving," she says. "Not Blue."`, got: (G) => {
       G.mgR = 0;
       G.garage = G.garage || {};
       if (!("bigone" in G.garage)) G.garage.bigone = null;
       lnTell(G, "THE BIG ONE'S IN THE GARAGE", "It's the colors' command truck, and you've got a key. Walk up to the side of it to go in");
       lnTell(G, "THE SEVEN-ALARM", "Climb into ONE MORE in any fight and pull the alarm. They'll come");
       lnMark(G, "APOLLO SCHOOL");
-      lnTell(G, "THEY LIVE AT APOLLO", "The old school on top of the hill in Burlington. There's a room with your color on the floor. J takes calls from the stage");
+      lnTell(G, "THE KEY FITS APOLLO, TOO", "The old school on the hill in Burlington. The Firehouse is where they work. Apollo's where they sleep, and there's a room with your color on the floor. J takes calls from the stage");
     }, pay: { cash: 300, scrap: 60 } },
     { id: "ml18", t: "The walker's plans", by: "yellow", goal: "Steal the drawings out of the Order's motor pool", op: { k: "ml18", at: "ROCK ISLAND ARSENAL", r: [6, 16] }, ask: `"It's got legs," says Yellow. "So it's got knees." He's drawn it from memory on the garage floor, in chalk, and he's drawn the driver sticking his tongue out. "Somebody built it, so somebody drew it first, and the Army never threw away a drawing in its life. Get me the drawings and I'll tell you where to kick it."`, back: "Take the drawings to Yellow", after: `Yellow unrolls it over two car hoods and doesn't say anything for ten minutes. Then he laughs. "Four bolts," he says. "Each leg. Four bolts, and they're the wrong bolts. Some fella in Ohio saved eleven dollars." He spends the night loading shells and singing.`, got: (G) => {
       LNS(G).knee = 1;
@@ -66911,7 +66917,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const row = (e, i) => {
       const done = lnDone(G, side, i), on = open.includes(i), s = qState(G, e.id), last = i > 14;
       if (!done && !on) return null;
-      const col = done ? "#8fae90" : "#ffd58a", where = done ? "" : e.quiet ? s === "return" ? (QUESTS[e.id] || e).back : s && (QUESTS[e.id] || {}).goal || e.goal : s === "return" ? side === "indie" ? "Back to the mailbox" : e.back + "" : s === "active" ? e.goal : S.at ? S.at : side === "indie" ? "It's in your mailbox" : agentBy(lnGiver(G, e)).name.charAt(0) + agentBy(lnGiver(G, e)).name.slice(1).toLowerCase() + " wants you, at the Firehouse";
+      const col = done ? "#8fae90" : "#ffd58a", where = done ? "" : e.quiet ? s === "return" ? (QUESTS[e.id] || e).back : s && (QUESTS[e.id] || {}).goal || e.goal : s === "return" ? side === "indie" ? "Back to the mailbox" : e.back + "" : s === "active" ? e.goal : S.at ? S.at : side === "indie" ? "It's in your mailbox" : low8(agentBy(lnGiver(G, e)).name) + " wants you, at the Firehouse";
       return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...box, color: col }, children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("b", { style: { width: 20, textAlign: "right", flex: "none" }, children: done ? "\u2713" : last ? i - 14 : i + 1 }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
@@ -67281,7 +67287,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       lnLock(G, "patrol");
       return `It's heavier than it looks. It pulls the coat down on one side. "You'll get used to it," says Rusk. "You'll start standing a bit crooked. We all do." She shakes your hand, and then she gives you a form, to say she shook it.`;
     }, ask: `It was Doyle's. She's had the number filed off and she's put yours on, by hand, and the seven's a bit big. "I told you once I'd offer you a badge, but you'd have to do what I say," says Rusk. "I've got something I want done at Middletown, and I want it done by somebody I can give an order to." (This locks in how it ends. You won't be able to sign on with anybody else.)`, pay: { cash: 250 } },
-    { id: "hp16", t: "Close every road", goal: "All of Iowa, in one night, with sawhorses", op: { k: "hp16", at: "MOUNT PLEASANT", r: [4, 10] }, ask: `"He wants 61 shut so nobody'll see what goes down it," says Rusk. "Fine. We'll shut everything." She's got a map of Iowa on the wall, and there are two hundred and eleven pins in it, and two hundred and eleven troopers holding their hats. "You've got the crossroads at 34. The Order needs it. That's why I'm giving it to you."`, back: "Tell Colonel Rusk it's shut", after: `One by one the pins get a little flag on them. It takes till five in the morning. At ten past five there isn't a car moving in the whole of Iowa. "Listen to that," says Rusk. You can hear a dog, and it's in Illinois.`, pay: { cash: 200, gas: 20, rep: { patrol: 5 } } },
+    { id: "hp16", t: "Close every road", goal: "All of Iowa, in one night, with sawhorses", op: { k: "hp16", at: "MOUNT PLEASANT", r: [4, 10] }, ask: `"Kane wants 61 shut so nobody'll see what goes down it," says Rusk. "Fine. We'll shut everything." She's got a map of Iowa on the wall, and there are two hundred and eleven pins in it, and two hundred and eleven troopers holding their hats. "You've got the crossroads at 34. The Order needs it. That's why I'm giving it to you."`, back: "Tell Colonel Rusk it's shut", after: `One by one the pins get a little flag on them. It takes till five in the morning. At ten past five there isn't a car moving in the whole of Iowa. "Listen to that," says Rusk. You can hear a dog, and it's in Illinois.`, pay: { cash: 200, gas: 20, rep: { patrol: 5 } } },
     { id: "hp17", t: "Pursuit", goal: "The black car's running. Kane's in it", op: { k: "hp17", at: "WAPELLO", r: [6, 14] }, ask: `"He's boxed in," says Rusk, "and he knows it, and he's got the fastest car in the state." She throws you a set of keys. They're for hers. "You've seen what it does. A hundred and ten, both hands on the wheel. So don't try and beat it. Just don't stop."`, back: "Bring Colonel Rusk his hat", after: `Rusk turns the hat round in her hands. It's got gold on it. "He got out and ran," she says. "Thomas Kane. In a ditch." She hangs it on the hook next to Doyle's. "Good. Now he knows what it's like to be on foot." (His car's yours. It's in your garage)`, got: (G) => {
       (G.garage = G.garage || {}).car_louver = null;
     }, pay: { cash: 200, rep: { patrol: 5 } } },
@@ -73188,7 +73194,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var gG = LINE.guard = [
     { id: "gg1", t: "The census", goal: "The Governor would like Scraphaven counted", quiet: 1, fin: lnRepId("gg1") },
     { id: "gg2", t: "The Company's books", goal: "The Governor wants the ledger out of No. 9 Mine", quiet: 1, fin: lnRepId("gg2") },
-    { id: "gv3", t: "Jury duty", goal: "Twelve people have to walk to the trial. Somebody would like it to be eleven", op: { k: "gv3", at: "CEDAR RAPIDS", r: [6, 14] }, ask: `"The Company goes on trial at ten," says Governor Hale. "I've found twelve people in this state who hadn't already made up their minds. It took me since August." She's got them on a list. One of them's a dentist. "The Company's offered a truck to anybody who can make it eleven. You can't have a trial with eleven." You ask her why they don't take a bus. "There's a form for the bus," says Hale.`, back: "Tell the Governor they're all there", after: `They were out for nine days. The dentist was the last one to come round. "Guilty," says Governor Hale. She's got the paper in her hand, and she's reading it for the third time. "It's the first one of these I've had where somebody else did the deciding," she says. She squares it up on the desk, and she signs the bottom, and then she stops, and goes back up to the top, and reads it again.`, pay: { cash: 110, rep: { guard: 6 } } },
+    { id: "gv3", t: "Jury duty", goal: "Twelve people have to walk to the trial. Somebody would like it to be eleven", op: { k: "gv3", at: "CEDAR RAPIDS", r: [6, 14] }, ask: `"The Company goes on trial at ten," says Governor Hale. "I've found twelve people in this state who hadn't already made up their minds. It took me since August." She's got them on a list. One of them's a dentist. "The Company's offered a truck to anybody who can make it eleven. You can't have a trial with eleven." You ask her why they don't take a bus. "There's a form for the bus," says Hale.`, back: "Tell the Governor they're all there", after: `They weren't out for long. The dentist was the last one to come round. "Guilty," says Governor Hale. She's got the paper in her hand, and she's reading it for the third time. "It's the first one of these I've had where somebody else did the deciding," she says. She squares it up on the desk, and she signs the bottom, and then she stops, and goes back up to the top, and reads it again.`, pay: { cash: 110, rep: { guard: 6 } } },
     { id: "gg3", t: "Parley", goal: "The Governor has a truce for the Order", quiet: 1, fin: lnRepId("gg3") },
     { id: "gv5", t: "Lost and found", goal: "Somebody's stolen the flag off the Capitol", op: { k: "gv5", at: "AMES", r: [4, 11] }, ask: `There's a flagpole outside the window, and there's nothing on it. "It was there on Tuesday," says Governor Hale. "It's thirty feet long. It's the big one. It came off a car lot." She thinks it's the Order. She thinks it might be the start of something. She's got eleven men looking for it. One of them's found a marshmallow. "I'd like it back," she says, "before anybody asks me what it means."`, back: "Tell the Governor about the flag", after: `"And?" says Governor Hale. "Was it the Order?"`, afterBy: { back: `It's back up. It smells of smoke, and there's a burn in it, and there's marshmallow on eleven of the stars. "And they'd been cold?" says the Governor. You hadn't said that. You'd said they were scouts. She looks out at it for a while. On Friday there's a truck going to Ames with six tents in it. It isn't on any of the forms.`, keep: `"They needed it," you tell her. "There's six of them. They've got it on poles." The Governor looks at the flagpole. She gets a form out, and she doesn't know what to put. In the end she writes ON LOAN. "They'd folded it properly?" she says. They had. They'd folded it in a triangle. "Well," says Hale. "That's more than we did."`, swear: `They come up the Capitol steps in a line, and the flag's on all their shoulders, like a dragon. Governor Hale comes down to meet them. She's never sworn in anybody under forty. "Do you solemnly swear?" she says. "It's a dollar in the jar if you do," says Winnie. The State of Iowa's got a Department of Finding Things now. It's six people. It's found eleven dogs.` }, pay: { cash: 80, rep: { guard: 6 } } },
     { id: "gv6", t: "The poll", goal: "Four towns are voting on whether she's still governor. Guard the boxes. Don't look in the boxes", op: { k: "gv6", at: "MARSHALLTOWN", r: [5, 13] }, ask: `"I was elected," says Governor Hale. "It was a Tuesday. It was a good while ago." She's been doing some arithmetic on the back of something. "It was for four years. It's been nine." She turns it over so you can't see it. "So I've asked them. It's one question, and there's a box for yes, and a box for no. It's four towns, and it's four boxes." You ask her what she'll do if it's no. "I'll need somebody to stand next to them," she says. "I can't. It'd look like looking."`, back: "Bring the boxes to the Governor", after: `Four boxes, all in a row on the carpet.`, afterBy: { count: `She has them counted by three people who don't like her. It takes all night. She sits outside on the stairs with her coat on, in case. "Two thousand, one hundred and six," says one of them. "To one thousand, nine hundred and forty." He doesn't sound pleased. "That's yes," he says. "It's a hundred and sixty-six people," says Governor Hale. She stays sitting on the stairs. "I could fit that many in here," she says.`, look: `You tell her it's close, but she's all right. She looks at you. "I didn't ask you that," says Governor Hale. "I hadn't opened them." It's very quiet. She has the whole thing done again, all four towns, and she sends somebody else. It comes out exactly the same. It's just that now there's a chair on the other side of her desk that's a bit further away.`, burn: `"They fell in a fire," says Governor Hale. You tell her that it was an accident. You tell her that there wasn't any need. She goes over to the window. "I expect it was yes," she says. Neither of you says anything. "I expect you thought you were being kind," says the Governor. She never mentions it again. She just doesn't call herself it, after that. She signs things HALE.` }, pay: { cash: 100, rep: { guard: 7 } } },
@@ -73206,6 +73212,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       LNS(G).loud = {};
       loudPage(G);
       return lnAgain(G);
+    }, got: (G) => {
+      lnMark(G, CLUB);
+      if (!qState(G, "mq6")) qSet(G, "mq6", "active");
+      lnTell(G, "THERE'S A NAME ON THE BACK OF IT", "SUBMITTED BY: W. ALDRICH, EAGLE BLUFF COUNTRY CLUB. It's on your map");
     }, ask: `She's got forty things to sign. It's always forty. There's a lamp, and there's a cup of tea with a skin on it. "Just put it on the pile," says Governor Hale. She doesn't look up. You've got the 88-C inside your coat, and it's still warm from the radiator.`, after: "", pay: { rep: { guard: 6 } } },
     { id: "mq6", t: "The Vice President", goal: "Eagle Bluff: somebody at the golf club paid for all this", quiet: 1, soft: 14, fin: (G) => qState(G, "mq6") === "done" },
     { id: "gv13", t: "Martial law", goal: "She's signed one more. She'd like you to carry it", redo: 1, yesL: "Take the envelope", start: (G) => {
@@ -103255,13 +103265,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function talkNear7(G, p) {
     if (!G.L || p.id !== 0 || !p.human || p.inCar || p.down || p.climb || p.siph || G.siege || G.raid || G.pit || G.poker || G.sleepS || G.combatT > 0 && G.enemies.some((e) => e.awake && Math.hypot(e.x - p.x, e.y - p.y) < 8 * T)) return null;
     if (G.sos && !G.sos.done && (G.sos.objs || []).some((o) => Math.hypot(o.x - p.x, o.y - p.y) < 2.4 * T)) return null;
-    let best = null, bd = 1.9 * T;
+    let best = null, bd = 3 * T;
     const odd = !!(G.sos || G.L.yard8 && G.L.yard8 !== "" || G.ns && G.L.ns);
     for (const s of G.survivors || []) {
       if (s.sgm9 && G.sge9 || s.hp <= 0 || s.incar || s.riding || s.asleep || s.climb || !!s.roof !== !!p.roof || s.state === "wait" || s.evid || s.mt9 || s.actor || odd && !s.comp && s.state !== "follow") continue;
-      const d = Math.hypot(s.x - p.x, s.y - p.y), f = Math.abs(angDiff(Math.atan2(s.y - p.y, s.x - p.x), p.face)) < 1 ? 0.55 : 1;
-      if (d < 1.9 * T && d * f < bd) {
-        bd = d * f;
+      const d = Math.hypot(s.x - p.x, s.y - p.y), f = Math.abs(angDiff(Math.atan2(s.y - p.y, s.x - p.x), p.face)) < 1 ? 0.55 : 1, w7 = s.state === "follow" ? 1.5 : 1;
+      if (d < 1.9 * T && d * f * w7 < bd) {
+        bd = d * f * w7;
         best = { sv: s, x: s.x, y: s.y, nm: niceName(String(s.name).replace(/ · .*/, "")) };
       }
     }
@@ -103275,7 +103285,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const q = G.players[1];
     if (q && !q.away && !q.human && !q.down && !q.inCar && !q.climb && q.agent && !!q.roof === !!p.roof) {
       const d = Math.hypot(q.x - p.x, q.y - p.y);
-      if (d < 1.9 * T && d < bd) best = { color: q.agent, mate: 1, x: q.x, y: q.y, nm: niceName((AGENTS.find((a) => a.id === q.agent) || {}).name) };
+      if (d < 1.9 * T && d * 1.5 < bd) best = { color: q.agent, mate: 1, x: q.x, y: q.y, nm: niceName((AGENTS.find((a) => a.id === q.agent) || {}).name) };
     }
     return best;
   }
@@ -140759,6 +140769,54 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.restore();
   }
+  function milAt7(G, e) {
+    const L = G.L;
+    if (G.area !== "base" && !L.fh || !e.main || (LNS(G).lock || lnSide(G)) !== "militia" || !LINE.militia) return null;
+    const q = LINE.militia.find((z) => z.id === e.id || z.t === e.t), l7 = q && q.id === "@les" ? les7(G) : null;
+    if (!q || !q.by && !l7 || l7 && l7.out || qState(G, q.id) === "active") return null;
+    const by = l7 ? l7.who : q.id === "probie" ? q.by : lnGiver(G, q);
+    if (by === "chief" || (l7 || q.id === "probie") && !(G.agents || []).some((z) => z.id === by)) {
+      const s = by === "chief" && (G.survivors || []).find((v) => v.chf9);
+      if (s) return [s.x, s.y, "THE CHIEF"];
+      const b = !L.fh && (L.doors || []).find((z) => z.label === "COMMAND");
+      return b ? [(b.x + b.w / 2) * T, (b.y + 0.5) * T, "COMMAND CENTER"] : null;
+    }
+    const a = (G.agents || []).find((z) => z.id === by && z.x != null);
+    if (a) return [a.x, a.y, agentBy(by).name];
+    return null;
+  }
+  var les7 = (G) => {
+    if (!ME) return null;
+    const L = lesLeft(), on = L.find((k) => ME.les[k] === 1), ask = L.find((k) => !ME.les[k]);
+    return on ? { who: on, out: 1, g: LESSON[on].goal + ". " + Math.floor(ME.n[on] || 0) + " of " + LESSON[on].n } : ask ? { who: ask, g: "Ask " + low8(colorName(ask)) + " to teach you something, at the Firehouse" } : null;
+  };
+  var WALT7 = ["mq1", "mq2", "mq3"];
+  var waltQ7 = (G) => WALT7.find((id) => qState(G, id) !== "done");
+  var waltOn7 = (G) => {
+    const id = waltQ7(G);
+    return !!id && (!!qState(G, id) || id !== "mq1" || QUESTS.mq1.cond(G));
+  };
+  function waltPg7(G, text) {
+    const id = waltQ7(G), Q = QUESTS[id], s = id && qState(G, id), bye = ["Leave him to it", "", () => ({ go: "world" })], pg = (tx, opts) => mePage(G, { pic: qPic(QUESTS.mq1), title: "WALTER PRUITT", text: tx, opts });
+    if (!id) return pg(text || "He's gone back in.", [bye]);
+    if (s === "active") return pg(text || `He's out by the trash cans, in his slippers. "Have you got it?" says Walter. You haven't. "They don't know I'm out here," he says. He goes back in by the kitchen.`, [["I'm working on it", Q.goal, () => ({ go: "world" })]]);
+    if (s === "return") return pg(text || "He's out by the trash cans, in his slippers, and he's got his hand out already.", [["\u2605 Give it to him", Q.title, (g) => {
+      const R = Q.reward || {};
+      qSet(g, id, "done");
+      g.cash += R.cash || 0;
+      const l = qDoneLine(g, id);
+      waltPg7(g, '"' + l + '" (+$' + (R.cash || 0) + ")");
+      return lnAgain(g);
+    }], bye]);
+    return pg(text ? text + " He looks back at the kitchen door. He isn't done." : `The Owls have got the gate shut, and somebody on the roof's got a rifle. Then there's a cough. There's an old man by the trash cans, in his slippers. "They said I wasn't to talk to you," he says. "So I said I was taking the trash out."`, [[`\u2605 "What've you got?"`, Q.title, (g) => {
+      mePage(g, { pic: qPic(Q), title: "WALTER PRUITT", text: '"' + Q.intro + '"', opts: [["I'll do it", Q.goal, (h) => {
+        qSet(h, id, "active");
+        for (const l of h.worldMap.locs) if (l.name === qWhere(Q)) l.known = true;
+        return "He nods for quite a while. Then he picks up the trash can and takes it back in with him. It's marked on your map.";
+      }], ["Not now", "", () => ({ go: "world" })]] });
+      return lnAgain(g);
+    }], bye]);
+  }
   var pc6 = (ctx) => (n, a, b, w, z, o = {}) => {
     const im = ART[n];
     if (!im || !im.width) return;
@@ -151410,7 +151468,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   var qFoes9 = (G, fac) => {
     const ws = G.wstate, P = (G.parties || []).filter((p) => p.fac === fac && partyVisible(G, p)).sort((a, b) => Math.hypot(a.x - ws.x, a.y - ws.y) - Math.hypot(b.x - ws.x, b.y - ws.y))[0];
     if (P) return { ...qSpot9(P.x, P.y, "Spotted on the road"), mv: 1 };
-    const h = Object.keys(GANG_HOME).find((k) => GANG_HOME[k] === fac) || FRIEND[fac] && FRIEND[fac].home;
+    const h = Object.keys(GANG_HOME).find((k) => GANG_HOME[k] === fac) || FRIEND[fac] && FRIEND[fac].home || (fac === "order" ? "US-61 CHECKPOINT" : null);
     const l = qPlace9(G, h);
     return l ? { ...l, n: "On the roads near " + l.n } : null;
   };
@@ -151460,6 +151518,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   function stNext9(G) {
     const N = LNS(G);
     if (G.pit) return null;
+    if (G.worldMap && qState(G, "gv11") === "done" && !qState(G, "mq6")) LINE.guard.find((e2) => e2.id === "gv11").got(G);
     if (osOpen(G)) {
       const e2 = osNow(G);
       if (!e2) return null;
@@ -151476,6 +151535,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (!e) return qState(G, "mq5") !== "done" ? null : qState(G, "mq6") !== "done" && side !== "order" ? { ...base, id: "story", t: G.indie ? "Then go home" : "It's quiet", g: G.indie ? { keep: "You've still got the switch. Put it somewhere safe", choir: "They're all walking the same way, singing. Go the other way" }[LNS(G).sir9] || "It's the last line on his list" : "Head back to the Firehouse", w: qPlace9(G, G.indie ? OLD : "THE FIREHOUSE") } : { ...base, id: "story", t: qState(G, "mq6") === "done" ? "It's over" : "Somebody paid for it", g: qState(G, "mq6") === "done" ? "Go home for a bit. Everybody else still needs a hand" : "Who paid for all this? Look at the name on the boxes", w: null };
     const s = qState(G, e.id), Q = QUESTS[e.id], own = side === "indie", home = own ? OLD : giverHome(side), pic = e.pic || S.pic || (side === "militia" ? "portrait_" + lnGiver(G, e) : null);
     if (own && (e.id === "in2" || e.id === "@house" || (e.id === "in4" || e.id === "in16") && s === "active")) return { ...base, id: e.id === "in4" ? "in4" : "dad", t: e.t, ...stHm9(G, e), g: e.id === "in4" || e.id === "in16" ? e.goal : stHm9(G, e).g || dadNext(G).replace(/^Next(:|,) /, "").replace(/^./, (c) => c.toUpperCase()), w: qPlace9(G, stHm9(G, e).to || OLD), pic: stHm9(G, e).pic || "ic_carkey", at9: stHm9(G, e).at9 || (e.id === "@house" ? "hm:build" : "hm:car") };
+    if (e.id === "@les") {
+      const z = les7(G);
+      if (z) return { ...base, id: "@les", t: e.t, g: z.g, w: z.out ? null : qPlace9(G, home), pic: "portrait_" + z.who };
+    }
     if (e.id === "mq1" && e.gone && e.gone(G)) {
       const m = QUESTS.mq1, z = qState(G, "mq1");
       return { ...base, id: "mq1", t: e.t, g: z === "active" ? m.goal : z === "return" ? m.back : z ? e.goal : "It's a bit soon for that. Keep busy, and he'll turn up", w: z === "active" ? qWhere9(G, "mq1", m, z) : z ? qPlace9(G, giverHome("owls")) : null, pic: m.pic, back: z === "return" };
@@ -151487,7 +151550,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       if (B && B.title) return { ...base, id: b, t: B.title, g: z === "active" ? B.goal : z === "return" ? B.back : low8(String(B.who || "Somebody").toLowerCase()) + " wants a word, at " + niceName(giverHome(B.giver) || "the tower"), w: z && qWhere9(G, b, B, z) || qPlace9(G, giverHome(B.giver)), pic: B.pic, back: z === "return" };
     }
     if (s === "active") return { ...base, id: e.id, t: e.t, g: e.id === "mq5" ? e.goal : (e.id === "in13" || e.id === "in14") && !G.raid && own ? "You're not finished. Look in the mailbox again" : Q && Q.goal || e.goal, w: Q && qWhere9(G, e.id, Q, s) || (e.op ? null : qPlace9(G, home)), pic, at9: (e.id === "in13" || e.id === "in14") && !G.raid && own ? "hm:ln" : "" };
-    const g = s === "return" ? own ? e.id === "in10" ? "Take the key home, and try it on the box" : "Back to the mailbox" : Q && Q.back || e.back || "Go back and tell them" : e.quiet ? e.goal : own ? G.L && G.L.home && G.area !== "world" ? "There's something in the mailbox" : "There's something in the mailbox at your old house" : (side === "owls" && qState(G, "nw16") === "done" ? "Mama Hoot's asking for you. She's in the van, by what's left of the tower" : S.at) || agentBy(lnGiver(G, e)).name.toLowerCase().replace(/^./, (c) => c.toUpperCase()) + " wants you, at the Firehouse";
+    const g = s === "return" ? own ? e.id === "in10" ? "Take the key home, and try it on the box" : "Back to the mailbox" : Q && Q.back || e.back || "Go back and tell them" : e.id === "probie" ? "White's got one more job for you, at the Firehouse" : e.quiet ? e.goal : own ? G.L && G.L.home && G.area !== "world" ? "There's something in the mailbox" : "There's something in the mailbox at your old house" : (side === "owls" && qState(G, "nw16") === "done" ? "Mama Hoot's asking for you. She's in the van, by what's left of the tower" : S.at) || low8(agentBy(lnGiver(G, e)).name) + " wants you, at the Firehouse";
     return { ...base, id: e.id, t: own && !s ? e.id === "in6" ? "Somebody's at your mailbox" : "You've got mail" : e.t, g: own && !s && e.id === "in6" ? "Go and see who it is" : g, w: s === "return" && Q && Q.giver !== "ln" ? qWhere9(G, e.id, Q, s) : qPlace9(G, home), pic, back: s === "return", who: own ? "" : S.who || "", at9: own ? "hm:ln" : "" };
   }
   function qAll9(G) {
@@ -151699,6 +151762,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
       if (w) return [(w.x + 0.5) * T, (w.y + 1) * T, "JAIL"];
       const b = (L.buildings || []).find((q) => q.inKind === (e.jail ? "jail" : "court")), d = b && bDoor(b);
       return d ? [d.x, d.y, e.jail ? "JAIL" : "COURTHOUSE"] : null;
+    }
+    {
+      const m7 = milAt7(G, e);
+      if (m7) return m7;
     }
     const W = String(e.who || "").toUpperCase();
     if (!W || W.length < 3) return null;
@@ -186696,7 +186763,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "a205313e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "e24c7612", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
