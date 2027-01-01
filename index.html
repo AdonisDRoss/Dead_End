@@ -62712,7 +62712,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }, 300);
   };
-  Object.assign(DEFAULT_ART, { end_order2: "art/end_order2.jpg", end_order3: "art/end_order3.jpg", end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
+  Object.assign(DEFAULT_ART, { end_order2: "art/end_order2.jpg", end_neighbors: "art/end_neighbors.jpg", end_order3: "art/end_order3.jpg", end_dad_lake: "art/end_dad_lake.jpg", end_haulers: "art/end_haulers.jpg", end_mercy: "art/end_mercy.jpg", end_owls: "art/end_owls.jpg", end_river: "art/end_river.jpg", end_grange: "art/end_grange.jpg", end_patrol: "art/end_patrol.jpg", end_indie: "art/end_indie.jpg" });
   Object.assign(ENDING_TXT, {
     haulers: ["MILE 61", "The highway has traffic on it. Big Earl complains about it every morning, over coffee, to anybody who'll sit down. He's never been so happy."],
     mercy: ["THE LAST TENT", "They take the last tent down on a Tuesday. Two raiders and two farmers share a bench, and nobody's told them they can't. Dr. Okafor sleeps for eleven hours."],
@@ -183742,7 +183742,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "2b2a2f99", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "3c8715ec", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -199052,10 +199052,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.8 }, children: sb })
           ] }, k)) })
         ] }) });
-        const key = en.cards[en.k], img = ART["end_" + key] || (key === "club" ? ART.bld_cc_house : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
+        const key = en.cards[en.k], img = (key === "neighbors" && g.web && nbBad(g.web.mob) ? null : ART["end_" + key]) || (key === "club" ? ART.bld_cc_house : key === "dad_left" ? ART.me_mail : /^dad_/.test(key) ? ART.me_chair : key === "os" ? ART.me_os25 : null), [tt, tx] = ENDING_TXT[key];
         return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { onClick: next, style: { position: "absolute", inset: 0, background: "#000", zIndex: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer" }, children: [
-          img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: tx.length > 230 ? "60vh" : "74vh", objectFit: "contain" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, padding: "10px 18px", color: "#f2e6c8", fontFamily: "Georgia, serif", textAlign: "center" }, children: [
+          img && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(img), style: { maxWidth: "100%", maxHeight: "74vh", minHeight: 0, flex: "0 1 auto", objectFit: "contain" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 760, flexShrink: 0, padding: "8px 18px", color: "#f2e6c8", fontFamily: "Georgia, serif", textAlign: "center" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { color: "#ffd23f", fontWeight: 800, letterSpacing: 2, fontSize: 18, fontFamily: "system-ui, sans-serif" }, children: tt }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 15, lineHeight: 1.45, marginTop: 4 }, children: tx }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontSize: 12, opacity: 0.6, marginTop: 8, fontFamily: "system-ui, sans-serif" }, children: en.k + 1 < en.cards.length ? "Tap to continue" : "Tap to keep playing" })
