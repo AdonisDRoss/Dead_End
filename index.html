@@ -16388,6 +16388,8 @@
   }
   function drawTalk(ctx, G, w, h) {
     ckStrip9(ctx, G, w, h);
+    tacDraw7(ctx, G, w, h);
+    if (G.tac7) return;
     const tk = G.talk;
     if (!tk || tk.t <= 0) return;
     if (cbOn9(G, tk)) {
@@ -29025,6 +29027,12 @@
   function opMarks(G, q, S) {
     const out = [];
     if (q.failed) return out;
+    if (S.k === "ext7") {
+      const [x, y] = G.L.spots.mine[0];
+      out.push([x * T, y * T, "THE TRUCK", "#ffd23f"]);
+      for (const v of G.survivors) if ((v.cv7 || v.dn7) && v.hp > 0 && Math.hypot(v.x - G.players[0].x, v.y - G.players[0].y) > 9 * T) out.push([v.x, v.y, v.dn7 ? "DOWN" : v.cv7 && v.name || "", "#ff8c42"]);
+      return out;
+    }
     if (LNK[S.k]) {
       const m = lnMarks(G, q, S);
       if (m) return m;
@@ -34499,6 +34507,7 @@
       sv.hurt = Math.max(0, sv.hurt - dt);
       if (sv.lastHp != null && sv.hp < sv.lastHp && sv.hp > 0 && !sv.kid) gainXP(G, personOf(G, sv), "tough", (sv.lastHp - sv.hp) * 0.3, sv, sv.name);
       sv.lastHp = sv.hp;
+      if (sv.cm7 && tacSv7(G, sv, dt)) continue;
       if ((sv.kid || sv.vip || sv.tough) && sv.hp < sv.max) {
         sv.hp = sv.max;
         if (!(sv.scared > 0)) {
@@ -35540,6 +35549,8 @@
     }
   }
   function update(G, dt, inp) {
+    if (G.vid7 || G.tac7) return;
+    G.stk7 = inp && inp[0] ? Math.hypot(inp[0].mx || 0, inp[0].my || 0) : 0;
     if (G.L && G.L.start) okAt6(G);
     if (G.pro9) {
       proTick(G, dt, inp);
@@ -36772,7 +36783,7 @@
   }
   function touchButtons(w, h, mode, touch, town, pad, drive) {
     if (HUD_G && HUD_G.w9f && (HUD_G.w9f.bm || HUD_G.w9f.gm || HUD_G.w9f.gh)) return [];
-    if (HUD_G && HUD_G.us9) return [];
+    if (HUD_G && (HUD_G.us9 || HUD_G.tac7 || HUD_G.vid7)) return [];
     if (pad) return [];
     if (HUD_G && HUD_G.pro9) return [{ id: "pause", x: w - 34, y: 34, r: 20 }, { id: "skip9", x: w - 86, y: 34, r: 23 }, ...touch && HUD_G.pro9.k === "sneak" ? [{ id: "crouch0", x: w - 66, y: h > w ? h * 0.72 : h * 0.6, r: 38 }] : []];
     if (HUD_G && HUD_G.sp9) return [{ id: "pause", x: w - 34, y: 32, r: 20 }, ...touch ? sbBtns(HUD_G.sp9, w, h).map((q) => ({ id: q[0], x: q[1], y: q[2], r: q[3] })) : []];
@@ -36781,6 +36792,7 @@
     if (HUD_G && (HUD_G.rc || HUD_G.ch9)) return [{ id: "pause", x: w - 180, y: 30, r: 20 }, ...touch ? [{ id: "car0", x: w - 66, y: h * 0.62, r: 42 }] : []];
     if (HUD_G && HUD_G.pit) return [{ id: "pause", x: w - 180, y: 30, r: 20 }, ...touch ? [{ id: "car0", x: w - 58, y: h * 0.4, r: 38 }, ...HUD_G.pit.w ? [{ id: "bomb0", x: w - 58, y: h * 0.4 + 84, r: 28 }] : []] : []];
     const b = [{ id: "pause", x: w - 150, y: 30, r: 20 }, { id: "inv", x: w - 198, y: 30, r: 20 }];
+    if (mode !== "local" && HUD_G && HUD_G.players && tacCan7(HUD_G)) b.push({ id: "tac0", x: w - 122, y: h * 0.45 + 100, r: 27 });
     if (touch && mode !== "local") b.push({ id: "zoom", x: 28, y: 106, r: 17 });
     if (touch && mode !== "local" && HUD_G && HUD_G.L && !HUD_G.wev && (HUD_G.pdc || HUD_G.pd && HUD_G.pd.m === "in" || rmList9(HUD_G).length)) b.push({ id: "rmt0", x: 78, y: 108, r: 21 });
     if (HUD_G && HUD_G.L && !HUD_G.wev && !HUD_G.put && putHere(HUD_G) >= 0 && HM(HUD_G).st > 0) b.push({ id: "make", x: 28, y: (touch ? 150 : 106) + (comps(HUD_G).with.length ? 48 : 0), r: 20 });
@@ -68517,7 +68529,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     if (q) {
       const k = q.kind;
-      if (LNWAR2[k]) {
+      if (LNWAR2[k] || /^jc_/.test(k)) {
         if (N.oh == null) N.oh = G.orderHostile ? 1 : 0;
         G.orderHostile = true;
       }
@@ -84709,6 +84721,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return;
     }
     const pals = (G.survivors || []).filter((v) => v.cm7), six = cmSix9(G);
+    if (!tacFull7(G)) {
+      addText(G, p.x, p.y - 64, "NOT EVERYBODY'S READY", "#ffb08a");
+      say(G, "portrait_white", "WHITE", "Everybody needs all three points. I'm not building half a robot.", CKC9.white);
+      sfx("nope");
+      return;
+    }
     G.survivors = (G.survivors || []).filter((v) => !v.cm7);
     G.mga = { L: G.L, s: 0, t: 0, st: 0, hit: 0, pals, c: six.map((k, i) => {
       const v = pals.find((q) => q.cm7 === k), a = i * 1.047 + 0.3;
@@ -84721,6 +84739,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     sfx("alarm");
     sfx("hyd2");
     G.banner = { text: "SEVEN-ALARM", sub: "Everybody in", t: 3 };
+    vidGo7(G, "art/vid/seven.mp4");
   }
   var CKL9 = { red: ["Something just fell off. It's fine. I've got a spare. That was the spare.", "Don't touch the tape. The tape's doing a lot.", "If it smokes, that's normal. If it STOPS smoking, tell me."], blue: ["I'm in front. I'm always in front.", "Hold my coffee. No. Where'd it go.", "That one's mine. And that one."], yellow: ["She pulls to the left. She's always pulled to the left. I've stopped fighting it.", "Listen to that engine. You don't get that from a horse.", "Who parked there? Who PARKS there?"], green: ["Everybody drink some water.", "If you're bleeding, say so. Don't be Blue about it.", "I can patch a person or a radiator. Not at the same time."], black: ["I count eleven. There's always one more than you count.", "They haven't seen me. Nobody tell them.", "Quiet. ...Never mind. It was Blue."], white: ["Stay close. Nobody's a hero. Blue, that's you.", "Good. Again.", "If we have to walk home, I'm blaming Yellow."] };
   var CKM9 = [["yellow", "Left foot. LEFT foot. Black, that's my foot."], ["black", "I'm the other leg. Nobody's ever thanked the other leg."], ["red", "Ladder's coming down. Mind your heads. Not yours. Theirs."], ["green", "I've got an arm! What do I do with it?"], ["blue", "I can feel everybody breathing. Somebody had onions."], ["white", "I can see the river. Keep walking. I can see everything."], ["red", "Who's leaning? Somebody's leaning."], ["blue", "One more. ...He'd have said it. Somebody had to."]];
@@ -84765,6 +84784,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   };
   function mgTick9(G, dt) {
+    tacRun7(G, dt);
     {
       const A = (G.survivors || []).filter((v) => v.cm7 && v.hp > 0);
       if (A.length && dt) for (let i = 0; i < A.length; i++) for (const o of [...A.slice(i + 1), G.players[0]]) {
@@ -84866,7 +84886,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const M = G.mga;
     if (!M) return;
     G.mga = null;
-    G.mgR = MGC9;
+    G.mgR = M.pals.length ? 0 : MGC9;
+    G.players[0].ap7 = M.pals.length ? -3 : TAP7;
+    for (const v of M.pals) {
+      v.ap7 = -3;
+      v.q7 = [];
+      v.hl7 = null;
+      v.hp = Math.max(v.hp, v.max * 0.6);
+    }
     if (M.L === G.L) for (const v of M.pals) {
       const c = M.c.find((q) => q.k === v.cm7);
       if (c && M.s === 2) {
@@ -84899,8 +84926,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const [x, y] = at || [P[0].x / T, P[0].y / T], v = lnPal(G, "agent_" + k + "_top", ENG7[k][0], ENG7[k][2], (x - 2.6 - (i < 3 ? 0 : 2.6)) * T, (y + (i % 3 - 1) * 3) * T, 0, "portrait_" + k);
       v.cm7 = k;
       v.gun = { w: "m_" + k, ammo: null };
-      v.hp = v.max = 900;
-      v.tough = 4;
+      v.hp = v.max = 300;
+      v.r = 22;
+      v.tough = 0;
+      v.ap7 = TAP7;
     });
   }
   function cmGive9(G, x, y) {
@@ -85115,7 +85144,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       QUESTS.jcall = { giver: "ln", ln: 1, auto: 1, part: 1, who: "J", pic: "portrait_jj", pic0: "portrait_jj", title: K[0], goal: K[2] + ", near " + D[2], back: "J's already got the next one", intro: "", done: "", reward: { cash: 0 }, op: { k: C.k, at: D[2], r: [4, 11] } };
     } else if (!QUESTS.jcall) QUESTS.jcall = { giver: "ln", ln: 1, auto: 1, part: 1, who: "J", pic: "portrait_jj", pic0: "portrait_jj", title: "The phone", goal: "", back: "", intro: "", done: "", reward: { cash: 0 } };
     if (C && qState(G, "jcall") === "return") {
-      const lv2 = C.lv, [c, s] = jcPay7(lv2, C.k === "jc_big");
+      const lv2 = C.lv, [c0, s] = jcPay7(lv2, C.k === "jc_big"), c = c0 + 50 * (S.sv || 0);
+      S.sv = 0;
       G.cash += c;
       G.scrap = (G.scrap || 0) + s;
       frepAdd(G, C.f, C.k === "jc_big" ? 8 : 4);
@@ -85160,7 +85190,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       g.wantWev = false;
       if (W) g.wev.back = "world";
       return { again: true };
-    }, six = cmSix9(G).filter((c) => !on.includes(c)), SK2 = { red: "Ladder and a rifle", blue: "Goes in first. Takes the hits", yellow: "Shotgun, up close", green: "Keeps you on your feet", black: "One long rifle", white: "A laser, and she doesn't miss" }, go = (g, who) => {
+    }, six = cmSix9(G).filter((c) => !on.includes(c)), SK2 = { red: "Rivets. Pins a whole patch of them down", blue: "Goes straight through them, and hooks the ones who run", yellow: "Four barrels, up close", green: "Patches you up, and stands up anybody who's down", black: "One long shot, from anywhere", white: "Rings the bell, and they all fall over" }, go = (g, who) => {
       const S = jcS7(g);
       S.cur = { ...q, lv: jcLv7(g), who };
       S.list = null;
@@ -85169,25 +85199,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (g.wstate) opJobs(g);
       return '"' + pick(["Rolling", "Copy. Sending the address", "Done. Drive safely. Or don't. I'm driving"]) + `," says J. It's marked on your map, near ` + niceName(D[2]) + ".";
     };
-    mePage(G, { title: JCT7[q.k][0] + " \xB7 " + D[0], pic: D[1], text: JCS7[q.f][q.say] + (on.length ? " " + ENG7[on[0]][0] + "'s coming. Who else?" : " Who's walking in with you? You can take two."), opts: [...six.map((c) => [ENG7[c][0], colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase() + ". " + SK2[c], (g) => {
-      if (on.length) return go(g, [...on, c]);
-      jcWho7(g, q, [c]);
+    mePage(G, { title: JCT7[q.k][0] + " \xB7 " + D[0], pic: D[1], text: JCS7[q.f][q.say] + (on.length ? " Coming: " + on.map((c) => ENG7[c][0]).join(", ") + ". Room for " + (4 - on.length) + " more." : " Who's walking in with you? You can take four."), opts: [...six.map((c) => [ENG7[c][0], colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase() + ". " + SK2[c], (g) => {
+      if (on.length > 2) return go(g, [...on, c]);
+      jcWho7(g, q, [...on, c]);
       return turn(g);
-    }]), ...on.length ? [["Just the two of us", "", (g) => go(g, on)]] : []] });
+    }]), ...on.length ? [["That's enough. Roll out", "", (g) => go(g, on)]] : []] });
     if (W) G.wev.back = "world";
   }
-  var jcAt7 = (G, types, k0 = 0) => {
-    const L = G.L, [mx, my] = L.spots.mid[0], lv2 = ((G.jc7 || {}).cur || {}).lv || 1, hp = 1 + 0.09 * (lv2 - 1);
-    types.forEach((ty, k) => {
-      if (!ENEMY[ty]) return;
-      const a = (k + k0) * 2.4, R = 2.4 + k % 5 * 1.1, e = sosPut(G, ty, clamp(mx + Math.cos(a) * R, 3, L.W - 3) * T, clamp(my + Math.sin(a) * R * 0.75, 3, L.H - 3) * T, { sq: 1 });
-      if (e) {
-        e.hp *= hp;
-        if (e.max) e.max *= hp;
-        e.awake = true;
-      }
-    });
-  };
   var jcMix7 = (n, A) => Array.from({ length: n }, (_, i) => A[i % A.length]);
   function jcIn7(G) {
     const C = (G.jc7 || {}).cur || {}, [x, y] = G.L.spots.mine[0];
@@ -85200,63 +85218,862 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var jcL7 = () => (HUD_G && HUD_G.jc7 && HUD_G.jc7.cur || {}).lv || 1;
   var ORA7 = ["o_talon", "o_conscript", "o_talon", "o_armor", "o_talon", "o_medic", "o_heavy", "o_talon", "o_flame", "o_rocket"];
   var DEA7 = ["grunt", "runner", "grunt", "brute", "grunt", "runner", "shooter", "grunt"];
-  Object.assign(SOS, {
-    jc_take: opp({ who: "Dispatch", ter: "waste", hwy: 1, pic: "portrait_jj", voice: "J", land: "There's a flag up that wasn't there yesterday, and a table with a form on it. Somebody's put out cones. They love cones.", steps: [{ k: "clear", at: "mid", pre: (G) => {
-      jcIn7(G);
-      jcAt7(G, jcMix7(7 + jcL7(), ORA7));
-    }, text: "Put them back out", say: "I've told them you're coming. They said who. I said you'll see." }, { k: "clear", at: "mid", pre: (G) => {
-      jcAt7(G, [...jcMix7(3 + jcL7(), ORA7), ...jcMix7(Math.floor(1 + jcL7() / 2), ["o_iron"])], 3);
-      G.banner = { text: "THERE'S MORE", sub: "There's always more", t: 4 };
-    }, text: "And the ones who were in the back", say: "Second shift's arriving. I'd call them, but they're rude." }], done: "You take the flag down and fold it. You leave the cones. Somebody'll want the cones." }),
-    jc_out: opp({ who: "Dispatch", ter: "waste", pic: "portrait_jj", voice: "J", land: "Three cages in a yard, and people in them, sitting very straight. One of them lifts a hand, just a bit, so the guards won't see.", steps: [{ k: "clear", at: "mid", pre: (G) => {
-      jcIn7(G);
-      jcAt7(G, jcMix7(6 + jcL7(), ORA7));
-    }, text: "Clear the yard", say: "I count nine heartbeats in the cages. I don't have a heart. I just know what they sound like." }, { k: "use", at: "cage", n: 3, sec: 1.5, label: "LET THEM OUT", used: (G, o) => {
-      const N = ["surv_10", "surv_12", "surv_14", "surv_9", "surv_16"], v = opActor(G, [N[rnd(N.length)], ["TESS", "OLD MARV", "DANA", "PIP", "RAY"][rnd(5)], ["Is it over? Is that a ROBOT?", "I want to go home. I want to see my dog.", "You're the ones off the radio.", "Don't thank me. I mean. I'll thank you. Thank you."][rnd(4)]], o.x, o.y + 40);
-      void v;
-    }, text: "Open the cages" }, { k: "clear", at: "mid", pre: (G) => {
-      jcAt7(G, [...jcMix7(3 + jcL7(), DEA7), ...jcMix7(2 + Math.floor(jcL7() / 2), ["o_heavy", "o_iron"])], 5);
-    }, text: "Keep them off the people", say: "Somebody heard the doors. Everybody heard the doors." }], done: "They walk out in a line, holding on to each other's coats. The last one stops and pats the truck." }),
-    jc_iron: opp({ who: "Dispatch", ter: "corn", hwy: 1, pic: "portrait_jj", voice: "J", land: "You feel them before you see them. There's a cup of coffee on the dash, and it's got rings in it.", steps: [{ k: "clear", at: "mid", pre: (G) => {
-      jcIn7(G);
-      jcAt7(G, [...jcMix7(2 + Math.ceil(jcL7() * 0.8), ["o_iron"]), ...jcMix7(3, ["o_talon", "o_medic"])]);
-    }, text: "Stop the Ironclads", say: "That's a lot of steel. In four hundred feet, fight it." }, { k: "clear", at: "mid", pre: (G) => {
-      jcAt7(G, [...jcMix7(1 + Math.floor(jcL7() / 3), ["o_warden"]), ...jcMix7(1 + Math.floor(jcL7() / 2), ["o_iron"])], 4);
-      G.banner = { text: "THAT ONE'S IN CHARGE", sub: "You can tell by the hat", t: 4 };
-    }, text: "And the one in charge" }], done: "They're all just standing there now, steaming. Red's already measuring one." }),
-    jc_dead: opp({ who: "Dispatch", ter: "corn", pic: "portrait_jj", voice: "J", land: "The corn's moving, and there isn't any wind. It's moving all the way to the road.", steps: [{ k: "clear", at: "mid", pre: (G) => {
-      jcIn7(G);
-      jcAt7(G, jcMix7(12 + jcL7() * 2, DEA7));
-    }, text: "Here they come", say: "I've stopped counting. I've never stopped counting before." }, { k: "clear", at: "mid", pre: (G) => {
-      jcAt7(G, [...jcMix7(12 + jcL7() * 2, DEA7), ...jcMix7(1 + Math.floor(jcL7() / 2), ["brute"])], 7);
-      G.banner = { text: "THE REST OF THEM", sub: "Sorry. That was only the front", t: 4 };
-    }, text: "Hold the line" }], done: "It's quiet, and then there's a cricket. Green says it's the nicest thing he's ever heard." }),
-    jc_big: opp({ who: "Dispatch", ter: "waste", hwy: 1, pic: "portrait_jj", voice: "J", land: "They've brought everything. It's all in rows. Nobody in the truck says anything for a bit, and then Blue cracks his knuckles.", steps: [{ k: "clear", at: "mid", pre: (G) => {
-      jcIn7(G);
-      jcAt7(G, [...jcMix7(6 + jcL7(), ORA7), ...jcMix7(2, ["o_iron"])]);
-    }, text: "All seven of you. Go", say: "All units. That's all of you. I've always wanted to say that." }, { k: "clear", at: "mid", pre: (G) => {
-      G.mgR = 0;
-      jcAt7(G, [...jcMix7(4 + Math.floor(jcL7() * 0.8), ["o_iron", "o_heavy"]), ...jcMix7(1 + Math.ceil(jcL7() / 3), ["o_warden"]), ...jcMix7(4, ORA7)], 2);
-      G.banner = { text: "PULL THE ALARM", sub: "This is what it's for", t: 5 };
-    }, text: "Pull the alarm and finish it", say: "I'd like to report a fire. It's a big one. It's you." }], done: "You can see the whole valley from up there, and every light in it's still on." })
-  });
-  var jcYd7 = (L, h) => {
-    h.drop(4, 7, 56, 31);
-    h.put("prop_sandbags", 34, 14);
-    h.put("prop_sandbags", 34, 23);
-    h.put("ln_truck", 48, 11);
-    h.put("ip_crates", 49, 24);
-    h.put("prop_barrel", 46, 13);
-    h.spots.mine = [[13, 19]];
-    h.spots.mid = [[41, 19]];
+  var JCX7 = [0, 34, 66, 100];
+  var jcPut7 = (G, z, types) => {
+    const L = G.L, lv2 = jcL7(), hp = 1.7 + 0.1 * (lv2 - 1);
+    if (types.some((q) => ENEMY[q] && ENEMY[q].order) && z < 3) types = [...types, z > 1 ? "o_iron" : "o_heavy"];
+    types.forEach((ty, k) => {
+      if (!ENEMY[ty]) return;
+      const a = k * 2.4, R = 2 + k % 5 * 1.15, e = sosPut(G, ty, clamp(JCX7[z] + Math.cos(a) * R * 1.25, 3, L.W - 3) * T, clamp(19 + Math.sin(a) * R * 0.95, 5, L.H - 5) * T, { sq: 10 + z });
+      if (e) {
+        e.z7 = z;
+        e.hp *= hp;
+        if (e.max) e.max *= hp;
+        e.awake = false;
+      }
+    });
   };
-  Object.assign(OP_LAY, { jc_take: jcYd7, jc_iron: jcYd7, jc_dead: jcYd7, jc_big: jcYd7, jc_out: (L, h) => {
-    jcYd7(L, h);
-    h.put("ln_cell", 27, 16);
-    h.put("ln_cell", 44, 26);
-    h.put("ln_cell", 51, 16);
-    h.spots.cage = [[28, 20.4], [46, 25.2], [52.4, 20.4]];
-  } });
+  var jcUp7 = (G, z) => {
+    for (const e of G.enemies) if (e.z7 === z && e.hp > 0) e.sq = 1;
+  };
+  var jcWv7 = (G, n, types, side) => {
+    const P = G.players[0], L = G.L;
+    for (let k = 0; k < n && G.enemies.length < 46; k++) {
+      const x = clamp(P.x / T + (side || 1) * (13 + k % 3 * 1.4), 3, L.W - 3), e = sosPut(G, types[k % types.length], x * T, clamp(19 + (k - n / 2) * 2.2, 5, L.H - 5) * T, { sq: 2 });
+      if (e) {
+        e.awake = true;
+        e.hp *= 1.5 + 0.1 * (jcL7() - 1);
+      }
+    }
+  };
+  var jcGo7 = (G, a, b, c) => {
+    jcIn7(G);
+    jcPut7(G, 1, a);
+    jcPut7(G, 2, b);
+    jcPut7(G, 3, c);
+    jcUp7(G, 1);
+  };
+  var JCP7 = [["TESS", "surv_10", "Is it over? Is that a ROBOT?"], ["OLD MARV", "surv_12", "I'm eighty-one. I'm not running. I'll walk quickly."], ["DANA", "surv_14", "You're the ones off the radio."], ["PIP", "surv_9", "I want to go home. I want to see my dog."], ["RAY", "surv_16", "Don't thank me. I mean. I'll thank you. Thank you."], ["MRS. COLE", "surv_11", "I've left the oven on since March."]];
+  var jcSv7 = (G, o) => {
+    const n = G.survivors.filter((v2) => v2.cv7).length + ((G.sos || {}).lost7 || 0), [nm, spr, ln] = JCP7[(n + (G.jc7 ? G.jc7.n : 0)) % JCP7.length], v = lnPal(G, spr, nm, "pistol", o.x, o.y + 46, 0, "portrait_" + spr);
+    v.gun = null;
+    v.cv7 = 1;
+    v.hp = v.max = 90;
+    v.tough = 0;
+    G.sos.out7 = (G.sos.out7 || 0) + 1;
+    say(G, "portrait_" + spr, nm, ln, "#9dffb0");
+    addText(G, v.x, v.y - 44, "+1", "#9dffb0");
+  };
+  LNK.ext7 = (G, dt, q, S) => {
+    const P = G.players[0], [mx, my] = G.L.spots.mine[0], D = (u) => Math.hypot(u.x - mx * T, u.y - my * T) / T, C = G.survivors.filter((v) => v.cv7 && v.hp > 0), far = P.x > (mx + 16) * T;
+    q.wv7 = (q.wv7 ?? 5) - dt;
+    if (far && q.wv7 <= 0) {
+      q.wv7 = Math.max(9, 17 - jcL7());
+      jcWv7(G, 3 + Math.floor(jcL7() / 2), S.wave || ["o_talon", "o_conscript", "o_heavy"], q.sd7 ? -1 : 1);
+      q.sd7 = !q.sd7;
+    }
+    q.left7 = C.filter((v) => D(v) > 7).length;
+    if (D(P) > 5.5 || q.left7 || tacAll7(G).some((v) => v.dn7)) return true;
+    const S7 = jcS7(G);
+    S7.sv = C.length;
+    G.survivors = G.survivors.filter((v) => !v.cv7);
+    if (C.length) {
+      G.banner = { text: C.length + (C.length === 1 ? " PERSON" : " PEOPLE") + " ON THE TRUCK", sub: "J's found them blankets", t: 4 };
+      sfx("win");
+    }
+    sosNext(G);
+    return true;
+  };
+  var jcMap7 = (kind) => (L, h) => {
+    h.drop(4, 7, L.W - 3, 31);
+    h.put("bo_truckp", 4, 10);
+    h.spots.mine = [[14, 18]];
+    h.spots.mid = [[JCX7[3], 19]];
+    for (const z of [1, 2, 3]) {
+      const x = JCX7[z];
+      h.put("prop_sandbags", x - 8, 13);
+      h.put("prop_sandbags", x - 8, 23);
+      h.put("prop_sandbags", x - 1, 11);
+      if (z > 1) h.put("prop_sandbags", x + 1, 26);
+      h.put("prop_barrel", x + 4, 12);
+      h.put(z === 2 ? "ip_crates" : "ln_truck", x + 5, 9);
+      h.put(z === 1 ? "ip_crates" : "ln_truck", x + 4, 26);
+    }
+    for (const x of [22, 49, 52, 82, 85, 115]) h.put(["prop_barrel", "ip_crates", "prop_sandbags"][x % 3], x, x % 2 ? 11 : 26);
+    const c2 = JCX7[2], c3 = JCX7[3];
+    if (kind === "jc_out") {
+      h.put("ln_cell", c2 - 5, 13);
+      h.put("ln_cell", c2 + 2, 23);
+      h.put("ln_cell", c3 - 5, 13);
+      h.put("ln_cell", c3 + 1, 22);
+      h.spots.cage = [[c2 - 3.8, 17.4], [c2 + 3.4, 22]];
+      h.spots.cage2 = [[c3 - 3.8, 17.4], [c3 + 2.4, 21]];
+    }
+    if (kind === "jc_take") h.spots.flag = [[c2 - 6, 16], [c2 + 1, 23.4], [c2 + 6, 15.6]];
+    if (kind === "jc_iron") h.spots.fuel = [[c2 - 5, 15], [c2 + 1, 24], [c2 + 7, 16]];
+    if (kind === "jc_dead") {
+      h.put("fp_wagon", c2 - 6, 12);
+      h.put("ln_truck", c2 + 2, 22);
+      h.put("fp_wagon", c2 + 7, 14);
+      h.spots.door = [[c2 - 4, 16], [c2 + 3.5, 25.4], [c2 + 9, 18]];
+      h.spots.bell = [[c3, 19]];
+    }
+  };
+  var jcS7q = (o) => opp({ who: "Dispatch", pic: "portrait_jj", voice: "J", long: 122, ...o });
+  var JX7 = { k: "ext7", at: "mine", label: "THE TRUCK" };
+  var jcN7 = (b, k, A) => jcMix7(Math.round(b * (b > 3 ? 1.5 : 1.25) + k * (jcL7() - 1)), A);
+  Object.assign(SOS, {
+    jc_take: jcS7q({ ter: "waste", hwy: 1, land: "There's a flag up that wasn't there yesterday, and a table with a form on it. Somebody's put out cones. They love cones.", steps: [{ k: "clear", at: "mid", pre: (G) => jcGo7(G, jcN7(6, 0.8, ORA7), jcN7(6, 0.8, ORA7), [...jcN7(5, 0.7, ORA7), ...jcN7(1, 0.5, ["o_iron"])]), text: "The checkpoint", say: "They're up the road, in three lots. TACTICS stops the clock if you want to think about it. I'd think about it." }, { k: "use", at: "flag", n: 3, sec: 1.2, label: "PULL IT DOWN", pre: (G) => jcUp7(G, 2), used: (G, o) => {
+      burst(G, o.x, o.y, "#c8b890", 16, 160);
+    }, text: "Pull their flags down", say: "Three flags. They'll take it personally." }, { k: "clear", at: "mid", pre: (G) => jcUp7(G, 3), text: "The ones in charge", say: "There's an office. It's a tent. It's got a desk in it." }, { ...JX7, text: "Back to the truck", say: "That's the lot. Come home. Some of their friends are on the way, so come home quickly." }], done: "You fold the flags. You leave the cones. Somebody'll want the cones." }),
+    jc_out: jcS7q({ ter: "waste", land: "Cages, in two yards, and people in them, sitting very straight. One of them lifts a hand, just a bit, so the guards won't see.", steps: [{ k: "clear", at: "mid", pre: (G) => jcGo7(G, jcN7(6, 0.8, ORA7), jcN7(6, 0.8, ORA7), jcN7(7, 1, ORA7)), text: "Get through the gate", say: "I count four cages. I can hear them from here. I've got very good ears for somebody without ears." }, { k: "use", at: "cage", n: 2, sec: 1.5, label: "LET THEM OUT", pre: (G) => jcUp7(G, 2), used: jcSv7, text: "Open the first two cages" }, { k: "use", at: "cage2", n: 2, sec: 1.5, label: "LET THEM OUT", pre: (G) => jcUp7(G, 3), used: jcSv7, text: "Open the other two", say: "Two more, further up. Keep the first two behind something blue." }, { ...JX7, wave: ["grunt", "runner", "grunt", "o_talon"], text: "Get everybody to the truck", say: "I've opened the back. I've put the kettle on. I can't drink it. It's for them." }], done: "They climb up in a line, holding on to each other's coats. The last one stops and pats the truck." }),
+    jc_iron: jcS7q({ ter: "corn", hwy: 1, land: "You feel them before you see them. There's a cup of coffee on the dash, and it's got rings in it.", steps: [{ k: "clear", at: "mid", pre: (G) => jcGo7(G, [...jcN7(2, 0.5, ["o_iron"]), ...jcN7(2, 0.3, ["o_talon", "o_medic"])], [...jcN7(2, 0.4, ["o_heavy", "o_iron"]), "o_talon", "o_talon", "o_conscript"], [...jcN7(1, 0.25, ["o_warden"]), ...jcN7(2, 0.5, ["o_iron"])]), text: "The front two", say: "That's a lot of steel. In four hundred feet, fight it." }, { k: "use", at: "fuel", n: 3, sec: 1.6, label: "SET A CHARGE", pre: (G) => jcUp7(G, 2), used: (G, o) => {
+      opBoom(G, o.x + 30, o.y - 20, 1.6 * T);
+    }, text: "Blow up their fuel", say: "They run on diesel. There's three lots of it. There needn't be." }, { k: "clear", at: "mid", pre: (G) => {
+      jcUp7(G, 3);
+      G.banner = { text: "THAT ONE'S IN CHARGE", sub: "You can tell by the hat", t: 4 };
+    }, text: "And the one in charge" }, { ...JX7, wave: ["o_talon", "o_iron", "o_talon"], text: "Back to the truck", say: "Lovely. Now walk away from it like they do in films." }], done: "They're all just standing out there now, steaming. Red's already measuring one." }),
+    jc_dead: jcS7q({ ter: "corn", land: "The corn's moving, and there isn't any wind. It's moving all the way to the road.", steps: [{ k: "clear", at: "mid", pre: (G) => jcGo7(G, jcN7(11, 1.6, DEA7), jcN7(9, 1.4, DEA7), jcN7(9, 1.4, DEA7)), text: "Cut a way in", say: "There are people stuck in the middle of that. Three of them, in three different things. They won't shout. They know better." }, { k: "use", at: "door", n: 3, sec: 1.2, label: "KNOCK", pre: (G) => jcUp7(G, 2), used: jcSv7, text: "Find the three people", say: "Knock first. Everybody's had a long year." }, { k: "hold", at: "bell", sec: 22, r: 7, pre: (G) => {
+      jcUp7(G, 3);
+      jcWv7(G, 8 + jcL7(), DEA7, 1);
+      G.banner = { text: "HERE THEY ALL COME", sub: "Hold them here, so they aren't there", t: 4 };
+    }, label: "HOLD HERE", text: "Hold them off here", say: "The rest of them have noticed you. That's good. I mean, it's good for everybody who isn't you." }, { ...JX7, wave: ["runner", "grunt", "runner", "brute"], text: "Get everybody to the truck", say: "That'll do. Bring them in." }], done: "It's quiet, and then there's a cricket. Green says it's the nicest thing he's ever heard." }),
+    jc_big: jcS7q({ ter: "waste", hwy: 1, land: "They've brought everything. It's all in rows. Nobody in the truck says anything for a bit, and then Blue cracks his knuckles.", steps: [{ k: "clear", at: "mid", pre: (G) => jcGo7(G, [...jcN7(7, 0.8, ORA7), "o_iron"], [...jcN7(6, 0.8, ORA7), ...jcN7(2, 0.4, ["o_iron", "o_heavy"])], [...jcN7(5, 0.7, ["o_iron", "o_heavy"]), ...jcN7(1, 0.35, ["o_warden"]), ...jcN7(4, 0.3, ORA7)]), text: "All seven of you. Go", say: "All units. That's all of you. I've always wanted to say that." }, { k: "clear", at: "mid", pre: (G) => jcUp7(G, 2), text: "The second row", say: "Save your points. You'll want all of them, all at once, for the last bit." }, { k: "clear", at: "mid", pre: (G) => {
+      G.mgR = 0;
+      jcUp7(G, 3);
+      G.banner = { text: "PULL THE ALARM", sub: "Everybody full up, then the Seven-Alarm", t: 5 };
+    }, text: "Pull the alarm and finish it", say: "I'd like to report a fire. It's a big one. It's you." }, { ...JX7, text: "Back to the truck", say: "That's them told. Come home." }], done: "There isn't any of it in rows now. Yellow's found a cone and put it on his head." })
+  });
+  Object.assign(OP_LAY, { jc_take: jcMap7("jc_take"), jc_out: jcMap7("jc_out"), jc_iron: jcMap7("jc_iron"), jc_dead: jcMap7("jc_dead"), jc_big: jcMap7("jc_big") });
+  var TAP7 = 3;
+  var TAG7 = 7.5;
+  var TAC7 = ["orange", "red", "blue", "yellow", "green", "black", "white"];
+  var TSP7 = {
+    // name, what it does, how far, how wide
+    red: ["PIN THEM DOWN", "Rivets, all over that patch. Nobody in it gets up", 9, 2.4],
+    blue: ["COMING THROUGH", "Blue goes there, through whoever's in between", 10, 1.8],
+    yellow: ["ALL FOUR", "Every barrel at once. They go backwards", 7, 2.6],
+    green: ["HOUSE CALL", "Patches up everybody there, and stands up anybody who's down", 9, 3.2],
+    black: ["ONE SHOT", "Any distance. It goes through all of them", 40, 0.8],
+    white: ["RING IT", "Everybody who hears it falls over", 8, 3.6],
+    orange: ["ONE MORE", "Everybody else gets a point back", 0, 0]
+  };
+  var tacAll7 = (G) => (G.survivors || []).filter((v) => v.cm7);
+  var tacAp7 = (u) => u.ap7 == null ? TAP7 : u.ap7;
+  var tacU7 = (G, c) => c === "orange" ? G.players[0] : tacAll7(G).find((v) => v.cm7 === c);
+  var tacCan7 = (G) => !!(G.L && !G.mga && !G.mcA && !G.vid7 && !G.wev && G.area !== "world" && !G.L.inside && mgIn9(G) && !G.players[0].down && tacAll7(G).length);
+  var tacLv7 = (G) => 1 + 0.07 * ((((G.jc7 || {}).cur || {}).lv || 1) - 1);
+  var tacQ7 = (u) => u.q7 = u.q7 || [];
+  var tacFull7 = (G) => {
+    const A = tacAll7(G);
+    return !A.length || [G.players[0], ...A].every((u) => !u.dn7 && tacAp7(u) >= TAP7 - 0.01);
+  };
+  function tacOpen7(G) {
+    if (G.tac7) {
+      tacShut7(G);
+      return;
+    }
+    if (!tacCan7(G)) {
+      sfx("nope");
+      return;
+    }
+    const p = G.players[0];
+    G.tac7 = { c: tacAll7(G)[0].cm7, cx: p.x, cy: p.y, sp: 0, m: "", b: [], n: 0 };
+    sfx("open");
+    tacEl7(G, true);
+    if (!G.tacSeen7) {
+      G.tacSeen7 = 1;
+      G.tac7.m = "Pick a color. Tap the ground to send them, or tap somebody to shoot them.";
+    }
+  }
+  function tacShut7(G) {
+    G.tac7 = null;
+    tacEl7(G, false);
+    sfx("go");
+  }
+  var TEL7 = null;
+  function tacEl7(G, on) {
+    if (typeof document === "undefined") return;
+    if (TEL7) {
+      TEL7.remove();
+      TEL7 = null;
+    }
+    if (HN9.el) HN9.el.style.visibility = on ? "hidden" : "";
+    if (!on) return;
+    const cv = document.querySelector("canvas"), host = cv && cv.parentElement || document.body, d = document.createElement("div");
+    d.setAttribute("data-tac", "1");
+    d.style.cssText = "position:absolute;inset:0;z-index:30;touch-action:none;cursor:crosshair";
+    let s = null;
+    const at = (e) => {
+      const r = (cv || d).getBoundingClientRect();
+      return [(e.clientX - r.left) * (VW9.w / (r.width || 1)), (e.clientY - r.top) * (VW9.h / (r.height || 1))];
+    };
+    d.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      s = { a: at(e), l: at(e), m: 0 };
+      try {
+        d.setPointerCapture(e.pointerId);
+      } catch (x) {
+      }
+    });
+    d.addEventListener("pointermove", (e) => {
+      if (!s || !G.tac7) return;
+      const q = at(e);
+      s.m = Math.max(s.m, Math.hypot(q[0] - s.a[0], q[1] - s.a[1]));
+      if (s.m > 9) {
+        G.tac7.cx = clamp(G.tac7.cx - (q[0] - s.l[0]) / VW9.s, 0, G.L.W * T);
+        G.tac7.cy = clamp(G.tac7.cy - (q[1] - s.l[1]) / VW9.s, 0, G.L.H * T);
+      }
+      s.l = q;
+    });
+    d.addEventListener("pointerup", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const q = s;
+      s = null;
+      if (q && q.m <= 9 && G.tac7) {
+        try {
+          tacTap7(G, q.a[0], q.a[1]);
+        } catch (x) {
+          oops(x);
+        }
+      }
+    });
+    d.addEventListener("pointercancel", () => {
+      s = null;
+    });
+    host.appendChild(d);
+    TEL7 = d;
+  }
+  if (typeof window !== "undefined") window.addEventListener("keydown", (e) => {
+    const G = HUD_G;
+    if (!G || e.repeat || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA/.test((e.target || {}).tagName || "")) return;
+    if (G.vid7) {
+      e.preventDefault();
+      e.stopPropagation();
+      vidEnd7(G);
+      return;
+    }
+    if (e.code === "KeyV" && (G.tac7 || tacCan7(G))) {
+      e.preventDefault();
+      tacOpen7(G);
+      return;
+    }
+    if (!G.tac7) return;
+    if (e.code === "Escape" || e.code === "Space" || e.code === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      tacShut7(G);
+      return;
+    }
+    const n = "1234567".indexOf(e.key);
+    if (n >= 0 && tacU7(G, TAC7[n])) {
+      G.tac7.c = TAC7[n];
+      G.tac7.sp = 0;
+      sfx("hum");
+    }
+  }, true);
+  function tacPay7(G, u, n, o) {
+    const A = tacAp7(u);
+    if (A < n - 0.01) {
+      G.tac7.m = "Not enough points. They come back while everybody's moving.";
+      sfx("nope");
+      return false;
+    }
+    u.ap7 = A - n;
+    tacQ7(u).push({ ...o, n });
+    sfx("buy");
+    return true;
+  }
+  function tacUndo7(G, u) {
+    const Q = tacQ7(u);
+    if (!Q.length) {
+      sfx("nope");
+      return;
+    }
+    const o = Q.pop();
+    u.ap7 = Math.min(TAP7, tacAp7(u) + o.n);
+    G.tac7.m = "";
+    sfx("open");
+  }
+  var tacFrom7 = (u) => {
+    const m = [...tacQ7(u)].reverse().find((o) => o.k === "mv");
+    return m ? [m.x, m.y] : [u.x, u.y];
+  };
+  function tacTap7(G, sx, sy) {
+    const K = G.tac7, B = (K.b || []).find((b) => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
+    K.m = "";
+    let u = tacU7(G, K.c);
+    if (B) {
+      if (B.id === "go") return tacShut7(G);
+      if (B.id === "mega") {
+        if (tacFull7(G) && !(G.mgR > 0)) {
+          tacShut7(G);
+          mgGo9(G);
+        } else {
+          K.m = G.mgR > 0 ? "It's still sitting down. " + Math.ceil(G.mgR) + " seconds." : "All seven of you need all three points. Somebody hasn't got them.";
+          sfx("nope");
+        }
+        return;
+      }
+      if (B.id === "sp") {
+        if (!u || u.dn7) return;
+        if (K.c === "orange") {
+          if (!tacPay7(G, u, 3, { k: "sp", x: u.x, y: u.y })) return;
+          for (const v of tacAll7(G)) if (!v.dn7) v.ap7 = Math.min(TAP7, tacAp7(v) + 1);
+          u.q7.pop();
+          addText(G, u.x, u.y - 60, "ONE MORE", "#ff9a4a");
+          K.m = "Everybody got a point back.";
+          return;
+        }
+        K.sp = K.sp ? 0 : 1;
+        if (K.sp) K.m = TSP7[K.c][1] + ". Tap where.";
+        sfx("hum");
+        return;
+      }
+      if (B.id === "back") {
+        if (!u || K.c === "orange") return;
+        u.hl7 = null;
+        while (tacQ7(u).length) tacUndo7(G, u);
+        K.m = colorName(K.c).charAt(0) + colorName(K.c).slice(1).toLowerCase() + " comes back to you.";
+        return;
+      }
+      if (B.id === "undo") {
+        if (u) tacUndo7(G, u);
+        return;
+      }
+      if (B.id === "all") {
+        for (const v of tacAll7(G)) {
+          v.hl7 = null;
+        }
+        K.m = "Everybody comes back to you.";
+        sfx("hum");
+        return;
+      }
+      if (B.c) {
+        K.c = B.c;
+        K.sp = 0;
+        const v = tacU7(G, B.c);
+        if (v && K.was === B.c) {
+          K.cx = v.x;
+          K.cy = v.y;
+        }
+        K.was = B.c;
+        sfx("hum");
+      }
+      return;
+    }
+    const x = (sx - VW9.ox) / VW9.s, y = (sy - VW9.oy) / VW9.s;
+    if (!K.sp) {
+      const on = TAC7.map((c) => [c, tacU7(G, c)]).filter(([, v]) => v && Math.hypot(v.x - x, v.y - y) < 46)[0];
+      if (on && on[0] !== K.c) {
+        K.c = on[0];
+        sfx("hum");
+        return;
+      }
+    }
+    u = tacU7(G, K.c);
+    if (!u) return;
+    if (u.dn7) {
+      K.m = "They're down. Get Green over there.";
+      sfx("nope");
+      return;
+    }
+    let e = null, ed = 1e9;
+    for (const q of G.enemies) {
+      if (q.hp <= 0 || q.roof || calmOrder(G, q)) continue;
+      const d2 = Math.hypot(q.x - x, q.y - y);
+      if (d2 < (q.r || 14) + 26 && d2 < ed) {
+        ed = d2;
+        e = q;
+      }
+    }
+    if (K.sp) {
+      const S = TSP7[K.c];
+      if (K.c === "black" && !e) {
+        K.m = "Black needs somebody to shoot.";
+        sfx("nope");
+        return;
+      }
+      if (tacPay7(G, u, 2, { k: "sp", x: e ? e.x : x, y: e ? e.y : y, e: K.c === "black" ? e : null })) {
+        K.sp = 0;
+        K.m = S[0];
+      }
+      return;
+    }
+    if (e) {
+      if (tacPay7(G, u, 1, { k: "at", e })) K.m = "Shot lined up.";
+      return;
+    }
+    if (x < T || y < T || x > (G.L.W - 1) * T || y > (G.L.H - 1) * T) return;
+    const [fx, fy] = tacFrom7(u), d = Math.hypot(x - fx, y - fy) / T, [px, py] = putNear(G.L, x, y, 24);
+    if (tacPay7(G, u, d > 9 ? 2 : 1, { k: "mv", x: px, y: py })) K.m = d > 9 ? "That's a long way. Two points." : "";
+  }
+  function tacHit7(G, e, d, a, push, st) {
+    if (!(e.hp > 0) || calmOrder(G, e)) return;
+    const D = ENEMY[e.type];
+    e.awake = true;
+    e.flash = 0.12;
+    e.hp -= d * tacLv7(G);
+    if (push && !D.boss && !D.vehicle) shove(G.L, e, Math.cos(a) * push, Math.sin(a) * push);
+    if (st) stun6(G, e, D.suit ? st * 1.7 : st);
+    const i = G.enemies.indexOf(e);
+    if (e.hp <= 0 && i >= 0) killEnemy(G, e, i);
+  }
+  var TDM7 = { red: 15, blue: 20, yellow: 18, green: 9, black: 26, white: 11, orange: 15 };
+  function tacShot7(G, u, c, e) {
+    const a = Math.atan2(e.y - u.y, e.x - u.x);
+    u.face = u.ang = a;
+    u.recoil = 1;
+    const x = u.x + Math.cos(a) * 46, y = u.y + Math.sin(a) * 46;
+    fx6(G, { k: "rail", x0: x, y0: y, x1: e.x, y1: e.y });
+    burst(G, e.x, e.y, "rgb(" + ENG7[c][1].join(",") + ")", 14, 230);
+    sfx(c === "blue" ? "mcslam" : c === "white" ? "bell" : "heavy");
+    addText(G, u.x, u.y - 62, ARM7[c], CKC9[c] || "#ffd23f");
+    tacHit7(G, e, TDM7[c], a, c === "blue" || c === "yellow" ? 60 : 20, 0.5);
+  }
+  function tacSpec7(G, u, c, o) {
+    const a = Math.atan2(o.y - u.y, o.x - u.x), R = TSP7[c][3] * T, IN = (x, y, r) => [...G.enemies].filter((e) => e.hp > 0 && !e.roof && Math.hypot(e.x - x, e.y - y) < r + (e.r || 14));
+    u.face = u.ang = a;
+    u.recoil = 1;
+    addText(G, u.x, u.y - 66, TSP7[c][0], CKC9[c] || "#ffd23f");
+    if (c === "red") {
+      (G.zn7 = G.zn7 || []).push({ L: G.L, x: o.x, y: o.y, R, t: 4.5, n: 0, u });
+      sfx("heavy");
+    } else if (c === "blue") {
+      u.ds7 = { x: o.x, y: o.y, t: 1.4, h: [] };
+      sfx("mcroar");
+    } else if (c === "yellow") {
+      for (let i = 0; i < 26; i++) {
+        const b = a + (Math.random() - 0.5) * 1.1, v = 500 + Math.random() * 400;
+        G.parts.push({ x: u.x + Math.cos(a) * 50, y: u.y + Math.sin(a) * 50, vx: Math.cos(b) * v, vy: Math.sin(b) * v, life: 0.35, max: 0.35, color: i % 3 ? "#ffd23f" : "#fff2c0", size: 4 });
+      }
+      for (const e of cone6(G, u, 7.5 * T, 0.62, a)) tacHit7(G, e, 28, a, 190, 1);
+      G.shake = Math.max(G.shake || 0, 0.4);
+      sfx("bomb");
+    } else if (c === "green") {
+      for (let i = 0; i < 20; i++) puff(G, o.x + (Math.random() - 0.5) * R * 1.6, o.y + (Math.random() - 0.5) * R * 1.3, 0, -20, 1.2, "rgba(170,255,190,0.55)", 10);
+      for (const q of [...G.players, ...G.survivors]) {
+        if (q.away || Math.hypot(q.x - o.x, q.y - o.y) > R + 20) continue;
+        if (q.dn7) {
+          q.dn7 = 0;
+          q.hp = (q.max || 100) * 0.6;
+          addText(G, q.x, q.y - 60, "BACK UP", "#9dffb0");
+          sfx("mcstart");
+        } else if (q.hp > 0) {
+          q.hp = Math.min(q.max || 100, q.hp + (q.max || 100) * 0.6);
+          addText(G, q.x, q.y - 48, "PATCHED UP", "#9dffb0");
+        }
+      }
+      sfx("mchis");
+    } else if (c === "black") {
+      const e = o.e && o.e.hp > 0 ? o.e : null, D = Math.hypot(o.x - u.x, o.y - u.y) + 3 * T, cs = Math.cos(a), sn = Math.sin(a);
+      fx6(G, { k: "rail", x0: u.x + cs * 46, y0: u.y + sn * 46, x1: u.x + cs * D, y1: u.y + sn * D });
+      for (const q of [...G.enemies]) {
+        const t = (q.x - u.x) * cs + (q.y - u.y) * sn, v = Math.abs(-(q.x - u.x) * sn + (q.y - u.y) * cs);
+        if (q !== e && t > 0 && t < D && v < (q.r || 14) + 8) tacHit7(G, q, 30, a, 20, 0.5);
+      }
+      if (e) tacHit7(G, e, 75, a, 40, 1.5);
+      G.shake = Math.max(G.shake || 0, 0.3);
+      sfx("heavy");
+      sfx("lshot");
+    } else if (c === "white") {
+      for (const k of [0, 1, 2]) fx6(G, { k: "emp", x: o.x, y: o.y, R: R * (1 - k * 0.25) });
+      G.bullets = G.bullets.filter((b) => !(b.from === "e" && Math.hypot(b.x - o.x, b.y - o.y) < R * 1.4));
+      for (const e of IN(o.x, o.y, R)) tacHit7(G, e, 8, Math.atan2(e.y - o.y, e.x - o.x), 30, 4.5);
+      G.shake = Math.max(G.shake || 0, 0.25);
+      sfx("bell");
+      sfx("boom");
+    }
+  }
+  function tacDo7(G, u, c, dt) {
+    const Q = tacQ7(u), o = Q[0], go = (x, y, v) => {
+      const mv = walk9(G, u, x, y, v, dt);
+      u.sk7 = mv < v * dt * 0.25 ? (u.sk7 || 0) + dt : 0;
+      return Math.hypot(x - u.x, y - u.y);
+    }, next = () => {
+      Q.shift();
+      u.sk7 = 0;
+      u.wt7 = 0;
+    };
+    if (!o) return false;
+    if (o.k === "mv") {
+      if (go(o.x, o.y, 190) < 14 || u.sk7 > 1.2) {
+        u.hl7 = [u.x, u.y];
+        next();
+      } else if (c !== "orange" && u.gun) survFight(G, u, dt);
+      return true;
+    }
+    const t = o.k === "at" ? o.e : o;
+    if (o.k === "at" && (!t || !(t.hp > 0) || !G.enemies.includes(t))) {
+      u.ap7 = Math.min(TAP7, tacAp7(u) + 1);
+      next();
+      return true;
+    }
+    if (o.e && o.e.hp > 0) {
+      o.x = o.e.x;
+      o.y = o.e.y;
+    }
+    const d = Math.hypot(t.x - u.x, t.y - u.y), R = (o.k === "at" ? c === "black" ? 16 : c === "blue" ? 3 : 8.5 : TSP7[c][2]) * T, see = c === "green" || d < 1.5 * T || hasLOS(G.L, u.x, u.y, t.x, t.y, true);
+    if ((d > R || !see) && !(u.sk7 > 1.5)) {
+      go(t.x, t.y, 200);
+      return true;
+    }
+    u.walkAmt = 0;
+    u.face = u.ang = Math.atan2(t.y - u.y, t.x - u.x);
+    u.wt7 = (u.wt7 || 0) + dt;
+    if (u.wt7 < 0.28) return true;
+    if (o.k === "at") tacShot7(G, u, c, t);
+    else tacSpec7(G, u, c, o);
+    if (u.hl7 || c !== "orange") u.hl7 = [u.x, u.y];
+    next();
+    return true;
+  }
+  function tacSv7(G, sv, dt) {
+    if (sv.hp <= 0 && !sv.dn7) {
+      sv.dn7 = 1;
+      sv.q7 = [];
+      sv.hl7 = null;
+      sv.ds7 = null;
+      addText(G, sv.x, sv.y - 60, colorName(sv.cm7) + " IS DOWN", "#ff7a5a");
+      say(G, "portrait_" + sv.cm7, colorName(sv.cm7), { red: "Okay. Something important fell off.", blue: "I'm fine. I'm lying down. I'm FINE.", yellow: "She's stalled! Give me a minute! Give me a few minutes!", green: "This is embarrassing. I'm the one who fixes this.", black: "I'm down. I'd rather nobody made a fuss.", white: "I'm down. Keep going. Then come back." }[sv.cm7] || "I'm down.", CKC9[sv.cm7]);
+      sfx("mcoff");
+      burst(G, sv.x, sv.y, "#ffb040", 20, 220);
+    }
+    if (sv.dn7) {
+      sv.hp = 1;
+      sv.walkAmt = 0;
+      sv.scared = 0;
+      if (Math.random() < dt * 7) puff(G, sv.x + (Math.random() - 0.5) * 40, sv.y - 10, (Math.random() - 0.5) * 12, -36, 1.2, "rgba(70,68,66,0.6)", 7);
+      const P = G.players[0];
+      if (!G.enemies.some((e) => e.awake && e.hp > 0) || Math.hypot(P.x - sv.x, P.y - sv.y) < 2.4 * T) sv.dn7 += dt / 6;
+      if (sv.dn7 >= 2) {
+        sv.dn7 = 0;
+        sv.hp = sv.max * 0.4;
+        addText(G, sv.x, sv.y - 60, "BACK UP", "#9dffb0");
+        sfx("mcstart");
+      }
+      return true;
+    }
+    const D = sv.ds7;
+    if (D) {
+      D.t -= dt;
+      const d = Math.hypot(D.x - sv.x, D.y - sv.y), a = Math.atan2(D.y - sv.y, D.x - sv.x), s = Math.min(d, 640 * dt), x0 = sv.x, y0 = sv.y;
+      moveCircle(G.L, sv, Math.cos(a) * s, Math.sin(a) * s);
+      sv.face = sv.ang = a;
+      sv.walk += s * 0.1;
+      sv.walkAmt = 1;
+      puff(G, sv.x, sv.y + 20, 0, 0, 0.5, "rgba(150,138,120,0.5)", 8);
+      for (const e of [...G.enemies]) if (e.hp > 0 && !D.h.includes(e) && Math.hypot(e.x - sv.x, e.y - sv.y) < 62 + (e.r || 14)) {
+        D.h.push(e);
+        tacHit7(G, e, 18, a + (Math.random() < 0.5 ? 1 : -1), 110, 1.6);
+        sfx("mcslam");
+      }
+      if (d < 20 || D.t <= 0 || Math.hypot(sv.x - x0, sv.y - y0) < s * 0.2) {
+        sv.ds7 = null;
+        sv.hl7 = [sv.x, sv.y];
+        G.shake = Math.max(G.shake || 0, 0.35);
+        sfx("bomb");
+        for (const e of [...G.enemies]) {
+          const q = Math.hypot(e.x - sv.x, e.y - sv.y);
+          if (e.hp > 0 && q < TSP7.blue[3] * T + 30) tacHit7(G, e, 14, Math.atan2(e.y - sv.y, e.x - sv.x), 80, 1.6);
+        }
+        for (let i = 0; i < 10; i++) puff(G, sv.x, sv.y, Math.cos(i * 0.63) * 130, Math.sin(i * 0.63) * 100, 0.8, "rgba(150,138,120,0.6)", 11);
+      }
+      return true;
+    }
+    if (tacDo7(G, sv, sv.cm7, dt)) return true;
+    if (!sv.hl7) return false;
+    if (Math.hypot(sv.hl7[0] - sv.x, sv.hl7[1] - sv.y) > 70) walk9(G, sv, sv.hl7[0], sv.hl7[1], 150, dt);
+    else sv.walkAmt = 0;
+    if (sv.gun) survFight(G, sv, dt);
+    return true;
+  }
+  var VPRE7 = 0;
+  var VURL7 = null;
+  function tacRun7(G, dt) {
+    const A = tacAll7(G), p = G.players[0];
+    if (!A.length || !dt) return;
+    if (G.meg7 !== G.L) {
+      G.meg7 = G.L;
+      for (const n in MCN7.mega) mcIm9("mega", n, null);
+      try {
+        if (!VPRE7 && typeof fetch !== "undefined") {
+          VPRE7 = 1;
+          fetch("art/vid/seven.mp4").then((q) => q.blob()).then((b) => {
+            VURL7 = URL.createObjectURL(b);
+          }).catch(() => {
+          });
+        }
+      } catch (e) {
+      }
+    }
+    for (const u of [p, ...A]) if (!u.dn7 && !tacQ7(u).length && tacAp7(u) < TAP7) u.ap7 = Math.min(TAP7, tacAp7(u) + dt / TAG7);
+    if (tacQ7(p).length) {
+      if (!mgIn9(G) || p.down || G.stk7 > 0.3) p.q7 = [];
+      else tacDo7(G, p, "orange", dt);
+    }
+    if (G.zn7) {
+      G.zn7 = G.zn7.filter((z) => z.L === G.L && z.t > 0);
+      for (const z of G.zn7) {
+        z.t -= dt;
+        z.n -= dt;
+        if (z.n > 0) continue;
+        z.n = 0.14;
+        if (z.u && !z.u.dn7) {
+          z.u.recoil = 1;
+          z.u.face = z.u.ang = Math.atan2(z.y - z.u.y, z.x - z.u.x);
+          fx6(G, { k: "rail", x0: z.u.x + Math.cos(z.u.face) * 46, y0: z.u.y + Math.sin(z.u.face) * 46, x1: z.x + (Math.random() - 0.5) * z.R * 1.5, y1: z.y + (Math.random() - 0.5) * z.R * 1.2 });
+          sfx("shoot");
+        }
+        for (let i = 0; i < 4; i++) burst(G, z.x + (Math.random() - 0.5) * z.R * 1.7, z.y + (Math.random() - 0.5) * z.R * 1.4, "#ffcf70", 3, 120);
+        for (const e of [...G.enemies]) if (e.hp > 0 && Math.hypot(e.x - z.x, e.y - z.y) < z.R + (e.r || 14)) tacHit7(G, e, 1.3, 0, 0, 0.35);
+      }
+    }
+  }
+  function tacDraw7(ctx, G, w, h) {
+    const K = G.tac7, A = ["orange", ...[...new Set(tacAll7(G).map((v) => v.cm7))]], X = (x) => x * VW9.s + VW9.ox, Y = (y) => y * VW9.s + VW9.oy, col = (c) => CKC9[c] || "#ff8c42";
+    if (!A[1] || G.mga) return;
+    const s0 = Math.min(40, (h - 128) / A.length - 4);
+    ctx.save();
+    ctx.textBaseline = "middle";
+    const pips = (u2, x, y, r) => {
+      for (let i = 0; i < TAP7; i++) {
+        const f = clamp(tacAp7(u2) - i, 0, 1);
+        ctx.fillStyle = "rgba(10,10,14,0.85)";
+        ctx.fillRect(x, y + (TAP7 - 1 - i) * (r + 2), r, r);
+        ctx.fillStyle = f >= 0.99 ? "#ffd23f" : "rgba(255,210,63,0.45)";
+        ctx.fillRect(x + 1, y + (TAP7 - 1 - i) * (r + 2) + 1 + (r - 2) * (1 - f), r - 2, (r - 2) * f);
+      }
+    };
+    if (ckMe9(G) && !G.mcA) A.forEach((c, i) => {
+      const u2 = tacU7(G, c);
+      if (u2) pips(u2, 11 + s0, 96 + i * (s0 + 4) + 1, (s0 - 6) / 3);
+    });
+    for (const v of tacAll7(G)) if (v.dn7) {
+      ctx.font = "800 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ff7a5a";
+      ctx.fillText("DOWN", X(v.x), Y(v.y) - 40);
+      ctx.fillStyle = "#3a2018";
+      ctx.fillRect(X(v.x) - 22, Y(v.y) - 32, 44, 5);
+      ctx.fillStyle = "#9dffb0";
+      ctx.fillRect(X(v.x) - 22, Y(v.y) - 32, 44 * clamp(v.dn7 - 1, 0, 1), 5);
+    }
+    for (const z of G.zn7 || []) {
+      ctx.strokeStyle = "rgba(255,90,70,0.6)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(X(z.x), Y(z.y), z.R * VW9.s, 0, 6.283);
+      ctx.stroke();
+    }
+    if (!K) {
+      ctx.restore();
+      return;
+    }
+    K.b = [];
+    ctx.fillStyle = "rgba(30,60,90,0.16)";
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(140,200,240,0.13)";
+    ctx.lineWidth = 1;
+    {
+      const g = 2 * T * VW9.s, ax = (VW9.ox % g + g) % g, ay = (VW9.oy % g + g) % g;
+      ctx.beginPath();
+      for (let x = ax; x < w; x += g) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+      }
+      for (let y = ay; y < h; y += g) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+      }
+      ctx.stroke();
+    }
+    for (const e of G.enemies) {
+      if (e.hp <= 0 || e.roof) continue;
+      const x = X(e.x), y = Y(e.y);
+      if (x < -30 || y < -30 || x > w + 30 || y > h + 30) continue;
+      const m2 = ENEMY[e.type].hp * 1.2 || 10, r = ((e.r || 14) + 10) * VW9.s;
+      ctx.strokeStyle = e.awake ? "#ff5a48" : "rgba(255,160,120,0.6)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 6.283);
+      ctx.stroke();
+      ctx.fillStyle = "#2a1210";
+      ctx.fillRect(x - 15, y - r - 8, 30, 4);
+      ctx.fillStyle = "#ff5a48";
+      ctx.fillRect(x - 15, y - r - 8, 30 * clamp(e.hp / (e.max || Math.max(m2, e.hp)), 0, 1), 4);
+    }
+    for (const c of A) {
+      const u2 = tacU7(G, c);
+      if (!u2) continue;
+      const sel = c === K.c, x = X(u2.x), y = Y(u2.y);
+      ctx.strokeStyle = col(c);
+      ctx.lineWidth = sel ? 4 : 2;
+      ctx.beginPath();
+      ctx.arc(x, y, (sel ? 58 + 3 * Math.sin(performance.now() / 200) : 50) * VW9.s, 0, 6.283);
+      ctx.stroke();
+      let [ax, ay] = [x, y];
+      for (const o of tacQ7(u2)) {
+        const bx = X(o.e && o.e.hp > 0 ? o.e.x : o.x), by = Y(o.e && o.e.hp > 0 ? o.e.y : o.y);
+        ctx.setLineDash(o.k === "mv" ? [7, 6] : []);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (o.k === "mv") {
+          ctx.fillStyle = col(c);
+          ctx.beginPath();
+          ctx.arc(bx, by, 9, 0, 6.283);
+          ctx.fill();
+          ctx.strokeStyle = "#111";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.strokeStyle = col(c);
+          ax = bx;
+          ay = by;
+        } else {
+          const r = o.k === "sp" ? TSP7[c][3] * T * VW9.s : 15;
+          ctx.globalAlpha = 0.25;
+          ctx.fillStyle = col(c);
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, 6.283);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(bx - 8, by);
+          ctx.lineTo(bx + 8, by);
+          ctx.moveTo(bx, by - 8);
+          ctx.lineTo(bx, by + 8);
+          ctx.stroke();
+        }
+      }
+    }
+    const u = tacU7(G, K.c), S = TSP7[K.c];
+    if (K.sp && u) {
+      const [fx, fy] = tacFrom7(u);
+      ctx.setLineDash([4, 8]);
+      ctx.strokeStyle = col(K.c);
+      ctx.lineWidth = 2;
+      if (S[2] < 30) {
+        ctx.beginPath();
+        ctx.arc(X(fx), Y(fy), S[2] * T * VW9.s, 0, 6.283);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    A.forEach((c, i) => {
+      const y = 96 + i * (s0 + 4);
+      K.b.push({ c, x: 0, y: y - 2, w: s0 + 26, h: s0 + 4 });
+      if (c === K.c) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(7, y - 1, s0 + 2, s0 + 2);
+      }
+    });
+    const bt = (id, x, y, bw2, bh2, a, b, on, cl) => {
+      K.b.push({ id, x, y, w: bw2, h: bh2 });
+      ctx.fillStyle = on ? "rgba(24,20,16,0.95)" : "rgba(24,20,16,0.75)";
+      ctx.fillRect(x, y, bw2, bh2);
+      ctx.strokeStyle = on ? cl : "#5a5248";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, bw2, bh2);
+      ctx.textAlign = "center";
+      ctx.fillStyle = on ? cl : "#8a8278";
+      ctx.font = "800 13px system-ui, sans-serif";
+      ctx.fillText(a, x + bw2 / 2, y + bh2 / 2 - (b ? 7 : 0));
+      if (b) {
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillStyle = on ? "#e8dcc4" : "#8a8278";
+        ctx.fillText(b, x + bw2 / 2, y + bh2 / 2 + 9);
+      }
+    };
+    const x0 = s0 + 36, W = w - x0 - 10, gw = 84, bh = 46, y0 = h - bh - 10, rest = W - gw - 8, n = 4, bw = (rest - (n - 1) * 6) / n, ap = u ? tacAp7(u) : 0;
+    bt("sp", x0, y0, bw, bh, K.sp ? "TAP WHERE" : S[0], (K.c === "orange" ? 3 : 2) + " points", ap >= (K.c === "orange" ? 3 : 2) - 0.01 && !(u && u.dn7), col(K.c));
+    bt("undo", x0 + (bw + 6), y0, bw, bh, "UNDO", "last order", !!(u && tacQ7(u).length), "#ffd23f");
+    bt(K.c === "orange" ? "all" : "back", x0 + (bw + 6) * 2, y0, bw, bh, K.c === "orange" ? "ALL ON ME" : "ON ME", K.c === "orange" ? "everybody" : "stop holding", K.c === "orange" ? tacAll7(G).some((v) => v.hl7) : !!(u && u.hl7), "#9dffb0");
+    {
+      const ok = tacFull7(G) && !(G.mgR > 0) && mgOk9(G), F = [G.players[0], ...tacAll7(G)].filter((v) => !v.dn7 && tacAp7(v) >= TAP7 - 0.01).length;
+      bt("mega", x0 + (bw + 6) * 3, y0, bw, bh, "SEVEN-ALARM", ok ? "ready" : F + "/" + A.length + " full", ok, "#ff6a4a");
+    }
+    bt("go", w - gw - 10, y0, gw, bh, "GO", "", true, "#7dff8f");
+    const nm = ENG7[K.c][0] + "  \xB7  " + ARM7[K.c], m = K.m || "Tap the ground: move, 1 point.   Tap one of them: shoot, 1 point.";
+    ctx.font = "700 13px system-ui, sans-serif";
+    const mw = Math.min(W, Math.max(ctx.measureText(m).width, ctx.measureText(nm).width) + 24);
+    ctx.fillStyle = "rgba(16,14,12,0.9)";
+    ctx.fillRect(x0, y0 - 48, mw, 42);
+    ctx.fillStyle = col(K.c);
+    ctx.fillRect(x0, y0 - 48, 4, 42);
+    ctx.textAlign = "left";
+    ctx.font = "800 12px system-ui, sans-serif";
+    ctx.fillText(nm, x0 + 12, y0 - 37);
+    ctx.fillStyle = "#f2e8d4";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.fillText(m, x0 + 12, y0 - 19, mw - 18);
+    ctx.restore();
+  }
+  function vidGo7(G, src) {
+    if (typeof document === "undefined" || G.noVid7) return;
+    const host = document.fullscreenElement || document.body, d = document.createElement("div"), v = document.createElement("video"), t = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none";
+    v.style.cssText = "width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s";
+    v.playsInline = true;
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    v.preload = "auto";
+    v.src = VURL7 || src;
+    v.volume = clamp(VOL.fx ?? VOL.sfx ?? 1, 0, 1);
+    t.textContent = "Tap to skip";
+    t.style.cssText = "position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));color:#f2e8d4;font:700 13px system-ui,sans-serif;background:rgba(0,0,0,.55);padding:7px 12px;border-radius:6px";
+    d.append(v, t);
+    host.appendChild(d);
+    const M = MUSIC.duck || 1;
+    G.vid7 = { d, v, M, at: performance.now(), on: 0 };
+    musicLevel(0.12);
+    const end = () => vidEnd7(G);
+    d.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    d.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (G.vid7 && performance.now() - G.vid7.at > 350) end();
+    });
+    v.addEventListener("playing", () => {
+      v.style.opacity = 1;
+      if (G.vid7) G.vid7.on = 1;
+    });
+    v.addEventListener("ended", end);
+    v.addEventListener("error", end);
+    const pl = v.play();
+    if (pl && pl.catch) pl.catch(() => {
+      v.muted = true;
+      const q = v.play();
+      if (q && q.catch) q.catch(end);
+    });
+    setTimeout(() => {
+      if (G.vid7 && G.vid7.v === v && !G.vid7.on) end();
+    }, 5e3);
+  }
+  function vidEnd7(G) {
+    const V = G.vid7;
+    if (!V) return;
+    G.vid7 = null;
+    try {
+      V.v.pause();
+      V.v.removeAttribute("src");
+      V.v.load();
+    } catch (e) {
+    }
+    V.d.remove();
+    musicLevel(V.M);
+    G.shake = Math.max(G.shake || 0, 0.3);
+  }
   function boWall9(ctx, G) {
     if (!boIn9(G)) return;
     const W = G.L.k9.bo.w, A = [ART.wl_bigone, ART.wl_bigone_u];
@@ -179091,6 +179908,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     ["dark", 1, "ic_flashlight", "IT'S DARK", ["If you've got a light, tap it at the top. You'll see them. They'll see you, too.", "Click the right stick for your light. You'll see them. They'll see you, too.", "F turns your light on. You'll see them. They'll see you, too."], (G, p) => !p.inCar && G.wstate && isNight(G.wstate) && lampsOwned(G).length > 0 && !G.light && !(G.L && G.L.inside), { ring: "light", done: (G) => !!G.light }],
     ["run", 2, "ic_wristwatch", "RUNNING", ["Push the stick out past its ring to run. You can't do it forever.", "Hold LT to run. You can't do it forever.", "Hold Shift to run. You can't do it forever."], (G, p) => !p.inCar && !!HN9.seen.shoot && hnFoe9(G, 6, (e) => e.awake && !e.sleep), { hot: 1 }],
     ["cover", 2, "ic_binoculars", "GET BEHIND SOMETHING", ["Tap USE by a wall or a car. Push to a side and hold USE to lean out and shoot. Pull back to leave.", "Press A by a wall or a car. Push to a side and hold A to lean out and shoot. Pull back to leave.", "Press E by a wall or a car. Push to a side and hold E to lean out and shoot. Pull back to leave."], (G, p) => !p.inCar && p.hurt > 0 && !p.cover && hnFoe9(G, 20, (e) => e.awake && ENEMY[e.type].raider && !ENEMY[e.type].melee), { hot: 1, ring: "car0" }],
+    ["tac7", 2, "ic_radio", "TACTICS", ["This stops everybody. Pick a color, then tap where they go, or who they shoot. GO starts it up again.", "This needs the screen or a keyboard. V stops everybody, so you can send each color somewhere.", "V stops everybody. Pick a color, then click where they go, or who they shoot."], (G, p) => tacCan7(G), { hot: 1, ring: "tac0", tm: 14 }],
     ["swap", 2, "ic_magnum", "TWO GUNS", ["You're carrying two. This button switches.", "You're carrying two. Y switches.", "You're carrying two. Q switches."], (G, p) => !p.inCar && !!swapTo(p), { ring: "swap0" }],
     ["aim", 2, "ic_bullets", "TAKE YOUR TIME", ["This stops the clock and lets you pick where to hit them. The dots are how many shots you've saved up.", "Click the left stick to stop the clock and pick where to hit them.", "T stops the clock and lets you pick where to hit them."], (G, p) => !p.inCar && !!HN9.seen.shoot && !!aimGun(p) && G.area !== "base" && hnFoe9(G, 11, (e) => e.awake), { hot: 1, ring: "aim0" }],
     ["car", 3, "ic_carkey", "DRIVING", ["Push the left stick where you want to go. MAP takes you out to the road.", "RT is gas and LT is the brake. Y takes you out to the road.", "W, A, S and D drive. M takes you out to the road."], (G, p) => p.inCar === "driver" && !!G.car, { ring: "map0" }],
@@ -179532,6 +180350,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     light: ["Your light", "On, off, or the other one"],
     make: ["The wrench", "Put things in your house and yard"],
     orders: ["Orders", "Tell whoever's with you what to do"],
+    tac0: ["Tactics", "Stops everybody, so you can tell each color where to go"],
     rmt0: ["The remote", "Calls your Ironclad"],
     map0: ["Map", "Drive out to the road"],
     bomb0: ["Your special", "A bomb, a heal or a turret, whichever you carry"],
@@ -185006,7 +185825,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "6c8bfc22", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "16dcabac", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -195388,6 +196207,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     if (G.w9f && L.field) s *= G.w9f.spec ? w < 700 ? 0.82 : 0.6 : w < 700 ? 1 : 0.76;
     if (L.yard8) s *= G.cr7 ? 0.7 : 0.86;
     if (G.mode !== "local") s *= G.ws9 ? G.ws9.zc : camFit(G);
+    if (G.tac7) s *= 0.66;
     if (ghOn9(G) && G.ghc) {
       s = ghS9(G, w, h);
       G.ghc.s = s;
@@ -195462,6 +196282,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     }
     G.cam.x += (fx - G.cam.x) * 0.15;
     G.cam.y += (fy - G.cam.y) * 0.15;
+    if (G.tac7) {
+      G.cam.x = G.tac7.cx;
+      G.cam.y = G.tac7.cy;
+    }
     if (G.ws9) {
       G.cam.x = G.ws9.cx;
       G.cam.y = G.ws9.cy;
@@ -197058,6 +197882,13 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
           ctx.drawImage(im, b.x - im.width * k / 2, b.y - im.height * k / 2, im.width * k, im.height * k);
           ctx.restore();
         } else ctx.fillText("\u266A", b.x, b.y);
+      } else if (b.id === "tac0") {
+        const q = ctx.textAlign;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffd23f";
+        ctx.font = "800 10px system-ui, sans-serif";
+        ctx.fillText("TACTICS", b.x, b.y);
+        ctx.textAlign = q;
       } else if (b.id === "rmt0") rmIcon9(ctx, G, b.x, b.y, b.r);
       else if (b.id === "sq0") {
         const S9 = G.w9f, n = S9 && S9.sql ? sqWait9(G).length : 0, on = S9 && S9.sql && !S9.sqn && n && (S9.sqa || []).length + (S9.sqq || []).length < Math.min(FQX9, S9.sql.length);
@@ -197873,6 +198704,9 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               st.sticks = { L: null, R: null };
               api.current.setUi("radio");
             }
+          } else if (b.id === "tac0") {
+            st.sticks = { L: null, R: null };
+            if (G.current) tacOpen7(G.current);
           } else if (b.id === "rmt0") {
             if (G.current) rmTap9(G.current);
           } else if (b.id === "sq0") {
