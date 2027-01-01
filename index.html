@@ -43465,8 +43465,9 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       g.qBanner = { text: "THE GENERAL'S CAR IS YOURS", sub: "The keys were on the table, next to the bread. It's " + (g.indie ? "yours to take out whenever you like" : "in your motor pool"), t: 5 };
       return say2 + " Celeste is already packing the silver. Preston resigns his commission. Nobody can remember what it was.";
     };
-    const choose = (txt) => ({ ...P, text: txt, opts: [["Governor Hale can have them", "A trial, and a cell", pick2("hale", `They go in the back of their own truck. The Vice President asks if there'll be a phone where they're going. "Four of them," you tell him. "Three are Mama Hoot's."`)], ["Let the valley decide", "The people who lived here", pick2("valley", "Two hundred people come up from the river towns. Nobody shouts. Somebody asks him to say the names of the people who died in Middletown. He doesn't know any. So they wait, while he learns them.")], ["Out the gate. No car, no shoes", "It's eleven miles to the next roof", pick2("shoes", "The barrier comes down behind them. The President looks at the road, and then at his socks, and then at you, as if there's been some mistake. You go back up and tell the kitchen it can go home.")], ["How much have you got?", "", next({ ...P, text: `He writes you a check for four million dollars. It's a very nice pen. "The Bank of Des Moines," he says, tearing it off. There isn't a Bank of Des Moines. There isn't a Des Moines. You watch him work that out.`, opts: [["Hand it back", "", (g) => next(choose(`He puts the cap back on the pen. The Vice President's looking at the helicopter. "The pilot left at noon," the waiter tells him. "He took the oranges."`))(g)]] })]] });
-    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [...lnMe(G) && ["in4", "in19"].some((k) => qState(G, k) === "done") ? [['"My dad worked there"', "The man in the middle of the room", next(choose(`"We had one walk out, that night," says the President. "In the middle of it. 8:31. I remember, because he'd signed for the drums himself. Lovely handwriting. And we had to stop his last check." He thinks about it. "Eighty-four dollars." Nobody at the table says anything. The cello puts her bow in its case. "So," he says. "How much do you want?"`))]] : [], ["And the Marshal?", "", next(choose('"Thomas ' + (qState(G, "mq5") === "done" ? "thought it was" : "thinks it's") + ` his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`))]] })]] });
+    const choose = (txt, more) => ({ ...P, text: txt, opts: [...more || [], ["Governor Hale can have them", "A trial, and a cell", pick2("hale", `They go in the back of their own truck. The Vice President asks if there'll be a phone where they're going. "Four of them," you tell him. "Three are Mama Hoot's."`)], ["Let the valley decide", "The people who lived here", pick2("valley", "Two hundred people come up from the river towns. Nobody shouts. Somebody asks him to say the names of the people who died in Middletown. He doesn't know any. So they wait, while he learns them.")], ["Out the gate. No car, no shoes", "It's eleven miles to the next roof", pick2("shoes", "The barrier comes down behind them. The President looks at the road, and then at his socks, and then at you, as if there's been some mistake. You go back up and tell the kitchen it can go home.")], ["How much have you got?", "", next({ ...P, text: `He writes you a check for four million dollars. It's a very nice pen. "The Bank of Des Moines," he says, tearing it off. There isn't a Bank of Des Moines. There isn't a Des Moines. You watch him work that out.`, opts: [["Hand it back", "", (g) => next(choose(`He puts the cap back on the pen. The Vice President's looking at the helicopter. "The pilot left an hour ago," the waiter tells him. "He took the oranges."`))(g)]] })]] });
+    const dad9 = lnMe(G) && ["in4", "in19"].some((k) => qState(G, k) === "done") ? [['"My dad worked there"', "The man in the middle of the room", next(choose(`"We had one walk out, that night," says the President. "In the middle of it. 8:31. I remember, because he'd signed for the drums himself. Lovely handwriting. And we had to stop his last check." He thinks about it. "Eighty-four dollars." Nobody at the table says anything. The cello puts her bow in its case. "So," he says. "How much do you want?"`))]] : [];
+    mePage(G, { ...P, text: `The quartet's put down its bows. The President hasn't put down his fork. "Do you have any idea," he says, "what it takes to keep that grass alive?"`, opts: [["Who are you?", "", next({ ...P, text: `"Warren Aldrich. Aldrich Disposal. The Army paid us to get rid of sixty-eight barrels." The Vice President says, "Warren." "Oh, what does it matter, Cole? Four of them had a very interesting smell. So we changed four labels, and we waited. Do you know what land costs, when everybody on it's dead?"` + (mine ? ' "I lived four miles out of Middletown," you tell him. He looks at you politely. "Out of where?"' : ""), opts: [...dad9, ["And the Marshal?", "", next(choose('"Thomas ' + (qState(G, "mq5") === "done" ? "thought it was" : "thinks it's") + ` his army. We never had the heart." He pours some more champagne, and his hand isn't quite steady, and that's the first honest thing you've seen it do. "So," he says. "How much?"`, dad9))]] })]] });
   }
   ENDING_TXT.club = ["EAGLE BLUFF", "The sprinklers ran for another two days, until somebody found the valve. They're growing potatoes on the ninth green now."];
   var clubCard = (G) => {
@@ -64359,6 +64360,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var lnAfter = (G, e) => typeof e.after === "function" ? e.after(G) : e.afterBy && e.afterBy[qPicked(G, e.id)] || e.after || "";
   function lnAsk(G, e, i, side = lnSide(G)) {
+    if (G.news) G.news = G.news.filter((n) => n.text !== "THERE'S SOMETHING IN YOUR MAILBOX");
     if (e.id === "ml15" && !chD9(G)) return mePage(G, { pic: "chq_white", title: "WHITE", text: `White's got the list down, and the pen out, and then she puts the cap back on. "Not yet," she says. "There's something you should hear first. She's been up since three. She's ironed her shirt."`, opts: [["Go and see the Chief", "", (g) => {
       chCf9(g);
       return lnAgain(g);
@@ -65723,7 +65725,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     for (const id of Object.keys(comps(G).home || {})) if (!comps(G).gone[id] && COMP[id]) names.push(niceName(COMP[id].name));
     const O = N.off || { sore: [] }, side = Object.keys(SUPF).filter((f) => !cutOff(G, f) && rep1(G, f) >= 10 && !O.sore.includes(f));
     const w = !O.sore.includes("militia");
-    N.help = { n: names.length, side, white: w ? 1 : 0 };
+    N.help = { n: names.length, side, white: w ? 1 : 0, who: S.folk.slice(0, 3).map((f) => [f.s || "surv_" + (f.i ?? f.t), f.n, "shotgun", f.s ? f.s.replace(/^sq_/, "pq_") : "portrait_surv_" + (f.i ?? f.t)]) };
     mePage(G, { pic: "me_road", title: "WHOEVER WANTS TO", text: "You say it badly. You say there's a thing at the plant, and it's nearly done, and your dad made it, sort of, and you're going to go and turn it off. You say you'd understand. " + (names.length ? "It's quiet for a bit. Then " + names[0] + ' says, "What time?"' + (names.length > 1 ? " and so do " + (names.length > 4 ? names.length - 1 + " other people" : names.slice(1).join(" and ")) + "." : ".") : "There's nobody there to say it to. You say it anyway, to the fence.") + (side.length ? " Down at the gate there's " + (side.length > 1 ? "a truck, and then another truck. " : "a truck. ") + side.map((f) => SUPF[f][1].toLowerCase().replace(/trooper vance/, "Trooper Vance").replace(/earl's man/, "one of Earl's men")).join(", ") + `. "We're not WITH you," they say. "We're just going that way."` : "") + (w ? " And there's a woman in a white jacket leaning on the mailbox, who was going past." : ""), opts: [['"Six in the morning," you tell them', names.length + side.length + (w ? 1 : 0) + " coming with you", (g) => {
       const p9 = lnFinish(g, "in17");
       lnClock(g, 6);
@@ -65739,7 +65741,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const L = G.L, N = LNS(G), P = G.players[0];
     let list = [];
     if (N.lock === "indie" && N.help) {
-      list = [...N.help.side.map((f) => SUPF[f]), ...N.help.white ? [["agent_white_top", "WHITE", "assault", "portrait_white"]] : [], ...Array.from({ length: Math.min(3, N.help.n) }, (_, k) => [["sq_lyle", "sq_painter", "surv_12"][k], ["LYLE", "NORM", "SOMEBODY WITH A RAKE"][k], "shotgun", ["pq_lyle", "pq_painter", "portrait_surv_12"][k]])];
+      list = [...N.help.side.map((f) => SUPF[f]), ...N.help.white ? [["agent_white_top", "WHITE", "assault", "portrait_white"]] : [], ...N.help.who || Array.from({ length: Math.min(3, N.help.n) }, (_, k) => [["sq_lyle", "sq_painter", "surv_12"][k], ["LYLE", "NORM", "SOMEBODY WITH A RAKE"][k], "shotgun", ["pq_lyle", "pq_painter", "portrait_surv_12"][k]])];
     } else if (LNCORE[N.lock]) list = LNCORE[N.lock].list(G);
     else if (N.lock === "militia") {
       list = [...lnFree5(G).slice(0, 4).map((k) => [CSPR[k], colorName(k), CGUN[k], "portrait_" + k]), ...supYes(G).map((f) => SUPF[f])];
@@ -86693,7 +86695,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     say: `"That's the trouble," says Mama Hoot. "They can't agree."`,
     cash: 150,
     hat: "They passed a hat around",
-    ask: (G) => `It's three in the morning, and you're awake. It's the quiet. You had five years of that siren, and you hated it every night, and now it's off, and you lie there listening for it. You get up. ` + ({ militia: `Red's on the front step in his socks. "Don't," says Red. "I know."`, indie: "There are people all over your porch, with blankets on. Nobody's talking. Somebody moves over.", patrol: "The night shift's sitting on the hood of a cruiser. So is the day shift.", order: "The whole barracks is up. They're standing next to their beds, at attention, because nobody could think of anything else to do. And you shut down the radio tower yourself, so when it clicks, everybody jumps.", haulers: `Big Earl's sitting in a truck with the engine running. "It helps," says Earl.`, mercy: "Dr. Okafor's doing a crossword in the hall. Nobody's sick. She doesn't trust it.", owls: "There's no music on at the tower. You've never known there to be no music on.", river: "The River King's fishing off his own roof. He's thirty feet from the water.", guard: "The Governor's light is on. She's writing thank-you notes. She's on the nineties.", grange: "Aunt June's made a pie. You look past her. She's made nine." }[osSide(G)] || "Everybody else is up, too.") + ` The radio clicks. "Anybody awake?" says Mama Hoot. "That's a joke, babies. The whole VALLEY'S awake. Now listen. I've got a little town out past Burlington, and they say there's a noise. It's every night, at three. It's the only noise in Iowa, and nobody'll go and look at it."`,
+    ask: (G) => (LNS(G).sir9 === "choir" ? `It's three in the morning, and you're awake. You rang it, and they all went by in step, for hours, singing. Then it stopped. ` + (G.indie ? `There was a second plug, round the back, and your dad had put a timer on it. There's a bit of tape. NOT THIS ONE EITHER, it says. ` : `Somebody'd found the other plug. Nobody's said who. `) + `So it's quiet, and you lie there listening for it. You get up. ` : LNS(G).sir9 === "keep" ? `It's three in the morning, and you're awake. It's the quiet. You had five years of that siren, and you hated it every night. You've got the switch now, in a drawer, and you haven't touched it. You lie there listening for it anyway. You get up. ` : `It's three in the morning, and you're awake. It's the quiet. You had five years of that siren, and you hated it every night, and now it's off, and you lie there listening for it. You get up. `) + ({ militia: `Red's on the front step in his socks. "Don't," says Red. "I know."`, indie: "There are people all over your porch, with blankets on. Nobody's talking. Somebody moves over.", patrol: "The night shift's sitting on the hood of a cruiser. So is the day shift.", order: "The whole barracks is up. They're standing next to their beds, at attention, because nobody could think of anything else to do. And you shut down the radio tower yourself, so when it clicks, everybody jumps.", haulers: `Big Earl's sitting in a truck with the engine running. "It helps," says Earl.`, mercy: "Dr. Okafor's doing a crossword in the hall. Nobody's sick. She doesn't trust it.", owls: "There's no music on at the tower. You've never known there to be no music on.", river: "The River King's fishing off his own roof. He's thirty feet from the water.", guard: "The Governor's light is on. She's writing thank-you notes. She's on the nineties.", grange: "Aunt June's made a pie. You look past her. She's made nine." }[osSide(G)] || "Everybody else is up, too.") + ` The radio clicks. "Anybody awake?" says Mama Hoot. "That's a joke, babies. The whole VALLEY'S awake. Now listen. I've got a little town out past Burlington, and they say there's a noise. It's every night, at three. It's the only noise in Iowa, and nobody'll go and look at it."`,
     afterBy: { no: `"Say it again," says Mama Hoot. "The way he said it." You do it. We'll see what we can do. She doesn't say anything for a while, and she always says something.`, hush: `"He told you to lie on your LEFT side?" says Mama Hoot. You tell her yes. "Well, did you?" You did. You slept for nine hours. You haven't told anybody. "That's the part I don't like," says Mama Hoot.` },
     after: `"I've been doing this for thirty-one years," she says. "I know every voice in this state, and I don't know that one." You can hear her tapping something with a pencil. "And I've got four working phones in Iowa, baby," says Mama Hoot. "That booth isn't one of them."`
   });
@@ -106493,7 +106495,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       denPins9(G);
     }
     if (G.xt9 && !G.xt9.town && G.xt9.fun == null && !H.b.length) H.nx = Math.max(H.nx || 0, d + 2);
-    if (!live && d >= H.nx) denNew9(G);
+    if (!live && d >= H.nx && !G.raid && !stQt9(G)) denNew9(G);
     else if (H.d !== d && live === 1 && d > 16 && Math.random() < 0.06) denNew9(G);
     H.d = d;
   }
@@ -124812,7 +124814,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         tbDaily(G);
       }
     }
-    if (!S || !S.q || !G.saveOn || !(G.time > 10) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.sos || G.pit || G.over || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || !syCalm(G) || S.q === "late" && dayNo(G) <= S.qd) return;
+    if (!S || !S.q || !G.saveOn || !(G.time > 10) || G.siege || G.raid || stQt9(G) || G.talk || G.wev || G.sos || G.pit || G.over || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || !syCalm(G) || S.q === "late" && dayNo(G) <= S.qd) return;
     const q = S.q;
     S.q = null;
     TBEV[q](G, S);
@@ -131305,7 +131307,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (S.s >= 5 && S.s <= 6 && G.ot9.tb && G.ot9.tb.done) S.s = 8;
     if ((S.s === 3 || S.s === 4) && G.ot9.tb && G.ot9.tb.done) S.s = 7;
     if (S.s === 7 && ((G.ot9.star || {}).hv || {}).n9 > (S.h0 || 0)) S.s = 8;
-    if (!G.wstate || !G.worldMap || !G.saveOn || !(G.time > 14) || G.siege || G.raid && G.raid.wave >= 0 || G.talk || G.wev || G.wantWev || G.sos || G.pit || G.over || G.rd9 || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || !syCalm(G)) return;
+    if (!G.wstate || !G.worldMap || !G.saveOn || !(G.time > 14) || G.siege || G.raid || stQt9(G) || G.talk || G.wev || G.wantWev || G.sos || G.pit || G.over || G.rd9 || !(G.area === "base" || G.L && G.L.home && !G.L.inside) || !syCalm(G)) return;
     if (!xtOn9(G, "lr")) return;
     if (!S.s && !S.inv && dayNo(G) >= 2) {
       S.inv = dayNo(G);
@@ -147972,7 +147974,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (qState(G, "mq5") === "done" && (qState(G, "mq6") === "active" || qState(G, "mq6") === "return")) return { ...base, id: "mq6", t: G.indie ? "Somebody paid for it" : QUESTS.mq6.title || "Eagle Bluff", g: qState(G, "mq6") === "return" || G.L && G.L.pres9 ? "He's still at his table. Ask him why" : "Eagle Bluff Country Club: find out who paid for it", w: qPlace9(G, CLUB) };
     const i = lnOpen(G, side)[0], e = i != null && L[i];
     if (!e && side === "indie" && mlH9(G)) return { ...base, id: "story", t: "No mail today", g: "Get some sleep. There'll be something in your mailbox when you wake up", w: qPlace9(G, OLD), pic: "ic_letter", at9: "hm:home" };
-    if (!e) return qState(G, "mq5") !== "done" ? null : qState(G, "mq6") !== "done" && side !== "order" ? { ...base, id: "story", t: G.indie ? "Then go home" : "It's quiet", g: G.indie ? "It's the last line on his list" : "Head back to the Firehouse", w: qPlace9(G, G.indie ? OLD : "THE FIREHOUSE") } : { ...base, id: "story", t: qState(G, "mq6") === "done" ? "It's over" : "Somebody paid for it", g: qState(G, "mq6") === "done" ? "Go home for a bit. Everybody else still needs a hand" : "Who paid for all this? Look at the name on the boxes", w: null };
+    if (!e) return qState(G, "mq5") !== "done" ? null : qState(G, "mq6") !== "done" && side !== "order" ? { ...base, id: "story", t: G.indie ? "Then go home" : "It's quiet", g: G.indie ? { keep: "You've still got the switch. Put it somewhere safe", choir: "They're all walking the same way, singing. Go the other way" }[LNS(G).sir9] || "It's the last line on his list" : "Head back to the Firehouse", w: qPlace9(G, G.indie ? OLD : "THE FIREHOUSE") } : { ...base, id: "story", t: qState(G, "mq6") === "done" ? "It's over" : "Somebody paid for it", g: qState(G, "mq6") === "done" ? "Go home for a bit. Everybody else still needs a hand" : "Who paid for all this? Look at the name on the boxes", w: null };
     const s = qState(G, e.id), Q = QUESTS[e.id], own = side === "indie", home = own ? OLD : giverHome(side), pic = e.pic || S.pic || (side === "militia" ? "portrait_" + lnGiver(G, e) : null);
     if (own && (e.id === "in2" || e.id === "@house" || (e.id === "in4" || e.id === "in16") && s === "active")) return { ...base, id: e.id === "in4" ? "in4" : "dad", t: e.t, ...stHm9(G, e), g: e.id === "in4" || e.id === "in16" ? e.goal : stHm9(G, e).g || dadNext(G).replace(/^Next(:|,) /, "").replace(/^./, (c) => c.toUpperCase()), w: qPlace9(G, stHm9(G, e).to || OLD), pic: stHm9(G, e).pic || "ic_carkey", at9: stHm9(G, e).at9 || (e.id === "@house" ? "hm:build" : "hm:car") };
     if (e.id === "mq1" && e.gone && e.gone(G)) {
@@ -148169,6 +148171,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (e.id === "in15" && L.home && G.players[0]) {
       const p = G.players[0], q = (L.talks || []).filter((o) => /^hm:ln:flag/.test(o.id)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
       if (q) return [q.x, q.y, "FLAG"];
+    }
+    if (e.at9 === "hm:build" && L.home && !(L.talks || []).some((q) => q.id === "hm:build")) {
+      const s2 = (G.survivors || []).find((q) => q.dee9);
+      if (s2) return [s2.x, s2.y, "HER"];
     }
     if (e.at9 && L.home) {
       const t2 = (L.talks || []).find((q) => q.id === e.at9);
@@ -183156,7 +183162,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "a556e29a", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "1c7e837c", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -198442,6 +198448,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       ui === "ending" && G.current && G.current.ending && (() => {
         const g = G.current, en = g.ending, side = g.mainSide || "free";
         const go = (pick2) => {
+          LNS(g).sir9 = pick2;
           en.cards = endingCards(g, pick2);
           en.k = 0;
           en.stage = "cards";
