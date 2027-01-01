@@ -20383,6 +20383,10 @@
       enterPit9(G, L0);
       return "play";
     }
+    if (L0.kind === "apollo") {
+      enterAp7(G, L0);
+      return "play";
+    }
     if (L0.kind === "cobra") {
       enterCob9(G, L0);
       return "play";
@@ -23664,6 +23668,7 @@
       else if (here.kind === "ranch") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "RIDE IN", K.color);
       else if (here.kind === "table") btn2("enter", (w - 240) / 2, h - 62, 240, 48, tbS(G).done ? "LOOK AROUND" : "WALK INTO TOWN", K.color);
       else if (here.kind === "axe") btn2("enter", (w - 240) / 2, h - 62, 240, 48, tbSup(G) && !tbS(G).done ? "GO UP TO THE HOUSE" : "LOOK AT THE HOUSE", K.color);
+      else if (here.kind === "apollo") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "UP THE HILL", K.color);
       else if (here.kind === "greaser") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "PULL IN", K.color);
       else if (here.kind === "valet") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "PULL UP TO THE ROPE", K.color);
       else if (here.kind === "hunt") btn2("enter", (w - 240) / 2, h - 62, 240, 48, "DRIVE UP TO THE FORT", K.color);
@@ -39443,6 +39448,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
       return;
     }
     if (id.startsWith("bo:")) return boPg9(G, id.slice(3));
+    if (id.startsWith("ap:")) return apPg7(G, id.slice(3));
     if (id.startsWith("iw:")) return iwPg6(G, { plat: null, arm: "arm", paint: "paint", up: "up" }[id.slice(3)]);
     if (id === "hb:bench") return hbPg6(G);
     if (id.startsWith("rd:")) return rdPg6(G, id === "rd:make" ? "make" : null);
@@ -65435,6 +65441,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (!("bigone" in G.garage)) G.garage.bigone = null;
       lnTell(G, "THE BIG ONE'S IN THE GARAGE", "It's the colors' command truck, and you've got a key. Walk up to the side of it to go in");
       lnTell(G, "THE SEVEN-ALARM", "Climb into ONE MORE in any fight and pull the alarm. They'll come");
+      lnMark(G, "APOLLO SCHOOL");
+      lnTell(G, "THEY LIVE AT APOLLO", "The old school on top of the hill in Burlington. There's a room with your color on the floor. J takes calls from the stage");
     }, pay: { cash: 300, scrap: 60 } },
     { id: "ml18", t: "The walker's plans", by: "yellow", goal: "Steal the drawings out of the Order's motor pool", op: { k: "ml18", at: "ROCK ISLAND ARSENAL", r: [6, 16] }, ask: `"It's got legs," says Yellow. "So it's got knees." He's drawn it from memory on the garage floor, in chalk, and he's drawn the driver sticking his tongue out. "Somebody built it, so somebody drew it first, and the Army never threw away a drawing in its life. Get me the drawings and I'll tell you where to kick it."`, back: "Take the drawings to Yellow", after: `Yellow unrolls it over two car hoods and doesn't say anything for ten minutes. Then he laughs. "Four bolts," he says. "Each leg. Four bolts, and they're the wrong bolts. Some fella in Ohio saved eleven dollars." He spends the night loading shells and singing.`, got: (G) => {
       LNS(G).knee = 1;
@@ -85059,9 +85067,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   DEFAULT_ART.bo_truckp = "art/bo_truck.png";
   IN_KIND.bigone = { w: 32, h: 12, wall: ["bigone"], inner: ["bigone"], name: "THE BIG ONE", z: [0, 0], cols: ["plain"], safe: 1 };
   var boWho9 = ["red", "blue", "orange", "yellow", "green", "black", "white"];
-  var boIn9 = (G) => !!(G.L && G.L.inside === "bigone" && G.L.k9 && G.L.k9.bo);
+  var boIn9 = (G) => !!(G.L && /^(bigone|apollo)$/.test(G.L.inside || "") && G.L.k9 && G.L.k9.bo);
   function boTick9(G) {
     if (!boIn9(G) || G.L.bo7) return;
+    if (G.L.inside === "apollo") return apTick7(G);
     const L = G.L, K = L.k9.bo, t = (id, x, y, label, r = 1.1) => ({ id, x: x * T, y: y * T, r, label });
     L.bo7 = 1;
     L.talks = (L.talks || []).filter((q) => !/^bo:/.test(q.id));
@@ -85080,6 +85089,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function boLow9(ctx, G) {
     if (!boIn9(G)) return;
+    if (G.L.inside === "apollo") apLow7(ctx, G);
     const t = G.time;
     G.L.k9.bo.B.forEach(([x, y], i) => {
       const c = boWho9[i], out = c === "orange" && !(mcHave9(G).have.orange && (suitSt(G).kind !== "orange" || !suitSt(G).pk) && G.wear !== "iron");
@@ -139596,6 +139606,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const L = G.L;
     if (!L) return;
     boWall9(ctx, G);
+    apTop7(ctx, G);
     kesTop6(ctx, G);
     {
       const q = (performance.now() - (G.rmT6 || -9e9)) / 1300, im2 = ART.rm_remote, p = G.players[0];
@@ -139888,6 +139899,437 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     sit9(ix0 + 1.8, iy0 + 5.5, Math.PI / 2);
     work9(ix1 - 2.4, iy0 + 4.2, -Math.PI / 2);
   };
+  var APN7 = "APOLLO SCHOOL";
+  var APS7 = 36 / 1508;
+  var apP7 = (x, y) => [6 + (x - 82) * APS7, 2 + (y - 160) * APS7];
+  var APZ7 = 1.15;
+  var APF7 = 3.2;
+  var APW7 = [[82, 195], [1310, 195], [1310, 233], [1588, 233], [1588, 576], [1297, 576], [1297, 437], [1022, 437], [1010, 650], [1046, 650], [1046, 845], [1010, 845], [1010, 1097], [1046, 1097], [1046, 1278], [82, 1278], [82, 1097], [107, 1097], [107, 845], [82, 845], [82, 650], [107, 650], [107, 365], [82, 365]];
+  for (const [k, v] of Object.entries({ stage: [12, 9, 0, 12, 10.03], seats: [5, 1, 1, 5.2, 1.73], seatsx: [5, 1, 1, 5.2, 1.82], rail: [18, 3, 0, 18, 3.2], lect: [2, 1, 1, 1.9, 1.45], bleach: [5, 4, 1, 5.3, 4.1], table: [4, 4, 1, 4.3, 4.27], mon: [3, 2, 1, 3.5, 2.27], hoop: [2, 2, 1, 2.2, 2.98], crane: [7, 4, 0, 7, 4.28], arms: [4, 3, 1, 4.6, 3.34], lock: [6, 1, 1, 6.4, 1.64] })) {
+    PROPS["ap_" + k] = v;
+    DEFAULT_ART["ap_" + k] = "art/ap_" + k + ".png";
+  }
+  for (const k of ["roof", "front", "steps", "gym", "win"]) DEFAULT_ART["ap_" + k] = "art/ap_" + k + ".png";
+  WLOCS.push([APN7, "apollo", 0.886, 0.812, "An old brick school on top of the hill in Burlington, at the end of a street that doesn't go anywhere else. Somebody's mowed."]);
+  WICON[APN7] = "ap_front";
+  WLOC_KIND.apollo = { color: "#ff8c42", label: "THE COLORS" };
+  var APLOT7 = { id: "apollo", name: APN7, W: 58, H: 52, gate: { x: 15, w: 5 }, ground: "gt_ccgrass", lamps: [[13, 34], [22, 34], [31, 16], [53, 16], [53, 32], [12, 46]], fill: ({ fl, wall, put, talk }) => {
+    fl("bs_weedcrete", 31, 14, 54, 33);
+    fl("bs_weedcrete", 32, 34, 36, 46);
+    const R = (x0, y0, x1, y1) => {
+      const [a, b] = apP7(x0, y0), [c, d] = apP7(x1, y1);
+      wall(Math.round(a), Math.round(b), Math.round(c) - Math.round(a), Math.round(d + APF7) - Math.round(b));
+    };
+    R(82, 195, 1046, 1278);
+    R(1046, 195, 1310, 437);
+    R(1297, 233, 1588, 576);
+    for (const [n, x, y] of [["prop_tree", 27, 36], ["prop_tree", 3, 36], ["prop_tree", 2, 20], ["prop_tree", 3, 8], ["prop_tree", 48, 40], ["prop_tree", 53, 46], ["prop_tree", 40, 44], ["prop_tree", 6, 46], ["prop_hydrant", 23, 41], ["prop_sandbags", 10, 33], ["prop_sandbags", 21, 33], ["prop_barrel", 32, 15], ["prop_barrel", 33, 15], ["ip_crates", 50, 15], ["prop_tires", 46, 15], ["prop_tires", 47, 15], ["bo_truckp", 41, 22], ["wreck_shell", 50, 29]]) put(n, x, y);
+    talk("ap:front", 17.5, 34.4, "THE FRONT DOOR", 1.5);
+    talk("ap:gym", 38.4, 16.3, "THE GYM DOOR", 1.5);
+    talk("ap:truck", 46.5, 26, "THE BIG ONE", 1.6);
+  } };
+  function enterAp7(G, loc) {
+    yardGo(G, loc, APLOT7, "Up the hill, all the way to the end. There isn't anywhere else to go");
+    G.L.noFence = 1;
+    G.L.sub9 = "The end of the street";
+  }
+  var apIn7 = (G) => !!(G.L && G.L.inside === "apollo" && G.L.k9 && G.L.k9.ap);
+  var apOut7 = (G) => !!(G.L && G.L.yard8 === "apollo");
+  IN_KIND.apollo = { w: 58, h: 33, wall: ["brick", 1], inner: ["plaster"], name: APN7, z: [0, 0], cols: ["red"], safe: 1 };
+  var APR7 = ["red", "blue", "yellow", "orange", "green", "black", "white"];
+  TOWNIN9.apollo = (h) => {
+    const { ix0, iy0, ix1, iy1, put, hline, vline, sit9, work9, K, K9, all, tint } = h, so = (x, y, w, d) => {
+      for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) put("otx_s", x + a, y + b);
+    }, a0 = ix0, l0 = ix0 + 25, g0 = ix0 + 35, ly = iy0 + 12;
+    tint(all, "gt_frtile");
+    const R = [], B = [], gaps = [];
+    APR7.forEach((c, i) => {
+      const x = ix0 + i * 8, w = Math.min(x + 6, ix1);
+      R.push([c, x, iy0, w, iy0 + 5]);
+      tint([x, iy0, w, iy0 + 5], "gt_frwood");
+      if (i) vline(x - 1, iy0, iy0 + 5, [], K.inner);
+      gaps.push([x + 3, x + 4]);
+      put(c === "orange" ? "fr_bunk1" : "fr_bed_" + c, x, iy0);
+      put(c === "orange" ? "fu_dresser" : "fr_desk_" + c, x + 4, iy0);
+      const q = { red: ["bo_tools", 0, 4], blue: ["bo_couch", 0, 4], yellow: ["prop_tires", 0, 4], orange: ["bo_couch", 0, 4], green: ["as_medshelf", 0, 4], black: ["fr_rack", 0, 4], white: ["fu_books", 0, 4] }[c];
+      put(q[0], x + q[1], iy0 + q[2]);
+      if (c === "yellow") put("prop_tires", x + 1, iy0 + 4);
+    });
+    hline(iy0 + 6, ix0, ix1, gaps, K.inner);
+    hline(iy0 + 11, ix0, ix1, [[a0 + 2, a0 + 3], [a0 + 20, a0 + 21], [l0 + 2, l0 + 6]], K.inner);
+    vline(l0 - 1, ly, iy1, [[iy1 - 4, iy1 - 3]], K.inner);
+    vline(g0 - 1, ly, iy1, [[ly + 8, ly + 11]], K.inner);
+    put("ap_lock", a0 + 5, iy0 + 7);
+    put("fr_bench", l0 + 1, ly + 3);
+    put("fr_board", l0 + 6, ly);
+    tint([a0, ly, l0 - 2, iy1], "gt_frwood");
+    put("ap_stage", a0 + 6, ly);
+    so(a0 + 6, ly, 12, 9);
+    const sy = ly + 11;
+    for (const [y, L1, R1] of [[sy, "ap_seats", "ap_seats"], [sy + 2, "ap_seats", "ap_seatsx"], [sy + 4, "ap_seatsx", "ap_seats"]]) {
+      put(L1, a0 + 6, y);
+      put(R1, a0 + 13, y);
+    }
+    tint([g0, ly, ix1, iy1], "gt_frwood");
+    [g0, g0 + 4, g0 + 12, g0 + 16].forEach((x) => {
+      put("bo_bayx", x, ly + 1);
+      B.push([x + 1.5, ly + 1.9, 1]);
+    });
+    [g0 + 9, g0 + 13, g0 + 17].forEach((x) => {
+      put("bo_bayx", x, iy1 - 1);
+      B.push([x + 1.5, iy1 - 0.5, 1]);
+    });
+    put("ap_hoop", g0 + 9, ly);
+    put("ap_table", g0 + 8, ly + 8);
+    put("ap_mon", ix1 - 3, ly + 8);
+    put("ap_mon", ix1 - 3, ly + 11);
+    put("ap_bleach", g0, ly + 12);
+    put("ap_arms", g0, iy1 - 2) || put("ap_arms", g0 + 1, iy1 - 1) || put("ap_arms", ix1 - 4, ly + 14) || put("ap_arms", g0 + 2, ly + 5);
+    put("bo_charger", ix1 - 1, ly + 5);
+    K9.bo = { B, w: null, k: [g0 + 6.5, ly + 4.4], d: [a0 + 12, ly + 9.8], b: [ix0 + 27.5, iy0 + 2.8], c: [l0 + 7, iy1 - 2], s: [l0 + 4, ly + 4], t: [g0 + 6.6, iy1 - 1.4] };
+    K9.ap = { R, g: [g0, ly, ix1 + 1, iy1 + 1], a: [a0, ly, l0 - 1, iy1 + 1], s: [a0 + 6, ly], m: [g0 + 10.2, ly + 13], w: iy0, x: [ix0, ix1 + 1], cr: [g0 + 8, iy1 - 5] };
+    put("bo_sink", l0 + 5, iy1);
+    for (const x of [a0 + 7.2, a0 + 9.3, a0 + 14.4]) sit9(x, sy + 0.5, -Math.PI / 2);
+    work9(g0 + 7.3, ly + 10, 0);
+  };
+  var APL7 = { red: [0, "I've got the old shop room. It's still got a sign about wearing goggles. I've never worn goggles."], blue: [1, "Bench's in the gym. Hoop's in the gym. I'm in the gym."], yellow: [2, "This was the driver's ed room. I'm not making that up. There was a wheel bolted to the desk."], green: [4, "Nurse's office. It came with a cot, a scale, and eleven boxes of bandages with cartoons on."], black: [5, "Top floor used to be mine. Then Blue jumped, and now there isn't a top floor."], white: [6, "Principal's office. Somebody had to. Come in if the door's open. It's always open."] };
+  function apTick7(G) {
+    const L = G.L, K = L.k9.ap, B = L.k9.bo;
+    if (L.bo7) return;
+    L.bo7 = 1;
+    const t = (id, x, y, label, r = 1.1) => ({ id, x: x * T, y: y * T, r, label });
+    L.talks = (L.talks || []).filter((q) => !/^(bo|ap):/.test(q.id));
+    L.talks.push(t("ap:call", B.d[0], B.d[1] + 0.3, "J \xB7 DISPATCH", 1.5), t("bo:bay", B.k[0], B.k[1], "THE BAYS", 1.3), t("bo:bunk", B.b[0], B.b[1], "LIE DOWN"), t("bo:cof", B.c[0], B.c[1], "COFFEE"), t("ap:map", K.m[0], K.m[1], "THE MAP TABLE", 1.3), t("ap:arms", B.t[0], B.t[1], "THE ARMS", 1.2), t("ap:board", L.k9.ap.g[0] - 6.5, L.k9.ap.g[1] + 2.2, "THE BOARD"));
+    const P = { red: [B.t[0] + 0.2, B.t[1] - 2], blue: [K.g[0] + 10.2, K.g[1] + 4.6], yellow: [K.g[0] + 13.5, K.g[1] + 5], green: [K.R[4][1] + 3.4, K.R[4][2] + 2.6], black: [K.a[0] + 15.5, K.a[3] - 1.4], white: [K.a[0] + 17.4, K.a[1] + 10.3] };
+    for (const c of cmSix9(G)) {
+      if (G.players.some((q2) => q2 && !q2.away && q2.agent === c)) continue;
+      const q = P[c], ln = APL7[c][1];
+      opActor(G, ["agent_" + c + "_top", colorName(c), ln, "portrait_" + c], q[0] * T, q[1] * T);
+      Object.assign(G.survivors[G.survivors.length - 1], { state: "home", home: 1, still: 1, wander: 0, line: ln, talkT: 2, actor: 0, pin: null, face: c === "blue" || c === "white" || c === "black" ? -1.57 : 1.57, ang: 1.57 });
+    }
+    const jl = "I like the stage. Nobody claps, but I like it.";
+    opActor(G, ["jj_top", "J", jl, "portrait_jj"], (B.d[0] + 1.5) * T, (B.d[1] - 2.6) * T);
+    Object.assign(G.survivors[G.survivors.length - 1], { state: "home", home: 1, still: 1, wander: 0, line: jl, talkT: 2, actor: 0, pin: null, face: 1.57, ang: 1.57 });
+  }
+  function apLow7(ctx, G) {
+    const K = G.L.k9.ap;
+    for (const [c, x02, y02, x12, y12] of K.R) {
+      const col = CKC9[c] || "#ff8c42";
+      ctx.save();
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 7;
+      ctx.strokeRect((x02 + 0.25) * T, (y02 + 0.25) * T, (x12 - x02 + 0.5) * T, (y12 - y02 + 0.5) * T);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = col;
+      ctx.fillRect((x02 + 3) * T, (y12 + 1.06) * T, 2 * T, 0.22 * T);
+      ctx.restore();
+    }
+    const [x0, y0, x1, y1] = K.g, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, a = 8.6, b = 5.4;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "#f2ead6";
+    ctx.lineWidth = 4;
+    ctx.strokeRect((cx - a) * T, (cy - b) * T, 2 * a * T, 2 * b * T);
+    ctx.beginPath();
+    ctx.moveTo(cx * T, (cy - b) * T);
+    ctx.lineTo(cx * T, (cy + b) * T);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx * T, cy * T, 2.6 * T, 0, 6.283);
+    ctx.stroke();
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = "rgba(200,70,40,0.5)";
+      ctx.fillRect((cx + s * a - (s > 0 ? 2.6 : 0)) * T, (cy - 1.7) * T, 2.6 * T, 3.4 * T);
+      ctx.strokeRect((cx + s * a - (s > 0 ? 2.6 : 0)) * T, (cy - 1.7) * T, 2.6 * T, 3.4 * T);
+      ctx.beginPath();
+      ctx.arc((cx + s * (a - 0.6)) * T, cy * T, 4.4 * T, s > 0 ? 1.87 : -1.27, s > 0 ? 4.41 : 1.27);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const t = G.time, [sx, sy] = K.s, g = ctx.createRadialGradient((sx + 6) * T, (sy + 5) * T, 10, (sx + 6) * T, (sy + 6) * T, 7 * T);
+    g.addColorStop(0, "rgba(95,240,220," + (0.22 + 0.05 * Math.sin(t * 2)) + ")");
+    g.addColorStop(1, "rgba(95,240,220,0)");
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = g;
+    ctx.fillRect((sx - 1) * T, sy * T, 14 * T, 13 * T);
+    ctx.restore();
+  }
+  function apTop7(ctx, G) {
+    {
+      const g = ART.bo_gun;
+      if (g && g.width) {
+        for (const q of G.L.props || []) if (q.name === "bo_truckp") for (const k of [0.19, -0.303]) {
+          const W = 11 * T * 0.245, x = (q.x + 5.5 + 10.83 * k) * T, y = (q.y + 1.5) * T;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.drawImage(g, -W * 0.36, -W * g.height / g.width / 2, W, W * g.height / g.width);
+          ctx.restore();
+        }
+      }
+    }
+    if (apOut7(G)) return;
+    if (!apIn7(G)) return;
+    const K = G.L.k9.ap, w = ART.ap_win, l = ART.ap_lect, c = ART.ap_crane, t = G.time;
+    if (w && w.width) for (const [, x0, , x1] of K.R) {
+      const W = 2.7 * T, H = W * w.height / w.width, x = ((x0 + x1 + 1) / 2 - 1.35) * T;
+      ctx.drawImage(w, x, K.w * T - H - 4, W, H);
+    }
+    if (l && l.width) {
+      const W = 1.9 * T;
+      ctx.drawImage(l, (K.s[0] + 4.3) * T, (K.s[1] + 6.4) * T, W, W * l.height / l.width);
+    }
+    {
+      const x = (K.g[0] + 10.2) * T, y = (K.g[1] + 10.1) * T, g = ctx.createRadialGradient(x, y, 8, x, y, 3.4 * T);
+      g.addColorStop(0, "rgba(95,240,220," + (0.2 + 0.06 * Math.sin(t * 3)) + ")");
+      g.addColorStop(1, "rgba(95,240,220,0)");
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 3.4 * T, y - 3.4 * T, 6.8 * T, 6.8 * T);
+      ctx.restore();
+    }
+    if (c && c.width) {
+      const [x, y] = K.cr, [X, Y, k] = u9(G.cam.x, G.cam.y, x, y, 1.9), W = 7.4 * T * k, near2 = G.players[0] && Math.abs(G.players[0].x / T - x - 3.7) < 4 && Math.abs(G.players[0].y / T - y - 2) < 2.6;
+      ctx.save();
+      if (near2) ctx.globalAlpha = 0.55;
+      ctx.drawImage(c, X, Y, W, W * c.height / c.width);
+      ctx.restore();
+    }
+  }
+  function floorAp7(ctx, G) {
+    if (!apOut7(G)) return;
+    const tar = pour9(ctx, "tar") || "#3a3a3e", H = G.L.H, cx = 17.5;
+    ctx.save();
+    for (const [y, h, a] of [[33.6, 2.2, 0.16], [36.4, 2.6, 0.24], [39.6, 2, 0.14]]) {
+      const g = ctx.createLinearGradient(0, y * T, 0, (y + h) * T);
+      g.addColorStop(0, "rgba(255,250,200," + a * 0.5 + ")");
+      g.addColorStop(0.3, "rgba(10,20,6,0)");
+      g.addColorStop(1, "rgba(10,20,6," + a * 1.5 + ")");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(0, (y + 0.6) * T);
+      ctx.quadraticCurveTo(cx * T, (y - 0.9) * T, 31 * T, (y + 0.5) * T);
+      ctx.lineTo(31 * T, (y + h + 0.4) * T);
+      ctx.quadraticCurveTo(cx * T, (y + h - 1) * T, 0, (y + h + 0.5) * T);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(20,34,12,0.35)";
+      ctx.lineWidth = 2;
+      for (let x = 0.4; x < 31; x += 0.55) {
+        if (Math.abs(x - cx) < 2.2) continue;
+        const k = (x - cx) / cx, yy = y + h + 0.45 - 1.1 * (1 - k * k) * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x * T, yy * T);
+        ctx.lineTo((x + 0.1) * T, (yy - 0.34 - 0.2 * Math.sin(x * 7)) * T);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = "#1c1b1e";
+    ctx.fillRect((cx - 2.65) * T, 45 * T, 5.3 * T, (H - 45) * T);
+    ctx.beginPath();
+    ctx.arc(cx * T, 45 * T, 4.95 * T, 0, 6.283);
+    ctx.fill();
+    ctx.fillStyle = tar;
+    ctx.fillRect((cx - 2.5) * T, 45 * T, 5 * T, (H - 45) * T);
+    ctx.beginPath();
+    ctx.arc(cx * T, 45 * T, 4.75 * T, 0, 6.283);
+    ctx.fill();
+    ctx.fillRect(20 * T, 43.2 * T, 13 * T, 3.4 * T);
+    ctx.fillRect(32 * T, 33 * T, 4.4 * T, 13.6 * T);
+    ctx.fillRect(31 * T, 14.2 * T, 23.4 * T, 19.2 * T);
+    ctx.strokeStyle = "rgba(226,220,202,0.55)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let i = 0; i < 7; i++) {
+      const x = (38 + i * 2.6) * T;
+      ctx.moveTo(x, 29.4 * T);
+      ctx.lineTo(x, 33 * T);
+    }
+    ctx.moveTo(40.2 * T, 21.4 * T);
+    ctx.lineTo(53 * T, 21.4 * T);
+    ctx.moveTo(40.2 * T, 25.7 * T);
+    ctx.lineTo(53 * T, 25.7 * T);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(230,190,60,0.5)";
+    ctx.setLineDash([26, 22]);
+    ctx.beginPath();
+    ctx.moveTo(cx * T, 50 * T);
+    ctx.lineTo(cx * T, H * T);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(12,12,14,0.3)";
+    ctx.lineWidth = 1.5;
+    for (const P of [[[14, 46], [16, 44.6], [17, 45.4], [20, 43.4]], [[36, 20], [38.5, 21], [39, 24], [42, 27.5]], [[16, 51], [18, 52.4], [19.6, 52]]]) {
+      ctx.beginPath();
+      P.forEach(([x, y], i) => i ? ctx.lineTo(x * T, y * T) : ctx.moveTo(x * T, y * T));
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#8f8a7e";
+    ctx.fillRect((cx - 1.7) * T, 32 * T, 3.4 * T, 8.6 * T);
+    ctx.fillStyle = "#a8a294";
+    ctx.fillRect((cx - 1.55) * T, 32 * T, 3.1 * T, 8.5 * T);
+    ctx.strokeStyle = "rgba(60,54,46,0.5)";
+    ctx.lineWidth = 2;
+    for (let y = 33.4; y < 40; y += 1.5) {
+      ctx.beginPath();
+      ctx.moveTo((cx - 1.55) * T, y * T);
+      ctx.lineTo((cx + 1.55) * T, y * T);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? "#4a4844" : "#605d57";
+      ctx.fillRect((cx - 1.9) * T, (36.9 + i * 0.36) * T, 3.8 * T, 0.36 * T);
+    }
+    ctx.beginPath();
+    ctx.moveTo((cx + 0.3) * T, 33 * T);
+    ctx.lineTo((cx - 0.5) * T, 34.4 * T);
+    ctx.lineTo((cx + 0.2) * T, 35.6 * T);
+    ctx.stroke();
+    const st = ART.ap_steps, [sx0, sy0] = apP7(430, 1278), [sx1] = apP7(702, 1278);
+    if (st && st.width) ctx.drawImage(st, sx0 * T, (sy0 + APF7 - 0.1) * T, (sx1 - sx0) * T, 1.9 * T);
+    ctx.restore();
+  }
+  function skyAp7(ctx, G) {
+    if (!apOut7(G)) return;
+    const cx = G.cam.x, cy = G.cam.y, N = APW7.length, up = (x, y, z) => u9(cx, cy, x, y, z), F = ART.ap_front, GY = ART.ap_gym, rf = ART.ap_roof;
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath();
+    APW7.forEach((p, i) => {
+      const [x, y] = apP7(...p);
+      i ? ctx.lineTo((x + 0.7) * T, (y + APF7 + 0.5) * T) : ctx.moveTo((x + 0.7) * T, (y + APF7 + 0.5) * T);
+    });
+    ctx.fill();
+    const E = [];
+    for (let i = 0; i < N; i++) {
+      const p = APW7[i], q = APW7[(i + 1) % N], a = apP7(...p), b = apP7(...q), nx = b[1] - a[1], ny = -(b[0] - a[0]), mx = (a[0] + b[0]) / 2 * T, my = (a[1] + b[1]) / 2 * T;
+      if (ny <= 0 && (cx - mx) * nx + (cy - my) * ny <= 0) continue;
+      E.push([Math.hypot(cx - mx, cy - my), a, b, i, Math.abs(ny) > Math.abs(nx)]);
+    }
+    E.sort((a, b) => b[0] - a[0]);
+    for (const [, a, b, i, flat] of E) {
+      const A = up(a[0], a[1], APZ7), B = up(b[0], b[1], APZ7), P = [a[0] * T, (a[1] + APF7) * T], Q = [b[0] * T, (b[1] + APF7) * T];
+      if (i === 14 && F && F.width) {
+        const u = up(b[0], b[1], APZ7 * 1.16), v = up(a[0], a[1], APZ7 * 1.16);
+        standUp(ctx, F, 0, 0, F.width, F.height, Q, P, u, v);
+        continue;
+      }
+      if (i === 4 && GY && GY.width) {
+        standUp(ctx, GY, 0, 0, GY.width, GY.height, Q, P, B, A);
+        continue;
+      }
+      const mid = (u, v, k) => [u[0] + (v[0] - u[0]) * k, u[1] + (v[1] - u[1]) * k], quad = (p, q, r, s, c) => {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(p[0], p[1]);
+        ctx.lineTo(q[0], q[1]);
+        ctx.lineTo(r[0], r[1]);
+        ctx.lineTo(s[0], s[1]);
+        ctx.closePath();
+        ctx.fill();
+      };
+      quad(P, Q, B, A, flat ? "#6e332c" : "#5a2822");
+      quad(P, Q, mid(Q, B, 0.3), mid(P, A, 0.3), flat ? "#b0a68e" : "#948b76");
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.floor(L / 1.5);
+      for (let k = 0; k < n; k++) for (const [z0, z1] of [[0.4, 0.6], [0.7, 0.9]]) {
+        const t0 = (k + 0.28) / n, t1 = (k + 0.72) / n, W = (t, z) => mid(mid(P, Q, t), mid(A, B, t), z);
+        quad(W(t0, z0), W(t1, z0), W(t1, z1), W(t0, z1), (k * 7 + i) % 5 === 0 ? "#e0b860" : "#2c343c");
+      }
+      ctx.strokeStyle = "rgba(14,8,6,0.8)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(P[0], P[1]);
+      ctx.lineTo(A[0], A[1]);
+      ctx.moveTo(Q[0], Q[1]);
+      ctx.lineTo(B[0], B[1]);
+      ctx.stroke();
+    }
+    if (rf && rf.width) {
+      const a = up(...apP7(82, 160), APZ7), b = up(...apP7(1590, 1290), APZ7);
+      ctx.drawImage(rf, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    }
+    {
+      const x = 12.6, y = 35, b = [x * T, y * T], k = up(x, y, 3.4);
+      ctx.strokeStyle = "#1a1a1e";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(k[0], k[1]);
+      ctx.stroke();
+      ctx.strokeStyle = "#d4d2cc";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      const w = Math.sin(G.time * 2.4), c = ["#c8322a", "#2f6fd0", "#e2b42a", "#3a9a4a", "#26262c", "#eeeae0", "#e8702a"];
+      c.forEach((q, i) => {
+        ctx.fillStyle = q;
+        ctx.beginPath();
+        const h = 4.6, y0 = k[1] + i * h;
+        for (const [s, yy] of [[0, y0], [1, y0 + h + 0.5]]) for (let j = 0; j <= 6; j++) {
+          const u = s ? 6 - j : j, X = k[0] + u * 8.5, Y = yy + Math.sin(u * 0.9 - G.time * 4) * (1 + u * 0.5) * (0.6 + 0.4 * w);
+          s || j ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+        }
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+  function apGo7(G, x, y) {
+    const p = G.players[0], fb = { x: -61, y: -60, w: 4, h: 4, side: "bottom", sprite: "dev" };
+    fb.door = { x: p.x, y: p.y, ox: 0, oy: 1, kind: "apollo", b: fb };
+    sfx("door");
+    G.wantInside = fb.door;
+    void x;
+    void y;
+  }
+  function apPg7(G, id) {
+    const play = () => ({ go: "play" }), ok = jcOk7(G), again = (f) => (g) => {
+      f(g);
+      g.wantWev = false;
+      return { again: true };
+    };
+    if (id === "front" || id === "gym") {
+      if (ok) {
+        apGo7(G);
+        return;
+      }
+      return mePage(G, { title: "THE DOOR", pic: "ap_front", text: "Three red doors, and a chain through the handles. The chain's new. Somebody's swept the steps. There's a light on upstairs, and while you're looking at it, it goes off.", opts: [["Knock", "", (g) => {
+        g.wev.text = `"We're closed," says somebody very large, on the other side. "Since nineteen eighty-three."`;
+        g.wantWev = false;
+        return { again: true };
+      }], ["Leave it", "", play]] });
+    }
+    if (id === "truck") {
+      if (ok) {
+        boGo9(G, G.players[0]);
+        return;
+      }
+      return mePage(G, { title: "THE TRUCK", text: `It's the biggest truck you've ever seen, and it's the same red as a fire engine. All the doors are locked. Something inside says, "Hello," politely, and then doesn't say anything else.`, opts: [["Hello", "", play]] });
+    }
+    if (id === "call") return jcPg7(G);
+    if (id === "arms") return engPg7(G);
+    if (id === "map") {
+      const S = jcS7(G), C = S.cur, L = jcMake7(G);
+      return mePage(G, { title: "THE MAP TABLE", big: 1, side: () => ART.ap_table ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(ART.ap_table), style: { width: "min(190px, 28vw)", display: "block" } }) : null, text: "The whole valley's on it, and it glows. " + (C ? "One light's blinking, near " + niceName(JCF7[C.f][2]) + ". That one's yours." : L.length === 1 ? "Everything's gone red, near " + niceName(JCF7[L[0].f][2]) + "." : "There are " + L.length + " lights blinking: " + L.map((q) => niceName(JCF7[q.f][2])).join(", ") + ".") + " " + S.n + (S.n === 1 ? " call" : " calls") + " answered so far.", opts: [["Talk to J about it", "He's on the stage", again((g) => jcPg7(g))], ["How does everybody fight?", "What each of them's for", again((g) => apCrew7(g, 0))], ["Step back", "", play]] });
+    }
+    return mePage(G, { title: "THE BOARD", text: "It's got all seven names on it, and a column for who's doing the dishes. Somebody's written yours in at the bottom, in orange. You're on dishes. You're on dishes every day until April.", opts: [["Who wrote this?", "", (g) => {
+      g.wev.text = `"Wasn't me," says Blue, from the gym. Nobody'd asked him.`;
+      g.wantWev = false;
+      return { again: true };
+    }], ["Fair enough", "", play]] });
+  }
+  function apCrew7(G, i) {
+    const c = TAC7[i], S = TSP7[c], turn = (k) => (g) => {
+      apCrew7(g, k);
+      g.wantWev = false;
+      return { again: true };
+    };
+    mePage(G, { title: ENG7[c][0] + " \xB7 " + colorName(c), big: 1, side: () => {
+      const a = ART["mg_" + c];
+      return a ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", { alt: "", src: artSrc(a), style: { height: "min(210px, 44vh)", display: "block" } }) : null;
+    }, text: ARM7[c] + ". Special: " + S[0] + ", " + (c === "orange" ? 3 : 2) + " points. " + S[1] + ".", opts: [["Next", ENG7[TAC7[(i + 1) % 7]][0], turn((i + 1) % 7)], ["That'll do", "", () => ({ go: "play" })]] });
+  }
   var pc6 = (ctx) => (n, a, b, w, z, o = {}) => {
     const im = ART[n];
     if (!im || !im.width) return;
@@ -185825,7 +186267,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "16dcabac", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "9234655a", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -196323,6 +196765,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     if (L.yard8 === "fort" || L.yard8 === "bunker") drawFort9(ctx, G);
     if (L.yard8 === "valet" || L.yard8 === "club") floorV(ctx, G);
+    if (L.yard8 === "apollo") floorAp7(ctx, G);
     if (L.yard8 === "greaser") floorO9(ctx, G);
     if (L.yard8 === "cobra") floorC9(ctx, G);
     floorT(ctx, G);
@@ -196981,6 +197424,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     galBk9(ctx, G);
     skyCg9(ctx, G);
     skyV(ctx, G);
+    skyAp7(ctx, G);
     skyO9(ctx, G);
     skyC9(ctx, G);
     skyT(ctx, G);
