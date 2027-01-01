@@ -16399,7 +16399,7 @@
     ctx.restore();
   }
   function drawTalk(ctx, G, w, h) {
-    if (G.oz7 && !G.mga) return;
+    if (G.oz7) return;
     ckStrip9(ctx, G, w, h);
     tacDraw7(ctx, G, w, h);
     if (G.tac7) return;
@@ -35024,6 +35024,28 @@
     ctx.restore();
   }
   function drawSurvivor(ctx, G, sv) {
+    if (sv.dn7 && G.oz7) {
+      const a = (sv.face || 0) - Math.PI / 2, f = sv.dn7;
+      sv.dn7 = 0;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = "rgba(90,16,10,0.5)";
+      ctx.beginPath();
+      ctx.ellipse(sv.x, sv.y + 4, 30, 22, a, 0, 6.283);
+      ctx.fill();
+      ctx.translate(sv.x, sv.y);
+      ctx.rotate(a);
+      ctx.scale(0.96, 1.45);
+      ctx.rotate(-a);
+      ctx.translate(-sv.x, -sv.y);
+      try {
+        drawSurvivor(ctx, G, sv);
+      } finally {
+        sv.dn7 = f;
+        ctx.restore();
+      }
+      return;
+    }
     if (sv.mtc && mtClip9(ctx, G, sv)) return;
     if (sv.gl9z > 0 && !sv.gl9d) return;
     if (sv.hw6 && !sv.tpr9 && !sv.riding && !sv.bo9 && hwAl6(ctx, G, sv)) return;
@@ -35583,7 +35605,10 @@
     }
   }
   function update(G, dt, inp) {
-    if (G.oz7) ozTick7(G, G.vid7 ? 0 : G.tac7 && !G.tac7.live ? 0 : dt, inp);
+    if (G.oz7) {
+      ozTick7(G, G.vid7 ? 0 : dt, inp);
+      return;
+    }
     if (G.vid7 || G.tac7 && !G.tac7.live) return;
     G.stk7 = inp && inp[0] ? Math.hypot(inp[0].mx || 0, inp[0].my || 0) : 0;
     if (G.L && G.L.start) okAt6(G);
@@ -140924,13 +140949,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var OZU7 = {
     // what Red'll build, if somebody brings him the metal
-    plate: ["THICKER PLATE", "Everybody takes a fifth more before they go down", [40, 80, 130]],
-    guns: ["BIGGER BOLTS", "Everybody hits a seventh harder", [40, 80, 130]],
-    rad: ["BIGGER RADIATORS", "Points come back a fifth faster", [60, 120]],
+    plate: ["THICKER PLATE", "Two more health each, on foot and in the machines", [40, 80, 130]],
+    guns: ["BIGGER BOLTS", "Everybody's hits do one more", [40, 80, 130]],
+    rad: ["BIGGER RADIATORS", "Engines warm up quicker, and last a turn longer", [60, 120]],
     seat: ["ANOTHER BAY", "One more of them can come along", [90, 160]],
     bag: ["SANDBAGS", "Houses stand up to a third more", [30, 70]],
-    tool: ["BOLT CUTTERS", "Charges, cages and switches a third quicker", [35, 75]],
-    med: ["SPARE PARTS", "Get back up quicker, and a day less in the shop", [50, 100]]
+    tool: ["BOLT CUTTERS", "Charges, cages and switches don't use up an action", [45]],
+    med: ["SPARE PARTS", "Patching somebody up does two more, and it's a day less in the shop", [50, 100]]
   };
   var OZN7 = ["orange", "red", "blue", "yellow", "green", "black", "white"];
   var OZNM7 = (c) => c === "orange" ? "Ortega" : colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase();
@@ -140946,9 +140971,16 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ozDeal7(O);
     return O;
   };
-  var ozLoad7 = () => {
+  var OZS7 = { n: 1, on: 0 };
+  var ozKey7 = (n) => OZK7 + "_" + (n || OZS7.n);
+  var ozLoad7 = (n) => {
     try {
-      const o = JSON.parse(localStorage.getItem(OZK7) || "null");
+      const a = localStorage.getItem(OZK7);
+      if (a) {
+        if (!localStorage.getItem(ozKey7(1))) localStorage.setItem(ozKey7(1), a);
+        localStorage.removeItem(OZK7);
+      }
+      const o = JSON.parse(localStorage.getItem(ozKey7(n)) || "null");
       return o && o.v === 1 && o.f && o.cr ? o : null;
     } catch (e) {
       return null;
@@ -140956,7 +140988,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var ozKeep7 = (O) => {
     try {
-      localStorage.setItem(OZK7, JSON.stringify(O));
+      O.at = Date.now();
+      localStorage.setItem(ozKey7(), JSON.stringify(O));
     } catch (e) {
     }
   };
@@ -140999,6 +141032,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var ozWho7 = (m) => m.k === "home" ? OZF7[m.r][m.w % OZF7[m.r].length][0] + (m.v ? " \xB7 " + OZV7[m.v].n : " \xB7 THE DEAD") : m.k === "horror" ? OZH7[m.w % OZH7.length][1] : m.k === "ext" ? "THE DEAD" : m.k === "hive" ? "THE HIVE" : m.k === "boss" ? OZV7[m.v].bn : m.k === "fin" ? "THE MARSHAL" : OZV7[m.v].n;
   var ozPay7 = (O, m) => Math.round(({ sab: 34, home: 26, ext: 24, horror: 40, hive: 36, res: 28, boss: 70, fin: 0 }[m.k] || 20) * (1 + 0.08 * (ozHard7(O) - 1)));
   function ozAfter7(O, m, E) {
+    O.ms = null;
     const N = [], up = (r, n) => {
       const a = O.f[r];
       O.f[r] = clamp(a + n, 0, 5);
@@ -141084,14 +141118,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var OZW7 = 78;
   var OZTR7 = { burl: "ruins", ced: "corn", dub: "woods", ames: "prairie", ott: "farm", mas: "prairie", cou: "waste", sio: "farm" };
   var OZTG7 = { sab: ["THE FUEL", "THE SHELLS", "THE RADIO"], res: ["A CAGE", "A CAGE", "A CAGE"], fin: ["HORN SEVEN", "HORN EIGHT", "HORN NINE", "HORN TEN", "HORN ELEVEN", "HORN TWELVE"] };
+  var OZSD7 = { s: 1 };
   var ozLay7 = (kind) => (L, h) => {
-    const R = h.R || Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), W = L.W;
-    h.drop(3, 7, 24, 29);
-    h.put("bo_truckp", 3, 9);
-    h.spots.mine = [[14, 17]];
+    const R = mulberry(OZSD7.s), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), W = L.W;
+    h.drop(12, 7, 38, 29);
+    h.put("bo_truckp", 16, 9);
+    h.spots.mine = [[27, 17]];
     h.spots.mid = [[48, 18]];
     h.spots.tg = [];
-    for (const [n, x, y] of [["prop_sandbags", 22, 11], ["prop_barrel", 24, 24], ["prop_sandbags", 30, 22], ["fp_hay_round", 33, 9], ["prop_sandbags", 37, 15], ["prop_barrel", 29, 15]]) {
+    for (const [n, x, y] of [["prop_sandbags", 31, 12], ["prop_barrel", 32, 25], ["prop_sandbags", 33, 20], ["fp_hay_round", 35, 8], ["prop_sandbags", 37, 16]]) {
       h.drop(x - 1, y - 1, x + 3, y + 2);
       h.put(n, x, y + ri(-1, 1));
     }
@@ -141141,6 +141176,15 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       for (const [n, x, y] of [["ip_crates", 57, 9], ["prop_sandbags", 56, 18], ["ln_truck", 60, 22], ["prop_sandbags", 43, 16], ["prop_barrel", 68, 22]]) h.put(n, x, y);
       h.spots.mid = [[57, 17]];
     }
+    if (kind === "home") h.spots.mine = [[44, 20]];
+    const no = [...h.spots.mine, ...h.spots.tg.map(([a, b]) => [a, b]), ...h.spots.nest || [], ...h.spots.lair || [], ...h.spots.door || []], K = ["prop_sandbags", "prop_sandbags", "ip_crates", "prop_barrel", "fp_hay_round", "prop_sandbags", "ln_truck"];
+    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 8; gx++) {
+      const n = K[ri(0, K.length - 1)], P = PROPS[n] || [1, 1], x = 33 + gx * 5 + ri(0, 2), y = 4 + gy * 7 + ri(0, 3);
+      if (x + P[0] > W - 3 || y + P[1] > 32 || no.some(([a, b]) => Math.abs(a - x - P[0] / 2) < 3.4 && Math.abs(b - y - P[1] / 2) < 3)) continue;
+      let ok = 1;
+      for (let a = -1; a <= P[0]; a++) for (let b = -1; b <= P[1]; b++) if (L.g[(y + b) * W + x + a] !== FLOOR) ok = 0;
+      if (ok) h.put(n, x, y);
+    }
   };
   for (const k of Object.keys(OZT7)) {
     for (const r of ["ruins", "corn", "woods", "prairie", "farm", "waste"]) {
@@ -141151,12 +141195,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var ozO7 = (G) => G.oz7.O;
   var ozUp7 = (G, k) => ozO7(G).up[k] || 0;
   var ozAll7 = (G) => [G.players[0], ...tacAll7(G)];
-  var ozOn7 = (G) => ozAll7(G).filter((u) => !u.dn7 && u.hp > 0);
   var ozMul7 = (G) => (1 + 0.15 * ozUp7(G, "guns")) * (G.oz7.eng > 0 ? 1.15 : 0.6);
   var ozC7 = (G, u) => u.cm7 || "orange";
-  var ozD7 = (u, x, y) => Math.hypot(u.x - x, u.y - y) / T;
   var OZGN7 = { red: "assault", blue: "lmg", yellow: "shotgun", green: "mpistol", black: "crossbow", white: "lpistol" };
-  var ozHp7 = (G, c) => Math.round((G.oz7.eng > 0 ? 300 : 100) * (1 + 0.2 * ozUp7(G, "plate")) * (1 + 0.08 * (ozLvl7(ozO7(G).cr[c].x) - 1)) * (c === "blue" ? 1.25 : c === "black" ? 0.9 : 1));
   function ozGo7(G, O, m, who) {
     G.saveOn = false;
     proEnd(G);
@@ -141174,12 +141215,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ensureWorld(G);
     G.wstate.time = Math.floor(G.wstate.time / 1440) * 1440 + (m.k === "home" || m.k === "horror" || m.k === "hive" ? 19 : 15) * 60;
     G.wstate.fuel = 40;
-    const Z = G.oz7 = { O, m, who: ["orange", ...who.filter((c) => c !== "orange")], lv: ozHard7(O), eng: m.k === "boss" || m.k === "fin" ? 0 : 0, en: m.k === "boss" || m.k === "fin" ? 1 : 0.3, t: 0, k0: G.kills || 0, dn: {}, sv: 0, say: [], sel: null };
+    const Z = G.oz7 = { O, m, who: ["orange", ...who.filter((c) => c !== "orange")], lv: ozHard7(O), eng: m.k === "boss" || m.k === "fin" ? 0 : 0, en: m.k === "boss" || m.k === "fin" ? 0.8 : 0.2, t: 0, k0: G.kills || 0, dn: {}, sv: 0, say: [], sel: null };
     G.fits = G.fits || {};
     G.fits.iron = 1;
     cmGive9(G);
     G.wear = null;
     comps(G).shod = 1;
+    OZSD7.s = (O.s + m.id * 31) % 99991;
     enterSOS(G, { id: (O.s + m.id * 31) % 99991, sk: "oz_" + m.k + "_" + OZTR7[m.r], q: "oz7", kind: "op", out: "real", x: 0, y: 0, until: G.wstate.time + 1e6, title: "", sub: "" });
     const [x, y] = G.L.spots.mine[0], p = G.players[0];
     for (const q of G.players.slice(1)) {
@@ -141197,13 +141239,30 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const [a, b] = putNear(G.L, (x + 1.8 - i % 3 * 1.9) * T, (y + (i < 3 ? 2.4 : -2.4)) * T, 16);
       v.x = a;
       v.y = b;
-      v.hl7 = [a, b];
+      v.hl7 = null;
       v.face = v.ang = 0;
+      v.en7 = 0;
+      v.dn7 = 0;
+      v.cd7 = 0;
     });
-    ozKit7(G, 1);
+    p.en7 = p.dn7 = p.cd7 = 0;
+    for (const u of ozAll7(G)) {
+      const c = ozC7(G, u);
+      u.max = u.hp = TBHP7[c] + tbLv7(G, c) - 1 + 2 * ozUp7(G, "plate");
+      tbKit7(G, u, 0);
+      u.q7 = [];
+    }
+    ozAll7(G).forEach((u) => tbSort7(G, u));
     G.tac7 = { c: "orange", cx: p.x + 4 * T, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 0, z: 0.86 };
+    if (VW9.w < 620) G.tac7.z = 1;
     G.tacSeen7 = 1;
-    ozStart7(G, G.sos);
+    tbSet7(G);
+    tbFresh7(G);
+    if (O.ms && O.ms.m && O.ms.m.id === m.id) tbBack7(G, O.ms);
+    else {
+      tbVis7(G);
+      tbKeep7(G);
+    }
     G.cam.x = G.tac7.cx;
     G.cam.y = G.tac7.cy;
     G.banner = null;
@@ -141211,260 +141270,19 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     tacEl7(G, true);
     return { go: "play" };
   }
-  function ozKit7(G, full) {
-    const Z = G.oz7, on = Z.eng > 0, p = G.players[0];
-    for (const u of ozAll7(G)) {
-      const c = ozC7(G, u), f = full ? 1 : clamp((u.hp || 0) / (u.max || 1), 0, 1);
-      u.max = ozHp7(G, c);
-      u.hp = Math.max(1, u.max * (on ? 1 : f));
-      if (on) u.dn7 = 0;
-      if (c === "orange") continue;
-      u.ft7 = on ? 0 : 1;
-      u.nameSet = on ? ENG7[c][0] : colorName(c);
-      u.r = on ? 22 : 13;
-      u.gun = { w: on ? "m_" + c : OZGN7[c], ammo: null };
-      u.tough = 0;
-      u.lastHp = u.hp;
-    }
-    p.maxHp = p.max;
-    p.prim = on ? null : "assault";
-    p.ammo = 999;
-    p.useSide = false;
-    G.wear = on ? "iron" : null;
-    const S = suitSt(G);
-    S.kind = "orange";
-    S.gas = SUITGAS;
-    S.at = on ? "on" : "home";
-    S.pk = null;
-    p.sut6 = 0;
-  }
-  function ozEng7(G) {
-    const Z = G.oz7;
-    if (Z.eng > 0 || Z.en < 1) {
-      G.tac7.m = "They're still warming up. " + Math.floor(Z.en * 100) + "%.";
-      sfx("nope");
-      return;
-    }
-    Z.eng = 42 + 4 * ozUp7(G, "rad");
-    Z.en = 0;
-    ozKit7(G);
-    for (const u of ozAll7(G)) {
-      u.ap7 = TAP7;
-      burst(G, u.x, u.y, CKC9[ozC7(G, u)] || "#ff8c42", 26, 260);
-      for (let i = 0; i < 8; i++) puff(G, u.x, u.y, Math.cos(i * 0.785) * 120, Math.sin(i * 0.785) * 90, 0.9, "rgba(190,180,160,0.6)", 12);
-    }
-    G.shake = Math.max(G.shake || 0, 0.5);
-    sfx("mcstart");
-    sfx("bell");
-    sfx("mcslam");
-    ozSay7(G, "orange", pick(["Everybody up. Bring the big ones.", "All right. Engines.", "J. Send them in."]));
-    G.tac7.m = "";
-  }
   function ozSay7(G, c, t) {
     const Z = G.oz7;
     Z.say.push({ c, t, n: 0 });
     if (Z.say.length > 2) Z.say.splice(1, Z.say.length - 2);
     sfx(c === "jj" ? "jj" : "open");
   }
-  function ozHurt7(G, p, d) {
-    if (G.mga || p.dn7 || p.inv > 0) return;
-    p.hp -= d * (G.oz7.eng > 0 ? 0.5 : 0.85);
-    p.inv = 0.25;
-    p.hurt = 0.25;
-    sfx("hurt");
-    if (p.hp <= 0) {
-      p.hp = 1;
-      p.dn7 = 1;
-      p.q7 = [];
-      addText(G, p.x, p.y - 60, "ORTEGA IS DOWN", "#ff7a5a");
-      ozSay7(G, "white", "Sam's down. Sam's DOWN. Somebody get over there.");
-      sfx("mcoff");
-    }
-  }
-  function ozTick7(G, dt, inp) {
-    const Z = G.oz7, p = G.players[0];
-    if (!Z || !p) return;
-    G.wev = null;
-    G.wantWev = false;
-    G.news = [];
-    G.cd9 = null;
-    Z.t += dt;
-    G.stk7 = 0;
-    if (G.banner) G.banner = null;
-    if (G.talk && !G.mga) {
-      const c = /portrait_(red|blue|yellow|green|black|white|orange)/.exec(G.talk.pic || "");
-      if (c) ozSay7(G, c[1], G.talk.text);
-      G.talk = null;
-    }
-    if (G.mga) {
-      if (G.tac7) {
-        tacEl7(G, false);
-        G.tac7 = null;
-      }
-      Z.eng = Math.max(Z.eng, 4);
-      return;
-    }
-    if (!G.tac7) {
-      G.tac7 = { c: "orange", cx: p.x, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 1, z: 0.8 };
-      tacEl7(G, true);
-    }
-    const K = G.tac7, i0 = inp && inp[0] || {};
-    if (i0.mx || i0.my) {
-      K.cx = clamp(K.cx + i0.mx * 900 * dt, 0, G.L.W * T);
-      K.cy = clamp(K.cy + i0.my * 900 * dt, 0, G.L.H * T);
-    }
-    for (const q of inp || []) if (q) for (const k2 in q) q[k2] = typeof q[k2] === "number" ? 0 : typeof q[k2] === "boolean" ? false : q[k2];
-    for (const s of Z.say) s.n += dt;
-    if (Z.say[0] && Z.say[0].n > (Z.say[1] ? 2.4 : 4.6)) Z.say.shift();
-    const k = (G.kills || 0) - Z.k0;
-    Z.k0 = G.kills || 0;
-    if (Z.eng > 0) {
-      Z.eng -= dt;
-      if (Z.eng <= 0) {
-        Z.eng = 0;
-        ozKit7(G);
-        for (const u of ozAll7(G)) puff(G, u.x, u.y, 0, -30, 1.2, "rgba(120,120,118,0.6)", 16);
-        sfx("mcoff");
-        ozSay7(G, "jj", "That's all the gas. They're walking home. So are you.");
-      }
-    } else Z.en = Math.min(1, Z.en + dt / 75 + k * 0.016);
-    suitSt(G).gas = SUITGAS;
-    p.maxHp = p.max;
-    p.stam = 100;
-    p.down = false;
-    p.inv = Math.max(0, (p.inv || 0) - dt);
-    if (G.players[1]) G.players[1].away = true;
-    p.recoil = Math.max(0, (p.recoil || 0) - dt * 6);
-    for (const u of ozAll7(G)) if (u.dn7) Z.dn[ozC7(G, u)] = 1;
-    if (p.dn7) {
-      p.q7 = [];
-      p.hp = 1;
-      p.walkAmt = 0;
-      if (Math.random() < dt * 6) puff(G, p.x + (Math.random() - 0.5) * 30, p.y - 8, 0, -30, 1, "rgba(70,68,66,0.6)", 6);
-      const near2 = tacAll7(G).some((v) => !v.dn7 && Math.hypot(v.x - p.x, v.y - p.y) < 2.6 * T);
-      if (near2 || !G.enemies.some((e) => e.awake && e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) < 9 * T)) p.dn7 += dt / (near2 ? 4 : 7) * (1 + 0.4 * ozUp7(G, "med"));
-      if (p.dn7 >= 2) {
-        p.dn7 = 0;
-        p.hp = p.max * 0.45;
-        addText(G, p.x, p.y - 60, "BACK UP", "#9dffb0");
-        sfx("mcstart");
-      }
-      return;
-    }
-    p.oz = (p.oz || 0) - dt;
-    if (!tacQ7(p).length || tacQ7(p)[0].k === "mv") {
-      let b = null, bd = (Z.eng > 0 ? 9 : 8) * T;
-      for (const e of G.enemies) {
-        if (!(e.hp > 0) || calmOrder(G, e) || !e.awake && !tacQ7(p).length) continue;
-        const d = Math.hypot(e.x - p.x, e.y - p.y);
-        if (d < bd && hasLOS(G.L, p.x, p.y, e.x, e.y, true)) {
-          bd = d;
-          b = e;
-        }
-      }
-      if (b && !tacQ7(p).length) p.face = p.ang = Math.atan2(b.y - p.y, b.x - p.x);
-      if (b && p.oz <= 0) {
-        p.oz = Z.eng > 0 ? 0.42 : 0.5;
-        p.recoil = 1;
-        const a = Math.atan2(b.y - p.y, b.x - p.x);
-        fx6(G, { k: "rail", x0: p.x + Math.cos(a) * 30, y0: p.y + Math.sin(a) * 30, x1: b.x, y1: b.y, d: 0.1, c: "255,150,70" });
-        burst(G, b.x, b.y, "#ffb070", 4, 110);
-        tacHit7(G, b, Z.eng > 0 ? 4.5 : 3.6, a, 8, 0);
-        if (!shotSnd(G, "assault", p.x, p.y, { key: "oz", k: 0.5 })) sfx("shoot");
-      }
-    }
-    if (!tacQ7(p).length) p.walkAmt = 0;
-  }
-  var ozPut7 = (G, x, y, types, g, o = {}) => types.forEach((ty, k) => {
-    if (!ENEMY[ty] || G.enemies.length > 70) return;
-    const a = k * 2.4 + g, R = (1 + k % 5 * 1.05) * (o.sp || 1), e = sosPut(G, ty, clamp(x + Math.cos(a) * R * 1.2, 2, G.L.W - 3) * T, clamp(y + Math.sin(a) * R, 3, G.L.H - 4) * T, { sq: 1 });
-    e.hp *= (1 + 0.11 * (G.oz7.lv - 1)) * (o.hp ? o.hp * 3 : 2.1);
-    e.max = e.hp;
-    e.g7 = g;
-    e.awake = !!o.up;
-    e.face = Math.random() * 6.28;
-    if (o.nm) {
-      e.tag = o.nm;
-      e.bs7 = 1;
-    }
-    if (o.mk) e.mk7 = 1;
-  });
   var ozMix7 = (n, A) => Array.from({ length: Math.max(1, Math.round(n)) }, (_, i) => A[i % A.length]);
+  var ozHurt7 = () => {
+  };
+  var ozMv7 = () => {
+  };
   var OZD7 = ["grunt", "grunt", "runner", "grunt", "crawler", "runner", "brute", "grunt", "shooter"];
   var OZHV7 = ["hv_mouth", "grunt", "hv_wrap", "runner", "hv_throat", "hv_pale"];
-  function ozWave7(G, n, A, sd, o = {}) {
-    const L = G.L, X = sd === 0 ? L.W - 3 : sd === 1 ? 3 : null, Y = sd === 2 ? 4 : sd === 3 ? L.H - 5 : null, M = (L.spots.door || L.spots.mid)[0];
-    for (let k = 0; k < n && G.enemies.length < 64; k++) {
-      const x = X != null ? X : clamp(M[0] + (k - n / 2) * 2.4, 3, L.W - 3), y = Y != null ? Y : clamp(18 + (k - n / 2) * 2, 4, L.H - 5), e = sosPut(G, A[k % A.length], x * T, y * T, { sq: 2 });
-      e.hp *= 2.1 * (1 + 0.11 * (G.oz7.lv - 1));
-      e.max = e.hp;
-      e.awake = true;
-      e.wv7 = 1;
-      if (o.house) e.oh7 = 1;
-    }
-  }
-  function ozStart7(G, q) {
-    const Z = G.oz7, m = Z.m, S = G.L.spots, lv2 = Z.lv, V = OZV7[m.v] || null, D = q.oz = { k: m.k, st: 0, t: 0, tg: [], wt: 24, wn: 0, h: 0 };
-    G.enemies = [];
-    const nf = 4 + lv2 * 0.5;
-    if (m.k === "sab" || m.k === "res") {
-      D.tg = S.tg.map(([x, y, px, py], i) => ({ x: x * T, y: y * T, px, py, p: 0, dn: 0, n: OZTG7[m.k][i % 3] }));
-      D.tg.forEach((o, i) => ozPut7(G, o.x / T, o.y / T + 0.5, [...ozMix7(nf, V.t), ...lv2 > 2 + i ? [V.big] : []], i + 1));
-      ozPut7(G, S.mid[0][0] - 2, 18, ozMix7(2 + lv2 * 0.3, V.t), 9);
-    } else if (m.k === "home") {
-      D.H = S.house[0];
-      D.mx = D.h = Math.round((420 + 30 * lv2) * (1 + 0.34 * ozUp7(G, "bag")));
-      D.wn = 3 + Math.min(3, Math.floor(lv2 / 3));
-      D.w = 0;
-      D.wt = 13;
-      D.f = OZF7[m.r][m.w % OZF7[m.r].length][0];
-      const v = opActor(G, [pick4(m.w, ["surv_12", "surv_31", "surv_10"]), D.f, "Are they gone?", ""], S.door[0][0] * T, (S.door[0][1] - 0.4) * T);
-      v.still = 1;
-      v.hp = v.max = 999;
-      v.gun = null;
-      D.v = v;
-    } else if (m.k === "ext") {
-      const A = [[38, 9], [52, 24], [60, 8], [70, 19], [43, 20], [69, 28]].slice(0, 4 + Math.min(2, Math.floor(lv2 / 3)));
-      A.forEach(([x, y], i) => ozPut7(G, x, y, ozMix7(7 + lv2 * 0.8, OZD7), i + 1, { mk: 1, sp: 1.25 }));
-      D.n0 = G.enemies.length;
-    } else if (m.k === "hive") {
-      S.nest.forEach(([x, y], i) => {
-        const e = sosPut(G, "oz_nest", x * T, y * T, { sq: 1 });
-        e.hp = e.max = Math.round(ENEMY.oz_nest.hp * (1 + 0.14 * (lv2 - 1)));
-        e.awake = false;
-        e.bx = e.x;
-        e.by = e.y;
-        e.ng7 = i;
-        e.g7 = 0;
-        ozPut7(G, x, y, ozMix7(5 + lv2 * 0.5, OZHV7), i + 1, { sp: 1.6 });
-      });
-    } else if (m.k === "horror") {
-      const [ty, nm, hk] = OZH7[m.w % OZH7.length], [x, y] = S.lair[0];
-      D.nm = nm;
-      ozPut7(G, x, y, [ty], 1, { nm, hp: hk * 1.15 });
-      S.lair.forEach(([a, b], i) => {
-        if (i) ozPut7(G, a, b, ozMix7(3 + lv2 * 0.5, OZD7), i + 1);
-      });
-      const e = G.enemies[0];
-      e.sq = 1;
-      D.wt = 18;
-    } else {
-      const [x, y] = S.mid[0], fin = m.k === "fin", W2 = V || OZV7.order;
-      ozPut7(G, x, y, [fin ? "o_marshal2" : W2.boss], 1, { nm: fin ? "THE MARSHAL" : W2.bn, hp: fin ? 3.4 : 2.6 });
-      ozPut7(G, x - 8, y - 6, ozMix7(nf + 2, W2.t), 2);
-      ozPut7(G, x - 8, y + 7, ozMix7(nf + 2, W2.t), 3);
-      ozPut7(G, x + 6, y, [...ozMix7(nf, W2.t), W2.big, W2.big], 1);
-      if (fin) {
-        ozPut7(G, x + 9, y - 8, ["o_iron", "o_talon", "o_medic"], 4);
-        ozPut7(G, x + 9, y + 8, ["o_iron", "o_talon", "o_talon"], 5);
-        D.tg = S.tg.map(([a, b, px, py], i) => ({ x: a * T, y: b * T, px, py, p: 0, dn: 0, n: OZTG7.fin[i] }));
-      }
-    }
-    ozSay7(G, "jj", { sab: "Three things, and they're all marked. They haven't seen you. You could keep it that way for a bit.", home: "Thirteen seconds till the first lot. Put somebody at the front door.", ext: "They're asleep, if that's the word. One bunch at a time, I'd say.", hive: "Three nests. Don't stand next to them. I don't know why I said that. Don't, though.", horror: "It's in one of those four corners. I can't tell which. Listen for it.", res: "Three cages, two in each. Walk them back to me when they're out.", boss: "That's all seven of you. I've never had all seven of you. Engines are warm.", fin: "Twelve horns. Six of them are already off. I think you know which six." }[m.k]);
-  }
-  var ozWake7 = (G, g) => {
-    for (const e of G.enemies) if (e.g7 === g && !e.awake && e.type !== "oz_nest") e.awake = true;
-  };
   function ozEnd7(G, won, why) {
     const Z = G.oz7;
     if (Z.end) return;
@@ -141472,246 +141290,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     sfx(won ? "win" : "alarm");
     if (won) ozSay7(G, "orange", pick({ sab: ["That'll hold them. Home."], home: ["Still standing. Look at that. It's still standing."], ext: ["Listen. ...Nothing. Good."], hive: ["Ground's going cold. Good."], horror: ["It's down. Don't touch it, Blue."], res: ["That's all of them. Count them again anyway."], boss: ["That's that, then. Somebody turn their lights off."], fin: ["Twelve."] }[Z.m.k] || ["Home."]));
   }
-  LNK.oz7 = (G, dt, q) => {
-    const Z = G.oz7, L = G.L;
-    if (!Z) return true;
-    if (Z.end) {
-      Z.end.at += dt;
-      if (Z.end.at > 3.2 && !Z.end.out) {
-        Z.end.out = 1;
-        G.wantOz7 = 1;
-      }
-      return true;
-    }
-    if (!q.oz) ozStart7(G, q);
-    const D = q.oz, m = Z.m, U = ozOn7(G), lv2 = Z.lv, V = OZV7[m.v] || OZV7.order, [tx, ty] = L.spots.mine[0];
-    D.t += dt;
-    if (!U.length) {
-      ozEnd7(G, false, "Nobody was left standing. J dragged all of you out by the boots.");
-      return true;
-    }
-    D.sc = (D.sc || 0) - dt;
-    if (D.sc <= 0) {
-      D.sc = 0.3;
-      for (const e of G.enemies) {
-        if (e.awake || e.hp <= 0 || e.type === "oz_nest") continue;
-        if (e.hp < e.max - 0.1 || U.some((u) => {
-          const d = Math.hypot(u.x - e.x, u.y - e.y) / T;
-          return d < (Z.eng > 0 ? 8.5 : 6) && (d < 3 || hasLOS(L, u.x, u.y, e.x, e.y, true));
-        })) {
-          ozWake7(G, e.g7);
-          if (!D.loud) {
-            D.loud = 1;
-            if (m.k === "sab" || m.k === "res") ozSay7(G, pick(Z.who.filter((c) => c !== "orange").concat("orange")), pick(["They've seen us.", "Well. That's that.", "So much for quiet."]));
-          }
-        }
-      }
-    }
-    const work = (o, sec) => {
-      const u = U.find((v) => ozD7(v, o.x, o.y) < 2.1);
-      if (u) {
-        o.p += dt / (sec * (1 - 0.3 * ozUp7(G, "tool"))) * (U.filter((v) => ozD7(v, o.x, o.y) < 2.6).length > 1 ? 1.4 : 1);
-        o.by = u;
-      } else o.p = Math.max(0, o.p - dt * 0.3);
-      return o.p >= 1;
-    }, foes = (f) => G.enemies.filter((e) => e.hp > 0 && (!f || f(e))), gone = (o, n) => {
-      const pr = L.props.find((p) => p.x === o.px && p.y === o.py && p.name);
-      if (pr) {
-        const P = PROPS[pr.name];
-        L.props.splice(L.props.indexOf(pr), 1);
-        for (let y = pr.y; y < pr.y + P[1]; y++) for (let x = pr.x; x < pr.x + P[0]; x++) L.g[y * L.W + x] = FLOOR;
-        L.low = null;
-      }
-      void n;
-    };
-    for (const o of D.tg) if (o.dn && o.sm) {
-      if (Math.random() < dt * 9) puff(G, (o.px + 1 + Math.random()) * T, (o.py + 1.4) * T, (Math.random() - 0.5) * 18, -46, 1.8, "rgba(50,46,44,0.6)", 13);
-    }
-    if (m.k === "sab" || m.k === "res") {
-      if (!D.st) {
-        for (const o of D.tg) {
-          if (o.dn) {
-            if (o.f != null && (o.f -= dt) <= 0) {
-              o.f = null;
-              gone(o);
-              o.sm = 1;
-              opBoom(G, (o.px + 1.2) * T, (o.py + 1.2) * T, 2.4 * T);
-              for (const e of [...G.enemies]) if (e.hp > 0 && ozD7(e, o.x, o.y) < 4) tacHit7(G, e, 40, Math.atan2(e.y - o.y, e.x - o.x), 120, 1.4);
-              for (let g = 1; g < 10; g++) if (g === 9 || D.tg[g - 1] === o) ozWake7(G, g);
-              sfx("bomb");
-            }
-            continue;
-          }
-          if (work(o, m.k === "sab" ? 3.2 : 2.4)) {
-            o.dn = 1;
-            if (m.k === "sab") {
-              o.f = 2.6;
-              ozSay7(G, ozC7(G, o.by), pick(["It's lit. Move.", "Charge is down. Everybody back.", "Three seconds. Two and a half. Move."]));
-            } else {
-              for (let k = 0; k < 2; k++) {
-                jcSv7(G, { x: o.x + (k - 0.5) * 40, y: o.y - 6 });
-                const c = G.survivors[G.survivors.length - 1];
-                c.hp = c.max = 120;
-              }
-              sfx("door");
-              G.talk = null;
-              ozSay7(G, ozC7(G, o.by), pick(["You're all right. Hold on to my coat.", "Out you come. Both of you.", "We're the fire department. Sort of."]));
-            }
-          }
-        }
-        if (D.tg.every((o) => o.dn && o.f == null)) {
-          D.st = 1;
-          D.wt = 6;
-          ozSay7(G, "jj", m.k === "sab" ? "Lovely. Now come home. They've called somebody." : "That's six. Bring them to the truck. I've got the kettle on.");
-        }
-      } else {
-        D.wt -= dt;
-        if (D.wt <= 0) {
-          D.wt = Math.max(8, 15 - lv2 * 0.5);
-          if (foes().length < 9) ozWave7(G, 3 + Math.floor(lv2 * 0.5), V.t, D.wn++ % 2 ? 0 : 3);
-        }
-        const C = G.survivors.filter((v) => v.cv7 && v.hp > 0), at = (u) => ozD7(u, tx * T, ty * T) < 6.5;
-        for (const c of C) {
-          const ld = U.reduce((a, u) => ozD7(u, c.x, c.y) < ozD7(a, c.x, c.y) ? u : a, U[0]);
-          if (ozD7(ld, c.x, c.y) > 1.8) walk9(G, c, ld.x, ld.y, 150, dt);
-        }
-        if (m.k === "res" && !C.length) {
-          ozEnd7(G, false, "You got the doors open. None of them got to the truck.");
-          return true;
-        }
-        D.in = U.filter(at).length + C.filter(at).length;
-        D.all = U.length + C.length;
-        if (D.in >= D.all && !ozAll7(G).some((u) => u.dn7)) {
-          Z.sv = C.length;
-          ozEnd7(G, true);
-        }
-      }
-    } else if (m.k === "home") {
-      const [hx, hy, hw, hh] = D.H, x0 = hx * T, x1 = (hx + hw) * T, y0 = (hy + 2) * T, y1 = (hy + hh) * T;
-      if (D.v) {
-        D.v.hp = D.v.max;
-      }
-      let bite = 0;
-      for (const e of foes()) {
-        const dx = Math.max(x0 - e.x, 0, e.x - x1), dy = Math.max(y0 - e.y, 0, e.y - y1), d = Math.hypot(dx, dy);
-        if (d < 1.15 * T) {
-          bite += ENEMY[e.type].dmg || 6;
-          if (Math.random() < dt * 2.4) burst(G, clamp(e.x, x0, x1), clamp(e.y, y0, y1), "#8a6a48", 5, 90);
-        } else if (e.oh7 && !U.some((u) => Math.hypot(u.x - e.x, u.y - e.y) < 5 * T)) walk9(G, e, (hx + hw / 2) * T, y1 + 24, 46, dt);
-      }
-      if (bite) {
-        D.h -= bite * dt * 0.62;
-        D.hit = 1;
-        if (D.h < D.mx * 0.5 && !D.s5) {
-          D.s5 = 1;
-          ozSay7(G, "jj", "That's half a house. Could we keep the other half?");
-        }
-      } else D.hit = 0;
-      if (D.h <= 0) {
-        D.h = 0;
-        for (let i = 0; i < 5; i++) opBoom(G, x0 + Math.random() * (x1 - x0), y0 + Math.random() * (y1 - y0), 2 * T);
-        ozEnd7(G, false, "The house came down.");
-        return true;
-      }
-      D.wt -= dt;
-      const up = foes((e) => e.awake).length;
-      if (D.w < D.wn && (D.wt <= 0 || D.w && !up && D.wt > 4 && (D.wt = 4) && 0)) {
-        const A = m.v ? V.t : OZD7, n = Math.round((m.v ? 4 : 7) + lv2 * (m.v ? 0.6 : 0.9) + D.w * 1.5), sd = [0, 3, 1, 2, 0, 1][(D.w + m.id) % 6];
-        ozWave7(G, n, A, sd, { house: 1 });
-        if (D.w > 1) ozWave7(G, Math.ceil(n * 0.5), A, (sd + 2) % 4, { house: 1 });
-        D.w++;
-        D.wt = 24;
-        D.sd = null;
-        sfx("alarm");
-        ozSay7(G, "jj", "From the " + ["east", "west", "north", "south"][sd] + "." + (D.w === D.wn ? " That's the last of them." : ""));
-      }
-      D.nx = D.w < D.wn ? [0, 3, 1, 2, 0, 1][(D.w + m.id) % 6] : null;
-      if (D.w >= D.wn && !up) {
-        Z.sv = 3;
-        ozEnd7(G, true);
-      }
-    } else if (m.k === "ext") {
-      const n = foes((e) => e.mk7).length;
-      D.n = n;
-      if (n <= 5) for (const e of foes((e2) => e2.mk7)) e.awake = true;
-      if (!n) ozEnd7(G, true);
-    } else if (m.k === "hive") {
-      const N = foes((e) => e.type === "oz_nest");
-      D.n = N.length;
-      for (const e of N) {
-        e.sp7 = (e.sp7 ?? 5 + e.ng7 * 2) - dt * (U.some((u) => ozD7(u, e.x, e.y) < 14) || D.t > 40 ? 1 : 0.15);
-        if (e.sp7 <= 0) {
-          e.sp7 = Math.max(4, 8 - lv2 * 0.25);
-          e.pu7 = 1;
-          if (G.enemies.length < 52) ozPut7(G, e.x / T, e.y / T + 1.6, ozMix7(1 + Math.floor(lv2 / 4) + (Math.random() < 0.5 ? 1 : 0), [pick(OZHV7), pick(OZHV7)]), 50, { up: 1 });
-          sndAt(G, "squish", e.x, e.y, { key: "nest", gap: 0.4, vol: 0.8 });
-        }
-      }
-      if (!N.length) {
-        for (const e of foes()) e.awake = true;
-        if (!D.st) {
-          D.st = 1;
-          ozSay7(G, "green", "That's the last nest. Now whatever's still standing.");
-        }
-        if (!foes().length) ozEnd7(G, true);
-      }
-    } else if (m.k === "horror") {
-      const b = foes((e) => e.bs7)[0];
-      D.b = b;
-      if (b && b.awake && !D.seen) {
-        D.seen = 1;
-        sfx("mcroar");
-        G.shake = 0.4;
-        ozSay7(G, pick(Z.who.filter((c) => c !== "orange").concat("orange")), pick(["Oh. Oh, no. There it is.", "That's it. That's the one. Nobody get near it.", "I'd like to go home now, please."]));
-        G.tac7.cx = b.x;
-        G.tac7.cy = b.y;
-        G.tac7.live = 0;
-      }
-      if (b && b.awake) {
-        D.wt -= dt;
-        if (D.wt <= 0) {
-          D.wt = Math.max(10, 18 - lv2 * 0.5);
-          ozWave7(G, 3 + Math.floor(lv2 * 0.4), OZD7, rnd(4));
-        }
-      }
-      if (!b) ozEnd7(G, true);
-    } else {
-      const b = foes((e) => e.bs7)[0], n = foes().length;
-      D.b = b;
-      D.n = n;
-      if (!D.st) {
-        D.wt -= dt;
-        if (b && b.awake && D.wt <= 0) {
-          D.wt = 20;
-          ozWave7(G, 3 + Math.floor(lv2 * 0.3), V.t, rnd(4));
-        }
-        if (!b) {
-          for (const e of foes()) e.awake = true;
-          if (m.k === "fin") {
-            D.st = 1;
-            D.wt = 12;
-            ozSay7(G, "orange", "Six switches. I know where they are. I've always known where they are.");
-          } else if (!n) ozEnd7(G, true);
-        }
-      } else {
-        for (const o of D.tg) if (!o.dn && work(o, 2.6)) {
-          o.dn = 1;
-          o.sm = 1;
-          sfx("mcoff");
-          G.shake = 0.2;
-          const k = D.tg.filter((z) => z.dn).length;
-          ozSay7(G, "orange", ["Seven.", "Eight.", "Nine. That's the one I couldn't reach.", "Ten.", "Eleven.", "Twelve."][k - 1]);
-        }
-        D.wt -= dt;
-        if (D.wt <= 0) {
-          D.wt = 13;
-          ozWave7(G, 5 + Math.floor(lv2 * 0.4), [...OZD7, "o_talon"], D.wn++ % 4);
-        }
-        if (D.tg.every((o) => o.dn)) ozEnd7(G, true);
-      }
-    }
-    return true;
-  };
+  LNK.oz7 = () => true;
   function ozNest7(G, e, dt) {
     e.x = e.bx;
     e.y = e.by;
@@ -141758,6 +141337,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (hp < 0.55 && !G.paused && Math.random() < 0.05) burst(G, e.x + (Math.random() - 0.5) * 80, e.y - 10 + (Math.random() - 0.5) * 40, "#a9c84a", 2, 60);
   }
   function ozHusk7(ctx, G) {
+    if (G.oz7) tbGrid7(ctx, G);
     const H = G.oz7 && G.oz7.hk;
     if (!H) return;
     const im = ART.oz_nest2;
@@ -141777,55 +141357,1529 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (Math.random() < 0.05 * f) puff(G, o.x + (Math.random() - 0.5) * 60, o.y - 20, (Math.random() - 0.5) * 12, -34, 1.6, "rgba(50,46,44,0.5)", 10);
     }
   }
-  function ozGoal7(G) {
-    const q = G.sos, D = q && q.oz, m = G.oz7.m;
+  var TBW7 = {
+    // on foot: worst hit, best hit, how far, how steady, what's in their hands
+    orange: [3, 5, 13, 74, "assault"],
+    red: [3, 5, 12, 72, "assault"],
+    blue: [4, 6, 10, 67, "lmg"],
+    yellow: [5, 7, 6, 82, "shotgun"],
+    green: [2, 4, 10, 77, "mpistol"],
+    black: [6, 8, 18, 79, "crossbow"],
+    white: [3, 5, 11, 77, "lpistol"]
+  };
+  var TBS7 = {
+    // name, what it does, how far, how wide, how many turns till it's back
+    orange: ["ONE MORE", "Tap one of yours. They get another go", 99, 0, 3],
+    red: ["PIN THEM DOWN", "Hurts everybody on that patch. They can't move next turn", 10, 1.6, 3],
+    blue: ["COMING THROUGH", "Blue goes straight there, through whoever's in the way", 7, 0, 3],
+    yellow: ["ALL FOUR", "Every barrel at once, at everybody that way", 5.5, 0, 3],
+    green: ["HOUSE CALL", "Patches people up, and gets them on their feet", 8, 2.3, 3],
+    black: ["ONE SHOT", "It doesn't miss, and it goes through all of them", 30, 0, 4],
+    white: ["RING IT", "Everybody who hears it loses their turn", 6.5, 0, 4]
+  };
+  var TBHP7 = { orange: 9, red: 8, blue: 11, yellow: 8, green: 8, black: 7, white: 8 };
+  var TBSEE7 = 9;
+  var TBFAR7 = 14;
+  var tbT7 = (o) => [Math.floor(o.x / T), Math.floor(o.y / T)];
+  var tbC7 = (v) => (v + 0.5) * T;
+  var tbI7 = (L, x, y) => y * L.W + x;
+  var tbD7 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / T;
+  var tbOpen7 = (L, x, y) => x > 0 && y > 0 && x < L.W - 1 && y < L.H - 1 && passable(L, L.g[y * L.W + x]);
+  var tbCiv7 = (G) => G.survivors.filter((v) => v.cv7 && v.hp > 0);
+  var tbUp7 = (G) => ozAll7(G).filter((u) => !u.dn7 && u.hp > 0);
+  var tbFoe7 = (G) => G.enemies.filter((e) => e.hp > 0);
+  var tbU7 = (G, c) => ozAll7(G).find((u) => ozC7(G, u) === c);
+  var tbLv7 = (G, c) => ozLvl7(ozO7(G).cr[c].x);
+  var tbMel7 = (e) => {
+    const D = ENEMY[e.type];
+    return !(D.raider || D.order || D.range) || !!D.melee;
+  };
+  var tbGun7 = (e) => !tbMel7(e);
+  var tbMv7 = (G, u) => (G.mga ? 8 : u.en7 ? 7 : 6) + (!G.mga && !tbFoe7(G).some((e) => e.awake) ? 3 : 0);
+  function tbOcc7(G, me) {
+    const M = /* @__PURE__ */ new Map(), L = G.L, put = (o) => {
+      const [x, y] = tbT7(o);
+      M.set(tbI7(L, x, y), o);
+    };
+    for (const u of ozAll7(G)) if (u !== me) put(u);
+    for (const v of tbCiv7(G)) if (v !== me) put(v);
+    for (const e of tbFoe7(G)) if (e !== me) {
+      put(e);
+      if (e.type === "oz_nest") {
+        const [x, y] = tbT7(e);
+        for (const [a, b] of [[1, 0], [-1, 0], [0, -1], [0, 1]]) M.set(tbI7(L, x + a, y + b), e);
+      }
+    }
+    return M;
+  }
+  function tbReach7(G, u, max, thru) {
+    const L = G.L, occ = tbOcc7(G, u), d = /* @__PURE__ */ new Map(), p = /* @__PURE__ */ new Map(), [sx, sy] = tbT7(u), F = [[0, sx, sy]], done = /* @__PURE__ */ new Set();
+    d.set(tbI7(L, sx, sy), 0);
+    while (F.length) {
+      let bi = 0;
+      for (let i = 1; i < F.length; i++) if (F[i][0] < F[bi][0]) bi = i;
+      const [c, x, y] = F[bi];
+      F[bi] = F[F.length - 1];
+      F.pop();
+      const k = tbI7(L, x, y);
+      if (done.has(k)) continue;
+      done.add(k);
+      for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
+        if (!a && !b) continue;
+        const X = x + a, Y = y + b;
+        if (!tbOpen7(L, X, Y) || a && b && (!tbOpen7(L, x + a, y) || !tbOpen7(L, x, y + b))) continue;
+        const j = tbI7(L, X, Y), o = occ.get(j);
+        if (o && !(thru && thru(o))) continue;
+        const n = c + (a && b ? 1.42 : 1);
+        if (n > max + 0.05 || n >= (d.get(j) ?? 1e9) - 1e-6) continue;
+        d.set(j, n);
+        p.set(j, k);
+        F.push([n, X, Y]);
+      }
+    }
+    const oc = /* @__PURE__ */ new Map();
+    for (const [k, o] of occ) if (o !== u && d.has(k)) {
+      if (!o.type) oc.set(k, d.get(k));
+      d.delete(k);
+    }
+    return { d, p, L, oc, s: tbI7(L, sx, sy) };
+  }
+  var tbPath7 = (R, i) => {
+    const A = [];
+    let k = i, n = 0;
+    while (k != null && k !== R.s && n++ < 200) {
+      A.unshift([k % R.L.W, Math.floor(k / R.L.W)]);
+      k = R.p.get(k);
+    }
+    return A;
+  };
+  var TB4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  var tbWall7 = (L, x, y) => x < 0 || y < 0 || x >= L.W || y >= L.H || !solid(L, x, y) ? 0 : lowAt(L, x, y) ? 1 : 2;
+  function tbCov7(L, x, y, fx, fy) {
+    const dx = fx - x, dy = fy - y, d = Math.hypot(dx, dy);
+    if (d < 1.6) return 0;
+    let c = 0;
+    for (const [a, b] of TB4) if ((a * dx + b * dy) / d > 0.45) c = Math.max(c, tbWall7(L, x + a, y + b));
+    return c;
+  }
+  function tbSee7(L, x0, y0, x1, y1) {
+    const A = (x, y) => {
+      const q = [[x, y]];
+      if (TB4.some(([a, b]) => tbWall7(L, x + a, y + b) === 2)) {
+        for (const [a, b] of TB4) if (tbOpen7(L, x + a, y + b)) q.push([x + a, y + b]);
+      }
+      return q;
+    };
+    for (const [a, b] of A(x0, y0)) for (const [c, d] of A(x1, y1)) if (hasLOS(L, tbC7(a), tbC7(b), tbC7(c), tbC7(d), true)) return true;
+    return false;
+  }
+  var tbSeeO7 = (L, a, b) => {
+    const [x0, y0] = tbT7(a), [x1, y1] = tbT7(b);
+    return tbSee7(L, x0, y0, x1, y1);
+  };
+  function tbHit7(G, u, e, at) {
+    const L = G.L, c = ozC7(G, u), W = TBW7[c], [x0, y0] = at || tbT7(u), [x1, y1] = tbT7(e), d = Math.hypot(x1 - x0, y1 - y0), R = W[2] + (u.en7 ? 2 : 0);
+    if (d > R + 0.5 || !tbSee7(L, x0, y0, x1, y1)) return null;
+    const cov = tbGun7(e) && !e.bs7 ? tbCov7(L, x1, y1, x0, y0) : 0;
+    let p = W[3] + (tbLv7(G, c) - 1) * 3 + (u.en7 ? 8 : 0) - Math.max(0, d - R * 0.5) * 3.2 - [0, 20, 38][cov] + (d <= 3.2 ? c === "black" ? -14 : 12 : 0) + (e.st7 || e.pn7 ? 8 : 0) + (e.type === "oz_nest" || (e.r || 14) > 20 ? 14 : 0);
+    p = Math.round(clamp(p, 5, 100));
+    if (p > 95) p = 100;
+    return { p, cov, d, cr: cov || !tbGun7(e) ? 12 : 34 };
+  }
+  var tbDm7 = (G, u) => {
+    const c = ozC7(G, u), W = TBW7[c], a = ozUp7(G, "guns") + Math.floor((tbLv7(G, c) - 1) / 2) + (u.en7 ? 2 : 0);
+    return [W[0] + a, W[1] + a];
+  };
+  var tbRoll7 = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
+  function tbHitU7(G, e, u, at) {
+    const L = G.L, D = ENEMY[e.type], R = Math.max(7, (D.range || 8) + 2), [x0, y0] = at || tbT7(e), [x1, y1] = tbT7(u), d = Math.hypot(x1 - x0, y1 - y0);
+    if (d > R + 0.5 || !tbSee7(L, x0, y0, x1, y1)) return null;
+    const cov = u.en7 || G.mga ? 0 : tbCov7(L, x1, y1, x0, y0);
+    return { p: clamp(Math.round(64 + Math.min(16, G.oz7.lv * 1.5) - Math.max(0, d - R * 0.5) * 2.6 - [0, 20, 38][cov] - (u.dk7 ? cov ? 22 : 12 : 0) + (u.en7 ? 8 : 0) + (e.bs7 ? 6 : 0)), 5, 95), cov, d };
+  }
+  function tbHurtE7(G, e, d, a, cr) {
+    if (!(e.hp > 0)) return;
+    d = Math.round(d);
+    e.awake = e.type !== "oz_nest" || e.awake;
+    e.hid7 = 0;
+    e.flash = 0.16;
+    e.hp -= d;
+    addText(G, e.x + (Math.random() - 0.5) * 12, e.y - 34, (cr ? "RIGHT ON IT. " : "") + "-" + d, cr ? "#ffd23f" : "#ffffff");
+    burst(G, e.x, e.y, e.type === "oz_nest" ? "#c8c870" : "#a02418", 9, 170);
+    const i = G.enemies.indexOf(e);
+    if (e.hp <= 0 && i >= 0) {
+      const nm = e.tag;
+      killEnemy(G, e, i);
+      const Z = G.oz7;
+      Z.en = Math.min(1, Z.en + 0.03);
+      if (nm) {
+        G.shake = Math.max(G.shake || 0, 0.4);
+        sfx("bomb");
+      }
+    }
+  }
+  function tbHurt7(G, u, d) {
+    const c = u.cv7 ? null : ozC7(G, u);
+    d = Math.round(d);
+    if (G.mga) {
+      addText(G, u.x, u.y - 90, "IT DIDN'T NOTICE", "#c8c8d8");
+      sfx("mcslam");
+      return;
+    }
+    u.hp -= d;
+    u.hurt = 0.25;
+    addText(G, u.x, u.y - 40, "-" + d, "#ff6a5a");
+    burst(G, u.x, u.y, u.en7 ? "#ffb040" : "#c03020", 10, 180);
+    sfx(u.en7 ? "mcslam" : "hurt");
+    G.shake = Math.max(G.shake || 0, 0.14);
+    if (u.hp > 0) return;
+    if (u.cv7) {
+      addText(G, u.x, u.y - 50, u.nameSet + " IS DEAD", "#ff7a5a");
+      G.survivors.splice(G.survivors.indexOf(u), 1);
+      burst(G, u.x, u.y, "#a02418", 24, 220);
+      return;
+    }
+    const Z = G.oz7;
+    Z.dn[c] = 1;
+    if (u.en7) {
+      addText(G, u.x, u.y - 60, ENG7[c][0] + " IS FINISHED", "#ff9a5a");
+      sfx("mcoff");
+      sfx("bomb");
+      burst(G, u.x, u.y, "#ffb040", 26, 260);
+      tbKit7(G, u, 0);
+      return;
+    }
+    u.hp = 0;
+    u.dn7 = 1;
+    u.a7 = 0;
+    u.ow7 = u.dk7 = 0;
+    addText(G, u.x, u.y - 60, OZNM7(c).toUpperCase() + " IS DOWN", "#ff7a5a");
+    sfx("mcoff");
+    ozSay7(G, c === "orange" ? "white" : c, { orange: "Sam's down. Sam's DOWN. Somebody get over there.", red: "Okay. Something important fell off, and it was me.", blue: "I'm fine. I'm lying down. I'm FINE.", yellow: "Give me a minute. Give me a few minutes.", green: "This is embarrassing. I'm the one who fixes this.", black: "I'm down. I'd rather nobody made a fuss.", white: "I'm down. Keep going. Then come back." }[c]);
+  }
+  function tbKit7(G, u, on) {
+    const c = ozC7(G, u), lv2 = tbLv7(G, c), pl = ozUp7(G, "plate");
+    if (on && !u.en7) {
+      u.fh7 = [u.dn7 ? 3 : u.hp, u.max];
+      u.dn7 = 0;
+      u.en7 = 1;
+      u.max = u.hp = 12 + Math.floor(lv2 / 2) + 2 * pl + (c === "blue" ? 3 : 0);
+    } else if (!on && u.en7) {
+      u.en7 = 0;
+      u.hp = Math.max(1, (u.fh7 || [4])[0]);
+      u.max = (u.fh7 || [0, 8])[1];
+    }
+    if (c === "orange") {
+      u.maxHp = u.max;
+      u.prim = on ? null : "assault";
+      u.ammo = 999;
+      u.useSide = false;
+      G.wear = on ? "iron" : null;
+      const S = suitSt(G);
+      S.kind = "orange";
+      S.gas = SUITGAS;
+      S.at = on ? "on" : "home";
+      S.pk = null;
+      u.sut6 = 0;
+    } else {
+      u.ft7 = on ? 0 : 1;
+      u.nameSet = on ? ENG7[c][0] : colorName(c);
+      u.r = on ? 22 : 13;
+      u.gun = { w: on ? "m_" + c : OZGN7[c], ammo: null };
+      u.tough = 0;
+    }
+  }
+  function* tbWait7(t) {
+    while (t > 0) t -= yield;
+  }
+  var tbLook7 = (G, x, y) => {
+    G.oz7.tb.cam = [x, y];
+  };
+  var tbFace7 = (u, x, y) => {
+    if (Math.hypot(x - u.x, y - u.y) > 1) u.face = u.ang = Math.atan2(y - u.y, x - u.x);
+  };
+  function tbStep7(u, x, y, v, dt) {
+    const d = Math.hypot(x - u.x, y - u.y), s = Math.min(d, v * dt);
+    tbFace7(u, x, y);
+    if (d > 0.01) {
+      u.x += (x - u.x) / d * s;
+      u.y += (y - u.y) / d * s;
+    }
+    u.lastX = u.x;
+    u.lastY = u.y;
+    u.walk = (u.walk || 0) + s * 0.085;
+    u.walkAmt = Math.min(1, (u.walkAmt || 0) + dt * 8);
+    return d - s < 0.5;
+  }
+  function* tbWalk7(G, u, P, v, cb) {
+    for (const [x, y] of P) {
+      let k = 0;
+      while (!tbStep7(u, tbC7(x), tbC7(y), v, k)) k = Math.min(0.06, yield) || 0.016;
+      if (cb && (yield* cb(x, y))) break;
+    }
+    u.walkAmt = 0;
+  }
+  function tbVis7(G) {
+    const A = tbUp7(G).concat(tbCiv7(G));
+    for (const e of G.enemies) e.hid7 = e.type !== "oz_nest" && !A.some((u) => tbD7(u, e) < (G.mga ? 18 : TBFAR7) && tbSeeO7(G.L, u, e)) ? 1 : 0;
+  }
+  function* tbWakes7(G, A, who) {
+    for (const e of A) {
+      e.awake = true;
+      e.hid7 = 0;
+      addText(G, e.x, e.y - 44, "!", "#ff6a4a");
+    }
+    sfx("alarm");
+    const D = G.sos.oz, m = G.oz7.m;
+    if (A[0]) tbLook7(G, A[0].x, A[0].y);
+    if (D.b && A.includes(D.b) && m.k === "horror") ozSay7(G, pick(G.oz7.who.filter((c) => c !== "orange").concat("orange")), pick(["Oh. Oh, no. There it is.", "That's it. That's the one. Nobody get near it.", "I'd like to go home now, please."]));
+    else if (!D.loud) {
+      D.loud = 1;
+      ozSay7(G, pick(G.oz7.who), pick(["They've seen us.", "Well. That's that.", "So much for quiet."]));
+    }
+    const M = [];
+    for (const e of A) if (tbGun7(e) && !e.bs7) {
+      const R = tbReach7(G, e, 4, (o) => o.type), t = who || tbUp7(G)[0];
+      if (!t) continue;
+      const [tx, ty] = tbT7(t);
+      let b = null, bs = -1;
+      for (const [k, d] of R.d) {
+        const x = k % G.L.W, y = Math.floor(k / G.L.W);
+        if (M.some((q) => q.k === k)) continue;
+        const s = tbCov7(G.L, x, y, tx, ty) * 10 - d + (Math.hypot(x - tx, y - ty) < 3 ? -20 : 0);
+        if (s > bs) {
+          bs = s;
+          b = k;
+        }
+      }
+      if (b != null && b !== R.s) M.push({ e, k: b, P: tbPath7(R, b) });
+    }
+    yield* tbWait7(0.35);
+    yield* tbAll7(G, M, 330);
+    tbVis7(G);
+    yield* tbWait7(0.2);
+  }
+  function* tbAll7(G, M, v, chk) {
+    for (const m of M) m.i = 0;
+    while (M.some((m) => m.i < m.P.length)) {
+      const dt = Math.min(0.06, yield) || 0.016;
+      for (const m of M) {
+        if (m.i >= m.P.length) continue;
+        if (!(m.e.hp > 0)) {
+          m.i = 99;
+          continue;
+        }
+        if (m.e.hid7 && !chk) {
+          const q = m.P[m.P.length - 1];
+          m.e.x = tbC7(q[0]);
+          m.e.y = tbC7(q[1]);
+          m.i = 99;
+          continue;
+        }
+        const [x, y] = m.P[m.i];
+        if (tbStep7(m.e, tbC7(x), tbC7(y), m.e.hid7 ? 2600 : v, dt)) {
+          m.i++;
+          if (chk) chk(m.e);
+        }
+        if (m.i >= m.P.length) m.e.walkAmt = 0;
+      }
+    }
+    for (const m of M) m.e.walkAmt = 0;
+  }
+  var tbSpots7 = (G) => {
+    const g = /* @__PURE__ */ new Set();
+    for (const e of G.enemies) if (!e.awake && e.hp > 0 && e.type !== "oz_nest" && tbUp7(G).some((u) => tbD7(u, e) <= (G.mga || u.en7 ? TBSEE7 + 3 : TBSEE7) && tbSeeO7(G.L, u, e))) g.add(e.g7);
+    return g.size ? G.enemies.filter((e) => e.hp > 0 && !e.awake && g.has(e.g7) && e.type !== "oz_nest") : [];
+  };
+  function* tbGo7(G, u, P) {
+    const B = G.oz7.tb;
+    B.hov = null;
+    u.ow7 = u.dk7 = 0;
+    yield* tbWalk7(G, u, P, u.en7 ? 260 : 300, function* () {
+      tbVis7(G);
+      B.cam = [u.x, u.y];
+      if (G.mga) {
+        const A = tbFoe7(G).filter((e) => tbD7(u, e) < 2.2);
+        if (A.length) {
+          sfx("bigstep");
+          G.shake = Math.max(G.shake || 0, 0.25);
+          for (const e of A) tbHurtE7(G, e, 8);
+        }
+      }
+      const W = tbSpots7(G);
+      if (W.length) {
+        u.walkAmt = 0;
+        yield* tbWakes7(G, W, u);
+        return true;
+      }
+      return false;
+    });
+    tbVis7(G);
+  }
+  function tbBang7(G, u, e, hit, w, col) {
+    const a = Math.atan2(e.y - u.y, e.x - u.x), o = hit ? 0 : (Math.random() < 0.5 ? -1 : 1) * (26 + Math.random() * 20), x1 = e.x + Math.cos(a + 1.57) * o + (hit ? 0 : Math.cos(a) * 60), y1 = e.y + Math.sin(a + 1.57) * o + (hit ? 0 : Math.sin(a) * 60);
+    u.recoil = 1;
+    fx6(G, { k: "rail", x0: u.x + Math.cos(a) * 32, y0: u.y + Math.sin(a) * 32, x1, y1, d: 0.13, c: col || "255,190,110" });
+    burst(G, u.x + Math.cos(a) * 34, u.y + Math.sin(a) * 34, "#ffd890", 3, 130);
+    if (!shotSnd(G, w, u.x, u.y, { key: "oz", k: 0.5 })) sfx("shoot");
+  }
+  function* tbShoot7(G, u, e, mod = 0) {
+    const Z = G.oz7, c = ozC7(G, u), H = tbHit7(G, u, e);
+    if (!H) return;
+    tbFace7(u, e.x, e.y);
+    tbLook7(G, (u.x + e.x) / 2, (u.y + e.y) / 2);
+    u.dk7 = 0;
+    yield* tbWait7(mod ? 0.12 : 0.3);
+    const hit = Math.random() * 100 < H.p + mod, n = { assault: 3, lmg: 5, mpistol: 3 }[TBW7[c][4]] || 1;
+    for (let i = 0; i < n; i++) {
+      tbBang7(G, u, e, hit, TBW7[c][4], ENG7[c] && ENG7[c][1].join(","));
+      yield* tbWait7(0.07);
+    }
+    if (hit) {
+      const cr = Math.random() * 100 < H.cr;
+      tbHurtE7(G, e, tbRoll7(tbDm7(G, u)) + (cr ? 3 : 0), 0, cr);
+    } else addText(G, e.x, e.y - 34, "MISSED", "#c8c8d8");
+    yield* tbWait7(0.38);
+    void Z;
+    const W = G.enemies.filter((q) => q.hp > 0 && !q.awake && q.type !== "oz_nest" && tbD7(u, q) < 8 && tbSeeO7(G.L, u, q));
+    if (W.length) {
+      const g = new Set(W.map((q) => q.g7));
+      yield* tbWakes7(G, G.enemies.filter((q) => q.hp > 0 && !q.awake && g.has(q.g7) && q.type !== "oz_nest"), u);
+    }
+  }
+  var tbLine7 = (G, u, x, y, w, R) => {
+    const a = Math.atan2(y - u.y, x - u.x);
+    return tbFoe7(G).filter((e) => {
+      const dx = e.x - u.x, dy = e.y - u.y, f = dx * Math.cos(a) + dy * Math.sin(a), s = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a));
+      return f > 0 && f < R * T && s < w * T;
+    });
+  };
+  function tbAim7(G, u, x, y) {
+    const c = ozC7(G, u), S = TBS7[c], [ux, uy] = tbT7(u), d = Math.hypot(x - ux, y - uy), P = { x: tbC7(x), y: tbC7(y) }, near2 = (r) => tbFoe7(G).filter((e) => tbD7(P, e) <= r);
+    if (G.mga) return { ok: d <= 5.5, hit: near2(2.1), R: 2.1 };
+    if (c === "orange") {
+      const q = tacAll7(G).find((v) => !v.dn7 && tbD7(P, v) < 1.2);
+      return { ok: !!q, who: q, R: 0.6, why: "Tap somebody of yours" };
+    }
+    if (c === "red") return { ok: d <= S[2] && tbSee7(G.L, ux, uy, x, y), hit: near2(S[3]), R: S[3] };
+    if (c === "green") return { ok: d <= S[2], R: S[3], us: [...ozAll7(G), ...tbCiv7(G)].filter((v) => tbD7(P, v) <= S[3]) };
+    if (c === "yellow") {
+      const a = Math.atan2(P.y - u.y, P.x - u.x);
+      return { ok: d > 0.5, cone: a, R: S[2], hit: tbFoe7(G).filter((e) => tbD7(u, e) <= S[2] && Math.abs(angDiff(Math.atan2(e.y - u.y, e.x - u.x), a)) < 0.62 && tbSeeO7(G.L, u, e)) };
+    }
+    if (c === "black") return { ok: d > 0.5, line: [P.x, P.y], R: S[2], hit: tbLine7(G, u, P.x, P.y, 0.75, S[2]).filter((e) => tbSeeO7(G.L, u, e)) };
+    if (c === "white") return { ok: true, self: 1, R: S[2], hit: tbFoe7(G).filter((e) => tbD7(u, e) <= S[2] && e.type !== "oz_nest") };
+    const occ = tbOcc7(G, u), ok = d <= S[2] && d > 0.5 && tbOpen7(G.L, x, y) && !occ.get(tbI7(G.L, x, y)) && hasLOS(G.L, u.x, u.y, P.x, P.y, true);
+    return { ok, line: [P.x, P.y], short: 1, hit: ok ? tbLine7(G, u, P.x, P.y, 1.2, d + 0.9) : [] };
+  }
+  function* tbSpec7(G, u, x, y) {
+    const B = G.oz7.tb, c = ozC7(G, u), A = tbAim7(G, u, x, y), P = { x: tbC7(x), y: tbC7(y) }, pw = ozUp7(G, "guns") + (u.en7 ? 3 : 0) + Math.floor((tbLv7(G, c) - 1) / 2);
+    B.sp = 0;
+    B.hov = null;
+    tbFace7(u, P.x, P.y);
+    u.dk7 = 0;
+    addText(G, u.x, u.y - 60, G.mga ? "THE LADDER" : TBS7[c][0], CKC9[c] || "#ffd23f");
+    tbLook7(G, (u.x + P.x) / 2, (u.y + P.y) / 2);
+    yield* tbWait7(0.3);
+    if (G.mga) {
+      u.a7--;
+      G.mga.sw = 0.3;
+      sfx("hyd1");
+      yield* tbWait7(0.2);
+      sfx("bomb");
+      G.shake = 0.5;
+      burst(G, P.x, P.y, "#ffb040", 26, 300);
+      for (let i = 0; i < 9; i++) puff(G, P.x, P.y, Math.cos(i * 0.7) * 110, Math.sin(i * 0.7) * 90, 0.9, "rgba(140,128,112,0.6)", 11);
+      for (const e of A.hit) tbHurtE7(G, e, e.bs7 ? 11 : 18);
+      yield* tbWait7(0.5);
+      return;
+    }
+    u.cd7 = TBS7[c][4] + 1;
+    u.a7 = u.en7 ? u.a7 - 1 : 0;
+    if (c === "orange") {
+      A.who.a7 = Math.max(A.who.a7 || 0, 0) + 1;
+      A.who.ow7 = A.who.dk7 = 0;
+      addText(G, A.who.x, A.who.y - 56, "ONE MORE", "#ff9a4a");
+      sfx("bell");
+      u.a7 = Math.max(0, u.a7);
+      B.sel = ozC7(G, A.who);
+      yield* tbWait7(0.4);
+    } else if (c === "red") {
+      for (let i = 0; i < 12; i++) {
+        const q = { x: P.x + (Math.random() - 0.5) * 130, y: P.y + (Math.random() - 0.5) * 110 };
+        tbBang7(G, u, q, 1, "lmg", "255,120,90");
+        burst(G, q.x, q.y, "#ffcf70", 4, 130);
+        yield* tbWait7(0.06);
+      }
+      for (const e of A.hit) {
+        tbHurtE7(G, e, 2 + pw);
+        if (!e.bs7) e.pn7 = 2;
+      }
+      yield* tbWait7(0.35);
+    } else if (c === "blue") {
+      sfx("mcroar");
+      const done = /* @__PURE__ */ new Set();
+      for (let k = 0; !tbStep7(u, P.x, P.y, 620, k); k = Math.min(0.05, yield) || 0.016) {
+        puff(G, u.x, u.y + 16, 0, 0, 0.5, "rgba(150,138,120,0.5)", 8);
+        B.cam = [u.x, u.y];
+        for (const e of A.hit) if (!done.has(e) && tbD7(u, e) < 1.25) {
+          done.add(e);
+          sfx("mcslam");
+          tbHurtE7(G, e, 4 + pw);
+          if (!e.bs7) e.st7 = 1;
+        }
+      }
+      for (const e of A.hit) if (!done.has(e) && tbD7(u, e) < 1.6) tbHurtE7(G, e, 4 + pw);
+      u.walkAmt = 0;
+      tbSort7(G, u);
+      tbVis7(G);
+      const W = tbSpots7(G);
+      if (W.length) yield* tbWakes7(G, W, u);
+      yield* tbWait7(0.3);
+    } else if (c === "yellow") {
+      G.shake = 0.35;
+      sfx("bomb");
+      for (let i = 0; i < 26; i++) {
+        const b = A.cone + (Math.random() - 0.5) * 1.1, v = 500 + Math.random() * 400;
+        G.parts.push({ x: u.x + Math.cos(A.cone) * 40, y: u.y + Math.sin(A.cone) * 40, vx: Math.cos(b) * v, vy: Math.sin(b) * v, life: 0.35, max: 0.35, color: i % 3 ? "#ffd23f" : "#fff2c0", size: 4 });
+      }
+      for (const e of A.hit) tbHurtE7(G, e, 5 + pw);
+      yield* tbWait7(0.5);
+    } else if (c === "green") {
+      for (let i = 0; i < 20; i++) puff(G, P.x + (Math.random() - 0.5) * 150, P.y + (Math.random() - 0.5) * 120, 0, -20, 1.2, "rgba(170,255,190,0.55)", 10);
+      sfx("revive");
+      for (const v of A.us) tbMend7(G, v, 5 + ozUp7(G, "med") * 2);
+      yield* tbWait7(0.5);
+    } else if (c === "black") {
+      const a = Math.atan2(P.y - u.y, P.x - u.x);
+      fx6(G, { k: "rail", x0: u.x + Math.cos(a) * 30, y0: u.y + Math.sin(a) * 30, x1: u.x + Math.cos(a) * 26 * T, y1: u.y + Math.sin(a) * 26 * T, d: 0.35, c: "220,225,255" });
+      sfx("heavy");
+      G.shake = 0.25;
+      for (const e of A.hit) tbHurtE7(G, e, 10 + pw);
+      yield* tbWait7(0.55);
+    } else if (c === "white") {
+      sfx("bell");
+      fx6(G, { k: "ring", x: u.x, y: u.y, x0: u.x, y0: u.y, r: TBS7.white[2] * T, R: TBS7.white[2] * T });
+      for (const e of A.hit) {
+        if (e.bs7) {
+          addText(G, e.x, e.y - 40, "DIDN'T CARE", "#c8c8d8");
+          continue;
+        }
+        e.st7 = 1;
+        e.awake = true;
+        addText(G, e.x, e.y - 40, "WHAT?", "#fff0b0");
+      }
+      yield* tbWait7(0.5);
+    }
+    tbVis7(G);
+  }
+  function tbMend7(G, v, n) {
+    if (v.dn7) {
+      v.dn7 = 0;
+      v.hp = Math.min(v.max, Math.max(3, n));
+      v.a7 = 0;
+      addText(G, v.x, v.y - 50, "BACK UP", "#9dffb0");
+      sfx("revive");
+    } else {
+      const a = v.hp;
+      v.hp = Math.min(v.max, v.hp + n);
+      if (v.hp > a) addText(G, v.x, v.y - 44, "+" + Math.round(v.hp - a), "#9dffb0");
+    }
+  }
+  function tbSort7(G, u) {
+    const L = G.L, occ = tbOcc7(G, u), [x, y] = tbT7(u);
+    for (let r = 0; r < 9; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
+      if (Math.max(Math.abs(a), Math.abs(b)) !== r || !tbOpen7(L, x + a, y + b) || occ.has(tbI7(L, x + a, y + b))) continue;
+      u.x = u.lastX = tbC7(x + a);
+      u.y = u.lastY = tbC7(y + b);
+      return;
+    }
+  }
+  function tbPut7(G, x, y, types, g, o = {}) {
+    const A = [], lv2 = G.oz7.lv, L = G.L;
+    types.forEach((ty, k) => {
+      const D = ENEMY[ty];
+      if (!D || G.enemies.length > 44) return;
+      const a = k * 2.4 + g, R = k ? (1.3 + k % 4 * 0.9) * (o.sp || 1) : 0, e = mkFoe(G, ty, tbC7(clamp(Math.round(x + Math.cos(a) * R * 1.2), 2, L.W - 3)), tbC7(clamp(Math.round(y + Math.sin(a) * R), 3, L.H - 4)), { sq: 1 });
+      G.enemies.push(e);
+      tbSort7(G, e);
+      e.hp = e.max = Math.round(o.hp || clamp((2.2 + Math.sqrt(D.hp) * 1.3) * (1 + 0.115 * (lv2 - 1)), 3, 32));
+      e.dm7 = clamp(Math.round(0.6 + Math.sqrt(D.dmg || 6) * 0.62 + lv2 / 4.5), 2, 9) + (o.nm ? 2 : 0);
+      e.mv7 = o.nm ? 5 : /runner|hound|hv_mouth/.test(ty) ? 8 : /crawler|brute|heavy|iron/.test(ty) ? 4 : tbMel7(e) ? 6 : 5;
+      if (ty === "mu_bull") e.mv7 = 9;
+      e.g7 = g;
+      e.awake = !!o.up;
+      e.face = e.ang = Math.random() * 6.28;
+      if (o.nm) {
+        e.tag = o.nm;
+        e.bs7 = 1;
+      }
+      if (o.mk) e.mk7 = 1;
+      if (o.house) e.oh7 = 1;
+      A.push(e);
+    });
+    return A;
+  }
+  function tbSet7(G) {
+    const q = G.sos, Z = G.oz7, m = Z.m, S = G.L.spots, lv2 = Z.lv, V = OZV7[m.v] || null, D = q.oz = { k: m.k, st: 0, tg: [], wn: 0, h: 0 };
+    G.enemies = [];
+    const nf = Math.min(8, 2 + Math.floor((lv2 + 1) * 0.48)), mix = (n, A, s = 0) => Array.from({ length: Math.max(1, Math.round(n)) }, (_, i) => A[(i + s) % A.length]);
+    const B = Z.tb = { n: 1, side: "us", sel: "orange", hov: null, tgt: null, sp: 0, co: null, cam: null, hit: [], ban: 0, wt: 3 };
+    if (m.k === "sab" || m.k === "res") {
+      D.tg = S.tg.map(([x, y, px, py], i) => ({ x: x * T, y: y * T, px, py, dn: 0, n: OZTG7[m.k][i % 3] }));
+      D.tg.forEach((o, i) => tbPut7(G, o.x / T, o.y / T + 1, [...mix(nf, V.t, i), ...lv2 > 3 + i * 2 ? [V.big] : []], i + 1));
+      if (lv2 > 1) tbPut7(G, S.mid[0][0] - 2, 18, mix(1 + lv2 * 0.2, V.t), 9);
+    } else if (m.k === "home") {
+      D.H = S.house[0];
+      D.mx = D.h = Math.round((42 + 3 * lv2) * (1 + 0.34 * ozUp7(G, "bag")));
+      D.wn = 3 + Math.min(2, Math.floor(lv2 / 4));
+      D.w = 0;
+      B.wt = 1;
+      D.f = OZF7[m.r][m.w % OZF7[m.r].length][0];
+      const v = opActor(G, [pick4(m.w, ["surv_12", "surv_31", "surv_10"]), D.f, "Are they gone?", ""], S.door[0][0] * T, (S.door[0][1] - 0.4) * T);
+      v.still = 1;
+      v.hp = v.max = 999;
+      v.gun = null;
+      D.v = v;
+      D.sd = [0, 3, 1, 2, 0, 1];
+    } else if (m.k === "ext") {
+      [[40, 11], [52, 24], [60, 9], [70, 19], [45, 25], [69, 28]].slice(0, 4 + Math.min(2, Math.floor(lv2 / 4))).forEach(([x, y], i) => tbPut7(G, x, y, mix(3 + lv2 * 0.6, OZD7, i * 2), i + 1, { mk: 1, sp: 1.2 }));
+      D.n0 = D.n = G.enemies.length;
+    } else if (m.k === "hive") {
+      S.nest.forEach(([x, y], i) => {
+        const e = mkFoe(G, "oz_nest", tbC7(x), tbC7(y), { sq: 1 });
+        G.enemies.push(e);
+        e.hp = e.max = 16 + 2 * lv2;
+        e.awake = false;
+        e.ng7 = i;
+        e.g7 = 0;
+        e.r = 30;
+        tbPut7(G, x + 2, y + 1, mix(2 + lv2 * 0.55, OZHV7, i), i + 1, { sp: 1.4 });
+      });
+      D.n = 3;
+    } else if (m.k === "horror") {
+      const [ty, nm] = OZH7[m.w % OZH7.length], [x, y] = S.lair[0];
+      D.nm = nm;
+      D.b = tbPut7(G, x, y, [ty], 1, { nm, hp: 42 + 9 * lv2 })[0];
+      S.lair.forEach(([a, b], i) => {
+        if (i) tbPut7(G, a, b, mix(2 + lv2 * 0.35, OZD7, i), i + 1);
+      });
+    } else {
+      const [x, y] = S.mid[0], fin = m.k === "fin", W2 = V || OZV7.order;
+      D.b = tbPut7(G, x + 2, y, [fin ? "o_marshal2" : W2.boss], 1, { nm: fin ? "THE MARSHAL" : W2.bn, hp: (fin ? 90 : 46) + 10 * lv2 })[0];
+      tbPut7(G, x - 8, y - 7, mix(nf, W2.t), 2);
+      tbPut7(G, x - 8, y + 7, mix(nf, W2.t, 2), 3);
+      tbPut7(G, x + 4, y + 1, [W2.big, ...mix(nf - 1, W2.t, 1)], 1);
+      if (fin) {
+        tbPut7(G, x + 9, y - 8, ["o_iron", "o_talon", "o_medic"], 4);
+        tbPut7(G, x + 9, y + 8, ["o_iron", "o_talon", "o_talon"], 5);
+        D.tg = S.tg.map(([a, b, px, py], i) => ({ x: a * T, y: b * T, px, py, dn: 0, n: OZTG7.fin[i] }));
+      }
+    }
+    ozSay7(G, "jj", { sab: "Three things, and they're all marked. They haven't seen you. You could keep it that way for a bit.", home: "You've got one turn till the first lot. Put somebody at the front door.", ext: "They're asleep, if that's the word. One bunch at a time, I'd say.", hive: "Three nests. Don't stand next to them. I don't know why I said that. Don't, though.", horror: "It's in one of those four corners. I can't tell which. Listen for it.", res: "Three cages, two in each. Walk them back to me when they're out.", boss: "That's all seven of you. I've never had all seven of you. Engines are nearly warm.", fin: "Twelve horns. Six of them are already off. I think you know which six." }[m.k]);
+  }
+  function tbFresh7(G) {
+    for (const u of ozAll7(G)) {
+      u.a7 = u.dn7 ? 0 : G.mga ? 4 : u.en7 ? 3 : 2;
+      u.ow7 = u.dk7 = 0;
+    }
+  }
+  var tbTgt7 = (G) => {
+    const C = tbCiv7(G), U = tbUp7(G);
+    return U.concat(C);
+  };
+  function tbWatch7(G, e) {
+    for (const u of tbUp7(G)) {
+      if (!u.ow7 || !(e.hp > 0)) continue;
+      const H = tbHit7(G, u, e);
+      if (!H) continue;
+      u.ow7 = 0;
+      e.hid7 = 0;
+      tbFace7(u, e.x, e.y);
+      const c = ozC7(G, u), hit = Math.random() * 100 < H.p - 8;
+      for (let i = 0; i < 3; i++) tbBang7(G, u, e, hit, TBW7[c][4], ENG7[c][1].join(","));
+      addText(G, u.x, u.y - 50, "WATCHING", CKC9[c] || "#ffd23f");
+      if (hit) tbHurtE7(G, e, tbRoll7(tbDm7(G, u)));
+      else addText(G, e.x, e.y - 34, "MISSED", "#c8c8d8");
+    }
+  }
+  function* tbFoes7(G) {
+    const D = G.sos.oz, L = G.L, Z = G.oz7;
+    let A = tbFoe7(G).filter((e) => e.awake && e.type !== "oz_nest");
+    for (const e of A) {
+      e.sk7 = 0;
+      if (e.st7 > 0) {
+        e.st7--;
+        e.sk7 = 1;
+        if (!e.hid7) addText(G, e.x, e.y - 40, "...", "#fff0b0");
+      }
+    }
+    A = A.filter((e) => !e.sk7);
+    const hr = D.H && [D.H[0], D.H[1] + 1, D.H[2], D.H[3]], atH = (e, r = 1.6) => hr && Math.max(hr[0] * T - e.x, 0, e.x - (hr[0] + hr[2]) * T) / T + Math.max(hr[1] * T - e.y, 0, e.y - (hr[1] + hr[3]) * T) / T < r, adj = (e) => tbTgt7(G).filter((u) => {
+      const [a, b] = tbT7(e), [x, y] = tbT7(u);
+      return Math.max(Math.abs(a - x), Math.abs(b - y)) <= 1 || G.mga && tbD7(e, u) < 2.3;
+    });
+    const ml = A.filter(tbMel7);
+    if (ml.length) {
+      const src = [], U = tbTgt7(G);
+      for (const u of U) src.push(tbT7(u));
+      if (hr) {
+        for (let x = hr[0] - 1; x <= hr[0] + hr[2]; x++) for (let y = hr[1] - 1; y <= hr[1] + hr[3]; y++) if (tbOpen7(L, x, y)) src.push([x, y]);
+      }
+      const F = bfs(L, src), occ = tbOcc7(G), M = [];
+      for (const e of ml) occ.delete(tbI7(L, ...tbT7(e)));
+      const fv = (x, y) => {
+        const v = F[tbI7(L, x, y)];
+        return v < 0 ? 999 : v;
+      };
+      ml.sort((a, b) => fv(...tbT7(a)) - fv(...tbT7(b)));
+      for (const e of ml) {
+        let [x, y] = tbT7(e);
+        const P = [], n = e.pn7 ? 0 : e.mv7;
+        let c = 0;
+        const near2 = (a, b) => U.some((u) => {
+          const [p, q] = tbT7(u);
+          return Math.max(Math.abs(a - p), Math.abs(b - q)) <= 1;
+        }) || hr && !U.some((u) => tbD7(u, e) < 4) && atH({ x: tbC7(a), y: tbC7(b) });
+        while (c < n && !near2(x, y)) {
+          let b = null, bs = fv(x, y) + 0.4;
+          for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) {
+            if (!p && !q || !tbOpen7(L, x + p, y + q) || p && q && (!tbOpen7(L, x + p, y) || !tbOpen7(L, x, y + q)) || occ.has(tbI7(L, x + p, y + q))) continue;
+            const s = fv(x + p, y + q) + (p && q ? -0.3 : 0) + (P.some((z) => z[0] === x + p && z[1] === y + q) ? 3 : 0);
+            if (s < bs) {
+              bs = s;
+              b = [x + p, y + q];
+            }
+          }
+          if (!b) break;
+          c += b[0] !== x && b[1] !== y ? 1.42 : 1;
+          [x, y] = b;
+          P.push(b);
+        }
+        occ.set(tbI7(L, x, y), e);
+        if (P.length) M.push({ e, P });
+      }
+      const sn = M.find((m) => !m.e.hid7) || M.find((m) => U.some((u) => Math.hypot(m.P[m.P.length - 1][0] - u.x / T, m.P[m.P.length - 1][1] - u.y / T) < 9));
+      if (sn) tbLook7(G, sn.e.hid7 ? tbC7(sn.P[sn.P.length - 1][0]) : sn.e.x, sn.e.hid7 ? tbC7(sn.P[sn.P.length - 1][1]) : sn.e.y);
+      yield* tbAll7(G, M, 330, (e) => {
+        const s = tbTgt7(G).some((u) => tbD7(u, e) < (G.mga ? 18 : TBFAR7) && tbSeeO7(L, u, e));
+        e.hid7 = s ? 0 : 1;
+        if (s) tbWatch7(G, e);
+      });
+      for (const e of ml) {
+        for (let k = 0; k < (e.bs7 ? 2 : 1); k++) {
+          if (!(e.hp > 0)) break;
+          const N = adj(e).sort((a, b) => (a.en7 ? 99 : a.hp) - (b.en7 ? 99 : b.hp)), u = N[0];
+          if (u) {
+            e.hid7 = 0;
+            tbFace7(e, u.x, u.y);
+            tbLook7(G, u.x, u.y);
+            const x0 = e.x, y0 = e.y;
+            for (let t = 0; t < 0.22; ) {
+              t += Math.min(0.06, yield) || 0.016;
+              const k2 = Math.sin(Math.min(1, t / 0.22) * Math.PI) * 0.45;
+              e.x = x0 + (u.x - x0) * k2;
+              e.y = y0 + (u.y - y0) * k2;
+            }
+            e.x = x0;
+            e.y = y0;
+            if (Math.random() * 100 < (u.dk7 ? 62 : 80)) tbHurt7(G, u, e.dm7 + (Math.random() < 0.3 ? 1 : 0));
+            else addText(G, u.x, u.y - 40, "MISSED", "#c8c8d8");
+            yield* tbWait7(0.16);
+          } else if (hr && atH(e)) {
+            D.h -= e.dm7;
+            D.hit = 1;
+            addText(G, e.x, e.y - 40, "-" + e.dm7, "#ffb070");
+            burst(G, e.x, e.y - 20, "#8a6a48", 10, 120);
+            sfx("plank");
+            G.shake = Math.max(G.shake || 0, 0.1);
+            yield* tbWait7(0.12);
+          }
+        }
+      }
+      if (D.H && D.h < D.mx * 0.5 && !D.s5) {
+        D.s5 = 1;
+        ozSay7(G, "jj", "That's half a house. Could we keep the other half?");
+      }
+    }
+    for (const e of A.filter(tbGun7)) for (let k = 0; k < (e.bs7 ? 2 : 1); k++) {
+      if (!(e.hp > 0)) break;
+      const U = tbTgt7(G);
+      if (!U.length) break;
+      const bestAt = (x, y) => {
+        let b2 = null;
+        for (const u of U) {
+          const H = tbHitU7(G, e, u, [x, y]);
+          if (H && (!b2 || H.p + (u.hp <= e.dm7 ? 12 : 0) > b2.s)) b2 = { u, p: H.p, s: H.p + (u.hp <= e.dm7 ? 12 : 0) };
+        }
+        return b2;
+      };
+      if (!k && !e.pn7) {
+        const R = tbReach7(G, e, e.mv7, (o) => o.type), nr = U.reduce((a, u) => tbD7(u, e) < tbD7(a, e) ? u : a, U[0]), [nx, ny] = tbT7(nr), val = (x, y, d) => {
+          const b3 = bestAt(x, y);
+          return (b3 ? 34 + b3.s * 0.6 : -Math.hypot(x - nx, y - ny) * 2.2) + tbCov7(L, x, y, nx, ny) * (e.bs7 ? 4 : 13) - d * 0.8 - (Math.hypot(x - nx, y - ny) < 3 ? 14 : 0);
+        };
+        const [ex, ey] = tbT7(e);
+        let b2 = null, bs = val(ex, ey, 0) + 5;
+        for (const [i, d] of R.d) {
+          if (i === R.s) continue;
+          const s = val(i % L.W, Math.floor(i / L.W), d);
+          if (s > bs) {
+            bs = s;
+            b2 = i;
+          }
+        }
+        if (b2 == null && !bestAt(ex, ey)) {
+          const F = bfs(L, U.map(tbT7));
+          let f0 = F[tbI7(L, ex, ey)];
+          for (const [i] of R.d) if (F[i] >= 0 && F[i] < f0) {
+            f0 = F[i];
+            b2 = i;
+          }
+        }
+        if (b2 != null) {
+          const P = tbPath7(R, b2), see = !e.hid7 || P.some(([x, y]) => U.some((u) => Math.hypot(x - u.x / T, y - u.y / T) < TBFAR7 && tbSee7(L, x, y, ...tbT7(u))));
+          if (see) {
+            e.hid7 = 0;
+            tbLook7(G, e.x, e.y);
+            yield* tbWait7(0.12);
+            yield* tbWalk7(G, e, P, 340, function* (x, y) {
+              G.oz7.tb.cam = [tbC7(x), tbC7(y)];
+              tbWatch7(G, e);
+              return !(e.hp > 0);
+            });
+          } else {
+            e.x = tbC7(P[P.length - 1][0]);
+            e.y = tbC7(P[P.length - 1][1]);
+          }
+        }
+        if (!(e.hp > 0)) break;
+      }
+      const b = bestAt(...tbT7(e));
+      if (b) {
+        e.hid7 = 0;
+        tbFace7(e, b.u.x, b.u.y);
+        tbLook7(G, (e.x + b.u.x) / 2, (e.y + b.u.y) / 2);
+        yield* tbWait7(0.26);
+        const hit = Math.random() * 100 < b.p, gn = ENEMY[e.type].gun, w = /lmg|mini/.test(gn) ? "lmg" : /saw/.test(gn) ? "shotgun" : /pistol/.test(gn) ? "lpistol" : /bow|scythe|censer|molo/.test(gn) ? "crossbow" : "assault";
+        for (let i = 0; i < (w === "assault" ? 3 : w === "lmg" ? 5 : 1); i++) {
+          tbBang7(G, e, b.u, hit, w, "255,120,90");
+          yield* tbWait7(0.06);
+        }
+        if (hit) tbHurt7(G, b.u, e.dm7 + (Math.random() < 0.15 ? 2 : 0));
+        else addText(G, b.u.x, b.u.y - 40, "MISSED", "#c8c8d8");
+        yield* tbWait7(0.26);
+      }
+    }
+    for (const e of tbFoe7(G)) if (e.pn7 > 0) e.pn7--;
+    void Z;
+  }
+  function tbWave7(G, n, A, sd, o = {}) {
+    const L = G.L, [cx, cy] = o.at || G.L.spots.mid[0], f = 13;
+    const x = sd === 0 ? cx + f : sd === 1 ? cx - f : cx, y = sd === 2 ? cy - f : sd === 3 ? cy + f * 0.8 : cy;
+    return tbPut7(G, clamp(x, 3, L.W - 4), clamp(y, 4, L.H - 5), ozMix7(n, A), 40 + sd, { up: 1, sp: 1.5, ...o });
+  }
+  function* tbThem7(G) {
+    const Z = G.oz7, B = Z.tb, D = G.sos.oz, m = Z.m, L = G.L, lv2 = Z.lv, V = OZV7[m.v] || OZV7.order, [mx, my] = L.spots.mine[0];
+    B.side = "them";
+    B.ban = 1.3;
+    B.hov = B.tgt = null;
+    B.sp = 0;
+    B.msg = "";
+    D.hit = 0;
+    sfx("open");
+    for (const o of D.tg) if (o.f) {
+      o.f = 0;
+      tbLook7(G, o.x, o.y);
+      yield* tbWait7(0.45);
+      const pr = L.props.find((p) => p.x === o.px && p.y === o.py && PROPS[p.name]);
+      if (pr) {
+        const P = PROPS[pr.name];
+        L.props.splice(L.props.indexOf(pr), 1);
+        for (let y = pr.y; y < pr.y + P[1]; y++) for (let x = pr.x; x < pr.x + P[0]; x++) L.g[y * L.W + x] = FLOOR;
+        L.low = null;
+      }
+      o.sm = 1;
+      G.fx.push({ kind: "boom", x: (o.px + 1.2) * T, y: (o.py + 1.2) * T, t: 0, rot: 0, size: 250 });
+      burst(G, (o.px + 1.2) * T, (o.py + 1.2) * T, "#ff8c42", 34, 300);
+      G.shake = 0.5;
+      sfx("bigboom");
+      for (const e of tbFoe7(G)) if (tbD7(e, o) < 3.6) tbHurtE7(G, e, 9);
+      for (const u2 of tbUp7(G)) if (tbD7(u2, o) < 2.7) {
+        addText(G, u2.x, u2.y - 58, "TOO CLOSE", "#ffb08a");
+        tbHurt7(G, u2, 3);
+      }
+      yield* tbWait7(0.7);
+    }
+    for (const c of tbCiv7(G)) {
+      const U = tbUp7(G);
+      if (!U.length) break;
+      const ld = U.reduce((a, u2) => Math.hypot(u2.x - mx * T, u2.y - my * T) + tbD7(u2, c) * T * 1.5 < Math.hypot(a.x - mx * T, a.y - my * T) + tbD7(a, c) * T * 1.5 ? u2 : a, U[0]), R = tbReach7(G, c, 12, (o) => !o.type);
+      let b = null, bs = tbD7(ld, c) - 0.3;
+      for (const [k, d] of R.d) {
+        const x = k % L.W, y = Math.floor(k / L.W), s2 = Math.hypot(x - ld.x / T + 0.5, y - ld.y / T + 0.5) + d * 0.02;
+        if (s2 < bs && s2 > 0.8) {
+          bs = s2;
+          b = k;
+        }
+      }
+      if (b != null && b !== R.s) {
+        const P = tbPath7(R, b);
+        yield* tbWalk7(G, c, P, 420);
+      }
+    }
+    yield* tbFoes7(G);
+    for (const e of tbFoe7(G)) if (e.type === "oz_nest" && (B.n + e.ng7) % 2 === 0 && tbFoe7(G).length < 26) {
+      const nr = tbUp7(G).some((u2) => tbD7(u2, e) < 16);
+      if (nr) {
+        e.pu7 = 1;
+        tbLook7(G, e.x, e.y);
+        sndAt(G, "squish", e.x, e.y, { key: "sq", gap: 0.05, vol: 1 });
+        yield* tbWait7(0.4);
+        tbPut7(G, e.x / T - 0.5 + 2, e.y / T - 0.5 + 1, [pick(OZHV7)], e.ng7 + 1, { up: 1 });
+        burst(G, e.x, e.y, "#c8c870", 14, 200);
+        yield* tbWait7(0.2);
+      }
+    }
+    B.wt--;
+    if (m.k === "home") {
+      if (B.wt <= 0 && D.w < D.wn) {
+        const sd = D.sd[(D.w + m.id) % 6], A = m.v ? V.t : OZD7, at = [44, 18];
+        D.w++;
+        B.wt = 2;
+        const W = tbWave7(G, 3 + lv2 * 0.55 + D.w * 0.8, A, sd, { at, house: 1 });
+        if (D.w > 2) tbWave7(G, 2 + lv2 * 0.35, A, (sd + 2) % 4, { at, house: 1 });
+        sfx("alarm");
+        ozSay7(G, "jj", "From the " + ["east", "west", "north", "south"][sd] + "." + (D.w === D.wn ? " That's the last of them." : ""));
+        if (W[0]) {
+          W.forEach((e) => {
+            e.hid7 = 0;
+          });
+          tbLook7(G, W[0].x, W[0].y);
+          yield* tbWait7(0.9);
+        }
+      }
+    } else if ((m.k === "sab" || m.k === "res") && D.st || m.k === "fin" && D.st || m.k === "horror" && D.b && D.b.awake) {
+      if (B.wt <= 0) {
+        B.wt = m.k === "horror" ? 4 : m.k === "fin" ? 2 : 3;
+        if (tbFoe7(G).filter((e) => e.awake).length < 9) {
+          const u2 = tbUp7(G)[0], at = u2 ? [clamp(u2.x / T, 14, L.W - 14), 18] : L.spots.mid[0], W = tbWave7(G, 2 + lv2 * 0.35, m.k === "horror" ? OZD7 : V.t, m.k === "horror" ? 2 + rnd(2) : 0, { at });
+          ozSay7(G, "jj", "There's more of them. Behind you.");
+          if (W[0]) {
+            tbLook7(G, W[0].x, W[0].y);
+            tbVis7(G);
+            yield* tbWait7(0.7);
+          }
+        }
+      }
+    } else B.wt = Math.max(B.wt, 2);
+    if (G.mga) {
+      B.mg--;
+      if (B.mg <= 0) {
+        const M = G.mga;
+        M.s = 2;
+        M.t = 0;
+        sfx("hyd2");
+        sfx("mcoff");
+        M.c.forEach((c, i) => {
+          const a = i * 1.047 + 0.5;
+          c.x = G.players[0].x + Math.cos(a) * 2.6 * T;
+          c.y = G.players[0].y + Math.sin(a) * 2.2 * T;
+        });
+        yield* tbWait7(1.3);
+        mgEnd9(G);
+        G.mgR = 0;
+        for (const u2 of tacAll7(G)) {
+          u2.hp = u2.max;
+          tbSort7(G, u2);
+        }
+        Z.eng = 1;
+      }
+    }
+    if (Z.eng > 0) {
+      Z.eng--;
+      if (Z.eng <= 0) {
+        for (const u2 of ozAll7(G)) {
+          if (u2.en7) tbKit7(G, u2, 0);
+          puff(G, u2.x, u2.y, 0, -30, 1.2, "rgba(120,120,118,0.6)", 16);
+        }
+        G.wear = null;
+        sfx("mcoff");
+        ozSay7(G, "jj", "That's all the gas. They're walking home. So are you.");
+      }
+    } else Z.en = Math.min(1, Z.en + 0.065 * (1 + 0.25 * ozUp7(G, "rad")));
+    for (const u2 of ozAll7(G)) if (u2.cd7 > 0) u2.cd7--;
+    B.n++;
+    B.side = "us";
+    B.ban = 1.1;
+    tbFresh7(G);
+    tbVis7(G);
+    if (tbEnd7(G)) return;
+    const s = tbU7(G, B.sel);
+    if (!s || s.dn7) B.sel = tbUp7(G)[0] ? ozC7(G, tbUp7(G)[0]) : "orange";
+    const u = tbU7(G, B.sel);
+    if (u) tbLook7(G, u.x, u.y);
+    sfx("go");
+    tbKeep7(G);
+  }
+  function tbEnd7(G) {
+    const Z = G.oz7, D = G.sos.oz, m = Z.m, [mx, my] = G.L.spots.mine[0], U = tbUp7(G), F = tbFoe7(G), C = tbCiv7(G), at = (u) => Math.hypot(u.x / T - mx, u.y / T - my) < 5.2;
+    if (Z.end) return true;
+    if (!U.length) {
+      ozEnd7(G, false, "Nobody was left standing. J dragged all of you out by the boots.");
+      return true;
+    }
+    if (m.k === "sab" || m.k === "res") {
+      if (!D.st && D.tg.every((o) => o.dn)) {
+        D.st = 1;
+        Z.tb.wt = 2;
+        ozSay7(G, "jj", m.k === "sab" ? "Lovely. Now come home. They've called somebody." : "That's six. Bring them to the truck. I've got the kettle on.");
+      }
+      if (D.st) {
+        if (m.k === "res" && !C.length) {
+          ozEnd7(G, false, "You got the doors open. None of them got to the truck.");
+          return true;
+        }
+        D.in = U.filter(at).length + C.filter(at).length;
+        D.all = U.length + C.length;
+        if (D.in >= D.all && !D.tg.some((o) => o.f)) {
+          Z.sv = C.length;
+          ozEnd7(G, true);
+        }
+      }
+    } else if (m.k === "home") {
+      if (D.h <= 0) {
+        D.h = 0;
+        const [hx, hy, hw, hh] = D.H;
+        for (let i = 0; i < 5; i++) G.fx.push({ kind: "boom", x: (hx + Math.random() * hw) * T, y: (hy + Math.random() * hh) * T, t: 0, rot: 0, size: 200 });
+        sfx("bigboom");
+        ozEnd7(G, false, "The house came down.");
+      } else if (D.w >= D.wn && !F.length) {
+        Z.sv = 3;
+        ozEnd7(G, true);
+      }
+    } else if (m.k === "ext") {
+      D.n = F.filter((e) => e.mk7).length;
+      if (!D.n) ozEnd7(G, true);
+    } else if (m.k === "hive") {
+      D.n = F.filter((e) => e.type === "oz_nest").length;
+      if (!D.n) ozEnd7(G, true);
+    } else if (m.k === "fin") {
+      if (D.b && !(D.b.hp > 0) && !D.st) {
+        D.st = 1;
+        Z.tb.wt = 2;
+        ozSay7(G, "orange", "He's down. Leave him. Get the switches.");
+      }
+      if (D.st && D.tg.every((o) => o.dn)) ozEnd7(G, true);
+    } else if (D.b && !(D.b.hp > 0)) ozEnd7(G, true);
+    return !!Z.end;
+  }
+  var tbActs7 = (G, u) => {
+    const D = G.sos.oz, A = [];
+    if (!u || u.dn7 || G.mga) return A;
+    const dn = ozAll7(G).find((v) => v.dn7 && v !== u && tbD7(u, v) < 1.9);
+    if (dn) A.push({ t: "GET UP", s: "stand " + OZNM7(ozC7(G, dn)) + " up", dn });
+    if (D.tg.length && !(D.k === "fin" && !D.st)) {
+      const o = D.tg.filter((q) => !q.dn && Math.hypot(q.x - u.x, q.y - u.y) < 2.35 * T)[0];
+      if (o) A.push({ t: D.k === "sab" ? "PLANT IT" : D.k === "res" ? "OPEN IT" : "SWITCH OFF", s: o.n.toLowerCase(), o });
+    }
+    return A;
+  };
+  function* tbAct7(G, u, a) {
+    const c = ozC7(G, u), D = G.sos.oz;
+    tbFace7(u, a.dn ? a.dn.x : a.o.px * T + 40, a.dn ? a.dn.y : a.o.py * T + 40);
+    if (a.dn || !ozUp7(G, "tool")) u.a7--;
+    if (a.dn) {
+      yield* tbWait7(0.35);
+      tbMend7(G, a.dn, 3 + ozUp7(G, "med") * 2);
+      yield* tbWait7(0.3);
+      return;
+    }
+    const o = a.o;
+    o.dn = 1;
+    if (D.k === "sab") {
+      o.f = 1;
+      sfx("place");
+      addText(G, o.x, o.y - 50, "IT GOES WHEN YOUR TURN ENDS", "#ffd23f");
+      ozSay7(G, c, pick(["It's lit. Move.", "Charge is down. Everybody back.", "Three seconds. Two and a half. Move."]));
+    } else if (D.k === "res") {
+      sfx("door");
+      for (let k = 0; k < 2; k++) {
+        jcSv7(G, { x: o.x + (k - 0.5) * 48, y: o.y - 6 });
+        const v = G.survivors[G.survivors.length - 1];
+        v.hp = v.max = 5;
+        v.still = 1;
+        tbSort7(G, v);
+      }
+      G.talk = null;
+      ozSay7(G, c, pick(["You're all right. Hold on to my coat.", "Out you come. Both of you.", "We're the fire department. Sort of."]));
+    } else {
+      sfx("switch");
+      addText(G, o.x, o.y - 50, "OFF", "#9dffb0");
+      ozSay7(G, "orange", pick(["Seven.", "That's another one.", "Keep going. Don't look at it."]));
+    }
+    yield* tbWait7(0.45);
+  }
+  function* tbEng7(G) {
+    const Z = G.oz7;
+    Z.eng = 3 + Math.min(2, ozUp7(G, "rad"));
+    Z.en = 0;
+    ozSay7(G, "orange", pick(["Everybody up. Bring the big ones.", "All right. Engines.", "J. Send them in."]));
+    sfx("mcstart");
+    sfx("bell");
+    for (const u of ozAll7(G)) {
+      tbKit7(G, u, 1);
+      u.a7 = 3;
+      u.ow7 = u.dk7 = 0;
+      burst(G, u.x, u.y, CKC9[ozC7(G, u)] || "#ff8c42", 26, 260);
+      for (let i = 0; i < 8; i++) puff(G, u.x, u.y, Math.cos(i * 0.785) * 120, Math.sin(i * 0.785) * 90, 0.9, "rgba(190,180,160,0.6)", 12);
+      G.shake = 0.3;
+      sfx("mcslam");
+      tbLook7(G, u.x, u.y);
+      yield* tbWait7(0.2);
+    }
+    tbVis7(G);
+    yield* tbWait7(0.3);
+    const W = tbSpots7(G);
+    if (W.length) yield* tbWakes7(G, W);
+  }
+  var tbFull7 = (G) => {
+    const A = ozAll7(G);
+    return A.length >= 7 && A.every((u) => u.en7 && u.a7 >= 3);
+  };
+  function* tbMega7(G) {
+    const p = G.players[0], B = G.oz7.tb, pals = tacAll7(G);
+    B.hov = B.tgt = null;
+    B.sp = 0;
+    B.sel = "orange";
+    G.survivors = G.survivors.filter((v) => !v.cm7);
+    G.mga = { L: G.L, s: 0, t: 0, st: 0, hit: 0, pals, c: cmSix9(G).map((k) => {
+      const v = pals.find((q) => q.cm7 === k) || p;
+      return { k, x: v.x, y: v.y };
+    }) };
+    sfx("alarm");
+    sfx("hyd2");
+    tbLook7(G, p.x, p.y);
+    vidGo7(G, "art/vid/seven.mp4");
+    yield;
+    yield* tbWait7(3.1);
+    const M = G.mga;
+    M.s = 1;
+    M.t = 0;
+    sfx("mcroar");
+    sfx("bomb");
+    G.shake = 0.9;
+    for (const e of tbFoe7(G)) if (tbD7(e, p) < 4) tbHurtE7(G, e, 8);
+    for (let i = 0; i < 16; i++) {
+      const a = i * 0.393;
+      puff(G, p.x + Math.cos(a) * 60, p.y + Math.sin(a) * 50, Math.cos(a) * 150, Math.sin(a) * 110, 1.1, "rgba(150,138,120,0.6)", 12);
+    }
+    B.mg = 3;
+    p.a7 = 4;
+    tbVis7(G);
+    ozSay7(G, "white", "I can see the river. Keep walking. I can see everything.");
+    yield* tbWait7(0.5);
+  }
+  function tbRun7(G, gen) {
+    const B = G.oz7.tb;
+    B.co = (function* () {
+      yield* gen;
+      if (tbEnd7(G)) return;
+      const u = tbU7(G, B.sel), L = tbUp7(G).filter((v) => v.a7 > 0);
+      if (B.tgt && !(B.tgt.hp > 0)) B.tgt = null;
+      if (B.side === "us" && !L.length) {
+        yield* tbWait7(0.55);
+        yield* tbThem7(G);
+        return;
+      }
+      if (B.side === "us" && (!u || u.a7 <= 0 || u.dn7)) {
+        const n = L[0];
+        B.sel = ozC7(G, n);
+        B.tgt = null;
+        tbLook7(G, n.x, n.y);
+      }
+    })();
+  }
+  function tbFx7(G, dt) {
+    G.time += dt;
+    G.shake = Math.max(0, (G.shake || 0) - dt);
+    for (let i = G.parts.length - 1; i >= 0; i--) {
+      const q = G.parts[i];
+      q.life -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      q.vx *= 0.9;
+      q.vy *= 0.9;
+      if (q.life <= 0) G.parts.splice(i, 1);
+    }
+    for (let i = G.fx.length - 1; i >= 0; i--) {
+      G.fx[i].t += dt;
+      if (G.fx[i].t > FX_DUR[G.fx[i].kind || "burst"]) G.fx.splice(i, 1);
+    }
+    for (let i = G.texts.length - 1; i >= 0; i--) {
+      const t = G.texts[i];
+      t.life -= dt * 0.85;
+      t.y -= 26 * dt;
+      if (t.life <= 0) G.texts.splice(i, 1);
+    }
+    if (G.fx6) {
+      for (const f of G.fx6) f.t += dt;
+      G.fx6 = G.fx6.filter((f) => f.t < f.d && f.L === G.L);
+    }
+    for (const e of G.enemies) {
+      e.flash = Math.max(0, (e.flash || 0) - dt);
+      e.wob = (e.wob || 0) + dt;
+      e.pu7 = Math.max(0, (e.pu7 || 0) - dt * 1.6);
+    }
+    for (const u of [...G.players, ...G.survivors]) {
+      u.recoil = Math.max(0, (u.recoil || 0) - dt * 6);
+      u.hurt = Math.max(0, (u.hurt || 0) - dt);
+    }
+    for (const o of G.sos && G.sos.oz && G.sos.oz.tg || []) if (o.sm && Math.random() < dt * 9) puff(G, (o.px + 1 + Math.random()) * T, (o.py + 1.4) * T, (Math.random() - 0.5) * 18, -46, 1.8, "rgba(50,46,44,0.6)", 13);
+    for (const u of ozAll7(G)) if (u.dn7 && Math.random() < dt * 5) puff(G, u.x + (Math.random() - 0.5) * 30, u.y - 8, 0, -30, 1, "rgba(70,68,66,0.5)", 6);
+    if (G.pickups.length) G.pickups = [];
+  }
+  function ozTick7(G, dt, inp) {
+    const Z = G.oz7, p = G.players[0];
+    if (!Z || !p) return;
+    G.wev = null;
+    G.wantWev = false;
+    G.news = [];
+    G.cd9 = null;
+    G.stk7 = 0;
+    if (G.banner) G.banner = null;
+    if (G.talk) G.talk = null;
+    Z.t += dt;
+    if (!G.tac7) {
+      G.tac7 = { c: "orange", cx: p.x, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 0, z: 0.86 };
+      tacEl7(G, true);
+    }
+    const K = G.tac7, B = Z.tb;
+    K.live = 0;
+    if (!B) return;
+    if (TEL7 == null) tacEl7(G, true);
+    const i0 = inp && inp[0] || {};
+    if (i0.mx || i0.my) {
+      K.cx = clamp(K.cx + i0.mx * 900 * dt, 0, G.L.W * T);
+      K.cy = clamp(K.cy + i0.my * 900 * dt, 0, G.L.H * T);
+      B.cam = null;
+    }
+    for (const q of inp || []) if (q) for (const k in q) q[k] = typeof q[k] === "number" ? 0 : typeof q[k] === "boolean" ? false : q[k];
+    for (const s of Z.say) s.n += dt;
+    if (Z.say[0] && Z.say[0].n > (Z.say[1] ? 2.6 : 4.8)) Z.say.shift();
+    suitSt(G).gas = SUITGAS;
+    p.maxHp = p.max || 9;
+    p.stam = 100;
+    p.down = false;
+    p.inv = 0;
+    if (G.players[1]) G.players[1].away = true;
+    B.ban = Math.max(0, B.ban - dt);
+    if (G.mga) G.mga.t += dt;
+    if (G.mga && G.mga.sw) G.mga.sw = Math.max(0, G.mga.sw - dt);
+    tbFx7(G, dt);
+    if (Z.end) {
+      Z.end.at += dt;
+      if (Z.end.at > 2.8 && !Z.end.out) {
+        Z.end.out = 1;
+        if (G.mga) mgEnd9(G);
+        G.wantOz7 = 1;
+      }
+    }
+    if (B.cam) {
+      const k = 1 - Math.exp(-dt * 7);
+      K.cx += (B.cam[0] - K.cx) * k;
+      K.cy += (B.cam[1] - K.cy) * k;
+      if (Math.hypot(B.cam[0] - K.cx, B.cam[1] - K.cy) < 5) B.cam = null;
+    }
+    if (B.co && !Z.end && dt > 0 && !(performance.now() - (window.__ld7 || 0) < 200)) {
+      try {
+        const r = B.co.next(dt * (B.side === "them" ? 1.15 : 1));
+        if (r.done) B.co = null;
+      } catch (x) {
+        oops(x);
+        B.co = null;
+        if (B.side === "them") {
+          B.side = "us";
+          B.n++;
+          tbFresh7(G);
+        }
+      }
+    }
+  }
+  function tbKeep7(G) {
+    const Z = G.oz7, B = Z.tb, D = G.sos.oz;
+    if (Z.end || G.mga) return;
+    const f = (v) => Math.round(v * 10) / 10;
+    Z.O.ms = { m: Z.m, who: Z.who, lv: Z.lv, n: B.n, wt: B.wt, en: Z.en, eng: Z.eng, dn: Z.dn, D: { st: D.st, w: D.w, h: D.h, loud: D.loud, tg: D.tg.map((o) => [o.dn, o.sm || 0]), b: D.b ? D.b.hp > 0 : 0 }, u: ozAll7(G).map((u) => [ozC7(G, u), f(u.x), f(u.y), u.hp, u.max, u.dn7 || 0, u.cd7 || 0, u.en7 || 0, u.fh7 || 0]), c: tbCiv7(G).map((v) => [f(v.x), f(v.y), v.hp]), e: tbFoe7(G).map((e) => [e.type, f(e.x), f(e.y), e.hp, e.max, e.awake ? 1 : 0, e.g7 || 0, e.tag || 0, e.mk7 || 0, e.ng7 ?? -1, e.dm7, e.mv7, e.pn7 || 0, e.st7 || 0]), hk: (Z.hk || []).map((o) => [f(o.x), f(o.y)]) };
+    ozKeep7(Z.O);
+  }
+  function tbBack7(G, s) {
+    const Z = G.oz7, B = Z.tb, D = G.sos.oz, L = G.L;
+    Z.say = [];
+    B.n = s.n;
+    B.wt = s.wt;
+    Z.en = s.en;
+    Z.eng = s.eng;
+    Z.dn = s.dn || {};
+    D.st = s.D.st;
+    D.w = s.D.w;
+    D.h = s.D.h;
+    D.loud = s.D.loud;
+    s.D.tg.forEach(([dn, sm], i) => {
+      const o = D.tg[i];
+      if (!o) return;
+      o.dn = dn;
+      o.sm = sm;
+      if (sm) {
+        const pr = L.props.find((p) => p.x === o.px && p.y === o.py && PROPS[p.name]);
+        if (pr) {
+          const P = PROPS[pr.name];
+          L.props.splice(L.props.indexOf(pr), 1);
+          for (let y = pr.y; y < pr.y + P[1]; y++) for (let x = pr.x; x < pr.x + P[0]; x++) L.g[y * L.W + x] = FLOOR;
+          L.low = null;
+        }
+      }
+    });
+    for (const [c, x, y, hp, mx, dn, cd, en, fh] of s.u) {
+      const u2 = tbU7(G, c);
+      if (!u2) continue;
+      if (en) tbKit7(G, u2, 1);
+      Object.assign(u2, { x, y, lastX: x, lastY: y, hp, max: mx, dn7: dn, cd7: cd });
+      if (fh) u2.fh7 = fh;
+    }
+    s.c.forEach(([x, y, hp]) => {
+      jcSv7(G, { x, y: y - 46 });
+      const v = G.survivors[G.survivors.length - 1];
+      v.hp = hp;
+      v.max = 5;
+      v.still = 1;
+      v.x = x;
+      v.y = y;
+    });
+    G.talk = null;
+    G.enemies = [];
+    for (const [ty, x, y, hp, mx, aw, g, tag, mk, ng, dm, mv, pn, st] of s.e) {
+      const e = mkFoe(G, ty, x, y, { sq: 1 });
+      Object.assign(e, { hp, max: mx, awake: !!aw, g7: g, dm7: dm, mv7: mv, pn7: pn, st7: st });
+      if (tag) {
+        e.tag = tag;
+        e.bs7 = 1;
+        D.b = e;
+      }
+      if (mk) e.mk7 = 1;
+      if (ng >= 0) e.ng7 = ng;
+      G.enemies.push(e);
+    }
+    if (!s.D.b && D.b && !G.enemies.includes(D.b)) D.b = { hp: 0, max: 1 };
+    Z.hk = s.hk.map(([x, y]) => ({ x, y, t: G.time - 60 }));
+    tbFresh7(G);
+    tbVis7(G);
+    const u = tbUp7(G)[0];
+    if (u) {
+      B.sel = ozC7(G, u);
+      G.tac7.cx = u.x;
+      G.tac7.cy = u.y;
+    }
+  }
+  function tbGrid7(ctx, G) {
+    const Z = G.oz7, B = Z && Z.tb, D = G.sos && G.sos.oz, L = G.L, K = G.tac7;
+    if (!B || !D || !K || Z.end) return;
+    const hw = VW9.w / 2 / VW9.s + T, hh = VW9.h / 2 / VW9.s + T, x0 = Math.max(1, Math.floor((K.cx - hw) / T)), x1 = Math.min(L.W - 1, Math.ceil((K.cx + hw) / T)), y0 = Math.max(1, Math.floor((K.cy - hh) / T)), y1 = Math.min(L.H - 1, Math.ceil((K.cy + hh) / T));
+    ctx.save();
+    ctx.strokeStyle = "rgba(240,230,200,0.15)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x++) {
+      ctx.moveTo(x * T, y0 * T);
+      ctx.lineTo(x * T, y1 * T);
+    }
+    for (let y = y0; y <= y1; y++) {
+      ctx.moveTo(x0 * T, y * T);
+      ctx.lineTo(x1 * T, y * T);
+    }
+    ctx.stroke();
+    if (D.st && (D.k === "sab" || D.k === "res")) {
+      const [a, b] = L.spots.mine[0];
+      ctx.fillStyle = "rgba(125,255,143,0.12)";
+      ctx.strokeStyle = "rgba(125,255,143,0.7)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(a * T, b * T, 5 * T, 0, 6.283);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const u = tbU7(G, B.sel);
+    if (u && B.side === "us" && !B.co && u.a7 > 0 && !u.dn7) {
+      const mv = tbMv7(G, u);
+      if (!B.sp && (!B.rc || B.rc.k !== [B.n, B.sel, u.a7, Math.round(u.x), Math.round(u.y), G.enemies.length, mv].join())) {
+        const two = u.a7 > 1 ? 2 : 1;
+        B.rc = { k: [B.n, B.sel, u.a7, Math.round(u.x), Math.round(u.y), G.enemies.length, mv].join(), R: tbReach7(G, u, mv * two, (o) => !o.type || G.mga), mv };
+      }
+      if (!B.sp) {
+        const R = B.rc.R;
+        for (const s of [1, 0]) {
+          const on = (k) => {
+            const d = R.d.get(k);
+            return d != null && k !== R.s && (s ? d > mv + 0.05 : d <= mv + 0.05);
+          };
+          ctx.fillStyle = s ? "rgba(255,210,63,0.10)" : "rgba(90,180,255,0.17)";
+          ctx.beginPath();
+          const E = [];
+          for (const [k] of R.d) {
+            if (!on(k)) continue;
+            const x = k % L.W, y = Math.floor(k / L.W);
+            ctx.rect(x * T + 1, y * T + 1, T - 2, T - 2);
+            const any = (a, b) => {
+              const j = tbI7(L, x + a, y + b);
+              return j === R.s || (s ? R.oc.has(j) : (R.oc.get(j) ?? 99) <= mv + 0.05) || (s ? on(j) || (R.d.get(j) ?? 99) <= mv + 0.05 : on(j));
+            };
+            if (!any(1, 0)) E.push([x + 1, y, x + 1, y + 1]);
+            if (!any(-1, 0)) E.push([x, y, x, y + 1]);
+            if (!any(0, 1)) E.push([x, y + 1, x + 1, y + 1]);
+            if (!any(0, -1)) E.push([x, y, x + 1, y]);
+          }
+          ctx.fill();
+          ctx.strokeStyle = s ? "rgba(255,210,63,0.75)" : "rgba(110,195,255,0.9)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (const [a, b, c, d] of E) {
+            ctx.moveTo(a * T, b * T);
+            ctx.lineTo(c * T, d * T);
+          }
+          ctx.stroke();
+        }
+        if (B.hov != null && R.d.has(B.hov)) {
+          const P = tbPath7(R, B.hov), far = R.d.get(B.hov) > mv + 0.05;
+          ctx.strokeStyle = far ? "#ffd23f" : "#8fd0ff";
+          ctx.lineWidth = 5;
+          ctx.lineJoin = "round";
+          ctx.setLineDash([10, 7]);
+          ctx.beginPath();
+          ctx.moveTo(u.x, u.y);
+          for (const [x2, y2] of P) ctx.lineTo(tbC7(x2), tbC7(y2));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const [x, y] = P[P.length - 1];
+          ctx.fillStyle = far ? "rgba(255,210,63,0.45)" : "rgba(110,195,255,0.5)";
+          ctx.fillRect(x * T + 3, y * T + 3, T - 6, T - 6);
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6);
+        }
+      } else {
+        const S = G.mga ? ["", "", 5.5] : TBS7[B.sel], A = B.hov != null ? tbAim7(G, u, B.hov % L.W, Math.floor(B.hov / L.W)) : B.sel === "white" ? tbAim7(G, u, 0, 0) : null, c = CKC9[B.sel] || "#ff8c42";
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 2;
+        if (S[2] < 30) {
+          ctx.setLineDash([8, 8]);
+          ctx.beginPath();
+          ctx.arc(u.x, u.y, S[2] * T, 0, 6.283);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        if (A) {
+          ctx.fillStyle = A.ok ? c : "#888";
+          ctx.strokeStyle = A.ok ? c : "#888";
+          ctx.lineWidth = 3;
+          ctx.globalAlpha = 0.28;
+          ctx.beginPath();
+          if (A.cone != null) {
+            ctx.moveTo(u.x, u.y);
+            ctx.arc(u.x, u.y, A.R * T, A.cone - 0.62, A.cone + 0.62);
+            ctx.closePath();
+          } else if (A.line) {
+            const a = Math.atan2(A.line[1] - u.y, A.line[0] - u.x), R = A.short ? Math.hypot(A.line[0] - u.x, A.line[1] - u.y) : 26 * T, w = (A.short ? 1.1 : 0.7) * T;
+            ctx.save();
+            ctx.translate(u.x, u.y);
+            ctx.rotate(a);
+            ctx.rect(0, -w, R, w * 2);
+            ctx.restore();
+          } else if (A.self) ctx.arc(u.x, u.y, A.R * T, 0, 6.283);
+          else ctx.arc(tbC7(B.hov % L.W), tbC7(Math.floor(B.hov / L.W)), (A.R + 0.2) * T, 0, 6.283);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  function tbGoal7(G) {
+    const q = G.sos, D = q && q.oz, Z = G.oz7, m = Z.m;
     if (!D) return ["", "", 0];
-    if (D.n == null && (m.k === "hive" || m.k === "ext")) D.n = G.enemies.filter((e) => e.hp > 0 && (m.k === "ext" || e.type === "oz_nest")).length;
     const P = OZT7[m.k][0];
-    if (G.oz7.end) return [G.oz7.end.won ? "DONE" : "IT'S LOST", G.oz7.end.why || "Everybody back on the truck", 1];
-    const n = D.tg.filter((o) => o.dn).length, L = D.tg.length;
-    if (m.k === "sab") return [P, D.st ? "Back to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand somebody next to each one. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
-    if (m.k === "res") return [P, D.st ? "Walk them to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Open the cages. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
-    if (m.k === "home") return [D.f, D.w < D.wn ? (D.w ? "Wave " + D.w + " of " + D.wn + ". Next: " : "They're coming from the " + ["EAST", "WEST", "NORTH", "SOUTH"][D.nx ?? 0] + ": ") + Math.max(0, Math.ceil(D.wt)) + "s" : "Last of them", clamp(D.h / (D.mx || 1), 0, 1)];
-    if (m.k === "ext") return [P, D.n + " left", 1 - D.n / (D.n0 || 1)];
-    if (m.k === "hive") return [P, D.st ? "Finish off what's left" : D.n + (D.n === 1 ? " nest left" : " nests left"), 1 - D.n / 3];
-    if (D.b) return [D.b.tag || P, D.b.awake ? m.k === "horror" ? "Put it down" : "Get past their people, and finish it" : m.k === "horror" ? "It's in one of the four corners" : G.enemies.some((e) => e.awake && e.hp > 0) || D.n < (D.n0b || (D.n0b = D.n)) ? "Get through their people" : "They don't know you're here", D.b.awake ? clamp(D.b.hp / D.b.max, 0, 1) : 1];
-    if (D.st) return ["THE OTHER SIX", "Turn them off. " + n + " of 6", n / 6];
-    return [P, "Clear out the rest. " + (D.n || 0), 0];
+    if (Z.end) return [Z.end.won ? "DONE" : "IT'S LOST", Z.end.why || "Everybody back on the truck", 1];
+    const n = D.tg.filter((o) => o.dn).length, L = D.tg.length, hot = G.enemies.some((e) => e.awake && e.hp > 0);
+    if (m.k === "sab") return [P, D.st ? "Back to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand next to each one and plant it. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
+    if (m.k === "res") return [P, D.st ? "Walk them to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand next to each cage and open it. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
+    if (m.k === "home") return [D.f, D.w < D.wn ? (D.w ? "Lot " + D.w + " of " + D.wn + ". " : "") + "More from the " + ["east", "west", "north", "south"][D.sd[(D.w + m.id) % 6]] + (Z.tb.wt <= 1 ? " when you end your turn" : " the turn after next") : "That's the last of them", clamp(D.h / (D.mx || 1), 0, 1)];
+    if (m.k === "ext") return [P, G.enemies.filter((e) => e.mk7 && e.hp > 0).length + " left", 1 - (D.n || 0) / (D.n0 || 1)];
+    if (m.k === "hive") {
+      const k = G.enemies.filter((e) => e.type === "oz_nest" && e.hp > 0).length;
+      return [P, k + (k === 1 ? " nest left" : " nests left"), 1 - k / 3];
+    }
+    if (D.b && D.b.hp > 0) return [D.b.tag || P, D.b.awake ? m.k === "horror" ? "Put it down" : "Finish it, and the rest'll run" : m.k === "horror" ? "It's in one of the four corners" : hot ? "Get through their people" : "They don't know you're here", clamp(D.b.hp / D.b.max, 0, 1)];
+    if (D.st) return ["THE OTHER SIX", "Stand next to each one and turn it off. " + n + " of 6", n / 6];
+    return [P, "", 1];
+  }
+  function tbBtns7(G) {
+    const Z = G.oz7, B = Z.tb, u = tbU7(G, B.sel), A = [], ok = !!u && u.a7 > 0 && !u.dn7 && !B.co && B.side === "us", c = CKC9[B.sel] || "#ff8c42";
+    if (B.side !== "us") return A;
+    const H = B.tgt && u && !G.mga ? tbHit7(G, u, B.tgt) : null;
+    if (G.mga) {
+      A.push({ id: "sp", a: B.sp ? "TAP WHERE" : "THE LADDER", b: B.sp && B.hov != null ? "tap it again" : "1 action", on: ok, c: "#ff6a4a", hi: B.sp });
+    } else {
+      A.push({ id: "shoot", a: H ? "SHOOT " + H.p + "%" : "SHOOT", b: H ? tbDm7(G, u).join(" to ") + " damage" : "pick somebody", on: ok && (!!H || tbFoe7(G).some((e) => !e.hid7 && tbHit7(G, u, e))), c: "#ff8a6a", hi: !!H });
+      const S = TBS7[B.sel];
+      A.push({ id: "sp", a: B.sp ? B.sel === "white" ? "TAP AGAIN" : "TAP WHERE" : S[0], b: u && u.cd7 > 0 ? "back in " + u.cd7 : B.sp && B.hov != null ? "tap it again" : "special", on: ok && !(u.cd7 > 0), c, hi: B.sp });
+      for (const a of tbActs7(G, u)) A.push({ id: "act", a: a.t, b: a.s, on: ok, c: "#ffd23f", act: a });
+      A.push({ id: "watch", a: "WATCH", b: "shoot what moves", on: ok, c: "#8fd0ff" });
+      A.push({ id: "duck", a: "DUCK", b: "harder to hit", on: ok && !u.en7, c: "#9dffb0" });
+    }
+    const full = tbFull7(G), six = tacAll7(G).length >= 6;
+    if (!G.mga) {
+      if (Z.eng > 0 && six) A.push({ id: "mega", a: "SEVEN-ALARM", b: full ? "everybody in" : "needs a fresh turn", on: full && !B.co, c: "#ff6a4a", hi: full });
+      else A.push({ id: "eng", a: "ENGINES", b: Z.eng > 0 ? Z.eng + (Z.eng === 1 ? " turn left" : " turns left") : Z.en >= 1 ? "call them in" : Math.floor(Z.en * 100) + "%", on: (Z.en >= 1 || Z.eng > 0) && !B.co, c: "#ff8c42", f: Z.eng > 0 ? 1 : Z.en, hi: Z.en >= 1 && !(Z.eng > 0) });
+    }
+    A.push({ id: "end", a: B.sure > performance.now() ? "SURE?" : "END TURN", b: "turn " + B.n, on: !B.co, c: "#f2e8d4", hi: B.sure > performance.now() });
+    return A;
   }
   function ozHud7(ctx, G, w, h) {
-    const Z = G.oz7, K = G.tac7, D = G.sos && G.sos.oz, X = (x) => x * VW9.s + VW9.ox, Y = (y) => y * VW9.s + VW9.oy, col = (c) => CKC9[c] || "#ff8c42";
+    const Z = G.oz7, K = G.tac7, B = Z && Z.tb, D = G.sos && G.sos.oz, X = (x) => x * VW9.s + VW9.ox, Y = (y) => y * VW9.s + VW9.oy, col = (c) => CKC9[c] || "#ff8c42", nr = w < 620;
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    ctx.setTransform(ctx.getTransform());
-    if (!K) {
+    if (!K || !B || !D) {
       ctx.restore();
       return;
     }
-    if (D && D.H) {
-      const [hx, hy, hw] = D.H, x = X((hx + hw / 2) * T), y = Y(hy * T) - 8, W = hw * T * VW9.s * 0.8;
+    ctx.textBaseline = "middle";
+    K.b = [];
+    K.ob = [];
+    if (D.H) {
+      const [hx, hy, hz] = D.H, x = X((hx + hz / 2) * T), y = Y(hy * T) - 8, W = hz * T * VW9.s * 0.8;
       ctx.fillStyle = "rgba(10,8,6,0.85)";
       ctx.fillRect(x - W / 2 - 2, y - 2, W + 4, 11);
       ctx.fillStyle = D.hit ? "#ff5a48" : D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a";
       ctx.fillRect(x - W / 2, y, W * clamp(D.h / D.mx, 0, 1), 7);
     }
-    const mark = (x, y, c, t, p, up = 0) => {
+    const bot = nr ? 176 : 70, mk = [], mark = (x, y, c, t, up = 0) => {
       up *= VW9.s;
       let sx = X(x), sy = Y(y);
-      const in9 = sx > 60 && sx < w - 40 && sy > 70 && sy < h - 110;
+      const in9 = sx > 66 && sx < w - 46 && sy - up > 76 && sy < h - bot - 8;
       ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
       if (!in9) {
-        const cx = w / 2, cy = (h - 40) / 2, a = Math.atan2(sy - cy, sx - cx), r = Math.min((w / 2 - 104) / Math.max(0.01, Math.abs(Math.cos(a))), (h / 2 - (w < 620 ? 180 : 92)) / Math.max(0.01, Math.abs(Math.sin(a))));
+        const cx = w / 2 + 8, cy = (h - bot) / 2 + 30, a = Math.atan2(sy - cy, sx - cx), r = Math.min((w / 2 - 96) / Math.max(0.01, Math.abs(Math.cos(a))), ((h - bot) / 2 - 56) / Math.max(0.01, Math.abs(Math.sin(a))));
         sx = cx + Math.cos(a) * r;
         sy = cy + Math.sin(a) * r;
         for (let i = 0; t && i < 5; i++) {
-          const q = (mark.a = mark.a || []).find((z) => Math.abs(z[0] - sx) < 70 && Math.abs(z[1] - sy) < 38);
+          const q = mk.find((z) => Math.abs(z[0] - sx) < 70 && Math.abs(z[1] - sy) < 38);
           if (!q) break;
           sy = q[1] + (sy >= q[1] ? 40 : -40);
         }
-        if (t) (mark.a = mark.a || []).push([sx, sy]);
+        if (t) mk.push([sx, sy]);
         ctx.save();
         ctx.translate(sx, sy);
         ctx.rotate(a);
@@ -141853,20 +142907,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.closePath();
         ctx.stroke();
         ctx.fill();
-        ctx.strokeStyle = c;
-        ctx.globalAlpha = 0.7;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, 2 * T * VW9.s, 1.5 * T * VW9.s, 0, 0, 6.283);
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        if (p > 0) {
-          ctx.strokeStyle = "#fff";
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(sx, sy, 22, -1.571, -1.571 + 6.283 * clamp(p, 0, 1));
-          ctx.stroke();
-        }
       }
       ctx.font = "800 11px system-ui, sans-serif";
       ctx.lineWidth = 3.5;
@@ -141876,39 +142916,138 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.fillStyle = c;
       ctx.fillText(t, sx, ty);
     };
-    if (D && !Z.end) {
+    if (!Z.end) {
       if (D.tg.length && !(D.k === "fin" && !D.st)) {
         for (const o of D.tg) if (!o.dn && !(D.st && D.k !== "fin")) {
           const pr = G.L.props.find((q) => q.x === o.px && q.y === o.py && PROPS[q.name]), P = pr && PROPS[pr.name];
-          mark(o.x, o.y, "#ffd23f", o.n, o.p, P ? clamp(o.y - (o.py + P[1] - (P[4] || P[1])) * T - 24, 0, 190) : 0);
+          mark(o.x, o.y, "#ffd23f", o.n, P ? clamp(o.y - (o.py + P[1] - (P[4] || P[1])) * T - 24, 0, 190) : 0);
         }
       }
       if (D.st && (D.k === "sab" || D.k === "res")) {
         const [a, b] = G.L.spots.mine[0];
-        mark(a * T, b * T, "#9dffb0", "THE TRUCK", 0);
+        mark(a * T, b * T, "#9dffb0", "THE TRUCK");
       }
       if (D.k === "hive") {
-        for (const e of G.enemies) if (e.type === "oz_nest") mark(e.x, e.y, "#c8e070", "NEST", 0, 66);
+        for (const e of G.enemies) if (e.type === "oz_nest") mark(e.x, e.y, "#c8e070", "NEST", 66);
       }
-      if (D.k === "horror") {
-        if (D.b && D.b.awake) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.nm, 0);
-        else if (!D.seen) G.L.spots.lair.forEach(([a, b]) => mark(a * T, b * T, "#ff9a7a", "?", 0));
+      if (D.k === "horror" && D.b && D.b.hp > 0) {
+        if (D.b.awake && !D.b.hid7) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.nm);
+        else if (!D.b.awake) G.L.spots.lair.forEach(([a, b]) => {
+          if (!tbUp7(G).some((u2) => Math.hypot(u2.x / T - a, u2.y / T - b) < 7)) mark(a * T, b * T, "#ff9a7a", "?");
+        });
       }
-      if (D.k === "home" && D.nx != null && D.wt < 13) {
-        const P = [[G.L.W - 3, 18], [3, 18], [44, 3], [44, G.L.H - 4]][D.nx];
-        mark(P[0] * T, P[1] * T, "#ff6a4a", Math.ceil(D.wt) + "s", 0);
-      }
-      if (D.b && D.b.awake && D.k !== "horror") mark(D.b.x, D.b.y - 30, "#ff6a4a", D.b.tag, 0);
-      if (D.k === "ext" && D.n <= 8) {
-        for (const e of G.enemies) if (e.mk7 && e.hp > 0) mark(e.x, e.y - 10, "#ff9a7a", "", 0);
+      if (D.b && D.b.hp > 0 && D.k !== "horror" && D.b.awake) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.b.tag);
+      if (D.k === "ext" && D.n <= 5) {
+        for (const e of G.enemies) if (e.mk7 && e.hp > 0 && e.hid7) mark(e.x, e.y - 10, "#ff9a7a", "");
       }
     }
-    tacDraw7(ctx, G, w, h);
-    K.ob = [];
-    ctx.textBaseline = "middle";
-    const A = ["orange", ...new Set(tacAll7(G).map((v) => v.cm7))], s0 = Math.min(40, (h - 128) / A.length - 4);
-    A.forEach((c, i) => {
-      const u = tacU7(G, c), x = 8, y = 96 + i * (s0 + 4), im = ART[OZPC7(c)], f = u ? clamp(u.hp / (u.max || 1), 0, 1) : 0, on = K.all || K.c === c;
+    const u = tbU7(G, B.sel), us = B.side === "us" && !B.co, AM = B.sp && u && (B.hov != null || B.sel === "white") && !Z.end ? tbAim7(G, u, B.hov != null ? B.hov % G.L.W : 0, B.hov != null ? Math.floor(B.hov / G.L.W) : 0) : null, hpb = (o, y, c, big2) => {
+      const W = clamp(o.max * 4, 24, 74), x = X(o.x) - W / 2, n = o.max;
+      ctx.fillStyle = "rgba(8,6,5,0.85)";
+      ctx.fillRect(x - 2, y - 2, W + 4, 9);
+      ctx.fillStyle = c;
+      ctx.fillRect(x, y, W * clamp(o.hp / n, 0, 1), 5);
+      if (n <= 20) {
+        ctx.fillStyle = "rgba(8,6,5,0.8)";
+        for (let i = 1; i < n; i++) ctx.fillRect(x + W * i / n - 0.5, y, 1, 5);
+      }
+      if (big2) {
+        ctx.font = "800 11px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#fff";
+        ctx.fillText(Math.ceil(o.hp) + "", x + W + 5, y + 3);
+      }
+    };
+    for (const e of G.enemies) {
+      if (e.hp <= 0 || e.hid7) continue;
+      const x = X(e.x), y = Y(e.y);
+      if (x < -30 || y < -30 || x > w + 30 || y > h + 30) continue;
+      const r = ((e.r || 14) + 9) * VW9.s, hi = AM && AM.hit && AM.hit.includes(e), H = us && u && u.a7 > 0 && !B.sp && !G.mga ? tbHit7(G, u, e) : null, T9 = B.tgt === e;
+      ctx.strokeStyle = hi || T9 ? "#ffffff" : e.awake || e.type === "oz_nest" ? "#ff5a48" : "rgba(255,160,90,0.55)";
+      ctx.lineWidth = hi || T9 ? 4 : 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, r, r * 0.86, 0, 0, 6.283);
+      ctx.stroke();
+      const top = y - r - (e.type === "oz_nest" ? 34 : 14);
+      hpb(e, top, e.st7 ? "#fff0b0" : "#ff6a4a", T9);
+      if (e.pn7 || e.st7) {
+        ctx.font = "800 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fff0b0";
+        ctx.fillText(e.st7 ? "STUNNED" : "PINNED", x, top - 9);
+      } else if (H) {
+        ctx.font = (T9 ? "900 15px" : "800 12px") + " system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        const t = H.p + "%";
+        ctx.strokeText(t, x, top - 10);
+        ctx.fillStyle = H.p >= 75 ? "#9dffb0" : H.p >= 45 ? "#ffd23f" : "#ff9a7a";
+        ctx.fillText(t, x, top - 10);
+        if (H.cov) tbShld7(ctx, x + 24, top - 10, H.cov, "#c8c8d8");
+      }
+      if (T9) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.571 + 0.785 + performance.now() / 900;
+          ctx.beginPath();
+          ctx.arc(x, y + 4, r + 8, a - 0.3, a + 0.3);
+          ctx.stroke();
+        }
+      }
+    }
+    for (const v of ozAll7(G).concat(tbCiv7(G))) {
+      const x = X(v.x), y = Y(v.y), c = v.cv7 ? "#9dffb0" : col(ozC7(G, v)), sel = !v.cv7 && v === u && B.side === "us", r = (G.mga ? 74 : v.en7 ? 44 : 23) * VW9.s, hi = AM && (AM.us && AM.us.includes(v) || AM.who === v);
+      if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
+      ctx.globalAlpha = v.dn7 ? 0.5 : 1;
+      ctx.strokeStyle = hi ? "#fff" : c;
+      ctx.lineWidth = sel ? 4 : 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 4, r + (sel ? 2 * Math.sin(performance.now() / 200) : 0), r * 0.86, 0, 0, 6.283);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (G.mga) continue;
+      if (v.dn7) {
+        ctx.font = "800 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff7a5a";
+        ctx.fillText("DOWN", x, y - r - 8);
+        continue;
+      }
+      hpb(v, y - r - 12, v.en7 ? "#8fd0ff" : v.hp > v.max * 0.5 ? "#7dff8f" : v.hp > v.max * 0.25 ? "#ffd23f" : "#ff5a48");
+      if (!v.cv7 && !v.en7) {
+        const [a, b] = tbT7(v);
+        let cv = 0;
+        for (const [p, q] of TB4) cv = Math.max(cv, tbWall7(G.L, a + p, b + q));
+        if (cv) tbShld7(ctx, x - r - 7, y - r - 9, cv, "#8fd0ff");
+      }
+      if (v.ow7 || v.dk7) {
+        ctx.font = "800 10px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = v.ow7 ? "#8fd0ff" : "#9dffb0";
+        ctx.fillText(v.ow7 ? "WATCH" : "DUCK", x, y + r + 10);
+      }
+    }
+    if (us && u && B.hov != null && !B.sp && B.rc && B.rc.R.d.has(B.hov)) {
+      const hx = B.hov % G.L.W, hy = Math.floor(B.hov / G.L.W);
+      for (const [a, b] of TB4) {
+        const k = tbWall7(G.L, hx + a, hy + b);
+        if (k) tbShld7(ctx, X(tbC7(hx) + a * T * 0.5), Y(tbC7(hy) + b * T * 0.5), k, "#8fd0ff", 1.5);
+      }
+      const sh = tbFoe7(G).filter((e) => !e.hid7 && tbHit7(G, u, e, [hx, hy])).length, t = (B.rc.R.d.get(B.hov) > B.rc.mv + 0.05 ? "2 actions" : "1 action") + (sh && !G.mga ? "  \xB7  sees " + sh : "");
+      ctx.font = "800 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(0,0,0,0.85)";
+      ctx.strokeText(t, X(tbC7(hx)), Y(tbC7(hy)) + 34);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(t, X(tbC7(hx)), Y(tbC7(hy)) + 34);
+    }
+    const C = ["orange", ...new Set((G.mga ? [] : tacAll7(G)).map((v) => v.cm7))], s0 = Math.min(40, (h - (nr ? 300 : 110)) / C.length - 4), f0 = nr ? 66 : 62;
+    C.forEach((c, i) => {
+      const v = tbU7(G, c), x = 8, y = f0 + i * (s0 + 4), im = ART[OZPC7(c)];
+      K.b.push({ id: "c", c, x, y, w: s0 + 14, h: s0 });
       ctx.save();
       ctx.fillStyle = "#15120f";
       ctx.fillRect(x, y, s0, s0);
@@ -141917,42 +143056,52 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.clip();
       if (im && im.width) {
         const k = s0 * 1.16 / im.width;
-        if (u && u.dn7) ctx.globalAlpha = 0.35;
+        if (v && (v.dn7 || B.side === "us" && v.a7 <= 0)) ctx.globalAlpha = 0.4;
         ctx.drawImage(im, x - s0 * 0.08, y, im.width * k, im.height * k);
       }
       ctx.restore();
       ctx.fillStyle = "rgba(0,0,0,0.75)";
       ctx.fillRect(x, y + s0 - 5, s0, 5);
-      ctx.fillStyle = f > 0.5 ? "#7dff8f" : f > 0.25 ? "#ffd23f" : "#ff5a48";
-      ctx.fillRect(x + 1, y + s0 - 4, (s0 - 2) * (u && u.dn7 ? 0 : f), 3);
+      const f = v ? clamp(v.hp / (v.max || 1), 0, 1) : 0;
+      ctx.fillStyle = v && v.en7 ? "#8fd0ff" : f > 0.5 ? "#7dff8f" : f > 0.25 ? "#ffd23f" : "#ff5a48";
+      ctx.fillRect(x + 1, y + s0 - 4, (s0 - 2) * (v && v.dn7 ? 0 : f), 3);
+      const on = B.sel === c && B.side === "us";
       ctx.strokeStyle = on ? "#fff" : col(c);
       ctx.lineWidth = on ? 3 : 2;
       ctx.strokeRect(x, y, s0, s0);
-      if (u && u.dn7) {
+      if (v && v.dn7) {
         ctx.fillStyle = "#ff7a5a";
-        ctx.font = "800 9px system-ui, sans-serif";
+        ctx.font = "800 10px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("DOWN", x + s0 / 2, y + s0 / 2);
       }
+      const mxa = G.mga ? 4 : v && v.en7 ? 3 : 2, ph = Math.min(11, (s0 - 2 * (mxa - 1)) / mxa);
+      for (let j = 0; j < mxa; j++) {
+        ctx.fillStyle = "rgba(10,10,14,0.85)";
+        ctx.fillRect(x + s0 + 3, y + j * (ph + 2), 9, ph);
+        if (v && v.a7 > mxa - 1 - j) {
+          ctx.fillStyle = "#ffd23f";
+          ctx.fillRect(x + s0 + 4, y + j * (ph + 2) + 1, 7, ph - 2);
+        }
+      }
     });
-    const bt = (id, x, y, bw, bh, t, on, cl) => {
+    const ob = (id, x, y, bw, bh, t, on, c) => {
       K.ob.push({ id, x, y, w: bw, h: bh });
-      ctx.fillStyle = on ? cl : "rgba(24,20,16,0.85)";
+      ctx.fillStyle = on ? c : "rgba(24,20,16,0.88)";
       ctx.fillRect(x, y, bw, bh);
-      ctx.strokeStyle = cl;
+      ctx.strokeStyle = c;
       ctx.lineWidth = 2;
       ctx.strokeRect(x, y, bw, bh);
-      ctx.fillStyle = on ? "#15120f" : cl;
+      ctx.fillStyle = on ? "#15120f" : c;
       ctx.font = "800 12px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(t, x + bw / 2, y + bh / 2 + 1);
     };
-    bt("all", 8, 62, s0 + 16, 28, "ALL", !!K.all, "#ffd23f");
-    bt("zo", w - 44, 62, 36, 32, "\u2212", 0, "#c8bca8");
-    bt("zi", w - 44, 98, 36, 32, "+", 0, "#c8bca8");
-    bt("quit", w - 62, 10, 54, 28, K.qt > performance.now() ? "SURE?" : "LEAVE", K.qt > performance.now(), "#ff8a6a");
+    ob("zo", w - 44, 62, 36, 32, "\u2212", 0, "#c8bca8");
+    ob("zi", w - 44, 98, 36, 32, "+", 0, "#c8bca8");
+    ob("quit", w - 62, 10, 54, 28, "LEAVE", 0, "#ff8a6a");
     {
-      const [a, b, f] = ozGoal7(G), W = Math.min(330, w - 150), x = w / 2 - W / 2 - (w < 600 ? 26 : 0);
+      const [a, b, f] = tbGoal7(G), W = Math.min(340, w - 150), x = nr ? 76 : w / 2 - W / 2;
       ctx.fillStyle = "rgba(14,12,10,0.86)";
       ctx.fillRect(x, 8, W, 46);
       ctx.fillStyle = "#ffb066";
@@ -141964,22 +143113,59 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.fillText(b, x + 10, 36, W - 20);
       ctx.fillStyle = "#2a241e";
       ctx.fillRect(x + 10, 46, W - 20, 4);
-      ctx.fillStyle = D && D.b ? "#ff5a48" : D && D.H ? D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a" : "#ffd23f";
-      ctx.fillRect(x + 10, 46, (W - 20) * clamp(f, 0, 1), 4);
-      if (!K.live) {
-        ctx.fillStyle = "#8fd0ff";
-        ctx.font = "800 12px system-ui, sans-serif";
+      ctx.fillStyle = D.b ? "#ff5a48" : D.H ? D.h > D.mx * 0.5 ? "#9dffb0" : "#ffb84a" : "#ffd23f";
+      ctx.fillRect(x + 10, 46, (W - 20) * clamp(f || 0, 0, 1), 4);
+    }
+    if (!Z.end) {
+      const A = tbBtns7(G), x0 = nr ? 10 : s0 + 34, W = w - x0 - 10, per = nr ? 3 : A.length, bh = 46, rows = Math.ceil(A.length / per), bw = (W - (per - 1) * 6) / per, by = h - 10 - (nr ? 12 : 0) - rows * (bh + 6) + 6;
+      A.forEach((q, i) => {
+        const r = Math.floor(i / per), nIn = r === rows - 1 ? A.length - r * per : per, b2 = nr ? (W - (nIn - 1) * 6) / nIn : bw, x = x0 + i % per * (b2 + 6), y = by + r * (bh + 6);
+        K.b.push({ ...q, x, y, w: b2, h: bh });
+        ctx.fillStyle = q.hi && q.on ? q.c : q.on ? "rgba(24,20,16,0.95)" : "rgba(24,20,16,0.78)";
+        ctx.fillRect(x, y, b2, bh);
+        if (q.f != null && !q.hi) {
+          ctx.fillStyle = "rgba(255,140,66,0.3)";
+          ctx.fillRect(x, y, b2 * clamp(q.f, 0, 1), bh);
+        }
+        ctx.strokeStyle = q.on ? q.c : "#5a5248";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, b2, bh);
         ctx.textAlign = "center";
-        ctx.fillText("STOPPED. Give your orders, then GO", w / 2, 66 + (w < 600 ? 62 : 0));
+        ctx.fillStyle = q.hi && q.on ? "#15120f" : q.on ? q.c : "#8a8278";
+        ctx.font = "800 13px system-ui, sans-serif";
+        ctx.fillText(q.a, x + b2 / 2, y + bh / 2 - 7, b2 - 8);
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.fillStyle = q.hi && q.on ? "#2a2018" : q.on ? "#e8dcc4" : "#8a8278";
+        ctx.fillText(q.b, x + b2 / 2, y + bh / 2 + 9, b2 - 8);
+      });
+      const t = B.side !== "us" || B.co ? "" : B.msg || (B.sp ? G.mga ? "Tap where it comes down" : TBS7[B.sel][1] : B.hov != null ? "Tap the same square again to go" : B.tgt ? "Tap them again, or SHOOT" : G.mga ? B.mg === 3 ? "Tap a square to walk. It steps on people. The ladder hits a whole patch" : "" : B.n < 3 ? "Blue is one move. Yellow's a run, and uses both. Tap one of them to aim" : "");
+      if (t) {
+        ctx.font = "600 13px system-ui, sans-serif";
+        const tw = Math.min(W, ctx.measureText(t).width + 24);
+        ctx.fillStyle = "rgba(16,14,12,0.9)";
+        ctx.fillRect(x0, by - 32, tw, 26);
+        ctx.fillStyle = col(B.sel);
+        ctx.fillRect(x0, by - 32, 4, 26);
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#f2e8d4";
+        ctx.fillText(t, x0 + 12, by - 18, tw - 18);
+      }
+      if (B.side !== "us") {
+        ctx.fillStyle = "rgba(60,14,10,0.9)";
+        ctx.fillRect(x0, h - 56, Math.min(W, 260), 40);
+        ctx.fillStyle = "#ff8a6a";
+        ctx.font = "400 16px 'Bungee', system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("THEIR TURN", x0 + 14, h - 35);
       }
     }
     const S = Z.say[0];
     if (S) {
-      const im = ART[S.c === "jj" ? "portrait_jj" : OZPC7(S.c)], W = Math.min(340, w - 130), x = w < 600 ? s0 + 42 : w - W - 56, y = w < 600 ? 62 : 62;
+      const im = ART[S.c === "jj" ? "portrait_jj" : OZPC7(S.c)], W = Math.min(340, w - 130), x = nr ? s0 + 42 : w - W - 56, y = 62;
       ctx.font = "600 13px system-ui, sans-serif";
-      const ws = S.t.split(" "), ln = [];
+      const ln = [];
       let l = "";
-      for (const q of ws) {
+      for (const q of S.t.split(" ")) {
         if (ctx.measureText(l + q).width > W - 66) {
           ln.push(l);
           l = "";
@@ -142012,74 +143198,262 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ln.forEach((q, i) => ctx.fillText(q, x + 54, y + 30 + i * 16));
       ctx.globalAlpha = 1;
     }
+    if (B.ban > 0 && !Z.end) {
+      ctx.globalAlpha = Math.min(1, B.ban * 2);
+      ctx.fillStyle = B.side === "us" ? "rgba(20,40,60,0.82)" : "rgba(70,16,10,0.82)";
+      ctx.fillRect(0, h * 0.4 - 24, w, 48);
+      ctx.textAlign = "center";
+      ctx.fillStyle = B.side === "us" ? "#8fd0ff" : "#ff8a6a";
+      ctx.font = "400 24px 'Bungee', system-ui, sans-serif";
+      ctx.fillText(B.side === "us" ? "YOUR TURN" : "THEIR TURN", w / 2, h * 0.4);
+      ctx.globalAlpha = 1;
+    }
+    if (B.menu) {
+      K.ob = [];
+      K.b = [];
+      ctx.fillStyle = "rgba(6,5,4,0.72)";
+      ctx.fillRect(0, 0, w, h);
+      const W = Math.min(320, w - 40), x = w / 2 - W / 2;
+      let y = h / 2 - 92;
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffb066";
+      ctx.font = "400 18px 'Bungee', system-ui, sans-serif";
+      ctx.fillText("LEAVING?", w / 2, y);
+      y += 22;
+      for (const [id, t, c] of [["stay", "KEEP PLAYING", "#9dffb0"], ["save", "SAVE AND QUIT", "#8fd0ff"], ["pull", "PULL EVERYBODY OUT", "#ff8a6a"]]) {
+        ob(id, x, y, W, 42, t, 0, c);
+        y += 50;
+      }
+      ctx.font = "600 12px system-ui, sans-serif";
+      ctx.fillStyle = "#c8bca8";
+      ctx.fillText("Saving keeps the start of this turn. Pulling out loses the mission", w / 2, y + 2, w - 24);
+    }
+    ctx.restore();
+  }
+  function tbShld7(ctx, x, y, k, c, s = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(-6, -6);
+    ctx.lineTo(6, -6);
+    ctx.lineTo(6, 1);
+    ctx.quadraticCurveTo(5, 6, 0, 8);
+    ctx.quadraticCurveTo(-5, 6, -6, 1);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(8,8,12,0.85)";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = c;
+    if (k === 2) ctx.fillRect(-7, -7, 14, 16);
+    else ctx.fillRect(-7, 0, 14, 9);
+    ctx.restore();
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
     ctx.restore();
   }
   function ozTap7(G, sx, sy) {
-    const Z = G.oz7, K = G.tac7, B = (K.ob || []).find((b) => sx >= b.x - 2 && sx <= b.x + b.w + 2 && sy >= b.y - 2 && sy <= b.y + b.h + 2);
-    if (Z.end || performance.now() - (window.__ld7 || 0) < 250) return true;
-    if (B) {
-      if (B.id === "all") {
-        K.all = !K.all;
-        K.sp = 0;
-        sfx("hum");
-        K.m = K.all ? "Everybody. Tap where." : "";
-      } else if (B.id === "zi" || B.id === "zo") {
-        K.z = clamp(K.z * (B.id === "zi" ? 1.2 : 1 / 1.2), 0.36, 1.1);
-        sfx("hum");
-      } else if (B.id === "quit") {
-        if (K.qt > performance.now()) ozEnd7(G, false, "You pulled everybody out.");
-        else {
-          K.qt = performance.now() + 2600;
-          sfx("nope");
-        }
+    const Z = G.oz7, K = G.tac7, B = Z.tb, L = G.L, inB = (b2, p = 0) => sx >= b2.x - p && sx <= b2.x + b2.w + p && sy >= b2.y - p && sy <= b2.y + b2.h + p;
+    if (!B || Z.end || performance.now() - (window.__ld7 || 0) < 250) return true;
+    const o = (K.ob || []).find((b2) => inB(b2, 3));
+    if (o) {
+      if (o.id === "zi" || o.id === "zo") K.z = clamp(K.z * (o.id === "zi" ? 1.2 : 1 / 1.2), 0.36, 1.2);
+      else if (o.id === "quit") B.menu = 1;
+      else if (o.id === "stay") B.menu = 0;
+      else if (o.id === "save") {
+        B.menu = 0;
+        G.wantOzq7 = 1;
+      } else if (o.id === "pull") {
+        B.menu = 0;
+        ozEnd7(G, false, "You pulled everybody out.");
       }
+      sfx("hum");
       return true;
     }
-    const b2 = (K.b || []).find((b) => sx >= b.x && sx <= b.x + b.w && sy >= b.y && sy <= b.y + b.h);
-    if (b2) {
-      if (b2.id === "mega" && !(Z.eng > 0 && tacAll7(G).length >= 6)) {
-        ozEng7(G);
+    if (B.menu) return true;
+    if (B.side !== "us" || B.co) return true;
+    const b = (K.b || []).find((q) => inB(q)), u = tbU7(G, B.sel), x = Math.floor((sx - VW9.ox) / VW9.s / T), y = Math.floor((sy - VW9.oy) / VW9.s / T), i = tbI7(L, x, y), wx = (sx - VW9.ox) / VW9.s, wy = (sy - VW9.oy) / VW9.s, none = () => {
+      B.hov = B.tgt = null;
+      B.sp = 0;
+      B.msg = "";
+    };
+    if (b) {
+      B.msg = "";
+      if (b.id !== "end") B.sure = 0;
+      if (b.id === "c") {
+        const v = tbU7(G, b.c);
+        none();
+        if (B.sel === b.c || v && (Math.abs(v.x - K.cx) * VW9.s > VW9.w * 0.3 || Math.abs(v.y - K.cy) * VW9.s > VW9.h * 0.26)) {
+          if (v) tbLook7(G, v.x, v.y);
+        }
+        B.sel = b.c;
+        sfx("hum");
         return true;
       }
-      if (b2.c) K.all = false;
-      return false;
-    }
-    if (!K.all) return false;
-    const x = (sx - VW9.ox) / VW9.s, y = (sy - VW9.oy) / VW9.s, U = ozOn7(G);
-    let e = null, ed = 1e9;
-    for (const q of G.enemies) {
-      if (q.hp <= 0) continue;
-      const d = Math.hypot(q.x - x, q.y - y);
-      if (d < (q.r || 14) + 26 && d < ed) {
-        ed = d;
-        e = q;
+      if (!b.on) {
+        sfx("nope");
+        if (b.id === "mega") B.msg = "All seven, in the machines, and nobody's moved yet";
+        else if (b.id === "eng" && !(Z.eng > 0)) B.msg = "They're still warming up";
+        return true;
       }
-    }
-    if (e) {
-      let n = 0;
-      for (const u of U) if (tacAp7(u) >= 0.99) {
-        u.ap7 = tacAp7(u) - 1;
-        tacQ7(u).push({ k: "at", e, n: 1 });
-        n++;
+      if (b.id === "shoot") {
+        const A = tbFoe7(G).filter((e) => !e.hid7 && tbHit7(G, u, e)).sort((p, q) => tbHit7(G, u, q).p - tbHit7(G, u, p).p);
+        B.sp = 0;
+        B.hov = null;
+        if (B.tgt && A.includes(B.tgt)) {
+          tbFire7(G, u, B.tgt);
+        } else if (A[0]) {
+          B.tgt = A[0];
+          tbLook7(G, (u.x + A[0].x) / 2, (u.y + A[0].y) / 2);
+          sfx("hum");
+        }
+      } else if (b.id === "sp") {
+        if (B.sp && B.sel === "white" && !G.mga) {
+          tbCast7(G, u, ...tbT7(u));
+          return true;
+        }
+        const s = !B.sp;
+        none();
+        B.sp = s ? 1 : 0;
+        sfx("hum");
+      } else if (b.id === "act") {
+        none();
+        tbRun7(G, tbAct7(G, u, b.act));
+      } else if (b.id === "watch") {
+        none();
+        u.ow7 = 1;
+        u.dk7 = 0;
+        u.a7 = 0;
+        sfx("open");
+        tbRun7(G, tbWait7(0.25));
+      } else if (b.id === "duck") {
+        none();
+        u.dk7 = 1;
+        u.ow7 = 0;
+        u.a7 = 0;
+        sfx("place");
+        tbRun7(G, tbWait7(0.25));
+      } else if (b.id === "eng") {
+        if (Z.eng > 0) return true;
+        none();
+        tbRun7(G, tbEng7(G));
+      } else if (b.id === "mega") {
+        none();
+        tbRun7(G, tbMega7(G));
+      } else if (b.id === "end") {
+        const n = tbUp7(G).filter((v) => v.a7 > 0).length;
+        if (n && !(B.sure > performance.now())) {
+          B.sure = performance.now() + 2600;
+          B.msg = n === 1 ? "One of them hasn't finished. Tap again to end it" : n + " of them haven't finished. Tap again to end it";
+          sfx("nope");
+          return true;
+        }
+        B.sure = 0;
+        none();
+        B.co = tbThem7(G);
       }
-      K.m = n ? n + " of them on it." : "Nobody's got a point. They come back.";
-      sfx(n ? "buy" : "nope");
       return true;
     }
-    if (x < T || y < T || x > (G.L.W - 1) * T || y > (G.L.H - 1) * T) return true;
-    const c0 = U.reduce((a2, u) => [a2[0] + u.x / U.length, a2[1] + u.y / U.length], [0, 0]), a = Math.atan2(y - c0[1], x - c0[0]), F = [[0, 0], [0, 1.5], [0, -1.5], [-1.5, 0.8], [-1.5, -0.8], [-1.5, 2.4], [-1.5, -2.4]], g = Z.eng > 0 ? 1.5 : 1;
-    U.sort((p, q) => (ozC7(G, p) === "blue" ? -1 : 0) - (ozC7(G, q) === "blue" ? -1 : 0)).forEach((u, i) => {
-      const [fx, fy] = F[i % 7];
-      const tx = x + (Math.cos(a) * fx - Math.sin(a) * fy) * T * g, ty = y + (Math.sin(a) * fx + Math.cos(a) * fy) * T * g, [px, py] = putNear(G.L, clamp(tx, T, (G.L.W - 1) * T), clamp(ty, T, (G.L.H - 1) * T), u.r || 14);
-      ozMv7(G, u, px, py);
-    });
-    sfx("buy");
+    B.msg = "";
+    B.sure = 0;
+    if (B.sp) {
+      if (!u) return true;
+      const j = B.sel === "orange" && !G.mga ? (() => {
+        const v = tacAll7(G).find((q) => Math.hypot(q.x - wx, q.y - wy) < 40);
+        return v ? tbI7(L, ...tbT7(v)) : i;
+      })() : i;
+      const A = tbAim7(G, u, j % L.W, Math.floor(j / L.W));
+      if (B.hov === j || A.who && !A.who.dn7) {
+        if (A.ok) tbCast7(G, u, j % L.W, Math.floor(j / L.W));
+        else {
+          B.msg = A.why || "Too far, or there's something in the way";
+          sfx("nope");
+        }
+      } else {
+        B.hov = j;
+        if (!A.ok) B.msg = A.why || "Too far, or there's something in the way";
+        sfx("hum");
+      }
+      return true;
+    }
+    {
+      let e = null, ed = 1e9;
+      for (const q of G.enemies) {
+        if (q.hp <= 0 || q.hid7) continue;
+        const d = Math.hypot(q.x - wx, q.y - wy);
+        if (d < (q.r || 14) + 20 && d < ed) {
+          ed = d;
+          e = q;
+        }
+      }
+      if (e && !G.mga) {
+        B.hov = null;
+        if (!u || u.a7 <= 0) {
+          B.msg = "They've done what they can this turn";
+          sfx("nope");
+          return true;
+        }
+        const H = tbHit7(G, u, e);
+        if (!H) {
+          B.tgt = null;
+          B.msg = "Can't see them from there, or they're too far";
+          sfx("nope");
+          return true;
+        }
+        if (B.tgt === e) tbFire7(G, u, e);
+        else {
+          B.tgt = e;
+          sfx("hum");
+        }
+        return true;
+      }
+    }
+    {
+      const v = ozAll7(G).find((q) => Math.hypot(q.x - wx, q.y - wy) < (q.en7 ? 38 : 25));
+      if (v && !G.mga) {
+        none();
+        B.sel = ozC7(G, v);
+        sfx("hum");
+        return true;
+      }
+    }
+    B.tgt = null;
+    if (!u || u.a7 <= 0 || u.dn7) {
+      B.msg = "They've done what they can this turn";
+      sfx("nope");
+      return true;
+    }
+    const R = B.rc && B.rc.R;
+    if (!R || !R.d.has(i) || i === R.s) {
+      B.hov = null;
+      if (i !== (R && R.s)) {
+        B.msg = "They can't get there this turn";
+        sfx("nope");
+      }
+      return true;
+    }
+    if (B.hov === i) {
+      const P = tbPath7(R, i);
+      u.a7 -= R.d.get(i) > B.rc.mv + 0.05 ? 2 : 1;
+      B.hov = null;
+      sfx("buy");
+      tbRun7(G, tbGo7(G, u, P));
+    } else {
+      B.hov = i;
+      sfx("hum");
+    }
     return true;
   }
-  function ozMv7(G, u, x, y) {
-    if (G.tac7.live) u.q7 = tacQ7(u).filter((o) => o.k !== "mv");
-    tacQ7(u).push({ k: "mv", x, y, n: 0 });
-    u.sk7 = 0;
+  function tbFire7(G, u, e) {
+    const B = G.oz7.tb;
+    B.tgt = B.hov = null;
+    u.a7 = u.en7 ? u.a7 - 1 : 0;
+    tbRun7(G, tbShoot7(G, u, e));
+  }
+  function tbCast7(G, u, x, y) {
+    tbRun7(G, tbSpec7(G, u, x, y));
   }
   function OzPic7({ k, s, st }) {
     const [, t] = (0, import_react.useState)(0);
@@ -142128,7 +143502,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     (0, import_react.useEffect)(() => {
       for (const k of ["pq_ortega", "sq_ortega", "head_ortega", "portrait_jj", "portrait_red", "portrait_blue", "portrait_yellow", "portrait_green", "portrait_black", "portrait_white"]) void ART[k];
     }, []);
-    const [O, setO] = (0, import_react.useState)(ozLoad7), [tab, setTab] = (0, import_react.useState)("map"), [m, setM] = (0, import_react.useState)(null), [sq, setSq] = (0, import_react.useState)([]), [sure, setSure] = (0, import_react.useState)(0), [, redo] = (0, import_react.useState)(0), tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth, wrap = (c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: c }) }), H = (t, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: c || "#ffb066" }, children: t }), tap = (fn) => () => {
+    const [pg, setPg] = (0, import_react.useState)(OZS7.on), [del, setDel] = (0, import_react.useState)(0), [O, setO] = (0, import_react.useState)(() => OZS7.on ? ozLoad7() : null), [tab, setTab] = (0, import_react.useState)("map"), [m, setM] = (0, import_react.useState)(null), [sq, setSq] = (0, import_react.useState)([]), [sure, setSure] = (0, import_react.useState)(0), [, redo] = (0, import_react.useState)(0), tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth, wrap = (c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: c }) }), H = (t, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: c || "#ffb066" }, children: t }), tap = (fn) => () => {
       sfx("pick");
       fn();
     };
@@ -142142,6 +143516,60 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       setTab("map");
       setSure(0);
     };
+    const home = () => {
+      OZS7.on = 0;
+      setPg(0);
+      setM(null);
+      setSq([]);
+      setDel(0);
+    };
+    if (!pg) return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 640, margin: "0 auto" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "\u25C2" }),
+        H("Ortega's Seven")
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 9 }, children: [1, 2, 3].map((n) => {
+        const S = ozLoad7(n), dn = S ? Object.values(S.vi).filter((v) => v.x).length : 0, pick2 = () => {
+          OZS7.n = n;
+          OZS7.on = 1;
+          setO(S);
+          setPg(1);
+          setDel(0);
+          setTab("map");
+        };
+        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(pick2), style: { ...ozB7(S ? "#ffb066" : "#5a4e40"), flex: 1, textAlign: "left", color: "#efe6d6", padding: "12px 14px" }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { color: "#ffb066" }, children: [
+              "Save ",
+              n
+            ] }),
+            S ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+              " \xB7 Day ",
+              S.d,
+              S.ms ? " \xB7 in the middle of a mission" : "",
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { fontWeight: 600, fontSize: 12.5, color: "#c8bca8" }, children: [
+                S.done === 1 ? "You did it. All twelve" : S.done === 2 ? "Three towns gone" : dn + " of 5 finished \xB7 " + ozLostN7(S) + " of 3 towns lost \xB7 " + S.n + (S.n === 1 ? " mission won" : " missions won"),
+                S.at ? " \xB7 " + new Date(S.at).toLocaleDateString(void 0, { month: "short", day: "numeric" }) : ""
+              ] })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12.5, color: "#c8bca8" }, children: "Empty. Start here" })
+            ] })
+          ] }),
+          S ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8a6a", del === n), onClick: tap(() => {
+            if (del === n) {
+              try {
+                localStorage.removeItem(ozKey7(n));
+              } catch (e) {
+              }
+              setDel(0);
+            } else setDel(n);
+          }), children: del === n ? "Sure?" : "Delete" }) : null
+        ] }, n);
+      }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 13, color: "#c8bca8", lineHeight: 1.45 }, children: "These are only for this mode. It saves after every night, and at the start of every turn." })
+    ] }));
     if (!O) return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 22, flexWrap: "wrap", alignItems: "flex-start", justifyContent: "center", paddingTop: tall ? 8 : 4 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: "sq_ortega", s: tall ? 210 : 250, st: { objectFit: "contain" } }),
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { flex: "1 1 320px", maxWidth: 520 }, children: [
@@ -142151,10 +143579,26 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: "It's five years later. Sam Ortega runs the colors out of an old school on a hill in Burlington. There's a robot who answers the phone. There are seven machines in the gym. And there are eight towns that still call." }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true), onClick: tap(fresh), children: "Put the coat on" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "Back" })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(home), children: "Back" })
         ] })
       ] })
     ] }));
+    if (O.ms && O.ms.m && !O.last) {
+      const q = O.ms.m;
+      return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 620, margin: "0 auto" }, children: [
+        H("YOU'RE IN THE MIDDLE OF ONE"),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: OZT7[q.k][0].charAt(0) + OZT7[q.k][0].slice(1).toLowerCase() + ", near " + niceName(OZRG7[q.r][0]) + ". Turn " + O.ms.n + "." }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true), onClick: tap(() => go(O, q, O.ms.who)), children: "Go back in" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(home), children: "Other saves" }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8a6a", !!sure), onClick: tap(() => {
+            if (!sure) return setSure(1);
+            setSure(0);
+            setO({ ...ozAfter7(O, q, { won: false, why: "You pulled everybody out.", who: O.ms.who, dn: Object.keys(O.ms.dn || {}), sv: 0 }) });
+          }), children: sure ? "Sure? That loses it" : "Pull everybody out" })
+        ] })
+      ] }));
+    }
     const L = O.last;
     if (L) {
       const C = () => {
@@ -142183,7 +143627,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         (O.done === 1 ? ["He does the last one with his eyes shut. It's just a switch. It goes down like any other switch. And then there's a noise he's not heard for five years, and it takes him a minute, and it's nothing. It's what nothing sounds like.", "They walk out. White's got the list, and she ticks the other six. Nobody says anything clever. Blue has a go at it, and then he doesn't.", "On Sunday there's pot roast. There are seven places, and there's somebody in every one of them.", O.sv + " people got home. It took " + (O.d - 1) + " days."] : ["Three towns have stopped picking up. J still rings them, at noon, every day. He says it's in case.", `"We could start again," says White. She's already got her coat.`]).map((t, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 15.5, lineHeight: 1.5 }, children: t }, i)),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 10, flexWrap: "wrap" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#ff8c42", true), onClick: tap(fresh), children: "Start again" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "Title menu" })
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(home), children: "Other saves" })
         ] })
       ] })
     ] }));
@@ -142221,7 +143665,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const tabs = /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 7, flexWrap: "wrap", margin: "8px 0 10px" }, children: [["map", "The board"], ["shop", "The workshop"], ["who", "Who's out there"]].map(([k, t]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7(tab === k ? "#ffb066" : "#7a6c5a", tab === k), onClick: tap(() => setTab(k)), children: t }, k)) });
     return wrap(/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(back), children: "\u25C2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: tap(home), children: "\u25C2" }),
         H("Ortega's Seven"),
         /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { marginLeft: "auto", fontWeight: 800, fontSize: 14, color: "#ffd23f" }, children: [
           "Day ",
@@ -151773,6 +153217,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     }
   }
   function drawEnemy(ctx, G, e) {
+    if (G.oz7 && e.hid7) return;
     if (e.type === "oz_nest") return ozNestDraw7(ctx, G, e);
     if (e.bo9 || e.tpr9 && !TKD9) return;
     if (e.tz9 && tzDo9(ctx, G, e, () => drawEnemy(ctx, G, e))) return;
@@ -188246,7 +189691,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "09fa8d02", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "3c7c7538", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -197849,6 +199294,22 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     drawPlayer0(ctx, G, p, label);
   }
   function drawPlayer0(ctx, G, p, label) {
+    if (p.dn7 && G.oz7) {
+      const im = ART.sq_ortega;
+      if (im && im.width) {
+        ctx.save();
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = "rgba(90,16,10,0.5)";
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 4, 32, 24, 0, 0, 6.283);
+        ctx.fill();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.face || 0);
+        ctx.drawImage(im, -24, -39, 48, 78);
+        ctx.restore();
+        return;
+      }
+    }
     const key = p.agent ? p.agent === "red" ? "p1" : p.agent === "blue" ? "p2" : "ag_" + p.agent : p.id ? "p2" : "p1";
     const worn2 = pilW9(G, p) || lnWorn(G, p) || (fitNow(G) ? fitTop(G, p) : meHat9(G, p)), agentImg = worn2 || (key.startsWith("ag_") ? ART["agent_" + p.agent + "_top"] : null);
     const k = RIG.height / RIG.h;
@@ -200096,7 +201557,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
     HUD_G = G;
-    if (G.oz7 && !G.mga) return ozHud7(ctx, G, w, h);
+    if (G.oz7) return ozHud7(ctx, G, w, h);
     const nm = (p) => (agentBy(p.agent) || { name: "?" }).name;
     drawPanel(ctx, p1, 10, 10, (local ? "P1 \xB7 " : "") + nm(p1), G.time, "portrait_" + p1.agent);
     if (!p2.away) drawPanel(ctx, p2, 10, 60, local ? "P2 \xB7 " + nm(p2) : nm(p2) + " (AI)", G.time, "portrait_" + p2.agent);
@@ -201520,6 +202981,18 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
               st.wantPause = true;
             }
           } else update(g, dt, inp);
+          if (g.wantOzq7) {
+            g.wantOzq7 = 0;
+            st.sticks = { L: null, R: null };
+            tacEl7(g, false);
+            g.tac7 = null;
+            g.oz7 = null;
+            g.sim9 = null;
+            g.mga = null;
+            OZS7.on = 0;
+            G.current = newGame("ai");
+            api.current.setUi("oz");
+          }
           if (g.wantOz7) {
             g.wantOz7 = 0;
             st.sticks = { L: null, R: null };
