@@ -17100,8 +17100,10 @@
     d[i + 2] = Math.min(255, tone[2] * k);
   }
   var HEAD_FACE = [[0.968, 0.506], [0.953, 0.736], [0.548, 0.744], [0.968, 0.512], [0.469, 0.769], [0.969, 0.69], [0.873, 0.701], [0.969, 0.494], [0.886, 0.679], [0.847, 0.678], [0.969, 0.698], [0.954, 0.696], [0.886, 0.517], [0.938, 0.552], [0.969, 0.637], [0.938, 0.754], [0.54, 0.775], [0.693, 0.478], [0.824, 0.54], [0.762, 0.581], [0.924, 0.531], [0.685, 0.755], [0.968, 0.654], [0.938, 0.791], [0.53, 0.816], [0.598, 0.745], [0.772, 0.752], [0.938, 0.527], [0.693, 0.634], [0.968, 0.705], [0.635, 0.758]];
-  var HEADS_W = [2, 8, 9, 12, 15, 16, 17, 18, 23, 24, 25, 26, 28, 30];
-  var HEADS_M = [0, 1, 3, 4, 5, 6, 7, 10, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29];
+  var HEADS_W = [2, 8, 9, 12, 15, 16, 17, 18, 23, 24, 25, 26, 10, 4];
+  var HEADS_M = [0, 1, 3, 30, 5, 6, 21, 14, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29];
+  var PICK_W = [2, 4, 8, 9, 10, 12, 15, 16, 17, 18, 25, 26, 7];
+  var PICK_M = [0, 1, 3, 5, 6, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29, 30];
   var FITS_W = ["female_mil10", "female_mil11", "female_mil12", "female_mil13"];
   var FITS_M = ["male_mil10", "male_mil11", "male_mil12", "male_mil13"];
   var LONG_HAIR = /* @__PURE__ */ new Set([2, 6, 9, 12, 14, 17, 18, 19, 27, 28]);
@@ -42247,7 +42249,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   var ME = null;
   var ME_NEXT = null;
   var meNew = () => {
-    const f = Math.random() < 0.5, HS2 = f ? HEADS_W : HEADS_M;
+    const f = Math.random() < 0.5, HS2 = f ? PICK_W : PICK_M;
     return { name: meName9(f), f, head: HS2[rnd(HS2.length)], skin: rnd(6), hair: rnd(4), fit: 0, tv9: 1, mentor: "yellow", rank: "probie", coat: "o", ab: "bomb", les: {}, n: {} };
   };
   var CHA9 = { id: "chief", color: "#d8432f", name: "CHIEF BRANNIGAN", role: "CHIEF", line: "" };
@@ -158352,6 +158354,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   });
   var FMJ9 = { dee: [2, 5, 1], raider: [5, 6, 2], mechanic: [6, 1, 2], storms: [4, 3, 1], plug: [1, 2, 4] };
   var fmPj9 = (G, id) => FMJ9[id] ? "sq_rn_" + LOVE9[id].art + "_" + FMJ9[id][dayNo(G) % 3] : "sq_rm_" + LOVE9[id].art + "_p";
+  for (const k of ["co_dee", "sq_rm_dee_d", "sq_rm_dee_w", "sq_rm_dee_p", "sq_rn_dee_1", "sq_rn_dee_2", "sq_rn_dee_3", "sq_rn_dee_4", "sq_rn_dee_5", "sq_rn_dee_6"]) DEFAULT_ART[k] = "art/" + k + "_2.png";
   Object.assign(BEDS, { hf_bed: { heads: [[0.3, 0.17], [0.7, 0.17]], cov: [0.04, 0.33, 0.96, 0.93] }, hk_rkt: { heads: [[0.5, 0.2]], cov: [0.06, 0.38, 0.94, 0.92] }, hk_sun: { heads: [[0.5, 0.2]], cov: [0.06, 0.38, 0.94, 0.92] }, hk_teen: { heads: [[0.5, 0.2]], cov: [0.06, 0.4, 0.94, 0.92] }, hk_bunk: { heads: [[0.5, 0.19]], cov: [0.07, 0.34, 0.93, 0.78] } });
   var LYT9 = { proud: ["proud", "Say something nice where people can hear it"], greedy: ["greedy", "They counted the change"], loyal: ["loyal", "It takes a lot"], jealous: ["jealous", "They know what everybody else got"], kind: ["kind", "They remember how you treat people"], cruel: ["cruel", "They think you're soft"], careful: ["careful", "They'd like fewer funerals"], reckless: ["reckless", "They'd like to be out there"] };
   var LYW9 = { pay: ["a raise", "Four dollars a day more"], rank: ["to move up", "One rank, today. The others will notice"], off: ["two days off", "They'll be gone two days"], house: ["a house of their own", "$250. The barracks snores"], gun: ["a better gun", "$150. Theirs has tape on it"], pic: ["their picture on the wall", "$40, with the frame"] };
@@ -183783,7 +183786,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "d82ec213", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "32058f0e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -198292,6 +198295,10 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { position: "fixed", inset: 0, background: "#05050a", overflow: "hidden", userSelect: "none", WebkitUserSelect: "none" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: cvs, style: { width: "100%", height: "100%", display: "block", touchAction: "none" } }),
       ui === "maker" && (() => {
+        const stepHead = (d) => {
+          const HS2 = M.f ? PICK_W : PICK_M, k = HS2.indexOf(M.head);
+          set({ head: k < 0 ? HS2[0] : HS2[(k + d + HS2.length) % HS2.length] });
+        };
         const edit = !!(G.current && G.current.makerEdit), M = edit ? ME : ME_NEXT = Object.assign(ME_NEXT || meNew(), { rank: "solo", mentor: "blue", own9: 1 }), redo = () => setEncTick((t) => t + 1), L = makeLook(M), set = (o) => {
           Object.assign(M, o);
           redo();
@@ -198328,19 +198335,19 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: lab, children: "Body" }),
               [["Woman", true], ["Man", false]].map(([t, f]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: { ...b, padding: "0 16px", borderColor: M.f === f ? "#ffd23f" : "#5a4e40" }, onClick: () => {
-                const HS2 = f ? HEADS_W : HEADS_M;
+                const HS2 = f ? PICK_W : PICK_M;
                 set({ f, ...(f ? ME_NAMES_M : ME_NAMES).includes(M.name) && !(f ? ME_NAMES : ME_NAMES_M).includes(M.name) ? { name: meName9(f) } : {}, head: M.f === f || HS2.includes(M.head) ? M.head : HS2[rnd(HS2.length)] });
               }, children: t }, t))
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: row, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: lab, children: "Head" }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, "aria-label": "Previous head", onClick: () => step("head", -1, HEAD_FACE.length), children: "\u25C0" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, "aria-label": "Previous head", onClick: () => stepHead(-1), children: "\u25C0" }),
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 58, textAlign: "center", fontWeight: 700 }, children: [
-                M.head + 1,
+                Math.max(0, (M.f ? PICK_W : PICK_M).indexOf(M.head)) + 1,
                 " / ",
-                HEAD_FACE.length
+                (M.f ? PICK_W : PICK_M).length
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, "aria-label": "Next head", onClick: () => step("head", 1, HEAD_FACE.length), children: "\u25B6" }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, "aria-label": "Next head", onClick: () => stepHead(1), children: "\u25B6" }),
               M.rank !== "orange" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { ...lab, width: 42, marginLeft: 6 }, children: "Outfit" }),
                 /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: b, "aria-label": "Next outfit", onClick: () => set({ fit: ((M.fit || 0) + 1) % FIT_N(M) }), children: "\u25B6" })
