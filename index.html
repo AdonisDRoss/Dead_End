@@ -16138,7 +16138,7 @@
   }
   for (const n of ["red", "blue", "yellow", "green", "black", "white"]) DEFAULT_ART["portrait_" + n] = "art/portrait_" + n + ".png";
   for (let k = 0; k < 60; k++) DEFAULT_ART["portrait_surv_" + k] = "art/portrait_surv_" + k + ".png";
-  for (let k = 0; k < 31; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
+  for (let k = 0; k < 36; k++) DEFAULT_ART["tportrait_" + k] = "art/tportrait_" + k + ".png";
   var NMIL9 = [
     [/, Militia(?=[.,!?"\u201d])/g, ""],
     [/\bValley Militia, huh\? /g, "What's your name? "],
@@ -17074,7 +17074,8 @@
   var MIL_BODIES = ["male_mil1", "female_mil2", "male_mil3", "male_mil4", "male_mil5", "male_mil6", "male_mil7", "male_mil8", "female_mil10", "female_mil11", "female_mil12", "female_mil13", "male_mil10", "male_mil11", "male_mil12", "male_mil13"];
   for (const n of MIL_BODIES) DEFAULT_ART["troop_" + n] = "art/troop_" + n + ".png";
   for (let k = 0; k < 4; k++) DEFAULT_ART["bag_" + k] = "art/bag_" + k + ".png";
-  for (let k = 0; k < 31; k++) DEFAULT_ART["head_" + k] = "art/head_" + k + ".png";
+  for (let k = 31; k < 36; k++) DEFAULT_ART["tpo_" + k] = "art/tpo_" + k + ".png";
+  for (let k = 0; k < 36; k++) DEFAULT_ART["head_" + k] = "art/head_" + k + ".png";
   var SKIN_TONES = [[240, 206, 170], [226, 180, 136], [198, 134, 90], [150, 95, 60], [104, 64, 40], [70, 43, 30]];
   var HAIR_TONES = [null, [120, 80, 45], [205, 170, 105], [130, 45, 25]];
   for (let h = 0; h < 4; h++) {
@@ -17099,14 +17100,14 @@
     d[i + 1] = Math.min(255, tone[1] * k);
     d[i + 2] = Math.min(255, tone[2] * k);
   }
-  var HEAD_FACE = [[0.968, 0.506], [0.953, 0.736], [0.548, 0.744], [0.968, 0.512], [0.469, 0.769], [0.969, 0.69], [0.873, 0.701], [0.969, 0.494], [0.886, 0.679], [0.847, 0.678], [0.969, 0.698], [0.954, 0.696], [0.886, 0.517], [0.938, 0.552], [0.969, 0.637], [0.938, 0.754], [0.54, 0.775], [0.693, 0.478], [0.824, 0.54], [0.762, 0.581], [0.924, 0.531], [0.685, 0.755], [0.968, 0.654], [0.938, 0.791], [0.53, 0.816], [0.598, 0.745], [0.772, 0.752], [0.938, 0.527], [0.693, 0.634], [0.968, 0.705], [0.635, 0.758]];
+  var HEAD_FACE = [[0.968, 0.506], [0.953, 0.736], [0.548, 0.744], [0.968, 0.512], [0.469, 0.769], [0.969, 0.69], [0.873, 0.701], [0.969, 0.494], [0.886, 0.679], [0.847, 0.678], [0.969, 0.698], [0.954, 0.696], [0.886, 0.517], [0.938, 0.552], [0.969, 0.637], [0.938, 0.754], [0.54, 0.775], [0.693, 0.478], [0.824, 0.54], [0.762, 0.581], [0.924, 0.531], [0.685, 0.755], [0.968, 0.654], [0.938, 0.791], [0.53, 0.816], [0.598, 0.745], [0.772, 0.752], [0.938, 0.527], [0.693, 0.634], [0.968, 0.705], [0.635, 0.758], [0.851, 0.775], [0.64, 0.55], [0.79, 0.735], [0.889, 0.785], [0.738, 0.604]];
   var HEADS_W = [2, 8, 9, 12, 15, 16, 17, 18, 23, 24, 25, 26, 10, 4];
   var HEADS_M = [0, 1, 3, 30, 5, 6, 21, 14, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29];
-  var PICK_W = [2, 4, 8, 9, 10, 12, 15, 16, 17, 18, 25, 26, 7];
+  var PICK_W = [31, 32, 33, 34, 35, 2, 4, 8, 9, 10, 12, 15, 16, 17, 18, 25, 26, 7];
   var PICK_M = [0, 1, 3, 5, 6, 11, 13, 14, 19, 20, 21, 22, 27, 28, 29, 30];
   var FITS_W = ["female_mil10", "female_mil11", "female_mil12", "female_mil13"];
   var FITS_M = ["male_mil10", "male_mil11", "male_mil12", "male_mil13"];
-  var LONG_HAIR = /* @__PURE__ */ new Set([2, 6, 9, 12, 14, 17, 18, 19, 27, 28]);
+  var LONG_HAIR = /* @__PURE__ */ new Set([2, 6, 9, 12, 14, 17, 18, 19, 27, 28, 31, 32, 35]);
   var PLAIN_W = ["female_mil2", "male_mil3", "male_mil4", "male_mil6"];
   var PLAIN_M = ["male_mil1", "male_mil3", "male_mil4", "male_mil5", "male_mil6", "male_mil7", "male_mil8"];
   var TROOP_CACHE = /* @__PURE__ */ new Map();
@@ -30456,6 +30457,7 @@
     }
     if (p.down || p.inv > 0 || p.shield > 0 || p.starT > 0) return;
     if (G.mcA && p.id === 0) d *= 0.6;
+    if (G.mga && p.id === 0) d *= G.mga.s === 1 ? 0.15 : 0;
     if (suited(G, p)) d *= mcKind9(G) === "river" && !suitLent(G) ? 0.27 : 0.36;
     else d *= armK9(G, p) * hkA6(G, p);
     if (suited(G, p)) d *= irA6(G);
@@ -36369,6 +36371,7 @@
                 }
               }
               if (e.flk9 > G.time) bd *= 1.35;
+              if (!b.src && !b.tur && mgOn9(G)) bd *= 4;
               e.hp -= bd;
               e.flash = 0.08;
               e.awake = true;
@@ -65197,11 +65200,19 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       lnSiege(G);
       return { go: "play" };
     }, ask: `"Eleven trucks," says Black. He's come down off the roof to say it, and he never comes down off the roof. "No lights. They've stopped at the creek to let the slow ones catch up." He's holding the door for you. "Tonight, then."`, back: "Talk to Black", after: `It's getting light. Somebody's making eggs. Black's sitting on the step with his rifle across his knees, looking at the road. "They didn't bring the big one," he says. "The one with legs. I counted." He thinks about it. "So it's still there."`, pay: { cash: 300, scrap: 60 } },
+    { id: "ml20", t: "The seventh engine", by: "red", goal: "Bring Sam's engine home", yesL: "I'll go and get it", op: { k: "ml20", at: "MEDIAPOLIS", r: [4, 12] }, ask: `Red's out back with a flashlight. "So it's got legs," he says. "Well. So have ours." He puts the light on the nearest fire engine and bangs on the side of it, twice, and it stands up. It's red, and it's nine feet tall, and it's got RED TAPE painted on the door. You can see why. "We don't, usually," says Red. "It's hard on the road, and it upsets people." He counts them for you with the flashlight. There are six. There's a space at the end, swept. "Sam's quit on him in a field, the week before the plant. He said he'd go back for it Sunday."`, yes: `"Bring a rag," says Red. "It'll be dusty."`, back: "Show Red what you brought home", after: `They've all come outside. Nobody's said anything. Blue walks the whole way round it, and he stops at the door, where it says ONE MORE. "He could do two hundred push-ups," says Blue. "Then he'd look at you, and he'd do one more." He puts his hand flat on the paint and leaves it there a bit. Then he goes in. You can hear him counting. "It's yours," says Red. "Orange drives orange. It's not a rule. It just is."`, got: (G) => {
+      if (!mcHave9(G).have.orange) cmGive9(G);
+      lnTell(G, "ONE MORE IS YOURS", "It's parked at your place. Walk up to it and climb in");
+    }, pay: { cash: 150, gas: 20 } },
+    { id: "ml21", t: "Seven-Alarm", by: "white", goal: "Find out if it still stands up", yesL: "Let's see", op: { k: "ml21", at: "THE AMMO PLANT", r: [5, 12] }, ask: `White's got a drawing out on the table. It's on the back of a pancake menu, and it's in seven colors of crayon. "Red's an arm. Green's the other arm. Blue's most of it. I'm the head." She waits, in case anybody's got something to say about that. "Sam was the middle. It doesn't stand up without a middle. We tried it with six, once, and it sat down on a car wash." She folds the menu up. "The Order's put a whole company across the plant road. I'd like to go and ask them to move."`, yes: "She rings the bell. You hear six engines start, and then you hear them all waiting for you.", back: "Talk to White about what you just did", after: `It's in seven pieces again and it's all been hosed down. White's on the front bumper of hers with a cup of coffee. Nobody's stopped smiling yet. Green's pulled something and he doesn't care. "Five years," says White. "I'd forgotten how high up it is. You can see the river from up there." She drinks her coffee. "He'd have been unbearable about it," she says.`, got: (G) => {
+      G.mgR = 0;
+      lnTell(G, "THE SEVEN-ALARM", "Climb into ONE MORE in any fight and pull the alarm. They'll come");
+    }, pay: { cash: 300, scrap: 60 } },
     { id: "ml18", t: "The walker's plans", by: "yellow", goal: "Steal the drawings out of the Order's motor pool", op: { k: "ml18", at: "ROCK ISLAND ARSENAL", r: [6, 16] }, ask: `"It's got legs," says Yellow. "So it's got knees." He's drawn it from memory on the garage floor, in chalk, and he's drawn the driver sticking his tongue out. "Somebody built it, so somebody drew it first, and the Army never threw away a drawing in its life. Get me the drawings and I'll tell you where to kick it."`, back: "Take the drawings to Yellow", after: `Yellow unrolls it over two car hoods and doesn't say anything for ten minutes. Then he laughs. "Four bolts," he says. "Each leg. Four bolts, and they're the wrong bolts. Some fella in Ohio saved eleven dollars." He spends the night loading shells and singing.`, got: (G) => {
       LNS(G).knee = 1;
       lnTell(G, "ANYTHING WITH LEGS", "The walker's a third weaker now. Yellow knows where the bolts are");
     }, pay: { cash: 150, scrap: 40 } },
-    { id: "ml19", t: "The road to Middletown", bigA: "engines", by: "red", goal: "Get the engines down eleven miles of road", op: { k: "ml19", at: "THE AMMO PLANT", r: [5, 12] }, ask: `Six engines, in a row, with everything on them polished. Nobody told anybody to polish anything. "Eleven miles," says Red. "I've driven it every night for five years. In my head. I always get there." He gives the bell a wipe with his sleeve. "You walk in front. I'll be on your bumper."`, back: "Red's at the plant fence", after: `They park them in a line outside the fence, all six, with the lights going. You can see it for miles. That's the idea. "Whoever's in there," says Red, "I'd like them to know we knocked."`, pay: { cash: 200, gas: 30 } },
+    { id: "ml19", t: "The road to Middletown", bigA: "engines", by: "red", goal: "Get the engines down eleven miles of road", op: { k: "ml19", at: "THE AMMO PLANT", r: [5, 12] }, ask: `Seven engines, in a row, with everything on them polished. Nobody's got theirs standing up. They're saving the knees. Nobody told anybody to polish anything. "Eleven miles," says Red. "I've driven it every night for five years. In my head. I always get there." He gives the bell a wipe with his sleeve. "You walk in front. I'll be on your bumper."`, back: "Red's at the plant fence", after: `They park them in a line outside the fence, all seven, with the lights going. You can see it for miles. That's the idea. "Whoever's in there," says Red, "I'd like them to know we knocked."`, pay: { cash: 200, gas: 30 } },
     { id: "mq5", t: "Shut the other half off", by: "white", goal: "The Plant Core: finish what Sam started", yesL: "Let's go", start: (G) => {
       if (G.camps) delete G.camps["THE PLANT CORE"];
       if (G.campsDone) delete G.campsDone["THE PLANT CORE"];
@@ -65333,6 +65344,44 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } }, { k: "use", at: "book", n: 1, sec: 3, every: 6, wave: 6, label: "THE LOG", text: "There's no time for the other six. Write it down for somebody", say: "Somebody's going to need to know which ones." }],
       done: "The last line's hardly there. It says 6 LEFT. KID IN THE WHITE HOUSE UP THE ROAD, GOING BACK FOR THE KID."
     }),
+    ml20: opp({
+      who: "Sam's field",
+      ter: "corn",
+      pic: "portrait_red",
+      voice: "RED",
+      land: "A field with the corn grown up all round it. In the middle there's a tarp, and the tarp's got shoulders. Somebody's put rocks on the corners, neatly, so it wouldn't blow off before Sunday.",
+      steps: [
+        { k: "look", at: "part", n: 3, sec: 1.6, label: "LOOK", found: "THE SPARK PLUGS", last: 2, miss: [`His lunchbox. There's a note in it. "SAM. This is BLUE'S."`, 'A list, in pencil. "1. Plugs. 2. Oil. 3. Tell White about the car wash." Two of them are ticked.'], text: "It won't start without plugs. He'd have left them close by" },
+        { k: "hold", at: "eng", r: 3, sec: 18, label: "ONE MORE", text: "Stay with it while it warms up. It's loud", every: 5, wave: ["grunt", "runner", "grunt"], pre: (G) => sfx("mcstart"), say: "It'll cough. Let it cough. ...Was that it? Was that HIM? I mean it. Was that it?" },
+        { k: "clear", at: "eng", spawn: ["grunt", "grunt", "brute", "runner", "grunt", "grunt", "brute", "runner", "grunt", "grunt"], pre: (G) => {
+          const [x, y] = G.L.spots.eng[0];
+          cmGive9(G, x, y);
+          G.banner = { text: "IT'S RUNNING", sub: "Walk up to it and climb in. They heard it in Burlington", t: 5 };
+        }, text: "Climb into ONE MORE and clear the field" }
+      ],
+      done: "It's got his seat in it. It's too far back for you. You leave it where it is."
+    }),
+    ml21: opp({
+      who: "The plant road",
+      ter: "waste",
+      hwy: 1,
+      pic: "portrait_white",
+      voice: "WHITE",
+      land: "The Order's parked across both lanes and put out cones. There are a lot of them. One of them's looking at you through binoculars, and then he's taking them off to check.",
+      steps: [
+        { k: "clear", at: "line", spawn: ["o_talon", "o_conscript", "o_talon", "o_conscript", "o_armor", "o_talon", "o_conscript", "o_talon"], pre: (G) => {
+          const [x, y] = G.L.spots.mine[0];
+          cmGive9(G, x, y);
+          cmPals9(G, G.L, G.L.spots.mine[0]);
+          G.mgR = 0;
+        }, text: "Climb into ONE MORE. The others are right behind you", say: "Nobody get ahead of Blue. ...Nobody ever gets ahead of Blue." },
+        { k: "clear", at: "line", spawn: ["o_iron", "o_talon", "o_iron", "o_heavy", "o_talon", "o_warden", "o_iron", "o_heavy", "o_talon", "o_talon", "o_rocket", "o_iron", "o_warden", "o_talon"], pre: (G) => {
+          G.mgR = 0;
+          G.banner = { text: "HERE COME THE BIG ONES", sub: G.wear === "iron" ? "Pull the alarm. It's the round button with the remote on it, or the remote key" : "Get in ONE MORE and pull the alarm", t: 6 };
+        }, text: "Pull the alarm and put them together", say: "All right. Everybody in. Sam's spot's taken." }
+      ],
+      done: "There's nobody on the road now. There's one cone. It's still standing up, and everybody agrees to leave it."
+    }),
     ml18: opp({
       who: "The motor pool",
       ter: "waste",
@@ -65350,13 +65399,35 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       hwy: 1,
       pic: "portrait_red",
       voice: "RED",
-      land: "Six fire engines, nose to tail, doing the speed of somebody walking. The Order's felled every tree it could find, and what was in the trees has got up.",
+      land: "Seven fire engines, nose to tail, doing the speed of somebody walking. The Order's felled every tree it could find, and what was in the trees has got up.",
       steps: [{ k: "escort", at: "car", to: 47, v: 1, r: 9, every: 9, wave: ["o_talon", "grunt", "runner", "grunt", "o_armor"], label: "ENGINE ONE", text: "Walk Red's engine through. It only rolls while you're close", say: "Eleven miles. I'll sing, if it helps. ...Fine." }],
       off: "truck",
-      done: "Red leans on the horn. Behind him, so do the other five. You can feel it in the road."
+      done: "Red leans on the horn. Behind him, so do the other six. You can feel it in the road."
     })
   });
   Object.assign(OP_LAY, {
+    ml20: (L, h) => {
+      h.drop(20, 8, 55, 30);
+      h.put("ln_truck", 46, 11);
+      h.put("prop_barrel", 44, 13);
+      h.put("fp_wagon", 27, 11);
+      h.put("ip_crates", 48, 24);
+      h.put("fp_log", 30, 25);
+      h.spots.part = [[28.6, 14.6], [47.6, 15.4], [49.4, 27.2]];
+      h.spots.eng = [[38, 19]];
+      h.spots.mid = [[38, 19]];
+    },
+    ml21: (L, h) => {
+      h.drop(4, 8, 56, 30);
+      h.put("ln_truck", 46, 12);
+      h.put("ln_truck", 46, 23);
+      h.put("prop_sandbags", 43, 16);
+      h.put("prop_sandbags", 43, 21);
+      h.put("ip_crates", 50, 18);
+      h.spots.line = [[42, 19], [44, 19]];
+      h.spots.mine = [[14, 19]];
+      h.spots.mid = [[40, 19]];
+    },
     ml2: (L, h) => {
       h.drop(20, 21, 54, 33);
       h.put("fp_ledge", 38, 28);
@@ -84199,7 +84270,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
   }
   var MC9L = { "reed": { "ob": [9, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 11], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [315, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "order": { "ob": [8, 14], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "black": { "ob": [9, 14], "dl": [84, 147], "dr": [264, 147], "ld": [142, 8], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "mine": { "ob": [9, 14], "dl": [84, 147], "dr": [264, 147], "ld": [142, 8], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "marshal": { "ob": [8, 4], "dl": [85, 152], "dr": [261, 152], "ld": [148, 10], "ll": [93, 215], "lr": [226, 215], "bd": [8, 4], "fr": [316, 190], "dm": [158, 55], "cl": [112, 88], "cr": [201, 88] }, "warden": { "ob": [8, 1], "dl": [84, 147], "dr": [264, 147], "ld": [142, 1], "ll": [93, 215], "lr": [226, 215], "bd": [8, 14], "fr": [316, 190], "dm": [143, 46], "cl": [112, 95], "cr": [201, 95] }, "river": { "ob": [9, 14], "dl": [86, 152], "dr": [255, 152], "ld": [148, 26], "ll": [94, 215], "lr": [226, 215], "bd": [9, 14], "fr": [312, 190], "dm": [136, 54], "cl": [113, 99], "cr": [201, 98] }, "farm": { "ob": [9, 14], "dl": [85, 152], "dr": [255, 152], "ld": [148, 26], "ll": [93, 215], "lr": [226, 215], "bd": [9, 14], "fr": [311, 190], "dm": [148, 56], "cl": [113, 92], "cr": [201, 92] }, "rail": { "ob": [10, 14], "dl": [84, 152], "dr": [255, 152], "ld": [148, 2], "ll": [94, 215], "lr": [226, 215], "bd": [10, 6], "fr": [312, 190], "dm": [151, 6], "cl": [113, 89], "cr": [201, 89] } };
+  var MCN7 = { "c_red": { "bd": [8, 7.2], "fr": [308, 188], "dm": [141.7, 37], "ll": [93, 215], "lr": [226, 215] }, "c_blue": { "bd": [8, 7.2], "fr": [308, 188], "dm": [141.7, 37], "ll": [93, 215], "lr": [226, 215] }, "c_yellow": { "bd": [8, 1.1], "fr": [308, 188], "dm": [141.7, 37], "ll": [93, 215], "lr": [226, 215] }, "c_green": { "bd": [8, 7.2], "fr": [308, 188], "dm": [141.7, 37], "ll": [93, 215], "lr": [226, 215] }, "c_black": { "bd": [8, -0.2], "fr": [308, 188], "dm": [138.4, 15], "ll": [93, 215], "lr": [226, 215] }, "c_white": { "bd": [7.5, 6.3], "fr": [308, 188], "dm": [138.9, 36], "ll": [93, 215], "lr": [226, 215] }, "c_orange": { "bd": [7.7, 6.3], "fr": [308, 188], "dm": [138.8, 36], "ll": [93, 215], "lr": [226, 215] }, "mega": { "bd": [7.6, -10], "fl": [7.6, 113.8], "fr": [285.3, 117], "dm": [151, 6], "ll": [62, 228], "lr": [218, 228] } };
   for (const k in MC9L) for (const n in MC9L[k]) DEFAULT_ART["mc_" + k + "_" + n] = "art/mc_" + k + "_" + n + ".png";
+  for (const k in MCN7) {
+    for (const n in MCN7[k]) DEFAULT_ART["mc_" + k + "_" + n] = "art/mc_" + k + "_" + n + ".png";
+    MC9L[k] = { ...MC9L.mine, ...MCN7[k], q9: k === "mega" ? 2 : 1.5 };
+  }
   for (const g of ["gun", "mg", "fl", "rk"]) DEFAULT_ART["mg_" + g] = "art/mg_" + g + ".png";
   var MCW9 = 118;
   var MCP9 = /* @__PURE__ */ new Map();
@@ -84207,7 +84283,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const t = clamp((v - a) / (b - a), 0, 1);
     return t * t * (3 - 2 * t);
   };
-  var mcIm9 = (k, n, C) => tnt6("mc_" + k + "_" + n, C);
+  var mcIm9 = (k, n, C) => MCN7[k] && !MCN7[k][n] ? tnt6("mc_mine_" + n, (ENG7[k.slice(2)] || ENG7.blue)[1]) : tnt6("mc_" + k + "_" + n, C);
   function tnt6(id, C) {
     const im = ART[id];
     if (!im || !im.width) return null;
@@ -84243,6 +84319,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var mcKit9 = (G, k0) => {
     const kd = k0 || MKO9 || suitSt(G).kind;
+    if (ENG7[kd]) return cmKit9(kd);
     if (kd && kd !== "own") return [kd, null];
     const p = suitSt(G).paint;
     if (p === "black") blk9();
@@ -84252,8 +84329,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const M = MC9L[k], C = o.tint, u = o.u ?? 1;
     if (!M || !mcIm9(k, "bd", C) || !mcIm9(k, "dm", C) || u < 1 && !mcIm9(k, "ob", C)) return false;
     const s = (o.W || MCW9) / 400, hy = 150, rot = a - Math.PI / 2, cr = Math.cos(rot), sr = Math.sin(rot), cam = G && G.cam && !o.flat ? G.cam : { x, y };
-    const up = (h) => {
-      const q = LEAN.Z / (LEAN.Z - h * T) - 1, dx = clamp((x - cam.x) * q, -26, 26), dy = clamp((y - cam.y) * q, -26, 26);
+    const hk = o.hk || 1, up = (h) => {
+      const q = LEAN.Z / (LEAN.Z - h * hk * T) - 1, dx = clamp((x - cam.x) * q, -26 * hk, 26 * hk), dy = clamp((y - cam.y) * q, -26 * hk, 26 * hk);
       return [dx * cr + dy * sr, -dx * sr + dy * cr];
     };
     const put = (n, L = [0, 0], px = 200, py = hy, kx = 1, ky = 1) => {
@@ -84263,7 +84340,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.save();
       ctx.translate((px - 200) * s + L[0], (py - hy) * s + L[1]);
       ctx.scale(kx, ky);
-      ctx.drawImage(im, (lx - px) * s, (ly - py) * s, im.width * s, im.height * s);
+      const q7 = MCN7[k] && MCN7[k][n] ? M.q9 : 1;
+      ctx.drawImage(im, (lx - px) * s, (ly - py) * s, im.width * s / q7, im.height * s / q7);
       ctx.restore();
     };
     const arm = (L) => {
@@ -84290,7 +84368,23 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.save();
       ctx.rotate(st * 0.035);
       if (!o.arm || !(ART["mg_" + o.arm] || {}).width) put("fr", A);
+      if (M.fl) {
+        const w7 = o.sw > 0 ? Math.sin(o.sw / 0.3 * Math.PI) : 0, j = Math.sin(o.walk || 0) * (o.amt || 0) * 6 * s;
+        put("fl", [A[0] + w7 * 26 * s, A[1] + w7 * 96 * s + j], 200, hy, 1, 1 + w7 * 0.2);
+      }
       put("bd", A);
+      if (o.glow) {
+        const g = 0.6 + Math.sin(performance.now() / 160) * 0.25, gy = A[1] + 48 * s, R = ctx.createRadialGradient(A[0], gy, 2, A[0], gy, 46 * s);
+        R.addColorStop(0, "rgba(255,190,90," + g * 0.7 + ")");
+        R.addColorStop(1, "rgba(255,120,20,0)");
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = R;
+        ctx.beginPath();
+        ctx.arc(A[0], gy, 62 * s, 0, 6.283);
+        ctx.fill();
+        ctx.restore();
+      }
       arm(A);
       const lk = o.lk, pz = (n, cx, cy, w, h, im = tnt6("lk_" + n, C || (k === "black" ? [66, 66, 65] : null))) => {
         if (!im || !im.width) return false;
@@ -84338,6 +84432,203 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     ctx.restore();
     return true;
+  }
+  var ENG7 = { red: ["RED TAPE", [200, 40, 34], "assault"], blue: ["BLUE COLLAR", [40, 104, 210], "lmg"], yellow: ["YELLOW LINE", [226, 178, 40], "shotgun"], green: ["GREEN LIGHT", [60, 150, 70], "mpistol"], black: ["BLACKOUT", [52, 52, 60], "sniper"], white: ["WHITE FLAG", [214, 212, 204], "lrifle"], orange: ["ONE MORE", [232, 112, 34], "assault"] };
+  var MGT9 = 30;
+  var MGC9 = 100;
+  var cmKit9 = (k) => MC9L["c_" + k] ? ["c_" + k, null] : ["mine", ENG7[k][1]];
+  var cmSix9 = (G) => Object.keys(ENG7).filter((k) => k !== "orange");
+  var mgIn9 = (G) => G.wear === "iron" && (suitSt(G).kind || "own") === "orange" && !suitLent(G);
+  var mgOn9 = (G) => !!(G.mga && G.mga.s === 1);
+  var mgOk9 = (G) => qState(G, "ml21") === "done" || qState(G, "ml21") === "return" || !!(G.sos && G.sos.kind === "ml21" && G.sos.s >= 1);
+  function mgGo9(G) {
+    const p = G.players[0];
+    if (G.mga || !mgIn9(G) || G.mcA || G.area === "world" || mcIn9(G) || p.down) {
+      sfx("nope");
+      return;
+    }
+    if (!mgOk9(G)) return;
+    if (G.mgR > 0) {
+      addText(G, p.x, p.y - 64, "IT'S STILL SITTING DOWN. " + Math.ceil(G.mgR) + "s", "#ffb08a");
+      sfx("nope");
+      return;
+    }
+    const pals = (G.survivors || []).filter((v) => v.cm7), six = cmSix9(G);
+    G.survivors = (G.survivors || []).filter((v) => !v.cm7);
+    G.mga = { L: G.L, s: 0, t: 0, st: 0, hit: 0, pals, c: six.map((k, i) => {
+      const v = pals.find((q) => q.cm7 === k), a = i * 1.047 + 0.3;
+      return { k, x: v ? v.x : p.x + Math.cos(a) * 15 * T, y: v ? v.y : p.y + Math.sin(a) * 11 * T };
+    }) };
+    sfx("alarm");
+    sfx("mcstart");
+    G.banner = { text: "SEVEN-ALARM", sub: "Everybody in", t: 3 };
+  }
+  var mgHit9 = (G, x, y, rad, d) => {
+    for (let j = G.enemies.length - 1; j >= 0; j--) {
+      const e = G.enemies[j];
+      if (!e || e.hp <= 0 || e.roof || Math.hypot(e.x - x, e.y - y) > rad + e.r) continue;
+      e.hp -= d;
+      e.flash = 0.1;
+      e.awake = true;
+      e.byMe = "shoot";
+      if (e.hp <= 0) killEnemy(G, e, j);
+    }
+  };
+  function mgTick9(G, dt) {
+    {
+      const A = (G.survivors || []).filter((v) => v.cm7 && v.hp > 0);
+      if (A.length && dt) for (let i = 0; i < A.length; i++) for (const o of [...A.slice(i + 1), G.players[0]]) {
+        const a = A[i], dx = a.x - o.x, dy = a.y - o.y, d = Math.hypot(dx, dy) || 1, w = (o.cm7 ? 98 : 104) - d;
+        if (w > 0) {
+          const k = Math.min(w * 0.5, 170 * dt);
+          moveCircle(G.L, a, dx / d * k, dy / d * k);
+          if (a.p9) {
+            a.p9.x = a.x;
+            a.p9.y = a.y;
+          }
+          if (o.cm7) moveCircle(G.L, o, -dx / d * k, -dy / d * k);
+        }
+      }
+    }
+    if (G.mgR > 0 && !G.mga) G.mgR -= dt;
+    const M = G.mga;
+    if (!M || !dt) return;
+    const p = G.players[0];
+    if (M.L !== G.L || p.down || !mgIn9(G)) {
+      mgEnd9(G);
+      return;
+    }
+    const t0 = M.t;
+    M.t += dt;
+    const at = (q) => t0 < q && M.t >= q;
+    if (M.s === 0) {
+      for (let i = 0; i < 6; i++) if (at(1.5 + i * 0.24)) {
+        sfx("mcslam");
+        G.shake = Math.max(G.shake || 0, 0.16);
+        burst(G, p.x, p.y, "rgb(" + ENG7[M.c[i].k][1].join(",") + ")", 14, 240);
+      }
+      if (at(3.1)) {
+        M.s = 1;
+        M.t = 0;
+        sfx("mcroar");
+        sfx("bomb");
+        G.shake = 0.9;
+        mgHit9(G, p.x, p.y, 5 * T, 14);
+        for (let i = 0; i < 16; i++) {
+          const a = i * 0.393;
+          puff(G, p.x + Math.cos(a) * 60, p.y + Math.sin(a) * 50, Math.cos(a) * 150, Math.sin(a) * 110, 1.1, "rgba(150,138,120,0.6)", 12);
+        }
+        G.banner = { text: "THE SEVEN-ALARM", sub: "It's up. It's actually up", t: 3.2 };
+      }
+      return;
+    }
+    if (M.s === 1) {
+      M.sw = Math.max(0, (M.sw || 0) - dt);
+      M.st += Math.hypot(p.x - (M.px ?? p.x), p.y - (M.py ?? p.y));
+      M.px = p.x;
+      M.py = p.y;
+      if (M.st > 1.5 * T) {
+        M.st = 0;
+        sfx("mcslam");
+        G.shake = Math.max(G.shake || 0, 0.2);
+        mgHit9(G, p.x, p.y, 2.2 * T, 14);
+        for (let i = 0; i < 4; i++) puff(G, p.x + (Math.random() - 0.5) * 90, p.y + 40, (Math.random() - 0.5) * 80, 20, 0.7, "rgba(150,138,120,0.5)", 8);
+      }
+      M.hit -= dt;
+      if (M.hit <= 0) {
+        let b = null, bd = 4.6 * T;
+        for (const e of G.enemies) {
+          if (e.hp <= 0 || e.roof) continue;
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bd) {
+            bd = d;
+            b = e;
+          }
+        }
+        M.hit = b ? 1.05 : 0.2;
+        if (b) {
+          M.sw = 0.3;
+          const x = b.x, y = b.y;
+          sfx("bomb");
+          G.shake = Math.max(G.shake || 0, 0.34);
+          mgHit9(G, x, y, 1.9 * T, 40);
+          burst(G, x, y, "#ffb040", 18, 260);
+          for (let i = 0; i < 7; i++) puff(G, x, y, Math.cos(i * 0.9) * 100, Math.sin(i * 0.9) * 80, 0.8, "rgba(140,128,112,0.6)", 10);
+        }
+      }
+      if (M.t > MGT9) {
+        M.s = 2;
+        M.t = 0;
+        sfx("mchis");
+        sfx("mcoff");
+        M.c.forEach((c, i) => {
+          const a = i * 1.047 + 0.5, [x, y] = putNear(G.L, p.x + Math.cos(a) * 3.6 * T, p.y + Math.sin(a) * 3 * T, 26);
+          c.x = x;
+          c.y = y;
+        });
+      }
+      return;
+    }
+    if (M.t > 1.3) mgEnd9(G);
+  }
+  function mgEnd9(G) {
+    const M = G.mga;
+    if (!M) return;
+    G.mga = null;
+    G.mgR = MGC9;
+    if (M.L === G.L) for (const v of M.pals) {
+      const c = M.c.find((q) => q.k === v.cm7);
+      if (c && M.s === 2) {
+        v.x = c.x;
+        v.y = c.y;
+      }
+      G.survivors.push(v);
+    }
+  }
+  function mgDraw9(ctx, G, p) {
+    const M = G.mga, one = (c, x, y, a, w, walk) => {
+      const [n2, C] = cmKit9(c);
+      mc9(ctx, G, n2, x, y, a, { W: w, tint: C, walk, amt: walk ? 1 : 0 });
+    }, big2 = (k, al) => mc9(ctx, G, "mega", p.x, p.y, p.face ?? p.ang, { W: 330 * k, hk: 2.1, walk: (p.walk || 0) * 0.5, amt: p.walkAmt, glow: 1, sw: M.sw || 0, flash: p.hurt > 0 ? 0.05 : al });
+    if (M.s === 1) return big2(1, M.t < 0.4 ? 0.4 - M.t : 0) || one("orange", p.x, p.y, p.face ?? p.ang, 300, p.walk) || true;
+    const q = (i) => M.s === 0 ? ss9(0.15 + i * 0.05, 1.5 + i * 0.24, M.t) : 1 - ss9(0, 1, M.t);
+    M.c.forEach((c, i) => {
+      const u = q(i);
+      if (u >= 1) return;
+      const a = Math.atan2(p.y - c.y, p.x - c.x), x = c.x + (p.x - c.x) * u, y = c.y + (p.y - c.y) * u - Math.sin(u * Math.PI) * (M.s === 0 && u > 0.6 ? 40 : 0);
+      one(c.k, x, y, M.s === 0 ? a : a + Math.PI, 112 + 40 * u, M.t * 14 + i);
+    });
+    const n = M.c.filter((c, i) => q(i) >= 1).length;
+    one("orange", p.x, p.y, p.face ?? p.ang, 118 + n * 20, 0);
+    return true;
+  }
+  function cmPals9(G, L, at) {
+    const P = G.players;
+    cmSix9(G).filter((k) => !P.some((q) => q && !q.away && q.agent === k)).forEach((k, i) => {
+      const [x, y] = at || [P[0].x / T, P[0].y / T], v = lnPal(G, "agent_" + k + "_top", ENG7[k][0], ENG7[k][2], (x - 2.6 - (i < 3 ? 0 : 2.6)) * T, (y + (i % 3 - 1) * 3) * T, 0, "portrait_" + k);
+      v.cm7 = k;
+      v.hp = v.max = 900;
+      v.tough = 4;
+    });
+  }
+  function cmGive9(G, x, y) {
+    const S = mcHave9(G);
+    S.have.orange = 1;
+    if (!(G.fits && G.fits.iron)) (G.fits = G.fits || {}).iron = 1;
+    S.kind = "orange";
+    S.gas = Math.max(S.gas || 0, 4);
+    comps(G).shod = 1;
+    if (G.wear === "iron") return;
+    if (x != null && G.L) {
+      const [a, b] = putNear(G.L, x * T, y * T, 30);
+      S.at = "out";
+      S.pk = { k: mcKey9(G), x: a, y: b, f: Math.PI / 2, n: 0, u: 1 };
+      G.mcL = G.L;
+    } else {
+      S.at = "home";
+      S.pk = null;
+    }
+    G.mcQ = null;
   }
   var mcOwn9 = (G) => !!(G.fits && G.fits.iron) && !suitLent(G) && !G.pit;
   var mcKey9 = (G) => G.area + "|" + (G.settleLoc ?? "") + "|" + (G.dungeon ? "d" : "");
@@ -84412,7 +84703,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ws.msg = { text: "YOU LEFT THE SUIT BACK THERE. IT'LL WAIT", t: 4 };
   }
   function mcAct9(G, p) {
-    if (G.area === "world" || p.inCar || p.down || p.roof || p.climb || G.mcA || G.suitOff || mcIn9(G)) return null;
+    if (G.mga || G.area === "world" || p.inCar || p.down || p.roof || p.climb || G.mcA || G.suitOff || mcIn9(G)) return null;
     if (G.wear !== "iron" && G.mcQ && G.mcQ.L === G.L) {
       const r = G.mcQ.R.find((q) => Math.hypot(p.x - q.x, p.y - q.y) < 64);
       if (r) {
@@ -84521,6 +84812,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function mcMe9(ctx, G, p) {
     if (p !== G.players[0]) return false;
+    if (G.mga && G.mga.L === G.L && !G.mcA) return mgDraw9(ctx, G, p);
     const [k, C] = mcKit9(G), A = G.mcA;
     if (A) {
       const t = A.k === "in" ? A.t : A.d - A.t, q = ss9(0, 0.6, t), u2 = clamp((t - 0.62) / 1.05, 0, 0.999), sit = (c) => {
@@ -84575,6 +84867,17 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return mc9(ctx, G, k, e.x, e.y, e.face, { W: k === "marshal" ? 156 : k === "warden" ? 126 : 114, walk: e.walk, amt: e.walkAmt, arm: d.gun === "minigun" || d.gun === "lmg" ? "mg" : d.gun === "flamer" ? "fl" : d.gun === "rocket" ? "rk" : "gun", flash: e.flash });
   }
   function mcReed9(ctx, G, sv) {
+    if (sv.cm7) {
+      const [n92, C9] = cmKit9(sv.cm7);
+      if (!mc9(ctx, G, n92, sv.x, sv.y, sv.face, { W: 112, tint: C9, walk: sv.walk, amt: sv.walkAmt, arm: mcArm9(sv.gun && sv.gun.w), kick: clamp(sv.recoil || 0, 0, 1) })) return false;
+      ctx.save();
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffd9a0";
+      ctx.fillText(ENG7[sv.cm7][0], sv.x, sv.y - 54);
+      ctx.restore();
+      return true;
+    }
     const im = sv.spr && ART[sv.spr];
     if (!im || !im.suit || sv.sits || sv.pose9 || sv.asleep || CRU9 || KN9) return false;
     const id = sv.comp || sv.mate, kd = ((G.comp || {}).irons || {})[id], kt = kd ? mcKit9(G, kd) : ["reed", null];
@@ -84588,7 +84891,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     return true;
   }
   function mcWreck9(G, e) {
-    if (mcHave9(G).have.own || G.pit || e.type === "o_marshal" || G.L.inside || Math.random() > (e.type === "o_warden" ? 1 : 0.3)) return false;
+    if (mcHave9(G).have.own || G.wear === "iron" || suitSt(G).pk || G.pit || e.type === "o_marshal" || G.L.inside || Math.random() > (e.type === "o_warden" ? 1 : 0.3)) return false;
     (G.fits = G.fits || {}).iron = 1;
     const S = mcHave9(G);
     S.have.own = 1;
@@ -84606,7 +84909,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   for (const k of ["river", "farm", "rail"]) DEFAULT_ART["mw_" + k] = "art/mw_" + k + ".png";
   for (const k of "cop") DEFAULT_ART["pd_" + k] = "art/pd_" + k + ".png";
-  var MCN9 = { own: ["YOUR IRONCLAD", ""], river: ["THE DIVER", "Takes the hardest hits of any of them", "KING'S LANDING", "It's been in the mud since before you were born. A heron's been using the seat."], farm: ["THE TRACTOR", "Walks as fast as you do", "GRANGE HALL", "Somebody built this to win an argument about plowing. There's a ribbon on it. Second place."], rail: ["THE LOCOMOTIVE", "Burns wood. It never needs diesel", "MILE 61 TRUCK STOP", "The whistle still works. You find that out by leaning on it."] };
+  var MCN9 = { own: ["YOUR IRONCLAD", ""], orange: ["ONE MORE", "Orange's engine. It was Sam's. The other six come when you pull the alarm"], river: ["THE DIVER", "Takes the hardest hits of any of them", "KING'S LANDING", "It's been in the mud since before you were born. A heron's been using the seat."], farm: ["THE TRACTOR", "Walks as fast as you do", "GRANGE HALL", "Somebody built this to win an argument about plowing. There's a ribbon on it. Second place."], rail: ["THE LOCOMOTIVE", "Burns wood. It never needs diesel", "MILE 61 TRUCK STOP", "The whistle still works. You find that out by leaning on it."] };
   var mcHave9 = (G) => {
     const S = suitSt(G);
     if (!S.have) S.have = G.fits && G.fits.iron ? { own: 1 } : {};
@@ -84667,7 +84970,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.drawImage(im, -w / 2, -h * 0.52, w, h);
         ctx.restore();
       } else {
-        const C = q.k === "own" ? mcKit9(G, "own") : [q.k, null];
+        const C = mcKit9(G, q.k);
         mc9(ctx, G, C[0], q.x, q.y, Math.PI / 2, { tint: C[1], u: 0 });
       }
     }
@@ -84715,7 +85018,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }], ["Not today", "", play]] });
     }
     const free = (K.with || []).filter((c) => COMP[c] && !irons9(G)[c]).slice(0, 5);
-    return mePage(G, { pic: "mc_" + (q.k === "own" ? mcKit9(G, "own")[0] : q.k) + "_bd", low: 1, title: N[0], text: (N[1] ? N[1] + ". " : "") + (shod(G) ? "There's room in it for one." : "You'd have to know how to drive one before you can teach anybody."), opts: [["Make this one mine", "The one you've got now stays here", (g) => {
+    return mePage(G, { pic: "mc_" + mcKit9(G, q.k)[0] + "_bd", low: 1, title: N[0], text: (N[1] ? N[1] + ". " : "") + (shod(G) ? "There's room in it for one." : "You'd have to know how to drive one before you can teach anybody."), opts: [["Make this one mine", "The one you've got now stays here", (g) => {
       const Z = mcHave9(g);
       Z.kind = q.k;
       Z.pk = null;
@@ -137426,6 +137729,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Tick(G, dt) {
     const L = G.L;
     if (!dt || !L) return;
+    mgTick9(G, dt);
     for (const e of G.enemies) if (e.pnd9) {
       if (e.pnd9[0] > G.time && e.hp > 0) {
         e.x = e.pnd9[1];
@@ -137554,6 +137858,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function up6Low(ctx, G) {
     const L = G.L;
     if (!L) return;
+    if (G.sos && G.sos.kind === "ml20" && G.sos.s < 2 && L.spots && L.spots.eng) {
+      const [x, y] = L.spots.eng[0], on = G.sos.s === 1, j = on ? Math.sin(G.time * 31) * 1.3 : 0, K = cmKit9("orange");
+      mc9(ctx, G, on ? K[0] : "mine", x * T + j, y * T, Math.PI / 2, { tint: on ? K[1] : [104, 100, 76], W: 116 });
+    }
     kesLow6(ctx, G);
     irArr6(ctx, G);
     for (const m of G.mns6 || []) {
@@ -142816,7 +143124,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       voice: "LORNA",
       land: `There's a strip of sand, about as big as a tennis court, and it's getting smaller. There's a very big man with a beard, holding an oar, and there's a very thin man in what used to be a white suit, holding a cat box. They're back to back. "I had the situation in hand," says Julian. "He was SINGING to them," says Walt. The river's full of heads. They're coming up out of it on all sides, quite slowly, with weed on. Lorna's standing in the front of the boat with one foot up. She looks at the pair of them for a long time. "Well," says Lorna. "Don't you both look WET."`,
       steps: [
-        { k: "haul6", at: "junk", to: "boat", n: 5, tl: "THE BOAT", label: "LUGGAGE", got: "ONE OF THEIR BAGS", art: "fl_suitcase", alt: "ip_crates", aw: 0.95, every: 13, wave: 4, text: "They won't leave without their things", say: "Just get IN! What do you mean, your THINGS?", pre: withHim("pilot", 16, 20), cast: { w: ["@@W", "WALT"], j: ["@@J", "JULIAN"], l: [LORP6, "LORNA"] }, drop: [["w", "Mind that. That's a petunia. It's for HER."], ["j", "That's my other suit. It's for HER."], ["l", "I can HEAR you both."], ["w", "He takes his tea with FOUR sugars. I've only just found that out."], ["j", "He's got a very good singing voice. He won't admit to it."]] },
+        { k: "haul6", at: "junk", to: "boat", n: 5, tl: "THE BOAT", label: "LUGGAGE", got: "ONE OF THEIR BAGS", art: "fl_suitcase", alt: "ip_crates", aw: 0.95, every: 13, wave: 4, text: "They won't leave without their things", say: "Just get IN! What do you mean, your THINGS?", pre: withHim("pilot", 16, 20), cast: { w: ["CMK9W", "WALT"], j: ["CMK9J", "JULIAN"], l: [LORP6, "LORNA"] }, drop: [["w", "Mind that. That's a petunia. It's for HER."], ["j", "That's my other suit. It's for HER."], ["l", "I can HEAR you both."], ["w", "He takes his tea with FOUR sugars. I've only just found that out."], ["j", "He's got a very good singing voice. He won't admit to it."]] },
         { k: "tend", at: "rope", sec: 40, decay: 15, what: "gens6", every: 12, wave: 4, label: "ROPE", text: "The current's got the boat. Hold all three ropes", say: "She's dragging! Walt, get your backside on that one! Julian! The OTHER end! That's your SHOE!" },
         { k: "clear", at: "mid", spawn: ["bloater", "grunt", "runner", "grunt", "bloater", "grunt", "runner", "brute"], text: "There's no more sandbar. Get them off it", say: "In! IN! Both of you! I'm not getting married AGAIN!" }
       ],
@@ -156012,6 +156320,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     if (!G.L || G.area === "world" || G.ws9 || p.down) return out;
     if (t) out.push({ k: "rm", id: "me", a: t === "SEND IT HOME" ? "home" : /^IT'S/.test(t) ? "used" : /^THE POD/.test(t) ? "gas" : "call", nm: "Yours", sb: t === "SEND IT HOME" ? "SEND IT HOME" : /^IT'S/.test(t) ? "ONCE A FIGHT" : /^THE POD/.test(t) ? "NO GAS" : "CALL IT" });
     if (mcOwn9(G) && S.pk && S.pk.k === key && G.wear !== "iron" && !G.mcA && Math.hypot(S.pk.x - p.x, S.pk.y - p.y) > 3.2 * T) out.unshift({ k: "rm", id: "me", a: S.pk.go ? "stay" : "come", nm: "Yours", sb: S.pk.go ? "STAY THERE" : "COME HERE" });
+    if (mgIn9(G) && mgOk9(G) && !G.mcA && !G.mga && !mcIn9(G)) out.unshift({ k: "rm", id: "alarm", a: G.mgR > 0 ? "used" : "call", nm: "Seven-Alarm", sb: G.mgR > 0 ? "READY IN " + Math.ceil(G.mgR) + "s" : "PULL IT" });
     if (bfOn9(G) && ilWait9(G).length) out.push({ k: "rm", id: "sqs", a: "call", nm: "Your pilots", sb: "CALL " + ilWait9(G).length + " IN \xB7 " + ILC9 + " PTS" });
     if (rmOut9(G)) for (const s of G.survivors || []) {
       const id = s.comp || s.mate;
@@ -156036,6 +156345,10 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
     sfx("pick");
   }
   function rmDo9(G, q) {
+    if (q.id === "alarm") {
+      mgGo9(G);
+      return;
+    }
     if (q.id === "sqs") {
       ilCall9(G);
       return;
@@ -183786,7 +184099,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "32058f0e", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "506518ab", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
