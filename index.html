@@ -85154,7 +85154,9 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var boWho9 = ["red", "blue", "orange", "yellow", "green", "black", "white"];
   var boIn9 = (G) => !!(G.L && /^(bigone|apollo)$/.test(G.L.inside || "") && G.L.k9 && G.L.k9.bo);
   function boTick9(G) {
-    if (!boIn9(G) || G.L.bo7) return;
+    if (!boIn9(G)) return;
+    trPut7(G);
+    if (G.L.bo7) return;
     if (G.L.inside === "apollo") return apTick7(G);
     const L = G.L, K = L.k9.bo, t = (id, x, y, label, r = 1.1) => ({ id, x: x * T, y: y * T, r, label });
     L.bo7 = 1;
@@ -144412,6 +144414,30 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   for (const c in EGP7) for (const i of [0, 1]) DEFAULT_ART["eg_" + c + i] = "art/eg_" + c + i + ".png";
   for (const k in TRU7) DEFAULT_ART["tr_" + k] = "art/tr_" + k + ".png";
+  var TRX7 = { guns: [2, 1.32, 1.55, 11, 18], crane: [2, 2.19, 3.1, 21, 17], bell: [2, 1.54, 1.95, 16, 17], shelf: [2, 1.54, 2.6, 12, 10], dish: [2, 1.51, 1.95, 5, 12], tool: [1, 0.57, 1.6, 31, 18], med: [1, 1.44, 1.75, 9, 18] };
+  for (const k in TRX7) {
+    const [w, W, H] = TRX7[k];
+    PROPS["tr_" + k] = [w, 1, 1, W, H];
+  }
+  function trPut7(G) {
+    const L = G.L, tr = (G.jc7 || {}).tr || {}, K = L.trk7 = L.trk7 || {};
+    if (L.inside !== "bigone") return;
+    for (const k in TRX7) {
+      if (!tr[k] || K[k]) continue;
+      const [w, , , x, y] = TRX7[k], o = L.k9.bo.w, X = x - 5 + o[0], Y = y - 9 + o[1];
+      K[k] = 1;
+      const C = [];
+      for (let i = 0; i < w; i++) C.push(Y * L.W + X + i);
+      if (C.some((c) => L.g[c] !== FLOOR)) continue;
+      for (const c of C) L.g[c] = WALL;
+      L.props.push({ name: "tr_" + k, x: X, y: Y });
+      L.low = null;
+      L.nav = null;
+      for (const p of G.players) if (!p.away && Math.floor(p.y / T) === Y && Math.floor(p.x / T) >= X && Math.floor(p.x / T) < X + w) {
+        p.y = p.lastY = (Y - 0.6) * T;
+      }
+    }
+  }
   var EGS7 = { p: ["Red welds it on. He only burns himself the once.", "Blue holds it up while Red does the bolts. Blue says it's light. It isn't.", "It goes on over the last one. There's a bit of somebody's fridge in there."], g: ["Black sights it in on a road sign. There isn't a road sign now.", "Yellow's had it in pieces all over the floor. There's one bit left over. He says there always is.", "It's a good deal louder than it was. The mugs fell off the shelf."], l: ["Yellow's changed the hydraulics. It doesn't limp now. You'd got used to the limp.", "It takes the steps two at a time, and then it's through the wall. It's a small wall."], s: ["White holds the light. It goes on with a clunk.", "It fits. Nobody measured it. Nobody's saying so."], f: ["Out come the dents. Red hits it with the big hammer, and then he hits it with the small one, and then it's straight.", "It's as good as it was. It was never that good."], t: ["Yellow's drawn it on the wall, and then he's built it, and it looks like the drawing.", "J says he didn't ask for it. He's been looking at it all day.", "It's bolted on. It rattles. Everything rattles."] };
   var egRc7 = (O, c) => O && O.eg && O.eg[c] || {};
   var egOf7 = (G, c) => egRc7(ozO7(G), c);
@@ -191027,7 +191053,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "ab8182c6", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "5af96848", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
