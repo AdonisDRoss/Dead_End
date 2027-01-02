@@ -15712,7 +15712,7 @@
     return d;
   }
   function saveGame(G, hid) {
-    if (G && G.sim9) return false;
+    if (G && (G.sim9 || G.oz7)) return false;
     if (G && (G.pro9 || G.op9)) return false;
     try {
       const d = saveData9(G);
@@ -35606,6 +35606,13 @@
     }
   }
   function update(G, dt, inp) {
+    if (!G.oz7 && G.sos && !G.sos.done && !G.sos.failed && !G.wev && JST7[G.sos.kind] && G.L && G.L.sos) {
+      try {
+        tbMain7(G);
+      } catch (e) {
+        oops(e);
+      }
+    }
     if (G.oz7) {
       ozTick7(G, G.vid7 ? 0 : dt, inp);
       return;
@@ -42640,7 +42647,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
   function meArt(G) {
     if (!ME || !G.players || !G.players.some(isMe)) return;
     const k = lookKey(ME), oz = ART_ALL.pq_ortega;
-    if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k && (G.oz7 ? !(oz && oz.width) || ART_ALL.portrait_orange === oz : ART_ALL.portrait_orange !== oz)) return;
+    if (ART_ALL.portrait_orange && ART_ALL.agent_orange_top && ME.art === k && meArt.k === k && (G.oz7 && !G.oz7.main ? !(oz && oz.width) || ART_ALL.portrait_orange === oz : ART_ALL.portrait_orange !== oz)) return;
     GP9.mk = 1;
     let L = null;
     try {
@@ -42651,7 +42658,7 @@ duffel|DUFFEL BAG|2|40`, ([bagUp, price]) => ({ bagUp, price, stack: 1 }));
     if (!L) return;
     ART_ALL.agent_orange_top = L.top;
     ART_ALL.agent_orange_front = L.top;
-    ART_ALL.portrait_orange = G.oz7 && oz && oz.width ? oz : L.face;
+    ART_ALL.portrait_orange = G.oz7 && !G.oz7.main && oz && oz.width ? oz : L.face;
     ME.art = k;
     meArt.k = k;
   }
@@ -66247,7 +66254,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const S = troopSprite({ body: "male_mil9c", head: "ortega", skin: 1, hair: 0 }, false);
     return S ? tipW9(S) : null;
   };
-  var lnWorn = (G, p) => p.id === 0 && (G.oz7 || G.sos && G.sos.kind === "ml14" && G.L && G.L.sos) ? ozTop7() : null;
+  var lnWorn = (G, p) => p.id === 0 && (G.oz7 && !G.oz7.main || G.sos && G.sos.kind === "ml14" && G.L && G.L.sos) ? ozTop7() : null;
   TAPES.dad4 = ["YOUR DAD", "NOTHING ON THE LABEL", ["Is it on? It's on. There's a light. Hello.", "I don't sell insurance. I'd like to start with that. I'm sorry about the pens.", "I run the horns. I sit in the middle and I turn a dial. They told me it was to call the birds off the runway.", "It isn't for birds. I've been unplugging things for a year. They plug them back in.", "There's a list for the night they do it. The first thing on it is somebody rings the Patrol, and they shut 61.", "If I ever hear them make that call, I'm getting up and I'm walking out.", "So I'm fixing the car. When it's done we're all getting in it.", "I'm going to tell you I got a new job. Somewhere with a lake.", "It's nearly done. I know I always say that.", "If I'm not there and it won't start, it's the brass bit. I put it somewhere safe.", "Your drawing's up over my desk. Everybody asks who did it."], null, "dad"];
   var lnProp = (G) => G.area === "settle" && G.L && G.L.home;
   var lnTalk = (G, id, x, y, label, r = 1.1) => {
@@ -85250,7 +85257,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       return { again: true };
     };
     if (S.cur) {
-      mePage(G, { title: "J \xB7 DISPATCH", big: 1, side: cam, text: `"You've already got one," says J. "` + JCT7[S.cur.k][0] + ", near " + niceName(JCF7[S.cur.f][2]) + `. I can hold the others. I've got very good hold music."`, opts: [["On it", "It's on your map", bye], ["Hand it back", "He'll give it to somebody else. There isn't anybody else", (g) => {
+      mePage(G, { title: "J \xB7 DISPATCH", big: 1, side: cam, text: `"You've already got one," says J. "` + JCT7[S.cur.k][0] + ", near " + niceName(JCF7[S.cur.f][2]) + `. I can hold the others. I've got very good hold music."`, opts: [["On it", "It's on your map", bye], ["The lockers", "What everybody's carrying", () => ({ go: "gear7" })], ["Hand it back", "He'll give it to somebody else. There isn't anybody else", (g) => {
         delete g.quests.jcall;
         S.cur = null;
         if (g.wstate) opJobs(g);
@@ -85266,7 +85273,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         jcWho7(g, q, []);
         return turn(g);
       }];
-    }), ["Let it ring", "", bye]] });
+    }), ["The lockers", "What everybody's carrying", () => ({ go: "gear7" })], ["Let it ring", "", bye]] });
     if (W) G.wev.back = "world";
   }
   function jcWho7(G, q, on) {
@@ -85368,6 +85375,16 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     sosNext(G);
     return true;
   };
+  function tbCvr7(L, h, R, x0, no) {
+    const W = L.W, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), K = ["prop_sandbags", "prop_sandbags", "ip_crates", "prop_barrel", "fp_hay_round", "prop_sandbags", "ln_truck"];
+    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < Math.floor((W - x0 - 4) / 5); gx++) {
+      const n = K[ri(0, K.length - 1)], P = PROPS[n] || [1, 1], x = x0 + gx * 5 + ri(0, 2), y = 4 + gy * 7 + ri(0, 3);
+      if (x + P[0] > W - 3 || y + P[1] > 32 || no.some(([a, b]) => Math.abs(a - x - P[0] / 2) < 3.4 && Math.abs(b - y - P[1] / 2) < 3)) continue;
+      let ok = 1;
+      for (let a = -1; a <= P[0]; a++) for (let b = -1; b <= P[1]; b++) if (L.g[(y + b) * W + x + a] !== FLOOR) ok = 0;
+      if (ok) h.put(n, x, y);
+    }
+  }
   var jcMap7 = (kind) => (L, h) => {
     h.drop(4, 7, L.W - 3, 31);
     h.put("bo_truckp", 4, 10);
@@ -85402,6 +85419,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.spots.door = [[c2 - 4, 16], [c2 + 3.5, 25.4], [c2 + 9, 18]];
       h.spots.bell = [[c3, 19]];
     }
+    tbCvr7(L, h, mulberry(L.W * 31 + kind.length * 7 + (L.g[777] || 0)), 24, [...h.spots.mine, ...["cage", "cage2", "flag", "fuel", "door", "bell"].flatMap((k) => h.spots[k] || [])]);
   };
   var jcS7q = (o) => opp({ who: "Dispatch", pic: "portrait_jj", voice: "J", long: 122, ...o });
   var JX7 = { k: "ext7", at: "mine", label: "THE TRUCK" };
@@ -85428,6 +85446,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       G.banner = { text: "PULL THE ALARM", sub: "Everybody full up, then the Seven-Alarm", t: 5 };
     }, text: "Pull the alarm and finish it", say: "I'd like to report a fire. It's a big one. It's you." }, { ...JX7, text: "Back to the truck", say: "That's them told. Come home." }], done: "There isn't any of it in rows now. Yellow's found a cone and put it on his head." })
   });
+  var JST7 = {};
+  for (const k of ["jc_take", "jc_out", "jc_iron", "jc_dead", "jc_big"]) {
+    JST7[k] = SOS[k].steps;
+    SOS[k].steps = [{ k: "tb7", at: "mid", text: JST7[k][0].text }];
+  }
+  LNK.tb7 = () => true;
   Object.assign(OP_LAY, { jc_take: jcMap7("jc_take"), jc_out: jcMap7("jc_out"), jc_iron: jcMap7("jc_iron"), jc_dead: jcMap7("jc_dead"), jc_big: jcMap7("jc_big") });
   var TAP7 = 3;
   var TAG7 = 7.5;
@@ -140959,8 +140983,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     med: ["SPARE PARTS", "Patching somebody up does two more, and it's a day less in the shop", [50, 100]]
   };
   var OZN7 = ["orange", "red", "blue", "yellow", "green", "black", "white"];
-  var OZNM7 = (c) => c === "orange" ? "Ortega" : colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase();
-  var OZPC7 = (c) => c === "orange" ? DEFAULT_ART.pq_ortega ? "pq_ortega" : "pq_sam" : "portrait_" + c;
+  var OZNM7 = (c) => c === "orange" ? OZM7.on ? tbMe7() : "Ortega" : colorName(c).charAt(0) + colorName(c).slice(1).toLowerCase();
+  var OZPC7 = (c) => c === "orange" ? OZM7.on ? "portrait_orange" : DEFAULT_ART.pq_ortega ? "pq_ortega" : "pq_sam" : "portrait_" + c;
   var OZLV7 = [0, 2, 5, 9, 14, 20];
   var ozLvl7 = (x) => OZLV7.filter((v) => x >= v).length;
   var OZF7 = { burl: [["THE PELLS", `"It's my mother, and my mother's piano," says Mr. Pell. "She won't leave the piano."`], ["MULBERRY STREET", `"There's nine of us in one kitchen," says somebody. "We've done the windows. We've run out of doors."`]], ced: [["THE HOFFS", `"We can hear them on the porch," says Mrs. Hoff. "They're being very patient."`]], dub: [["LORETTA'S SISTER", `"I've a shotgun and two shells," she says. "I'd like to keep the shells."`]], ames: [["THE STUDENTS", `"There's a test on Friday," says one of them. "Is there still a test on Friday?"`]], ott: [["THE BAKERS", `"We've got bread," says Mr. Baker. "If that helps. We've got a LOT of bread."`]], mas: [["GRANDPA OLE", '"I built this house," says Ole. "They can have it when it falls on them."']], cou: [["THE TWINS", '"Mom said call the firehouse," says a very small voice. "So we did. Hi."']], sio: [["THE OLSENS", `"The barn's gone," says Mr. Olsen. "I think it was the barn they wanted. I hope it was."`]] };
@@ -141178,14 +141202,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       h.spots.mid = [[57, 17]];
     }
     if (kind === "home") h.spots.mine = [[44, 20]];
-    const no = [...h.spots.mine, ...h.spots.tg.map(([a, b]) => [a, b]), ...h.spots.nest || [], ...h.spots.lair || [], ...h.spots.door || []], K = ["prop_sandbags", "prop_sandbags", "ip_crates", "prop_barrel", "fp_hay_round", "prop_sandbags", "ln_truck"];
-    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 8; gx++) {
-      const n = K[ri(0, K.length - 1)], P = PROPS[n] || [1, 1], x = 33 + gx * 5 + ri(0, 2), y = 4 + gy * 7 + ri(0, 3);
-      if (x + P[0] > W - 3 || y + P[1] > 32 || no.some(([a, b]) => Math.abs(a - x - P[0] / 2) < 3.4 && Math.abs(b - y - P[1] / 2) < 3)) continue;
-      let ok = 1;
-      for (let a = -1; a <= P[0]; a++) for (let b = -1; b <= P[1]; b++) if (L.g[(y + b) * W + x + a] !== FLOOR) ok = 0;
-      if (ok) h.put(n, x, y);
-    }
+    const no = [...h.spots.mine, ...h.spots.tg.map(([a, b]) => [a, b]), ...h.spots.nest || [], ...h.spots.lair || [], ...h.spots.door || []];
+    tbCvr7(L, h, R, 33, no);
   };
   for (const k of Object.keys(OZT7)) {
     for (const r of ["ruins", "corn", "woods", "prairie", "farm", "waste"]) {
@@ -141274,6 +141292,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function ozSay7(G, c, t) {
     const Z = G.oz7;
+    if (Z.main) {
+      if (c === "orange") c = pick(Z.who.slice(1));
+      t = t.replace(/Sam's/g, tbMe7() + "'s").replace(/SAM'S/g, tbMe7().toUpperCase() + "'S");
+    }
     Z.say.push({ c, t, n: 0 });
     if (Z.say.length > 2) Z.say.splice(1, Z.say.length - 2);
     sfx(c === "jj" ? "jj" : "open");
@@ -141408,7 +141430,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var tbWp7 = (G, u) => {
     const c = ozC7(G, u), W = TBW7[c];
-    return u.en7 || !u.w7 ? { d: [W[0], W[1]], r: W[2] + 2, a: W[3] - 74, w: W[4], mc: 1, far: c === "black" } : TBG7[u.w7[u.wi || 0]];
+    return u.en7 && G.oz7.main && c === "orange" ? { mc: 1, ...TBA7[u.wi ? up6s(G).arm || "hand" : "hose"] || TBA7.hose } : u.en7 || !u.w7 ? { d: [W[0], W[1]], r: W[2] + 2, a: W[3] - 74, w: W[4], mc: 1, far: c === "black" } : TBG7[u.w7[u.wi || 0]];
   };
   var tbAm7 = (u) => u.en7 || !u.w7 || !TBG7[u.w7[u.wi]].m ? 99 : u.am7[u.wi];
   var tbCst7 = (u) => !u.en7 && u.w7 && TBG7[u.w7[u.wi]].two ? 2 : 1;
@@ -141914,7 +141936,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     B.sp = 0;
     B.hov = null;
     q[1]--;
-    if (!I.free) u.a7 = I.end ? 0 : u.a7 - 1;
+    if (!I.free) u.a7 = I.end && !u.en7 ? 0 : u.a7 - 1;
     if (k !== "ammo") tbFace7(u, P.x, P.y);
     u.dk7 = 0;
     const fly = function* (n) {
@@ -142541,12 +142563,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           yield* tbWait7(0.9);
         }
       }
-    } else if ((m.k === "sab" || m.k === "res") && D.st || m.k === "fin" && D.st || m.k === "horror" && D.b && D.b.awake) {
+    } else if ((m.k === "sab" || m.k === "res" || D.jc) && D.st || D.hl > 0 || m.k === "fin" && D.st || m.k === "horror" && D.b && D.b.awake) {
       if (B.wt <= 0) {
-        B.wt = m.k === "horror" ? 4 : m.k === "fin" ? 2 : 3;
+        B.wt = m.k === "horror" ? 4 : m.k === "fin" ? 2 : D.hl > 0 ? 1 : 3;
         if (tbFoe7(G).filter((e) => e.awake).length < 9) {
-          const u2 = tbUp7(G)[0], at = u2 ? [clamp(u2.x / T, 14, L.W - 14), 18] : L.spots.mid[0], W = tbWave7(G, 2 + lv2 * 0.35, m.k === "horror" ? OZD7 : V.t, m.k === "horror" ? 2 + rnd(2) : 0, { at });
-          ozSay7(G, "jj", "There's more of them. Behind you.");
+          const u2 = tbUp7(G)[0], at = u2 ? [clamp(u2.x / T, 14, L.W - 14), 18] : L.spots.mid[0], W = tbWave7(G, 2 + lv2 * 0.35, m.k === "horror" ? OZD7 : D.hl > 0 ? DEA7 : Z.wv || V.t, m.k === "horror" ? 2 + rnd(2) : D.hl > 0 ? [0, 3, 2, 1][D.hl % 4] : D.jc ? B.n % 2 ? 1 : 0 : 0, { at });
+          if (!(D.hl > 0)) ozSay7(G, "jj", "There's more of them. Behind you.");
           if (W[0]) {
             tbLook7(G, W[0].x, W[0].y);
             tbVis7(G);
@@ -142555,6 +142577,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         }
       }
     } else B.wt = Math.max(B.wt, 2);
+    if (D.hl > 0) D.hl--;
     if (G.mga) {
       B.mg--;
       if (B.mg <= 0) {
@@ -142575,10 +142598,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           u2.hp = u2.max;
           tbSort7(G, u2);
         }
-        Z.eng = 1;
+        Z.eng = Z.main ? 99 : 1;
       }
     }
-    if (Z.eng > 0) {
+    if (Z.main) {
+      if (Z.mcd > 0) Z.mcd--;
+    } else if (Z.eng > 0) {
       Z.eng--;
       if (Z.eng <= 0) {
         for (const u2 of ozAll7(G)) {
@@ -142611,6 +142636,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ozEnd7(G, false, "Nobody was left standing. J dragged all of you out by the boots.");
       return true;
     }
+    if (D.jc) return tbJc7(G);
     if (m.k === "sab" || m.k === "res") {
       if (!D.st && D.tg.every((o) => o.dn)) {
         D.st = 1;
@@ -142663,7 +142689,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (dn) A.push({ t: "GET UP", s: "stand " + OZNM7(ozC7(G, dn)) + " up", dn });
     if (D.tg.length && !(D.k === "fin" && !D.st)) {
       const o = D.tg.filter((q) => !q.dn && Math.hypot(q.x - u.x, q.y - u.y) < 2.35 * T)[0];
-      if (o) A.push({ t: D.k === "sab" ? "PLANT IT" : D.k === "res" ? "OPEN IT" : "SWITCH OFF", s: o.n.toLowerCase(), o });
+      if (o) A.push({ t: o.lb ? o.lb : D.k === "sab" ? "PLANT IT" : D.k === "res" ? "OPEN IT" : "SWITCH OFF", s: o.n.toLowerCase(), o });
     }
     return A;
   };
@@ -142679,7 +142705,21 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }
     const o = a.o;
     o.dn = 1;
-    if (D.k === "sab") {
+    if (o.fx === "flag") {
+      sfx("plank");
+      burst(G, o.x, o.y, "#c8b890", 16, 160);
+      addText(G, o.x, o.y - 50, "DOWN IT COMES", "#9dffb0");
+    } else if (o.fx === "civ") {
+      sfx("door");
+      D.cv = 1;
+      jcSv7(G, { x: o.x, y: o.y - 46 });
+      const v = G.survivors[G.survivors.length - 1];
+      v.hp = v.max = 6;
+      v.still = 1;
+      tbSort7(G, v);
+      if (G.talk) ozSay7(G, "jj", v.nameSet.charAt(0) + v.nameSet.slice(1).toLowerCase() + " says: " + G.talk.text);
+      G.talk = null;
+    } else if (D.k === "sab") {
       o.f = 1;
       sfx("place");
       addText(G, o.x, o.y - 50, "IT GOES WHEN YOUR TURN ENDS", "#ffd23f");
@@ -142727,7 +142767,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   var tbFull7 = (G) => {
     const A = ozAll7(G);
+    if (G.oz7.main && G.oz7.mcd > 0) return false;
     return A.length >= 7 && A.every((u) => u.en7 && u.a7 >= 3);
+  };
+  var Z9 = (G) => {
+    G.oz7.mcd = 9;
   };
   function* tbMega7(G) {
     const p = G.players[0], B = G.oz7.tb, pals = tacAll7(G);
@@ -142757,6 +142801,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       puff(G, p.x + Math.cos(a) * 60, p.y + Math.sin(a) * 50, Math.cos(a) * 150, Math.sin(a) * 110, 1.1, "rgba(150,138,120,0.6)", 12);
     }
     B.mg = 3;
+    Z9(G);
     p.a7 = 4;
     tbVis7(G);
     ozSay7(G, "white", "I can see the river. Keep walking. I can see everything.");
@@ -142894,7 +142939,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function tbKeep7(G) {
     const Z = G.oz7, B = Z.tb, D = G.sos.oz;
-    if (Z.end || G.mga) return;
+    if (Z.end || G.mga || Z.main) return;
     const f = (v) => Math.round(v * 10) / 10;
     Z.O.ms = { m: Z.m, who: Z.who, lv: Z.lv, n: B.n, wt: B.wt, en: Z.en, eng: Z.eng, dn: Z.dn, D: { st: D.st, w: D.w, h: D.h, loud: D.loud, tg: D.tg.map((o) => [o.dn, o.sm || 0]), b: D.b ? D.b.hp > 0 : 0 }, u: ozAll7(G).map((u) => [ozC7(G, u), f(u.x), f(u.y), u.hp, u.max, u.dn7 || 0, u.cd7 || 0, u.en7 || 0, u.fh7 || 0, [u.w7, u.wi, u.am7, u.sp7, u.it7, u.up7 || 0]]), gr: Z.gr || [], c: tbCiv7(G).map((v) => [f(v.x), f(v.y), v.hp]), e: tbFoe7(G).map((e) => [e.type, f(e.x), f(e.y), e.hp, e.max, e.awake ? 1 : 0, e.g7 || 0, e.tag || 0, e.mk7 || 0, e.ng7 ?? -1, e.dm7, e.mv7, e.pn7 || 0, e.st7 || 0]), hk: (Z.hk || []).map((o) => [f(o.x), f(o.y)]) };
     ozKeep7(Z.O);
@@ -143203,9 +143248,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function tbGoal7(G) {
     const q = G.sos, D = q && q.oz, Z = G.oz7, m = Z.m;
     if (!D) return ["", "", 0];
-    const P = OZT7[m.k][0];
+    const P = D.jc ? JCT7[q.kind][0] : OZT7[m.k][0];
     if (Z.end) return [Z.end.won ? "DONE" : "IT'S LOST", Z.end.why || "Everybody back on the truck", 1];
     const n = D.tg.filter((o) => o.dn).length, L = D.tg.length, hot = G.enemies.some((e) => e.awake && e.hp > 0);
+    if (D.jc) {
+      const s = D.S[D.i], A = D.tg.filter((o) => o.up === D.i + 1), k = A.filter((o) => o.dn).length, F = tbFoe7(G).filter((e) => e.z7 === D.cl).length, f = D.i / (D.S.length - 1 || 1);
+      return [P, s.k === "clear" ? s.text + ". " + F + " left" : s.k === "use" ? s.text + ". " + k + " of " + A.length : s.k === "hold" ? s.text + ". " + D.hl + (D.hl === 1 ? " turn" : " turns") + " to go" : s.text + ". " + (D.in || 0) + " of " + (D.all || 0) + " there", s.k === "clear" || s.k === "use" ? f + (s.k === "use" ? k / (A.length || 1) / D.S.length : 0) : f];
+    }
     if (m.k === "sab") return [P, D.st ? "Back to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand next to each one and plant it. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
     if (m.k === "res") return [P, D.st ? "Walk them to the truck. " + (D.in || 0) + " of " + (D.all || 0) + " there" : "Stand next to each cage and open it. " + n + " of " + L, D.st ? (D.in || 0) / (D.all || 1) : n / L];
     if (m.k === "home") return [D.f, D.w < D.wn ? (D.w ? "Lot " + D.w + " of " + D.wn + ". " : "") + "More from the " + ["east", "west", "north", "south"][D.sd[(D.w + m.id) % 6]] + (Z.tb.wt <= 1 ? " when you end your turn" : " the turn after next") : "That's the last of them", clamp(D.h / (D.mx || 1), 0, 1)];
@@ -143235,8 +143284,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       A.push({ id: "duck", a: "DUCK", b: "harder to hit", on: ok && !u.en7, c: "#9dffb0" });
     }
     const full = tbFull7(G), six = tacAll7(G).length >= 6;
-    if (!G.mga) {
-      if (Z.eng > 0 && six) A.push({ id: "mega", a: "SEVEN-ALARM", b: full ? "everybody in" : "needs a fresh turn", on: full && !B.co, c: "#ff6a4a", hi: full });
+    if (!G.mga && !(Z.main && !six)) {
+      if (Z.eng > 0 && six) A.push({ id: "mega", a: "SEVEN-ALARM", b: full ? "everybody in" : Z.main && Z.mcd > 0 ? "back in " + Z.mcd : ozAll7(G).some((v) => !v.en7) ? "needs all seven" : "needs a fresh turn", on: full && !B.co, c: "#ff6a4a", hi: full });
       else A.push({ id: "eng", a: "ENGINES", b: Z.eng > 0 ? Z.eng + (Z.eng === 1 ? " turn left" : " turns left") : Z.en >= 1 ? "call them in" : Math.floor(Z.en * 100) + "%", on: (Z.en >= 1 || Z.eng > 0) && !B.co, c: "#ff8c42", f: Z.eng > 0 ? 1 : Z.en, hi: Z.en >= 1 && !(Z.eng > 0) });
     }
     A.push({ id: "end", a: B.sure > performance.now() ? "SURE?" : "END TURN", b: "turn " + B.n, on: !B.co, c: "#f2e8d4", hi: B.sure > performance.now() });
@@ -143332,6 +143381,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           if (!tbUp7(G).some((u2) => Math.hypot(u2.x / T - a, u2.y / T - b) < 7)) mark(a * T, b * T, "#ff9a7a", "?");
         });
       }
+      if (D.jc && D.cl) {
+        const A = tbFoe7(G).filter((e) => e.z7 === D.cl);
+        if (A.length && !A.some((e) => !e.hid7)) mark(A.reduce((a, e) => a + e.x, 0) / A.length, A.reduce((a, e) => a + e.y, 0) / A.length, "#ff9a7a", "THEM");
+      }
+      if (D.hl > 0) mark(D.ht[0], D.ht[1], "#ffd23f", "HOLD HERE");
       if (D.b && D.b.hp > 0 && D.k !== "horror" && D.b.awake) mark(D.b.x, D.b.y - 30, "#ff6a4a", D.b.tag);
       if (D.k === "ext" && D.n <= 5) {
         for (const e of G.enemies) if (e.mk7 && e.hp > 0 && e.hid7) mark(e.x, e.y - 10, "#ff9a7a", "");
@@ -143501,7 +143555,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     ob("zo", w - 44, 62, 36, 32, "\u2212", 0, "#c8bca8");
     ob("zi", w - 44, 98, 36, 32, "+", 0, "#c8bca8");
     ob("quit", w - 62, 10, 54, 28, "LEAVE", 0, "#ff8a6a");
-    if (u && u.w7 && !u.en7 && !G.mga && !Z.end && B.side === "us") {
+    if (u && u.w7 && (!u.en7 || Z.main) && !G.mga && !Z.end && B.side === "us") {
       const s2 = Math.min(44, (h - (nr ? 420 : 222)) / 4 - 4), X2 = w - s2 - 8, sq = (id, i, im, a, on, lit, c) => {
         const y = 140 + i * (s2 + 5);
         K.b.push({ id, x: X2, y, w: s2, h: s2, on });
@@ -143530,7 +143584,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.fillStyle = on || lit ? "#ffe9b0" : "#8a8278";
         ctx.fillText(a, X2 + s2 - 3, y + s2 - 7);
       };
-      for (let i = 0; i < 2; i++) {
+      if (u.en7 && B.sel === "orange") for (let i = 0; i < 2; i++) {
+        const W = TBA7[i ? up6s(G).arm || "hand" : "hose"] || TBA7.hose;
+        sq("w" + i, i, ART[W.i], "\u221E", !B.co, (u.wi || 0) === i, "#c8bca8");
+      }
+      else if (!u.en7) for (let i = 0; i < 2; i++) {
         const W = TBG7[u.w7[i]];
         sq("w" + i, i, ART["w_" + W.w], W.m ? u.am7[i] + "/" + u.sp7[i] * W.m : "\u221E", !B.co, u.wi === i, "#c8bca8");
       }
@@ -143631,7 +143689,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.textAlign = "left";
       ctx.fillStyle = S.c === "jj" ? CKC9.jj : col(S.c);
       ctx.font = "800 11px system-ui, sans-serif";
-      ctx.fillText(S.c === "jj" ? "J" : S.c === "orange" ? "ORTEGA" : colorName(S.c), x + 54, y + 13);
+      ctx.fillText(S.c === "jj" ? "J" : S.c === "orange" ? OZNM7("orange").toUpperCase() : colorName(S.c), x + 54, y + 13);
       ctx.fillStyle = "#f2e8d4";
       ctx.font = "600 13px system-ui, sans-serif";
       ln.forEach((q, i) => ctx.fillText(q, x + 54, y + 30 + i * 16));
@@ -143659,13 +143717,13 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.font = "400 18px 'Bungee', system-ui, sans-serif";
       ctx.fillText("LEAVING?", w / 2, y);
       y += 22;
-      for (const [id, t, c] of [["stay", "KEEP PLAYING", "#9dffb0"], ["save", "SAVE AND QUIT", "#8fd0ff"], ["pull", "PULL EVERYBODY OUT", "#ff8a6a"]]) {
+      for (const [id, t, c] of [["stay", "KEEP PLAYING", "#9dffb0"], ...Z.main ? [] : [["save", "SAVE AND QUIT", "#8fd0ff"]], ["pull", "PULL EVERYBODY OUT", "#ff8a6a"]]) {
         ob(id, x, y, W, 42, t, 0, c);
         y += 50;
       }
       ctx.font = "600 12px system-ui, sans-serif";
       ctx.fillStyle = "#c8bca8";
-      ctx.fillText("Saving keeps the start of this turn. Pulling out loses the mission", w / 2, y + 2, w - 24);
+      ctx.fillText(Z.main ? "Pulling out loses this one. It stays on your map" : "Saving keeps the start of this turn. Pulling out loses the mission", w / 2, y + 2, w - 24);
     }
     ctx.restore();
   }
@@ -143743,6 +143801,14 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } else if (/^w\d$/.test(b.id)) {
         const i2 = +b.id[1];
         if (u.dn7) return true;
+        if (u.en7) {
+          none();
+          u.wi = i2;
+          const W = tbWp7(G, u);
+          B.msg = W.n + ". " + W.t;
+          sfx("mclock");
+          return true;
+        }
         if (u.wi !== i2) {
           none();
           u.wi = i2;
@@ -143771,8 +143837,19 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       } else if (/^i\d$/.test(b.id)) {
         const i2 = +b.id[1], k = u.it7[i2][0], s = B.sp !== b.id;
         none();
+        if (k !== "plate" && !b.on) return true;
         if (k === "plate") {
           B.msg = "Plate vest. " + TBIT7.plate.t;
+          return true;
+        }
+        if (k === "hook" && u.en7) {
+          B.msg = "It weighs four tons. The hook's for when you're on foot";
+          sfx("nope");
+          return true;
+        }
+        if (k === "ammo" && u.en7) {
+          B.msg = "That's for the guns, not this";
+          sfx("nope");
           return true;
         }
         if (k === "ammo") {
@@ -143950,6 +144027,306 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (s) G.oz7.tb.sp = s;
     tbRun7(G, tbSpec7(G, u, x, y));
   }
+  var TBA7 = {
+    // what's bolted to ONE MORE. The hose stays on. The left one's whichever you put there
+    hose: { n: "The fire hose", d: [5, 7], r: 11, a: 4, w: "assault", i: "mg_orange", t: "Knocks most things over" },
+    hand: { n: "The hand", d: [7, 10], r: 1.7, a: 18, hit: 1, st: 1, w: "bat", i: "mg_orange", t: "Next to you only. They see stars" },
+    saw: { n: "The buzzsaw", d: [9, 12], r: 1.7, a: 16, hit: 1, w: "bat", i: "mg_saw", t: "Next to you only. It doesn't stop" },
+    fist: { n: "The wrecking fist", d: [11, 15], r: 1.7, a: 8, hit: 1, st: 1, w: "bat", i: "mg_fist", t: "Next to you only. One punch" },
+    scr: { n: "The scrap cannon", d: [7, 10], r: 7, a: 10, w: "shotgun", i: "mg_scr", t: "Bolts, mostly. Close up" },
+    harp: { n: "The harpoon", d: [8, 11], r: 14, a: 6, w: "crossbow", i: "mg_harp", t: "It reaches", far: 1 },
+    tes: { n: "The Tesla coil", d: [5, 7], r: 5.2, a: 30, cone: 1, w: "lpistol", i: "mg_tes", t: "Everybody in front of you" },
+    mort: { n: "The mortar", d: [8, 11], r: 16, a: 6, boom: 1.9, w: "rocket", i: "mg_mort", t: "The whole patch, and it goes over walls", far: 1 }
+  };
+  var jcUpg7 = (G) => {
+    const n = jcS7(G).n;
+    return { plate: Math.min(3, Math.floor((n + 1) / 3)), guns: Math.min(3, Math.floor((n + 1) / 4)), med: Math.min(2, Math.floor(n / 6)) };
+  };
+  var OZM7 = { on: 0 };
+  var tbMe7 = () => ME && ME.name ? ME.name.charAt(0).toUpperCase() + ME.name.slice(1).toLowerCase() : "You";
+  var jcO7 = (G) => {
+    const S = jcS7(G), cr = {};
+    for (const c of OZN7) cr[c] = { x: Math.round(S.n * 1.5), h: 0 };
+    return { main: 1, n: S.n, s: S.n * 77 + 5, up: jcUpg7(G), cr, ld: S.ld, arm: S.arm };
+  };
+  var JCZ7 = {
+    // who's in each of the three yards
+    jc_take: (v, m) => [m(4 + v * 0.5, ORA7), m(4 + v * 0.5, ORA7, 2), [...m(3 + v * 0.4, ORA7, 4), ...m(1 + v * 0.2, ["o_iron"])]],
+    jc_out: (v, m) => [m(4 + v * 0.5, ORA7), m(4 + v * 0.5, ORA7, 3), m(5 + v * 0.5, ORA7, 1)],
+    jc_iron: (v, m) => [[...m(1 + v * 0.25, ["o_iron"]), "o_talon", "o_medic"], [...m(1 + v * 0.3, ["o_heavy", "o_iron"]), "o_talon", "o_talon", "o_conscript"], ["@THE ONE WITH THE HAT", ...m(1 + v * 0.3, ["o_iron"]), "o_talon", "o_talon"]],
+    jc_dead: (v, m) => [m(7 + v * 0.8, DEA7), m(6 + v * 0.7, DEA7, 2), m(6 + v * 0.7, DEA7, 4)],
+    jc_big: (v, m) => [[...m(5 + v * 0.5, ORA7), "o_iron"], [...m(5 + v * 0.5, ORA7, 2), "o_iron", "o_heavy"], ["@THE WARDEN", ...m(3 + v * 0.4, ["o_iron", "o_heavy"]), ...m(3 + v * 0.2, ORA7)]]
+  };
+  function tbMain7(G) {
+    const q = G.sos, C = (G.jc7 || {}).cur || {}, p = G.players[0], all = cmSix9(G), who = C.k === "jc_big" || q.kind === "jc_big" ? all : (C.who || []).length ? C.who : all.slice(0, 4), lv2 = C.lv || 1, O = jcO7(G), m = { k: "jc", jk: q.kind, v: "order", r: "burl", id: 1, w: 0 }, ss = suitSt(G);
+    OZM7.on = 1;
+    const was = { p: {}, wear: G.wear, wear0: G.wear0, sv: G.survivors, S: { at: ss.at, pk: ss.pk, kind: ss.kind, gas: ss.gas }, aw: G.players.map((z) => [z.away, z.down]), vid: G.noVid7, doors: G.L.doors };
+    G.L.doors = [];
+    for (const k of ["hp", "max", "maxHp", "prim", "side", "ammo", "useSide", "r", "stam", "sut6", "tough"]) was.p[k] = p[k];
+    const Z = G.oz7 = { main: 1, O, m, who: ["orange", ...who], lv: Math.min(lv2, 14), eng: 99, en: 0, t: 0, k0: 0, dn: {}, sv: 0, say: [], was, wv: q.kind === "jc_dead" ? ["runner", "grunt", "runner", "brute"] : q.kind === "jc_out" ? ["grunt", "runner", "grunt", "o_talon"] : ["o_talon", "o_conscript", "o_heavy"] };
+    G.survivors = [];
+    G.enemies = [];
+    cmGive9(G);
+    G.wear = null;
+    G.mgR = 0;
+    G.noVid7 = 0;
+    G.talk = null;
+    for (const z of G.players.slice(1)) {
+      z.away = true;
+      z.down = true;
+    }
+    const [x, y] = G.L.spots.mine[0];
+    Object.assign(p, { x: x * T, y: y * T, lastX: x * T, lastY: y * T, inCar: false, down: false, roof: false, climb: null, face: 0, ang: 0 });
+    cmPals9(G, G.L, [x, y]);
+    G.survivors = G.survivors.filter((v) => v.cm7 && who.includes(v.cm7));
+    tacAll7(G).forEach((v, i) => {
+      v.x = (x + 2.4 - i % 3 * 2.2) * T;
+      v.y = (y + (i < 3 ? 2.6 : -2.6)) * T;
+      v.hl7 = null;
+      v.face = v.ang = 0;
+    });
+    p.r = 14;
+    for (const u of ozAll7(G)) {
+      const c = ozC7(G, u);
+      u.en7 = u.dn7 = u.cd7 = u.up7 = 0;
+      tbGear7(G, u);
+      u.max = u.hp = TBHP7[c] + tbLv7(G, c) + 2 * ozUp7(G, "plate") + (u.it7.some((z) => z[0] === "plate") ? 3 : 0);
+      u.q7 = [];
+      tbKit7(G, u, 0);
+      tbKit7(G, u, 1);
+    }
+    ozAll7(G).forEach((u) => tbSort7(G, u));
+    const S = JST7[q.kind], L = G.L, B = Z.tb = { n: 1, side: "us", sel: "orange", hov: null, tgt: null, sp: 0, co: null, cam: null, ban: 0, wt: 3 }, D = q.oz = { k: "sab", jc: 1, i: 0, st: 0, tg: [], h: 0, S }, mix = (n, A, s = 0) => Array.from({ length: Math.max(1, Math.round(n)) }, (_, i) => A[(i + s) % A.length]);
+    JCZ7[q.kind](Math.min(lv2, 11), mix).forEach((A, i) => {
+      const bs = typeof A[0] === "string" && A[0][0] === "@" ? A.shift().slice(1) : null, X = JCX7[i + 1];
+      if (bs) D.b = tbPut7(G, X + 3, 19, ["o_warden"], i + 1, { nm: bs, hp: 34 + 7 * lv2 })[0];
+      const h = Math.ceil(A.length / 2);
+      tbPut7(G, X - 1, 15, A.slice(0, h), i + 1, { sp: 1.25 });
+      tbPut7(G, X + 2, 23, A.slice(h), i + 1, { sp: 1.25 });
+    });
+    for (const e of G.enemies) {
+      e.z7 = e.g7;
+      e.hp = e.max = Math.round(e.max * (e.bs7 ? 1 : 1.25));
+      if (!e.bs7) e.g7 = e.g7 * 10 + (e.y > 19 * T ? 1 : 0);
+    }
+    G.tac7 = { c: "orange", cx: p.x + 4 * T, cy: p.y, sp: 0, m: "", b: [], n: 0, live: 0, z: VW9.w < 620 ? 1 : 0.86 };
+    G.tacSeen7 = 1;
+    G.cam.x = G.tac7.cx;
+    G.cam.y = G.tac7.cy;
+    G.banner = null;
+    tbStg7(G);
+    tbFresh7(G);
+    tbVis7(G);
+    void L;
+    void B;
+    tacEl7(G, true);
+  }
+  function tbStg7(G) {
+    const q = G.sos, D = q.oz, s = D.S[D.i], Z = G.oz7, z = D.i + 1;
+    D.cl = 0;
+    D.hl = 0;
+    D.tg = D.tg.filter((o) => o.f || o.sm);
+    if (s.say) ozSay7(G, "jj", s.say);
+    if (s.k === "clear") D.cl = z;
+    else if (s.k === "use") {
+      const A = (G.L.spots[s.at] || []).slice(0, s.n || 1), fx = /^cage|^door/.test(s.at) ? "civ" : s.at === "fuel" ? "boom" : "flag";
+      D.tg = [...D.tg, ...A.map(([x, y]) => ({ x: x * T, y: y * T, px: Math.round(x) - 1, py: Math.round(y) - 1, dn: 0, n: { cage: "A CAGE", cage2: "A CAGE", door: "SOMEBODY'S IN THERE", flag: "A FLAG", fuel: "FUEL" }[s.at], fx, lb: { cage: "OPEN IT", cage2: "OPEN IT", door: "KNOCK", flag: "PULL IT DOWN", fuel: "SET A CHARGE" }[s.at], up: z }))];
+    } else if (s.k === "hold") {
+      D.hl = 4;
+      const [x, y] = G.L.spots[s.at][0];
+      D.ht = [x * T, y * T];
+      Z.tb.wt = 1;
+    } else {
+      D.st = 1;
+      Z.tb.wt = 2;
+      tbTrk7(G);
+    }
+  }
+  function tbTrk7(G) {
+    const L = G.L, P = PROPS.bo_truckp, pr = L.props.find((q) => q.name === "bo_truckp"), x0 = JCX7[3] - 27, y0 = 9;
+    if (!pr || !P) return;
+    const box = (q, f) => {
+      const S = PROPS[q.name] || [1, 1];
+      for (let y = q.y; y < q.y + S[1]; y++) for (let x = q.x; x < q.x + S[0]; x++) if (x > 0 && y > 0 && x < L.W - 1 && y < L.H - 1) L.g[y * L.W + x] = f;
+    };
+    box(pr, FLOOR);
+    L.props = L.props.filter((q) => {
+      const S = PROPS[q.name] || [1, 1];
+      if (q === pr || q.x + S[0] <= x0 || q.x >= x0 + P[0] || q.y + S[1] <= y0 || q.y >= y0 + P[1]) return true;
+      box(q, FLOOR);
+      return false;
+    });
+    pr.x = x0;
+    pr.y = y0;
+    if (P[2]) box(pr, WALL);
+    L.low = null;
+    L.spots.mine[0] = [x0 + P[0] + 3, y0 + 8];
+    for (const o of [...ozAll7(G), ...tbCiv7(G), ...G.enemies]) {
+      const [a, b] = tbT7(o);
+      if (!tbOpen7(L, a, b)) tbSort7(G, o);
+    }
+    sfx("horn");
+    ozSay7(G, "jj", "I've brought the truck up. You've walked enough.");
+  }
+  function tbJc7(G) {
+    const Z = G.oz7, D = G.sos.oz, [mx, my] = G.L.spots.mine[0], U = tbUp7(G), C = tbCiv7(G), at = (u) => Math.hypot(u.x / T - mx, u.y / T - my) < 5.6;
+    if (D.cv && !C.length) {
+      ozEnd7(G, false, "You got them out, and none of them got home");
+      return true;
+    }
+    for (let n = 0; n < 5; n++) {
+      const s = D.S[D.i];
+      let ok = false;
+      if (s.k === "clear") ok = !tbFoe7(G).some((e) => e.z7 === D.cl);
+      else if (s.k === "use") ok = D.tg.filter((o) => o.up === D.i + 1).every((o) => o.dn);
+      else if (s.k === "hold") ok = D.hl <= 0;
+      else {
+        D.in = U.filter(at).length + C.filter(at).length;
+        D.all = U.length + C.length;
+        if (D.in >= D.all && !D.tg.some((o) => o.f)) {
+          Z.sv = C.length;
+          ozEnd7(G, true);
+          return true;
+        }
+        return false;
+      }
+      if (!ok) return false;
+      D.i++;
+      tbStg7(G);
+    }
+    return false;
+  }
+  function tbOut7(G) {
+    const Z = G.oz7, W = Z.was, p = G.players[0], won = !!(Z.end && Z.end.won), why = Z.end && Z.end.why || "Nobody was left standing";
+    tacEl7(G, false);
+    G.tac7 = null;
+    if (G.mga) G.mga = null;
+    OZM7.on = 0;
+    G.oz7 = null;
+    G.survivors = W.sv || [];
+    G.enemies = [];
+    G.wear = W.wear;
+    G.wear0 = W.wear0;
+    G.noVid7 = W.vid;
+    G.L.doors = W.doors || [];
+    Object.assign(p, W.p);
+    p.dn7 = p.en7 = p.up7 = p.ow7 = p.dk7 = 0;
+    p.q7 = [];
+    p.ap7 = void 0;
+    p.inv = 2;
+    const S = suitSt(G);
+    S.kind = W.S.kind;
+    S.gas = Math.max(W.S.gas || 0, S.gas || 0);
+    S.at = W.S.at === "on" || W.S.at === "out" ? "home" : W.S.at || "home";
+    S.pk = null;
+    if (G.wear === "iron") G.wear = null;
+    W.aw.forEach(([a2, d], i) => {
+      if (G.players[i]) {
+        G.players[i].away = a2;
+        G.players[i].down = d;
+      }
+    });
+    const [x, y] = G.L.spots.mine[0], [a, b] = putNear(G.L, x * T, y * T, 16);
+    p.x = p.lastX = a;
+    p.y = p.lastY = b;
+    G.mgR = 0;
+    G.fx6 = [];
+    if (won) {
+      jcS7(G).sv = Z.sv || 0;
+      if (Z.sv) {
+        sfx("win");
+      }
+      sosNext(G);
+    } else opFail(G, why.replace(/\.$/, ""));
+  }
+  function OzGear7({ O, save, tall }) {
+    const [gw, setGw] = (0, import_react.useState)("orange"), [gs, setGs] = (0, import_react.useState)(0), tap = (fn) => () => {
+      sfx("pick");
+      fn();
+    };
+    const gst = (k) => ({ objectFit: "contain", objectPosition: "50% 50%", background: TBG7[k] ? "#4a4236" : "none", flex: "none", borderRadius: 5, ...TBG7[k] ? { width: 92, height: 38, padding: "2px 4px", boxSizing: "border-box" } : { width: 46 } }), L = tbLd7(O, gw), put = (i, k) => {
+      const A = tbLd7(O, gw);
+      A[i] = k;
+      const o = { ...O, ld: { ...O.ld || {}, [gw]: A } };
+      save(o);
+    }, own = (k) => !TBG7[k] || !TBG7[k].c || (O.arm || {})[k], pic = (k) => TBG7[k] ? "w_" + TBG7[k].w : TBIT7[k].a, nm = (k) => (TBG7[k] || TBIT7[k]).n, ln = (k) => {
+      const W = TBG7[k], I = TBIT7[k];
+      return W ? W.d.join(" to ") + " damage, " + (W.hit ? "next to you" : "reaches " + Math.floor(W.r)) + (W.m ? ", " + W.m + " shots and " + W.s + (W.s === 1 ? " reload" : " reloads") : ", never runs out") : I.c ? I.c + " of them" : "You wear it";
+    };
+    const list = gs < 2 ? Object.keys(TBG7).filter((k) => TBG7[k].k === (gs ? "s" : "m")) : Object.keys(TBIT7);
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }, children: OZN7.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(() => setGw(c)), style: { border: "2px solid " + (gw === c ? CKC9[c] || "#ff8c42" : "#3a332b"), background: gw === c ? "#2c241a" : "#17130f", borderRadius: 8, padding: 4, width: 58, textAlign: "center", color: "#efe6d6", fontFamily: "inherit" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: OZPC7(c), s: 46, st: { borderRadius: 5, margin: "0 auto" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 12, color: CKC9[c] || "#ff8c42" }, children: OZNM7(c) })
+      ] }, c)) }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, flexDirection: tall ? "column" : "row" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 42%", display: "grid", gap: 6, alignContent: "start" }, children: ["Main", "Side", "Item", "Item"].map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(() => setGs(i)), style: { ...ozB7(gs === i ? "#ffd23f" : "#5a4e40"), background: gs === i ? "#2c241a" : "rgba(24,19,15,0.95)", display: "flex", gap: 10, alignItems: "center", textAlign: "left", color: "#efe6d6", padding: "7px 10px" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic(L[i]), s: 44, st: gst(L[i]) }),
+          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#c8bca8" }, children: s }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffb066" }, children: nm(L[i]) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12, color: "#c8bca8" }, children: ln(L[i]) })
+          ] })
+        ] }, i)) }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 58%", display: "grid", gap: 6, alignContent: "start" }, children: list.map((k) => {
+          const on = L[gs] === k, ok = own(k), cst = TBG7[k] && TBG7[k].c;
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok && O.sc < cst, onClick: tap(() => {
+            if (!ok) {
+              const A = tbLd7(O, gw);
+              A[gs] = k;
+              const o = { ...O, sc: O.sc - cst, arm: { ...O.arm || {}, [k]: 1 }, ld: { ...O.ld || {}, [gw]: A } };
+              save(o);
+              sfx("mclock");
+            } else put(gs, k);
+          }), style: { ...ozB7(on ? "#9dffb0" : ok ? "#5a4e40" : O.sc >= cst ? "#ffd23f" : "#3a332b"), background: on ? "#1c2a1e" : "rgba(24,19,15,0.95)", display: "flex", gap: 10, alignItems: "center", textAlign: "left", color: "#efe6d6", padding: "7px 10px", opacity: !ok && O.sc < cst ? 0.6 : 1 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic(k), s: 40, st: gst(k) }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: on ? "#9dffb0" : "#ffb066" }, children: nm(k) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12, color: "#c8bca8" }, children: ln(k) }),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 500, fontSize: 12, color: "#a89c88" }, children: (TBG7[k] || TBIT7[k]).t })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12.5, color: ok ? "#9dffb0" : "#ffd23f", whiteSpace: "nowrap" }, children: on ? "Carrying" : ok ? "" : cst + " scrap" })
+          ] }, k);
+        }) })
+      ] })
+    ] });
+  }
+  function JcGear7({ G, back }) {
+    const [, redo] = (0, import_react.useState)(0), S = jcS7(G);
+    OZM7.on = 1;
+    (0, import_react.useEffect)(() => () => {
+      OZM7.on = 0;
+    }, []);
+    const tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth;
+    return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, zIndex: 40, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", { style: ozB7("#a89c88"), onClick: () => {
+          sfx("pick");
+          back();
+        }, children: "\u25C2" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: "#ffb066" }, children: "The lockers" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { marginLeft: "auto", fontWeight: 800, fontSize: 14, color: "#ffd23f" }, children: [
+          Math.floor(G.scrap || 0),
+          " scrap"
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { style: { fontSize: 13.5, color: "#c8bca8", lineHeight: 1.45, margin: "0 0 10px" }, children: [
+        "The guns are for when a machine gives out and you're on your feet. The two things in your pockets work either way, apart from the hook and the spare ammo. Red gets everybody a bit tougher every few calls",
+        jcUpg7(G).plate ? ": so far it's " + 2 * jcUpg7(G).plate + " more health" + (jcUpg7(G).guns ? ", and " + jcUpg7(G).guns + " more damage" : "") : "",
+        "."
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzGear7, { O: { ld: S.ld, arm: S.arm, sc: G.scrap || 0 }, tall, save: (o) => {
+        S.ld = o.ld;
+        S.arm = o.arm;
+        G.scrap = o.sc;
+        redo((v) => v + 1);
+      } })
+    ] }) });
+  }
   function OzPic7({ k, s, st }) {
     const [, t] = (0, import_react.useState)(0);
     (0, import_react.useEffect)(() => {
@@ -143997,7 +144374,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     (0, import_react.useEffect)(() => {
       for (const k of ["pq_ortega", "sq_ortega", "head_ortega", "portrait_jj", "portrait_red", "portrait_blue", "portrait_yellow", "portrait_green", "portrait_black", "portrait_white"]) void ART[k];
     }, []);
-    const [gw, setGw] = (0, import_react.useState)("orange"), [gs, setGs] = (0, import_react.useState)(0), [pg, setPg] = (0, import_react.useState)(OZS7.on), [del, setDel] = (0, import_react.useState)(0), [O, setO] = (0, import_react.useState)(() => OZS7.on ? ozLoad7() : null), [tab, setTab] = (0, import_react.useState)("map"), [m, setM] = (0, import_react.useState)(null), [sq, setSq] = (0, import_react.useState)([]), [sure, setSure] = (0, import_react.useState)(0), [, redo] = (0, import_react.useState)(0), tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth, wrap = (c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: c }) }), H = (t, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: c || "#ffb066" }, children: t }), tap = (fn) => () => {
+    const [pg, setPg] = (0, import_react.useState)(OZS7.on), [del, setDel] = (0, import_react.useState)(0), [O, setO] = (0, import_react.useState)(() => OZS7.on ? ozLoad7() : null), [tab, setTab] = (0, import_react.useState)("map"), [m, setM] = (0, import_react.useState)(null), [sq, setSq] = (0, import_react.useState)([]), [sure, setSure] = (0, import_react.useState)(0), [, redo] = (0, import_react.useState)(0), tall = typeof window !== "undefined" && window.innerHeight > window.innerWidth, wrap = (c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { position: "absolute", inset: 0, background: "#0f0c0a", color: "#efe6d6", fontFamily: "system-ui, sans-serif", overflowY: "auto", padding: "max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 20px max(14px, env(safe-area-inset-left))", boxSizing: "border-box" }, children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { maxWidth: 1060, margin: "0 auto" }, children: c }) }), H = (t, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { font: "400 22px/1.15 'Bungee', system-ui, sans-serif", color: c || "#ffb066" }, children: t }), tap = (fn) => () => {
       sfx("pick");
       fn();
     };
@@ -144206,60 +144583,10 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           }), children: "What they're carrying" })
         ] }) })
       ] }),
-      tab === "gear" && (() => {
-        const gst = (k) => ({ objectFit: "contain", objectPosition: "50% 50%", background: TBG7[k] ? "#4a4236" : "none", flex: "none", borderRadius: 5, ...TBG7[k] ? { width: 92, height: 38, padding: "2px 4px", boxSizing: "border-box" } : { width: 46 } }), L2 = tbLd7(O, gw), put = (i, k) => {
-          const A = tbLd7(O, gw);
-          A[i] = k;
-          const o = { ...O, ld: { ...O.ld || {}, [gw]: A } };
-          ozKeep7(o);
-          setO(o);
-        }, own = (k) => !TBG7[k] || !TBG7[k].c || (O.arm || {})[k], pic = (k) => TBG7[k] ? "w_" + TBG7[k].w : TBIT7[k].a, nm = (k) => (TBG7[k] || TBIT7[k]).n, ln = (k) => {
-          const W = TBG7[k], I = TBIT7[k];
-          return W ? W.d.join(" to ") + " damage, " + (W.hit ? "next to you" : "reaches " + Math.floor(W.r)) + (W.m ? ", " + W.m + " shots and " + W.s + (W.s === 1 ? " reload" : " reloads") : ", never runs out") : I.c ? I.c + " of them" : "You wear it";
-        };
-        const list = gs < 2 ? Object.keys(TBG7).filter((k) => TBG7[k].k === (gs ? "s" : "m")) : Object.keys(TBIT7);
-        return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }, children: OZN7.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(() => setGw(c)), style: { border: "2px solid " + (gw === c ? CKC9[c] || "#ff8c42" : "#3a332b"), background: gw === c ? "#2c241a" : "#17130f", borderRadius: 8, padding: 4, width: 58, textAlign: "center", color: "#efe6d6", fontFamily: "inherit" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: OZPC7(c), s: 46, st: { borderRadius: 5, margin: "0 auto" } }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 12, color: CKC9[c] || "#ff8c42" }, children: OZNM7(c) })
-          ] }, c)) }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { display: "flex", gap: 12, flexDirection: tall ? "column" : "row" }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 42%", display: "grid", gap: 6, alignContent: "start" }, children: ["Main", "Side", "Item", "Item"].map((s, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: tap(() => setGs(i)), style: { ...ozB7(gs === i ? "#ffd23f" : "#5a4e40"), background: gs === i ? "#2c241a" : "rgba(24,19,15,0.95)", display: "flex", gap: 10, alignItems: "center", textAlign: "left", color: "#efe6d6", padding: "7px 10px" }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic(L2[i]), s: 44, st: gst(L2[i]) }),
-              /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { minWidth: 0 }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 11.5, color: "#c8bca8" }, children: s }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: "#ffb066" }, children: nm(L2[i]) }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12, color: "#c8bca8" }, children: ln(L2[i]) })
-              ] })
-            ] }, i)) }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { flex: "1 1 58%", display: "grid", gap: 6, alignContent: "start" }, children: list.map((k) => {
-              const on = L2[gs] === k, ok = own(k), cst = TBG7[k] && TBG7[k].c;
-              return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { disabled: !ok && O.sc < cst, onClick: tap(() => {
-                if (!ok) {
-                  const A = tbLd7(O, gw);
-                  A[gs] = k;
-                  const o = { ...O, sc: O.sc - cst, arm: { ...O.arm || {}, [k]: 1 }, ld: { ...O.ld || {}, [gw]: A } };
-                  ozKeep7(o);
-                  setO(o);
-                  sfx("mclock");
-                } else put(gs, k);
-              }), style: { ...ozB7(on ? "#9dffb0" : ok ? "#5a4e40" : O.sc >= cst ? "#ffd23f" : "#3a332b"), background: on ? "#1c2a1e" : "rgba(24,19,15,0.95)", display: "flex", gap: 10, alignItems: "center", textAlign: "left", color: "#efe6d6", padding: "7px 10px", opacity: !ok && O.sc < cst ? 0.6 : 1 }, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic(k), s: 40, st: gst(k) }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: on ? "#9dffb0" : "#ffb066" }, children: nm(k) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 600, fontSize: 12, color: "#c8bca8" }, children: ln(k) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-                  /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontWeight: 500, fontSize: 12, color: "#a89c88" }, children: (TBG7[k] || TBIT7[k]).t })
-                ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { fontSize: 12.5, color: ok ? "#9dffb0" : "#ffd23f", whiteSpace: "nowrap" }, children: on ? "Carrying" : ok ? "" : cst + " scrap" })
-              ] }, k);
-            }) })
-          ] })
-        ] });
-      })(),
+      tab === "gear" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzGear7, { O, tall, save: (o) => {
+        ozKeep7(o);
+        setO(o);
+      } }),
       tab === "shop" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 14.5, margin: "0 0 9px" }, children: `"Bring me metal," says Red, "and I'll bring you back in one piece." You've got ` + O.sc + " scrap." }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }, children: Object.keys(OZU7).map((k) => {
@@ -156866,14 +157193,15 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   var wPairHot9 = (a, b) => !!wAt9(WR9, a, b);
   var wFt9 = (f) => FACS.includes(f);
   function wInit9(G) {
-    if (G.war9) {
+    const pre9 = G.war9 && !G.war9.ar ? G.war9 : null;
+    if (G.war9 && !pre9) {
       WR9 = G.war9;
       rbSync9(WR9);
       if (!G.war9.rs) rsInit9(G);
       return G.war9;
     }
     rbSync9(null);
-    const W = G.war9 = WR9 = { own: { ...WOWN9 }, w: [], tr: {}, pow: { ...WPOW9 }, bt: [], ar: [], log: [], id: 1, t: wNow(G), day: dayNo(G), ai: 0, me: null, pal: {}, tint: 1 };
+    const W = G.war9 = WR9 = { own: { ...WOWN9 }, w: [], tr: {}, pow: { ...WPOW9 }, bt: [], ar: [], log: [], id: 1, t: wNow(G), day: dayNo(G), ai: 0, me: null, pal: {}, tint: 1, ...pre9 || {} };
     const L = G.worldMap.locs;
     for (const [n] of GAS9) {
       const g = wLoc9(G, n);
@@ -184581,7 +184909,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       hnHide9();
       return;
     }
-    if (hnBusy9(G, ui)) {
+    if (G.oz7 || hnBusy9(G, ui)) {
       hnHide9();
       if (HN9.cur && !HN9.on) HN9.cur = null;
       return;
@@ -190243,7 +190571,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "3c1be0a2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "846697b2", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -199847,6 +200175,24 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
   }
   function drawPlayer0(ctx, G, p, label) {
     if (p.up7 && G.oz7) return;
+    if (p.dn7 && G.oz7 && G.oz7.main) {
+      const a = (p.face || 0) - Math.PI / 2, f = p.dn7;
+      p.dn7 = 0;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(a);
+      ctx.scale(0.96, 1.45);
+      ctx.rotate(-a);
+      ctx.translate(-p.x, -p.y);
+      try {
+        drawPlayer0(ctx, G, p, label);
+      } finally {
+        p.dn7 = f;
+        ctx.restore();
+      }
+      return;
+    }
     if (p.dn7 && G.oz7) {
       const im = ART.sq_ortega;
       if (im && im.width) {
@@ -203547,6 +203893,15 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
             G.current = newGame("ai");
             api.current.setUi("oz");
           }
+          if (g.wantOz7 && g.oz7 && g.oz7.main) {
+            g.wantOz7 = 0;
+            st.sticks = { L: null, R: null };
+            try {
+              tbOut7(g);
+            } catch (e) {
+              oops(e);
+            }
+          }
           if (g.wantOz7) {
             g.wantOz7 = 0;
             st.sticks = { L: null, R: null };
@@ -206621,6 +206976,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
         G.current = newGame("ai");
         setUi("title");
       } }),
+      ui === "gear7" && G.current && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(JcGear7, { G: G.current, back: () => setUi(G.current.area === "world" ? "world" : "play") }),
       ui === "sim" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SimPage, { go: simRun, back: () => {
         G.current = newGame("ai");
         setUi("title");
