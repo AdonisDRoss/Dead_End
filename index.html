@@ -84646,6 +84646,105 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (p === "black") blk9();
     return p === "green" ? ["order", null] : p === "black" ? ["black", null] : ["mine", p === "red" ? [172, 48, 40] : p === "army" ? (MCOL9[(G.war9 && G.war9.uc ? G.war9.uc[0] : 0) || 0] || [])[1] || [92, 100, 114] : null];
   };
+  for (const c of ["red", "blue", "yellow", "green", "black", "white", "orange"]) for (const i of ["0", "1"]) DEFAULT_ART["mp_" + c + i] = "art/mp_" + c + i + ".png";
+  for (const n of ["white0a", "white0b", "white1a", "white1b", "green1a", "green1b"]) DEFAULT_ART["mp_" + n] = "art/mp_" + n + ".png";
+  var MPB7 = /^(red1|green0|green1|orange0|orange1)$/;
+  var eqOf7 = (G, c) => {
+    const O = G && (G.oz7 ? G.oz7.O : G.jc7), E = O && O.eg && O.eg[c];
+    return E && E.s != null ? c + E.s : null;
+  };
+  function mp7(ctx, eq, up, s, hy, o, bk) {
+    if (!eq || !!MPB7.test(eq) !== !!bk) return;
+    const t = performance.now() / 1e3, kick = o.kick || 0, st = Math.sin(o.walk || 0) * (o.amt || 0);
+    const one = (n, cx, cy, w, h, { sy = 1, rot = 0, py = 0.5, px = 0.5, dk = 0, ky = 0, ax = 0, ay = 0 } = {}) => {
+      const im0 = ART["mp_" + n];
+      if (!im0 || !im0.width) return;
+      const im = dk ? dark9("mp_" + n, im0, [0, 0, 1, 1], dk) : im0, L = up(h), W = w * s, H = W * im0.height / im0.width;
+      ctx.save();
+      ctx.translate((cx - 200) * s + L[0], (cy - hy) * s + L[1] - ky * 5);
+      ctx.rotate(rot);
+      ctx.scale(1, sy);
+      ctx.drawImage(im, -W * px + ax * s, -H * py + ay * s, W, H);
+      ctx.restore();
+    }, stk = (n, cx, cy, w, h0, h1, q = {}) => {
+      for (let i = 0; i < 4; i++) one(n, cx, cy, w, h0 + (h1 - h0) * i / 4, { ...q, dk: 0.55 });
+      one(n, cx, cy, w, h1, q);
+    };
+    if (eq === "red0") stk("red0", 308, 92, 122, 0.5, 0.58, { py: 0, sy: 0.96 + kick * 0.06, rot: st * 0.03 });
+    else if (eq === "red1") {
+      stk("red1", 200, 36, 94, 0.5, 0.7, { sy: 0.9 });
+      const L = up(0.7), X = L[0], Y = (32 - hy) * s + L[1], g = 0.5 + 0.2 * Math.sin(t * 7) + 0.12 * Math.sin(t * 17), R = ctx.createRadialGradient(X, Y, 1, X, Y, 52 * s);
+      R.addColorStop(0, "rgba(255,120,40," + g + ")");
+      R.addColorStop(1, "rgba(255,70,20,0)");
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = R;
+      ctx.beginPath();
+      ctx.arc(X, Y, 52 * s, 0, 6.283);
+      ctx.fill();
+      ctx.restore();
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 0.4 + i / 3) % 1, M = up(0.7 + q * 0.5);
+        ctx.fillStyle = "rgba(120,112,106," + 0.32 * (1 - q) + ")";
+        ctx.beginPath();
+        ctx.arc(M[0] + Math.sin(i * 2.4 + t) * 9 * s, Y - L[1] + M[1] - q * 34 * s, (8 + q * 20) * s, 0, 6.283);
+        ctx.fill();
+      }
+    } else if (eq === "blue0") stk("blue0", 200, 196, 236, 0.22, 0.42, { py: 0, sy: 0.7 });
+    else if (eq === "blue1") stk("blue1", 200, 166, 150, 0.44, 0.54, { py: 0, sy: 0.78 });
+    else if (eq === "yellow0") stk("yellow0", 352, 186, 92, 0.46, 0.56, { py: 0, ky: kick * 1.4 });
+    else if (eq === "yellow1") stk("yellow1", 352, 186, 66, 0.48, 0.58, { py: 0, sy: 1 - kick * 0.3 });
+    else if (eq === "green0") stk("green0", 200, 30, 112, 0.5, 0.68, { rot: Math.PI / 2, sy: 1.16 });
+    else if (eq === "green1") {
+      stk("green1a", 200, 30, 88, 0.5, 0.64, { sy: 0.9 });
+      const a = t * 3.4;
+      for (const q of [0, Math.PI]) one("green1b", 200, 18, 66, 0.72, { rot: a + q + 0.5, px: 0.17, py: 0.74 });
+      if (!o.dry) {
+        const L = up(0.75);
+        ctx.fillStyle = "rgba(190,228,255,0.75)";
+        for (const q of [0, Math.PI]) for (let i = 0; i < 9; i++) {
+          const f = i / 9 + t * 2.2 % 0.111, b = a + q - f * 1.5, d = (58 + f * 150) * s;
+          ctx.globalAlpha = 0.85 * (1 - f);
+          ctx.beginPath();
+          ctx.arc(L[0] + Math.cos(b) * d, (18 - hy) * s + L[1] + Math.sin(b) * d, (4.2 - f * 2) * s, 0, 6.283);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } else if (eq === "black0") {
+      stk("black0", 292, 62, 64, 0.52, 0.68, { py: 0 });
+      const L = up(0.68), g = Math.max(0, Math.sin(t * 1.3)) ** 8;
+      if (g > 0.02) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(170,225,255," + g * 0.8 + ")";
+        ctx.beginPath();
+        ctx.ellipse((292 - 200) * s + L[0], (225 - hy) * s + L[1], 12 * s, 6 * s, 0, 0, 6.283);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (eq === "black1") {
+      stk("black1", 352, 188, 78, 0.46, 0.56, { py: 0, ky: kick });
+      for (let i = 0; i < 3; i++) {
+        const q = (t * 0.5 + i / 3) % 1, L = up(0.55);
+        ctx.fillStyle = "rgba(214,238,250," + 0.3 * (1 - q) + ")";
+        ctx.beginPath();
+        ctx.arc(152 * s + L[0] + Math.sin(i * 2 + t) * 14 * s + q * 16 * s, (300 + i * 24 - hy) * s + L[1], (7 + q * 16) * s, 0, 6.283);
+        ctx.fill();
+      }
+    } else if (eq === "white0") {
+      const sw = Math.sin(t * 2.2) * 0.05 + st * 0.22;
+      for (let i = 0; i < 4; i++) one("white0b", 198, 196, 108, 0.46 + 0.02 * i, { py: 0, sy: 0.84, rot: sw, dk: 0.55 });
+      one("white0b", 198, 196, 108, 0.55, { py: 0, sy: 0.84, rot: sw });
+      one("white0a", 200, 164, 80, 0.56, { py: 0, sy: 0.84 });
+    } else if (eq === "white1") {
+      const sw = Math.sin(t * 1.9) * 0.07 + st * 0.5;
+      one("white1b", 56, 262, 52, 0.44, { py: 0, rot: sw, dk: 0.55 });
+      one("white1b", 56, 262, 52, 0.5, { py: 0, rot: sw });
+      stk("white1a", 56, 226, 68, 0.46, 0.52, { py: 0 });
+    } else if (eq === "orange0") stk("orange0", 200, 40, 180, 0.5, 0.68, { sy: 0.92 });
+    else if (eq === "orange1") stk("orange1", 200, 32, 100, 0.52, 0.66, { sy: 0.9, rot: st * 0.03 });
+  }
   function mc9(ctx, G, k, x, y, a, o = {}) {
     const M = MC9L[k], C = o.tint, u = o.u ?? 1;
     if (!M || !mcIm9(k, "bd", C) || !mcIm9(k, "dm", C) || u < 1 && !mcIm9(k, M.op ? "op" : "ob", C)) return false;
@@ -84718,6 +84817,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.restore();
       }
       arm(A);
+      mp7(ctx, o.eq, up, s, hy, o, 1);
+      mp7(ctx, o.eq, up, s, hy, o, 0);
       const lk = o.lk, pz = (n, cx, cy, w, h, im = tnt6("lk_" + n, C || (k === "black" ? [66, 66, 65] : null))) => {
         if (!im || !im.width) return false;
         const L = up(h), W = w * s, H = W * im.height / im.width;
@@ -84735,6 +84836,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.restore();
     } else if (M.op) {
       const A = up(0.5), sh = ss9(0.55, 0.98, u);
+      mp7(ctx, o.eq, up, s, hy, o, 1);
       ctx.save();
       ctx.globalAlpha *= 1 - ss9(0.74, 0.98, u);
       put("op", A);
@@ -84760,6 +84862,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         put("dm", up(0.6 + 0.13 * sh), 200, 62, 1, Math.max(0.05, sh));
       }
       arm(A);
+      mp7(ctx, o.eq, up, s, hy, o, 0);
     } else {
       const d = ss9(0.18, 0.62, u), l = ss9(0.5, 0.95, u), A = up(0.5);
       put("ob", A);
@@ -85185,7 +85288,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (bh) ctx.drawImage(im, x * T - bw / 2, y * T - bh / 2, bw, bh);
       if (!out) {
         const [n, C] = cmKit9(c);
-        mc9(ctx, G, n, x * T, (y + 0.1) * T, Math.PI / 2, { tint: C, W: 104, u: 0, flat: 1 });
+        mc9(ctx, G, n, x * T, (y + 0.1) * T, Math.PI / 2, { tint: C, W: 104, u: 0, flat: 1, eq: eqOf7(G, c), dry: 1 });
       }
       if (bh) ctx.drawImage(im, 0, 0, im.width, im.height * 0.14, x * T - bw / 2, y * T - bh / 2, bw, bh * 0.14);
       const q = (t * 0.5 + i * 0.21) % 1;
@@ -86563,7 +86666,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   var engArm7 = (G, p) => {
     if (!ckMe9(G)) return {};
     const a = up6s(G).arm || null, k = clamp(p.recoil || 0, 0, 1), sw = p.swingT > 0 ? Math.min(0.3, p.swingT * 1.6) : 0;
-    return { arm: "orange", armL: a, kick: p.sh6 ? 0 : k, kickL: p.sh6 ? Math.max(k, sw * 3) : 0, sw: p.sh6 && !a ? sw : 0 };
+    return { eq: eqOf7(G, "orange"), arm: "orange", armL: a, kick: p.sh6 ? 0 : k, kickL: p.sh6 ? Math.max(k, sw * 3) : 0, sw: p.sh6 && !a ? sw : 0 };
   };
   var mcHold9 = (G, p) => mcArm9(WEAPONS[wid(p)] && wid(p) || null);
   function mcSeat9(ctx, G, p, x, y, a, k) {
@@ -86639,7 +86742,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   function mcReed9(ctx, G, sv) {
     if (sv.cm7 && !sv.ft7) {
       const [n92, C9] = cmKit9(sv.cm7);
-      if (!mc9(ctx, G, n92, sv.x, sv.y, sv.face, { W: 112, tint: C9, walk: sv.walk, amt: sv.walkAmt, arm: sv.cm7, kick: clamp(sv.recoil || 0, 0, 1) })) return false;
+      if (!mc9(ctx, G, n92, sv.x, sv.y, sv.face, { W: 112, tint: C9, walk: sv.walk, amt: sv.walkAmt, arm: sv.cm7, eq: eqOf7(G, sv.cm7), kick: clamp(sv.recoil || 0, 0, 1) })) return false;
       ctx.save();
       ctx.font = "bold 9px system-ui, sans-serif";
       ctx.textAlign = "center";
@@ -144743,7 +144846,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           }
           if (im && im.width) x.drawImage(im, cx - bw / 2, cy - bh / 2, bw, bh);
           const [n, C] = cmKit9(cc);
-          mc9(x, g, n, cx, cy + 2, Math.PI / 2, { tint: C, W: bw * 0.84, u: 1, flat: 1, ...cc === "orange" ? { arm: "orange", armL: g ? up6s(g).arm : null } : { arm: cc }, walk: me ? t * 2.2 : 0, amt: me ? 0.3 : 0 });
+          mc9(x, g, n, cx, cy + 2, Math.PI / 2, { tint: C, W: bw * 0.84, u: 1, flat: 1, ...cc === "orange" ? { arm: "orange", armL: g ? up6s(g).arm : null } : { arm: cc }, eq: E.s != null ? cc + E.s : null, dry: 1, walk: me ? t * 2.2 : 0, amt: me ? 0.3 : 0 });
           if (im && im.width) x.drawImage(im, 0, 0, im.width, im.height * 0.14, cx - bw / 2, cy - bh / 2, bw, bh * 0.14);
           if (E.hurt) for (let i = 0; i < 4; i++) {
             const p = (t * 0.45 + i * 0.25) % 1;
@@ -144818,20 +144921,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     const arm = G ? up6s(G) : null, aOn = (k) => (arm.arm || "hand") === k, draw = (0, import_react.useMemo)(() => (x, W, h, t) => {
       const [n, C] = cmKit9(c), im = ART.bo_bay, bh = h * 1.02, bw = im && im.width ? bh * im.width / im.height : bh;
       if (im && im.width) x.drawImage(im, W / 2 - bw / 2, h / 2 - bh / 2, bw, bh);
-      mc9(x, G, n, W / 2, h * 0.47, Math.PI / 2, { W: h * 0.86, tint: C, flat: 1, ...c === "orange" ? { arm: "orange", armL: G ? up6s(G).arm : null } : { arm: c }, walk: t * 2.2, amt: 0.3 });
+      mc9(x, G, n, W / 2, h * 0.47, Math.PI / 2, { W: h * 0.86, tint: C, flat: 1, ...c === "orange" ? { arm: "orange", armL: G ? up6s(G).arm : null } : { arm: c }, eq: E.s != null ? c + E.s : null, dry: 1, walk: t * 2.2, amt: 0.3 });
       if (im && im.width) x.drawImage(im, 0, 0, im.width, im.height * 0.14, W / 2 - bw / 2, h / 2 - bh / 2, bw, bh * 0.14);
-      const pt = E.s != null ? ART["eg_" + c + E.s] : null;
-      if (pt && pt.width) {
-        const z = h * 0.36, k = z / Math.max(pt.width, pt.height);
-        x.save();
-        x.fillStyle = "rgba(15,12,10,0.72)";
-        x.fillRect(6, h - z - 14, z + 8, z + 8);
-        x.strokeStyle = CKC9[c] || "#ff8c42";
-        x.lineWidth = 2;
-        x.strokeRect(6, h - z - 14, z + 8, z + 8);
-        x.drawImage(pt, 10 + (z - pt.width * k) / 2, h - z - 10 + (z - pt.height * k) / 2, pt.width * k, pt.height * k);
-        x.restore();
-      }
     }, [c, G, E.s]);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HubBays7, { G, O, sel: c, tall, pick: (k) => {
@@ -191237,7 +191328,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "bea67fe7", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "768a3847", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
