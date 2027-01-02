@@ -15711,14 +15711,18 @@
     };
     return d;
   }
+  var MIDD9 = { s: null, k: 0 };
   function saveGame(G, hid) {
     if (G && (G.sim9 || G.oz7)) return false;
     if (G && (G.pro9 || G.op9)) return false;
     try {
       const d = saveData9(G);
       if (hid) {
+        const s = JSON.stringify(d);
+        MIDD9.s = s;
+        MIDD9.k = d.slot;
         try {
-          localStorage.setItem(midKey(d.slot), JSON.stringify(d));
+          localStorage.setItem(midKey(d.slot), s);
         } catch (e) {
         }
         return true;
@@ -116857,7 +116861,12 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   var HIDN9 = 0;
   function hide9(G, ui) {
-    if (G && G.sim9) return;
+    if (G && G.oz7 && G.oz7.main) {
+      const B = G.oz7.tb;
+      if (B && !B.co && B.side === "us" && !G.oz7.end) tbPic7(G);
+      return;
+    }
+    if (G && (G.sim9 || G.oz7)) return;
     if (!canSit9(G) || performance.now() - HIDN9 < 1200) return;
     HIDN9 = performance.now();
     try {
@@ -116916,6 +116925,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       tuneSync(G);
       if (G.players[0] && G.players[0].inCar && !G.car) G.players[0].inCar = null;
       if (G.sp9) sbWake(G);
+      if (G.oz7) tbWake7(G);
       for (const v of G.survivors || []) if (v.sb9) v.sb9.mk = sbRemk(G, v.sb9.id);
       for (const p of G.players) p.inv = Math.max(p.inv || 0, 1.5);
       RES9.t = performance.now() + 5e3;
@@ -142871,6 +142881,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (G.pickups.length) G.pickups = [];
   }
   function ozTick7(G, dt, inp) {
+    if (G.oz7 && G.oz7.main) meArt(G);
     const Z = G.oz7, p = G.players[0];
     if (!Z || !p) return;
     G.wev = null;
@@ -142937,8 +142948,47 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       }
     }
   }
+  function tbPic7(G) {
+    const k = G.slot || 1;
+    if (!G.saveOn || G.over) return;
+    try {
+      const d = MIDD9.s && MIDD9.k === k ? JSON.parse(MIDD9.s) : loadMid(k);
+      if (!d || (d.rid || null) !== (G.rid || null)) return;
+      d.at = Date.now();
+      d.sat = void 0;
+      if (!sitDown9(G, nowKey(k), d, "play")) return;
+      G.oz7.pc = 1;
+    } catch (e) {
+    }
+  }
+  function tbWake7(G) {
+    const Z = G.oz7, B = Z.tb, D = G.sos && G.sos.oz, K = G.tac7;
+    if (!B || !D || !K || Z.end) throw new Error("not all there");
+    D.S = JST7[G.sos.kind];
+    Object.assign(B, { sure: 0, co: null, hov: null, tgt: null, sp: 0, cam: null, side: "us", ban: 1.1, msg: "" });
+    Z.say = [];
+    OZM7.on = 1;
+    G.talk = null;
+    G.L.low = null;
+    for (const u of ozAll7(G)) {
+      u.q7 = [];
+      u.lastX = u.x;
+      u.lastY = u.y;
+    }
+    for (const e of G.enemies) {
+      e.lastX = e.x;
+      e.lastY = e.y;
+    }
+    tbVis7(G);
+    tacEl7(G, true);
+    MIDD9.s = null;
+  }
   function tbKeep7(G) {
     const Z = G.oz7, B = Z.tb, D = G.sos.oz;
+    if (Z.main && !Z.end) {
+      tbPic7(G);
+      return;
+    }
     if (Z.end || G.mga || Z.main) return;
     const f = (v) => Math.round(v * 10) / 10;
     Z.O.ms = { m: Z.m, who: Z.who, lv: Z.lv, n: B.n, wt: B.wt, en: Z.en, eng: Z.eng, dn: Z.dn, D: { st: D.st, w: D.w, h: D.h, loud: D.loud, tg: D.tg.map((o) => [o.dn, o.sm || 0]), b: D.b ? D.b.hp > 0 : 0 }, u: ozAll7(G).map((u) => [ozC7(G, u), f(u.x), f(u.y), u.hp, u.max, u.dn7 || 0, u.cd7 || 0, u.en7 || 0, u.fh7 || 0, [u.w7, u.wi, u.am7, u.sp7, u.it7, u.up7 || 0]]), gr: Z.gr || [], c: tbCiv7(G).map((v) => [f(v.x), f(v.y), v.hp]), e: tbFoe7(G).map((e) => [e.type, f(e.x), f(e.y), e.hp, e.max, e.awake ? 1 : 0, e.g7 || 0, e.tag || 0, e.mk7 || 0, e.ng7 ?? -1, e.dm7, e.mv7, e.pn7 || 0, e.st7 || 0]), hk: (Z.hk || []).map((o) => [f(o.x), f(o.y)]) };
@@ -144120,6 +144170,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     void L;
     void B;
     tacEl7(G, true);
+    tbKeep7(G);
   }
   function tbStg7(G) {
     const q = G.sos, D = q.oz, s = D.S[D.i], Z = G.oz7, z = D.i + 1;
@@ -144203,6 +144254,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (G.mga) G.mga = null;
     OZM7.on = 0;
     G.oz7 = null;
+    if (Z.pc) dropNow9(G.slot || 1);
     G.survivors = W.sv || [];
     G.enemies = [];
     G.wear = W.wear;
@@ -155163,7 +155215,7 @@ He gets out. He's nineteen. He's got a skateboard under his arm. None of them kn
   }
   var autoSafe9 = (G) => !(G.combatT > 0) && !G.siege && !(G.raid && G.raid.wave >= 0) && !G.o9 && !G.pit && !G.sp9 && !G.zip9 && !(G.ko9 > 0) && !G.wev && !G.wantWev && !G.wantEnding && !(G.bullets || []).some((b) => b.from === "e") && !(G.lobs || []).length && G.players.every((p) => p.away || !p.down && !p.climb && !p.vault && !p.slide && p.hp > (p.max || 100) * 0.3) && !(G.area !== "world" && G.enemies.some((e) => e.awake && e.hp > 0 && !e.trance && !e.hold9 && !calmOrder(G, e) && G.players.some((p) => !p.away && Math.hypot(p.x - e.x, p.y - e.y) < 11 * T)));
   function autoSave9(G, ui) {
-    if (!canSit9(G)) return false;
+    if (!canSit9(G) || G.oz7) return false;
     try {
       const d = saveData9(G), k = d.slot || 1, o = autoSlot9(k), t = performance.now();
       if (o && !sameRun9(o, d)) {
@@ -190571,7 +190623,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "846697b2", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "3d4d4d9a", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
