@@ -143186,6 +143186,44 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       G.tac7.cy = u.y;
     }
   }
+  var RNG7 = { am: null };
+  function tbRing7(ctx, G) {
+    const Z = G.oz7, B = Z.tb, u = tbU7(G, B.sel), us = B.side === "us", AM = RNG7.am, now = performance.now(), ring = (x, y, rx, ry, c, sel, a = 1) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalAlpha = a;
+      ctx.scale(1, ry / rx);
+      const g = ctx.createRadialGradient(0, 0, rx * 0.45, 0, 0, rx);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, c);
+      ctx.globalAlpha = a * (sel ? 0.5 : 0.26);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, 6.283);
+      ctx.fill();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = "rgba(10,8,6,0.5)";
+      ctx.lineWidth = sel ? 7 : 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, 6.283);
+      ctx.stroke();
+      ctx.strokeStyle = c;
+      ctx.lineWidth = sel ? 4.5 : 2.6;
+      ctx.stroke();
+      ctx.restore();
+    };
+    for (const e of G.enemies) {
+      if (!(e.hp > 0) || e.hid7) continue;
+      const hi = AM && AM.hit && AM.hit.includes(e) || B.tgt === e, R = (e.r || 14) + 13;
+      ring(e.x, e.y + 7, R, R * 0.84, hi ? "#ffffff" : e.awake || e.type === "oz_nest" ? "#ff5a48" : "#ffa05a", hi, hi || e.awake || e.type === "oz_nest" ? 1 : 0.6);
+    }
+    for (const v of ozAll7(G).concat(tbCiv7(G))) {
+      if (v.up7 && !v.en7) continue;
+      if (G.mga && v !== G.players[0]) continue;
+      const c = v.cv7 ? "#9dffb0" : CKC9[ozC7(G, v)] || "#ff8c42", sel = !v.cv7 && v === u && us, hi = AM && (AM.us && AM.us.includes(v) || AM.who === v), R = (G.mga ? 132 : v.en7 ? 57 : 28) + (sel ? 2.5 * Math.sin(now / 200) : 0);
+      ring(v.x, v.y + (G.mga ? 30 : v.en7 ? 9 : 10), R, R * 0.84, hi ? "#ffffff" : c, sel || hi, v.dn7 ? 0.5 : 1);
+    }
+  }
   function tbGrid7(ctx, G) {
     const Z = G.oz7, B = Z && Z.tb, D = G.sos && G.sos.oz, L = G.L, K = G.tac7;
     if (!B || !D || !K || Z.end) return;
@@ -143274,7 +143312,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6);
         }
       } else {
-        const S = G.mga ? ["", "", 5.5] : typeof B.sp === "string" ? ["", "", TBIT7[u.it7[+B.sp[1]][0]].r] : TBS7[B.sel], A = B.hov != null ? tbAim7(G, u, B.hov % L.W, Math.floor(B.hov / L.W)) : B.sel === "white" && B.sp === 1 ? tbAim7(G, u, 0, 0) : null, c = CKC9[B.sel] || "#ff8c42";
+        const S = G.mga ? ["", "", 5.5] : typeof B.sp === "string" ? ["", "", TBIT7[u.it7[+B.sp[1]][0]].r] : egTb7(G, u), A = B.hov != null ? tbAim7(G, u, B.hov % L.W, Math.floor(B.hov / L.W)) : B.sel === "white" && B.sp === 1 ? tbAim7(G, u, 0, 0) : null, c = CKC9[B.sel] || "#ff8c42";
         ctx.strokeStyle = "rgba(255,255,255,0.35)";
         ctx.lineWidth = 2;
         if (S[2] < 30) {
@@ -143336,6 +143374,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    tbRing7(ctx, G);
     ctx.restore();
   }
   function tbTop7(ctx, G) {
@@ -143592,6 +143631,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         ctx.fillText(Math.ceil(o.hp) + "", x + W + 5, y + 3);
       }
     };
+    RNG7.am = AM;
     for (const e of G.enemies) {
       if (e.hp <= 0 || e.hid7) continue;
       const x = X(e.x), y = Y(e.y);
@@ -143599,9 +143639,6 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       const r = ((e.r || 14) + 9) * VW9.s, hi = AM && AM.hit && AM.hit.includes(e), H = us && u && u.a7 > 0 && !B.sp && !G.mga ? tbHit7(G, u, e) : null, T9 = B.tgt === e;
       ctx.strokeStyle = hi || T9 ? "#ffffff" : e.awake || e.type === "oz_nest" ? "#ff5a48" : "rgba(255,160,90,0.55)";
       ctx.lineWidth = hi || T9 ? 4 : 2;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 4, r, r * 0.86, 0, 0, 6.283);
-      ctx.stroke();
       const top = y - r - (e.type === "oz_nest" ? 34 : 14);
       hpb(e, top, e.st7 ? "#fff0b0" : "#ff6a4a", T9);
       if (e.pn7 || e.st7) {
@@ -143637,9 +143674,11 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       ctx.globalAlpha = v.dn7 ? 0.5 : 1;
       ctx.strokeStyle = hi ? "#fff" : c;
       ctx.lineWidth = sel ? 4 : 2;
-      ctx.beginPath();
-      ctx.ellipse(x, y + 4, r + (sel ? 2 * Math.sin(performance.now() / 200) : 0), r * 0.86, 0, 0, 6.283);
-      ctx.stroke();
+      if (v.up7 && !v.en7) {
+        ctx.beginPath();
+        ctx.ellipse(x, y + 4, r + (sel ? 2 * Math.sin(performance.now() / 200) : 0), r * 0.86, 0, 0, 6.283);
+        ctx.stroke();
+      }
       ctx.globalAlpha = 1;
       if (G.mga) continue;
       if (v.dn7) {
@@ -191328,7 +191367,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "768a3847", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "1ff7d36e", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
