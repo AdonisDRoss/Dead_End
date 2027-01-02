@@ -144410,6 +144410,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     tool: ["BOLT CUTTERS", "Charges, cages and flags don't use up an action", [[40, 160]]],
     med: ["A REAL FIRST AID KIT", "Patching anybody up gives 2 more back", [[35, 140], [70, 260]]]
   };
+  for (const c in EGP7) for (const i of [0, 1]) DEFAULT_ART["eg_" + c + i] = "art/eg_" + c + i + ".png";
+  for (const k in TRU7) DEFAULT_ART["tr_" + k] = "art/tr_" + k + ".png";
   var EGS7 = { p: ["Red welds it on. He only burns himself the once.", "Blue holds it up while Red does the bolts. Blue says it's light. It isn't.", "It goes on over the last one. There's a bit of somebody's fridge in there."], g: ["Black sights it in on a road sign. There isn't a road sign now.", "Yellow's had it in pieces all over the floor. There's one bit left over. He says there always is.", "It's a good deal louder than it was. The mugs fell off the shelf."], l: ["Yellow's changed the hydraulics. It doesn't limp now. You'd got used to the limp.", "It takes the steps two at a time, and then it's through the wall. It's a small wall."], s: ["White holds the light. It goes on with a clunk.", "It fits. Nobody measured it. Nobody's saying so."], f: ["Out come the dents. Red hits it with the big hammer, and then he hits it with the small one, and then it's straight.", "It's as good as it was. It was never that good."], t: ["Yellow's drawn it on the wall, and then he's built it, and it looks like the drawing.", "J says he didn't ask for it. He's been looking at it all day.", "It's bolted on. It rattles. Everything rattles."] };
   var egRc7 = (O, c) => O && O.eg && O.eg[c] || {};
   var egOf7 = (G, c) => egRc7(ozO7(G), c);
@@ -144566,8 +144568,8 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     }, style: { width: "100%", height: h, display: "block", borderRadius: 10, border: "2px solid #4a4238", cursor: "pointer", marginBottom: 10, boxSizing: "border-box" } });
   }
   var egBg7 = { background: "rgba(24,19,15,0.95)" };
-  var EgBuy7 = ({ n, d, l, mx, cost, can, go, on, pic, own }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: go, "aria-disabled": !can, style: { ...ozB7(on ? "#9dffb0" : mx != null && !cost ? "#9dffb0" : own ? "#7a6c5a" : can ? "#ffd23f" : "#3a332b"), ...egBg7, background: on ? "#1c2a1e" : egBg7.background, textAlign: "left", color: "#efe6d6", display: "flex", gap: 9, alignItems: "center", width: "100%", padding: "7px 10px" }, children: [
-    pic ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic, s: 38, st: { height: 54, objectFit: "contain", background: "#4a4236", borderRadius: 5, flex: "none", padding: 2, boxSizing: "border-box" } }) : null,
+  var EgBuy7 = ({ n, d, l, mx, cost, can, go, on, pic, own, big: big2 }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", { onClick: go, "aria-disabled": !can, style: { ...ozB7(on ? "#9dffb0" : mx != null && !cost ? "#9dffb0" : own ? "#7a6c5a" : can ? "#ffd23f" : "#3a332b"), ...egBg7, background: on ? "#1c2a1e" : egBg7.background, textAlign: "left", color: "#efe6d6", display: "flex", gap: 9, alignItems: "center", width: "100%", padding: "7px 10px" }, children: [
+    pic ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(OzPic7, { k: pic, s: big2 || 38, st: { height: big2 || 54, objectFit: "contain", background: "#4a4236", borderRadius: 5, flex: "none", padding: 2, boxSizing: "border-box" } }) : null,
     /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { style: { flex: 1, minWidth: 0 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { color: on ? "#9dffb0" : "#ffb066" }, children: n }),
       mx ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { style: { letterSpacing: 2, color: "#ffd23f", marginLeft: 8 }, children: "\u25A0".repeat(l) + "\u25A1".repeat(mx - l) }) : null,
@@ -144608,7 +144610,19 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
       if (im && im.width) x.drawImage(im, W / 2 - bw / 2, h / 2 - bh / 2, bw, bh);
       mc9(x, G, n, W / 2, h * 0.47, Math.PI / 2, { W: h * 0.86, tint: C, flat: 1, ...c === "orange" ? { arm: "orange", armL: G ? up6s(G).arm : null } : { arm: c }, walk: t * 2.2, amt: 0.3 });
       if (im && im.width) x.drawImage(im, 0, 0, im.width, im.height * 0.14, W / 2 - bw / 2, h / 2 - bh / 2, bw, bh * 0.14);
-    }, [c, G]);
+      const pt = E.s != null ? ART["eg_" + c + E.s] : null;
+      if (pt && pt.width) {
+        const z = h * 0.36, k = z / Math.max(pt.width, pt.height);
+        x.save();
+        x.fillStyle = "rgba(15,12,10,0.72)";
+        x.fillRect(6, h - z - 14, z + 8, z + 8);
+        x.strokeStyle = CKC9[c] || "#ff8c42";
+        x.lineWidth = 2;
+        x.strokeRect(6, h - z - 14, z + 8, z + 8);
+        x.drawImage(pt, 10 + (z - pt.width * k) / 2, h - z - 10 + (z - pt.height * k) / 2, pt.width * k, pt.height * k);
+        x.restore();
+      }
+    }, [c, G, E.s]);
     return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
       /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HubBays7, { G, O, sel: c, tall, pick: (k) => {
         setC(k);
@@ -144657,7 +144671,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { fontWeight: 800, fontSize: 13, color: "#c8bca8", marginTop: 4 }, children: "There's only room for one of these" }),
           /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 7, gridTemplateColumns: tall ? "1fr" : "1fr 1fr" }, children: EGP7[c].map(([n, d], i) => {
             const own = (E.o || {})[i], on = E.s === i;
-            return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EgBuy7, { n, d, on, own, pic: DEFAULT_ART["eg_" + c + i] ? "eg_" + c + i : null, cost: own ? null : C0(EGC7), can: own || ok(EGC7), go: on ? () => {
+            return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EgBuy7, { n, d, on, own, pic: "eg_" + c + i, big: 56, cost: own ? null : C0(EGC7), can: own || ok(EGC7), go: on ? () => {
               put({ s: null }, "s", 1);
               setMsg("Off it comes. It's still yours.");
             } : own ? () => put({ s: i }, "s", i) : buy(EGC7, { s: i, o: { ...E.o || {}, [i]: 1 } }, "s", i) }, n);
@@ -144730,7 +144744,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { style: { fontSize: 13.5, lineHeight: 1.45, color: "#ffe2b0", margin: "0 0 9px" }, children: msg || `"It's not a truck," says Yellow. "It's a truck the way a house is a shed." He's drawn all over the walls. Some of it's sums.` }),
         /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { style: { display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))" }, children: Object.keys(TRU7).map((k) => {
           const [n, d, Q] = TRU7[k], l = (S.tr || {})[k] || 0, q = Q[l], can = q && sc2 >= q[0] && cash >= q[1];
-          return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EgBuy7, { n, d, l, mx: Q.length, cost: q, can, pic: DEFAULT_ART["tr_" + k] ? "tr_" + k : null, go: () => {
+          return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EgBuy7, { n, d, l, mx: Q.length, cost: q, can, pic: "tr_" + k, big: 62, go: () => {
             if (!q) return sfx("nope");
             if (!can) {
               sfx("nope");
@@ -191013,7 +191027,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "7f82775f", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "ab8182c6", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
