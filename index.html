@@ -85176,6 +85176,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   }
   function boLow9(ctx, G) {
     if (!boIn9(G)) return;
+    if (G.L.inside === "bigone") trLow7(ctx, G);
     if (G.L.inside === "apollo") apLow7(ctx, G);
     const t = G.time;
     G.L.k9.bo.B.forEach(([x, y], i) => {
@@ -139774,6 +139775,7 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
     if (!L) return;
     boWall9(ctx, G);
     apTop7(ctx, G);
+    trTop7(ctx, G);
     kesTop6(ctx, G);
     {
       const q = (performance.now() - (G.rmT6 || -9e9)) / 1300, im2 = ART.rm_remote, p = G.players[0];
@@ -144414,27 +144416,209 @@ You're nineteen, and you're eleven miles from your own mailbox, when somebody be
   };
   for (const c in EGP7) for (const i of [0, 1]) DEFAULT_ART["eg_" + c + i] = "art/eg_" + c + i + ".png";
   for (const k in TRU7) DEFAULT_ART["tr_" + k] = "art/tr_" + k + ".png";
-  var TRX7 = { guns: [2, 1.32, 1.55, 11, 18], crane: [2, 2.19, 3.1, 21, 17], bell: [2, 1.54, 1.95, 16, 17], shelf: [2, 1.54, 2.6, 12, 10], dish: [2, 1.51, 1.95, 5, 12], tool: [1, 0.57, 1.6, 31, 18], med: [1, 1.44, 1.75, 9, 18] };
-  for (const k in TRX7) {
-    const [w, W, H] = TRX7[k];
-    PROPS["tr_" + k] = [w, 1, 1, W, H];
-  }
+  var TDL7 = { guns: [72, 370, 248, 376], crane_b: [408, 572, 150, 149], crane_p: [446, 490, 72, 130], crane_a: [366, 415, 386, 145], crane_h: [680, 509, 56, 131], bell_m: [792, 464, 302, 64], bell_f: [792, 424, 304, 296], bell_b: [848, 447, 190, 220], shelf: [1144, 400, 303, 319], dish: [1489, 353, 398, 399], tool_r: [1928, 352, 177, 409], tool_c: [1969, 392, 99, 324], med: [2152, 400, 368, 324] };
+  for (const k in TDL7) DEFAULT_ART["td_" + k] = "art/td_" + k + ".png";
+  var TRX7 = {
+    // squares: how wide, how deep, where. Then: pixels to a square, the middle and the bottom of it on the sheet, and where that goes
+    guns: [1, 2, 11, 17, 212, 196, 745, 11.62, 18.95],
+    crane: [1, 1, 21, 17, 128, 481, 720, 21.4, 18.1],
+    bell: [2, 1, 16, 17, 148, 943, 717, 17.02, 18.15],
+    shelf: [2, 2, 12, 9, 178, 1295, 716, 13, 11.1],
+    dish: [2, 1, 5, 12, 205, 1688, 553, 6.36, 12.55],
+    tool: [1, 1, 31, 18, 240, 2017, 760, 31.55, 18.95],
+    med: [2, 1, 9, 18, 240, 2336, 720, 9.84, 18.95]
+  };
+  for (const k in TRX7) PROPS["tr_" + k] = [TRX7[k][0], TRX7[k][1], 1, TRX7[k][0], TRX7[k][1]];
   function trPut7(G) {
     const L = G.L, tr = (G.jc7 || {}).tr || {}, K = L.trk7 = L.trk7 || {};
     if (L.inside !== "bigone") return;
     for (const k in TRX7) {
       if (!tr[k] || K[k]) continue;
-      const [w, , , x, y] = TRX7[k], o = L.k9.bo.w, X = x - 5 + o[0], Y = y - 9 + o[1];
+      const [w, d, x, y] = TRX7[k], o = L.k9.bo.w, X = x - 5 + o[0], Y = y - 9 + o[1];
       K[k] = 1;
       const C = [];
-      for (let i = 0; i < w; i++) C.push(Y * L.W + X + i);
-      if (C.some((c) => L.g[c] !== FLOOR)) continue;
-      for (const c of C) L.g[c] = WALL;
-      L.props.push({ name: "tr_" + k, x: X, y: Y });
+      for (let b = 0; b < d; b++) for (let i = 0; i < w; i++) C.push((Y + b) * L.W + X + i);
+      for (const c of C) if (L.g[c] === FLOOR) L.g[c] = WALL;
+      L.props.push({ name: "tr_" + k, x: X, y: Y, td7: k });
       L.low = null;
       L.nav = null;
-      for (const p of G.players) if (!p.away && Math.floor(p.y / T) === Y && Math.floor(p.x / T) >= X && Math.floor(p.x / T) < X + w) {
-        p.y = p.lastY = (Y - 0.6) * T;
+      for (const p of G.players) if (!p.away) {
+        const a = Math.floor(p.x / T), b = Math.floor(p.y / T);
+        if (a >= X && a < X + w && b >= Y && b < Y + d) {
+          const q = Y > o[1] + 4 ? Y - 0.6 : Y + d + 0.6;
+          p.y = p.lastY = q * T;
+        }
+      }
+    }
+  }
+  var tdU7 = (z) => LEAN.Z / (LEAN.Z - z * T);
+  var TD7 = { c: null, S: null, ox: 0, oy: 0 };
+  function tdAt7(ctx, G, k) {
+    const [, , , , s, cx, by, x, y] = TRX7[k], o = G.L.k9.bo.w;
+    TD7.c = ctx;
+    TD7.S = T / s;
+    TD7.ox = (x - 5 + o[0]) * T - cx * TD7.S;
+    TD7.oy = (y - 9 + o[1]) * T - by * TD7.S;
+  }
+  var tdP7 = (n, im) => {
+    const [x, y, w, h] = TDL7[n], S = TD7.S;
+    TD7.c.drawImage(im || ART["td_" + n], TD7.ox + x * S, TD7.oy + y * S, w * S, h * S);
+  };
+  var tdOk7 = (...N) => N.map((n) => ART["td_" + n]).every((im) => im && im.width);
+  var tdK7 = (n, a) => dark9("td_" + n, ART["td_" + n], [0, 0, 1, 1], a);
+  var tdSh7 = (n, dx, dy, a = 0.34) => {
+    const c = TD7.c, [x, y, w, h] = TDL7[n], S = TD7.S, im = dark9("td_" + n, ART["td_" + n], [0, 0, 1, 1], 1);
+    c.save();
+    c.globalAlpha = a;
+    c.drawImage(im, TD7.ox + x * S + dx, TD7.oy + y * S + dy, w * S, h * S);
+    c.restore();
+  };
+  function tdUp7(n, y0, z0, y1, z1, N = 14) {
+    const c = TD7.c, im = ART["td_" + n], [x, y, w, h] = TDL7[n], S = TD7.S, C = CAM7, W = im.width / w;
+    for (let i = 0; i < N; i++) {
+      const a = i / N, b = (i + 1) / N, ya = y0 + (y1 - y0) * a, yb = y0 + (y1 - y0) * b, ka = tdU7(z0 + (z1 - z0) * a), kb = tdU7(z0 + (z1 - z0) * b), k = (ka + kb) / 2, Ya = C.y + (TD7.oy + ya * S - C.y) * ka, Yb = C.y + (TD7.oy + yb * S - C.y) * kb, dn = y1 > y0, q0 = dn ? Ya : Yb, q1 = dn ? Yb : Ya;
+      if (q1 - q0 < 0.4) continue;
+      const sy = ((dn ? ya : yb) - y) * W, sh = Math.abs(yb - ya) * W;
+      c.drawImage(im, 0, sy, im.width, sh, C.x + (TD7.ox + x * S - C.x) * k, q0 - 0.3, w * S * k, q1 - q0 + 0.9);
+    }
+  }
+  var tdTop7 = (n, sy0, sy1, z) => {
+    const c = TD7.c, im = ART["td_" + n], [x, y, w] = TDL7[n], S = TD7.S, W = im.width / w;
+    lift7(c, z, () => c.drawImage(im, 0, (sy0 - y) * W, im.width, (sy1 - sy0) * W, TD7.ox + x * S, TD7.oy + sy0 * S, w * S, (sy1 - sy0) * S + 0.5));
+  };
+  function tdBox7(n, seam, z) {
+    const [, y, , h] = TDL7[n], D = tdK7(n, 0.62), c = TD7.c, S = TD7.S, [x, , w] = TDL7[n], f = (seam - y) / h;
+    tdSh7(n, 9 * z + 3, 8 * z + 3);
+    for (let i = 0; i < 16; i++) lift7(c, z * i / 16, () => c.drawImage(D, 0, 0, D.width, D.height * f, TD7.ox + x * S, TD7.oy + y * S, w * S, h * f * S));
+    tdUp7(n, y + h, 0, seam, z);
+    tdTop7(n, y, seam, z);
+  }
+  function trLow7(ctx, G) {
+    const A = (G.L.props || []).filter((q) => q.td7);
+    if (!A.length) return;
+    camSet7(G);
+    const t = G.time;
+    for (const { td7: k } of A) {
+      tdAt7(ctx, G, k);
+      if (k === "guns" && tdOk7("guns")) tdBox7("guns", 699, 0.3);
+      else if (k === "shelf" && tdOk7("shelf")) tdBox7("shelf", 535, 1.15);
+      else if (k === "med" && tdOk7("med")) tdBox7("med", 544, 0.7);
+      else if (k === "crane" && tdOk7("crane_b", "crane_p", "crane_a", "crane_h")) {
+        const a = Math.sin(t * 0.4) * 0.1;
+        tdSh7("crane_b", 4, 4);
+        trArm7(ctx, a, () => {
+          ctx.translate(15, 17);
+          tdSh7("crane_a", 0, 0, 0.26);
+        });
+        tdP7("crane_b");
+        const D = tdK7("crane_p", 0.35);
+        const n = 26;
+        for (let i = 1; i < n; i++) lift7(ctx, 1.2 * i / n, () => tdP7("crane_p", i < 3 || i > n - 3 ? null : D));
+      } else if (k === "bell" && tdOk7("bell_f", "bell_b", "bell_m")) {
+        tdSh7("bell_f", 8, 8, 0.28);
+        tdSh7("bell_b", 12, 12, 0.3);
+        tdUp7("bell_f", 424, 0, 470, 1, 40);
+        tdUp7("bell_f", 720, 0, 516, 1, 44);
+      } else if (k === "dish" && tdOk7("dish")) {
+        const X = TD7.ox + 1688 * TD7.S, Y = TD7.oy + 553 * TD7.S, a = Math.sin(t * 0.22) * 0.5, tn = (z, fn) => lift7(ctx, z, () => {
+          ctx.save();
+          ctx.translate(X, Y);
+          ctx.rotate(a);
+          ctx.translate(-X, -Y);
+          fn();
+          ctx.restore();
+        });
+        ctx.save();
+        ctx.translate(12, 13);
+        tdSh7("dish", 0, 0, 0.32);
+        ctx.restore();
+        ctx.strokeStyle = "#1c1a18";
+        ctx.lineWidth = 9;
+        ctx.lineCap = "round";
+        for (const q of [0.5, 2.6, 4.7]) {
+          ctx.beginPath();
+          ctx.moveTo(X, Y);
+          ctx.lineTo(X + Math.cos(q) * 34, Y + Math.sin(q) * 34);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#3a3835";
+        for (let i = 0; i < 10; i++) lift7(ctx, 0.6 * i / 10, () => {
+          ctx.beginPath();
+          ctx.arc(X, Y, 11, 0, 6.283);
+          ctx.fill();
+        });
+        const D = tdK7("dish", 0.6);
+        for (let i = 0; i < 5; i++) tn(0.6 + 0.05 * i, () => {
+          ctx.save();
+          const q = 0.8 + 0.045 * i;
+          ctx.translate(X, Y);
+          ctx.scale(q, q);
+          ctx.translate(-X, -Y);
+          tdP7("dish", D);
+          ctx.restore();
+        });
+        tn(0.88, () => tdP7("dish"));
+        lift7(ctx, 1.02, () => {
+          ctx.fillStyle = Math.sin(t * 3.2) > 0.3 ? "#ff5a48" : "#5a2018";
+          ctx.beginPath();
+          ctx.arc(X, Y, 3, 0, 6.283);
+          ctx.fill();
+        });
+      } else if (k === "tool" && tdOk7("tool_r", "tool_c")) {
+        tdSh7("tool_r", 7, 5, 0.28);
+        tdUp7("tool_r", 761, 0, 352, 0.8, 32);
+        ctx.save();
+        ctx.translate(3, 4);
+        ctx.globalAlpha = 1;
+        tdSh7("tool_c", 0, 0, 0.3);
+        ctx.restore();
+        tdUp7("tool_c", 716, 0.22, 392, 0.86, 32);
+      }
+    }
+  }
+  function trArm7(ctx, a, fn) {
+    const X = TD7.ox + 481 * TD7.S, Y = TD7.oy + 480 * TD7.S;
+    ctx.save();
+    ctx.translate(X, Y);
+    ctx.rotate(a);
+    ctx.translate(-X, -Y);
+    fn();
+    ctx.restore();
+  }
+  function trTop7(ctx, G) {
+    if (!G.L || G.L.inside !== "bigone" || !G.L.k9 || !G.L.k9.bo) return;
+    camSet7(G);
+    const t = G.time;
+    for (const { td7: k } of G.L.props || []) {
+      if (k !== "crane" && k !== "bell") continue;
+      tdAt7(ctx, G, k);
+      const S = TD7.S;
+      if (k === "crane" && tdOk7("crane_b", "crane_p", "crane_a", "crane_h")) {
+        const a = Math.sin(t * 0.4) * 0.1, D = tdK7("crane_a", 0.55), X = TD7.ox + 708 * S, Y = TD7.oy + 505 * S;
+        lift7(ctx, 1.05, () => trArm7(ctx, a, () => {
+          ctx.translate(X, Y);
+          ctx.rotate(-a + Math.sin(t * 1.5) * 0.13);
+          ctx.translate(-X, -Y);
+          tdP7("crane_h");
+        }));
+        for (let i = 0; i < 4; i++) lift7(ctx, 1.1 + 0.04 * i, () => trArm7(ctx, a, () => tdP7("crane_a", D)));
+        lift7(ctx, 1.28, () => trArm7(ctx, a, () => tdP7("crane_a")));
+      } else if (k === "bell" && tdOk7("bell_f", "bell_b", "bell_m")) {
+        const p = G.players[0], X = TD7.ox + 943 * S, Y = TD7.oy + 476 * S, nr = Math.hypot(p.x - X, p.y - Y) < 1.9 * T ? 1 : 0;
+        G.bl7 = (G.bl7 || 0) + (nr - (G.bl7 || 0)) * 0.03;
+        const a = Math.sin(t * 2.3) * (0.035 + 0.13 * G.bl7), D = tdK7("bell_b", 0.55), sw = (z, im) => lift7(ctx, z, () => {
+          ctx.save();
+          ctx.translate(X, Y);
+          ctx.rotate(a);
+          ctx.translate(-X, -Y);
+          tdP7("bell_b", im);
+          ctx.restore();
+        });
+        for (let i = 0; i < 12; i++) sw(0.55 + 0.024 * i, D);
+        sw(0.84);
+        const M = tdK7("bell_m", 0.5);
+        for (let i = 0; i < 3; i++) lift7(ctx, 0.9 + 0.04 * i, () => tdP7("bell_m", M));
+        lift7(ctx, 1.03, () => tdP7("bell_m"));
       }
     }
   }
@@ -191053,7 +191237,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
       }
     }
   }
-  var VER9 = { id: "5af96848", n: "", at: -1e9, f: null, said: 0 };
+  var VER9 = { id: "bea67fe7", n: "", at: -1e9, f: null, said: 0 };
   function verCk9() {
     if (!/^[0-9a-f]{8}$/.test(VER9.id) || typeof fetch !== "function" || document.hidden || performance.now() - VER9.at < 2e4) return;
     VER9.at = performance.now();
@@ -201615,7 +201799,7 @@ There's a note on the counter. ORTEGA. KEEP GOING SOUTH TILL THE ROAD GIVES UP. 
     rippleDraw(ctx, G, camX, camY);
     snowGround(ctx, G, camX, camY);
     const drawProp = (pr) => {
-      if (pr.gone9) return;
+      if (pr.gone9 || pr.td7) return;
       const P = PROPS[pr.name], img = pr.paint && !NO_PAINT.has(pr.name) ? tinted(pr.name, pr.paint) : ART[pr.name];
       if (!P && pr.name !== "fountain" && (pr.fw == null || pr.dw == null)) return;
       if (pr.name === "fountain") {
